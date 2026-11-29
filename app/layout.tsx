@@ -5,6 +5,7 @@ import { AmbientBackground } from "@/components/ambient-background";
 import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
+import { PageTransitionShell } from "@/components/page-transition-shell";
 import { SevaConcierge } from "@/components/seva-concierge";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
@@ -88,7 +89,7 @@ export default function RootLayout({
           <KirtanAudioProvider>
             <KirtanPlayerProvider>
               <div id="main-content" tabIndex={-1} className="outline-none">
-                {children}
+                <PageTransitionShell>{children}</PageTransitionShell>
               </div>
               <SevaConcierge />
             </KirtanPlayerProvider>

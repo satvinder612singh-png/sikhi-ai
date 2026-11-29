@@ -3,8 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { motion } from "framer-motion";
-import { BrandLogo } from "@/components/brand-logo";
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from "framer-motion";
+import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
 import {
@@ -68,7 +73,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
+  const prefersReducedMotion = useReducedMotion();
+  const { scrollY, scrollYProgress } = useScroll();
+  const [isScrolled, setIsScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    const next = latest > 40;
+    setIsScrolled((prev) => (prev === next ? prev : next));
+  });
   const [isStealthAdmin, setIsStealthAdmin] = useState(false);
   const [isAdminBarOpen, setIsAdminBarOpen] = useState(false);
   const [isHiddenDrawerOpen, setIsHiddenDrawerOpen] = useState(false);
@@ -301,35 +314,44 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname?.startsWith(href);
 
+  const isFloatingGlass = isScrolled && !isAdminBarOpen && !solid;
+
   return (
     <header
       style={{
-        backgroundColor: "var(--bg-surface)",
-        borderColor: "var(--border-subtle)",
         color: "var(--text-primary)",
       }}
       className={
         isAdminBarOpen
-          ? "sticky top-0 z-[99999] border-b backdrop-blur-md shadow-sm"
-          : solid
-            ? "sticky top-0 z-30 border-b backdrop-blur-md shadow-sm"
-            : "sticky top-0 z-30 border-b backdrop-blur-md"
+          ? "sticky top-0 z-[99999]"
+          : "sticky top-0 z-30"
       }
     >
-      <nav
-        aria-label="Primary"
-        className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8"
+      <motion.div
+        data-scrolled={isFloatingGlass ? "true" : "false"}
+        animate={
+          prefersReducedMotion
+            ? undefined
+            : {
+                y: isFloatingGlass ? 6 : 0,
+              }
+        }
+        transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.8 }}
+        style={prefersReducedMotion ? undefined : { willChange: "transform" }}
+        className={`header-glass-shell relative backdrop-blur-xl transition-[max-width,border-radius,margin] duration-300 ${
+          isFloatingGlass
+            ? "mx-auto max-w-[82rem] rounded-2xl border shadow-lg sm:mx-4 xl:mx-auto"
+            : "w-full border-b"
+        } ${solid ? "shadow-sm" : ""}`}
       >
-        <Link
-          href="/"
-          aria-label="Learn Sikhi — Home"
-          className={`flex shrink-0 items-center gap-2.5 rounded-lg py-0.5 whitespace-nowrap ${focusRing}`}
+        <nav
+          aria-label="Primary"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8"
         >
-          <BrandLogo size="sm" />
-          <span className="whitespace-nowrap font-serif text-xl sm:text-2xl font-bold tracking-wide">
-            Learn <span style={{ color: "var(--accent-primary)" }}>Sikhi</span>
-          </span>
-        </Link>
+          <AdaptiveBrandPill
+            compact={isScrolled}
+            scrollProgress={scrollYProgress}
+          />
 
         <ul className="hidden items-center gap-1 xl:gap-2 lg:flex">
           {LINKS.map((l) => {
@@ -456,15 +478,32 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </div>
       </nav>
 
+        {/* Subtle GPU-composited reading progress filament along bottom rim */}
+        <motion.div
+          aria-hidden="true"
+          style={{
+            scaleX: scrollYProgress,
+            transformOrigin: "left center",
+            background:
+              "linear-gradient(90deg, var(--accent-primary), var(--theme-accent-bright), var(--accent-primary))",
+          }}
+          animate={{ opacity: isScrolled ? 0.72 : 0 }}
+          transition={{ duration: 0.24 }}
+          className={`pointer-events-none absolute bottom-0 h-[1.5px] ${
+            isFloatingGlass ? "inset-x-4 rounded-full" : "inset-x-0"
+          }`}
+        />
+      </motion.div>
+
       <div
         id={menuId}
         hidden={!open}
         style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--border-subtle)",
+          backgroundColor: "var(--header-glass-bg-scrolled, var(--bg-surface))",
+          borderColor: "var(--brand-pill-border, var(--border-subtle))",
           color: "var(--text-primary)",
         }}
-        className="mx-4 mb-3 rounded-2xl border p-2 shadow-xl lg:hidden"
+        className="mx-4 mt-2 mb-3 rounded-2xl border p-2 shadow-xl backdrop-blur-xl lg:hidden"
       >
         <ul className="flex flex-col">
           {LINKS.map((l) => (

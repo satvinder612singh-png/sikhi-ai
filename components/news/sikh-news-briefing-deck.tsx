@@ -8,6 +8,7 @@ import {
   motion,
   useReducedMotion,
 } from "framer-motion";
+import { createSlideVariants } from "@/lib/motion-presets";
 import type {
   SikhiNewsCategory,
   SikhiNewsItem,
@@ -303,6 +304,10 @@ export function SikhNewsBriefingDeck({
   headerActions,
 }: SikhNewsBriefingDeckProps) {
   const prefersReducedMotion = useReducedMotion();
+  const slideVariants = useMemo(
+    () => createSlideVariants(Boolean(prefersReducedMotion)),
+    [prefersReducedMotion]
+  );
   const [selectedCategory, setSelectedCategory] = useState<
     "All" | SikhiNewsCategory
   >("All");
@@ -577,22 +582,19 @@ export function SikhNewsBriefingDeck({
               )}
             </div>
 
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
               <motion.article
                 key={`${activeStory.id}-${safeIndex}`}
-                initial={{
-                  opacity: 0,
-                  x: direction >= 0 ? 34 : -34,
-                  scale: 0.99,
-                }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{
-                  opacity: 0,
-                  x: direction >= 0 ? -30 : 30,
-                  scale: 0.99,
-                }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                style={{ willChange: "transform, opacity" }}
+                custom={direction}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                style={
+                  prefersReducedMotion
+                    ? undefined
+                    : { willChange: "transform, opacity, filter" }
+                }
                 className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
               >
                 {/* Left Column: High-Craft Visual / Heritage Fallback */}

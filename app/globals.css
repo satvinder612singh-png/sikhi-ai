@@ -34,8 +34,23 @@ html[data-theme="terracotta"] {
   --cta-to: #B45309;
   --cta-text: #FFFFFF;
 
-  --logo-shield-start: #1E293B;
-  --logo-shield-end: #0F172A;
+  --logo-shield-start: #243248;
+  --logo-shield-mid: #141D2C;
+  --logo-shield-end: #0A0F1A;
+  --logo-gold-light: #F7D774;
+  --logo-gold-mid: #D49B2A;
+  --logo-gold-deep: #9A5B0B;
+
+  --brand-pill-bg: rgba(255, 253, 249, 0.86);
+  --brand-pill-bg-scrolled: rgba(255, 253, 249, 0.94);
+  --brand-pill-border: rgba(180, 83, 9, 0.28);
+  --brand-pill-border-hover: rgba(180, 83, 9, 0.56);
+  --brand-pill-glow: 0 4px 20px -6px rgba(180, 83, 9, 0.22), 0 1px 3px rgba(20, 20, 19, 0.08);
+  --brand-pill-glow-scrolled: 0 10px 28px -8px rgba(180, 83, 9, 0.28), 0 2px 8px rgba(20, 20, 19, 0.1);
+  --brand-pill-specular: rgba(255, 255, 255, 0.95);
+  --header-glass-bg: rgba(255, 254, 251, 0.84);
+  --header-glass-bg-scrolled: rgba(255, 254, 251, 0.92);
+  --header-glass-shadow: 0 14px 36px -16px rgba(20, 20, 19, 0.16), 0 1px 0 rgba(180, 83, 9, 0.12);
 
   --theme-bg-primary: #FAF8F5;
   --theme-bg-secondary: #F3F1EC;
@@ -81,8 +96,23 @@ html[data-theme="indigo"] {
   --cta-to: #D98A1B;
   --cta-text: #0F1115;
 
-  --logo-shield-start: #1E2430;
-  --logo-shield-end: #0F1115;
+  --logo-shield-start: #222B3B;
+  --logo-shield-mid: #141924;
+  --logo-shield-end: #0A0D14;
+  --logo-gold-light: #FDE08D;
+  --logo-gold-mid: #E5A93C;
+  --logo-gold-deep: #B47412;
+
+  --brand-pill-bg: rgba(22, 25, 32, 0.78);
+  --brand-pill-bg-scrolled: rgba(18, 22, 30, 0.9);
+  --brand-pill-border: rgba(229, 169, 60, 0.34);
+  --brand-pill-border-hover: rgba(243, 196, 101, 0.65);
+  --brand-pill-glow: 0 6px 24px -8px rgba(229, 169, 60, 0.24), 0 2px 10px rgba(0, 0, 0, 0.45);
+  --brand-pill-glow-scrolled: 0 12px 32px -8px rgba(229, 169, 60, 0.32), 0 4px 16px rgba(0, 0, 0, 0.55);
+  --brand-pill-specular: rgba(253, 224, 141, 0.52);
+  --header-glass-bg: rgba(22, 25, 32, 0.8);
+  --header-glass-bg-scrolled: rgba(18, 21, 28, 0.88);
+  --header-glass-shadow: 0 18px 42px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(229, 169, 60, 0.16);
 
   --theme-bg-primary: #0F1115;
   --theme-bg-secondary: #1D212A;
@@ -128,8 +158,23 @@ html[data-theme="obsidian"] {
   --cta-to: #E5A93C;
   --cta-text: #000000;
 
-  --logo-shield-start: #171717;
+  --logo-shield-start: #1F1F23;
+  --logo-shield-mid: #101014;
   --logo-shield-end: #000000;
+  --logo-gold-light: #FFE699;
+  --logo-gold-mid: #E5B84B;
+  --logo-gold-deep: #B88218;
+
+  --brand-pill-bg: rgba(10, 10, 12, 0.82);
+  --brand-pill-bg-scrolled: rgba(8, 8, 10, 0.94);
+  --brand-pill-border: rgba(245, 196, 81, 0.38);
+  --brand-pill-border-hover: rgba(245, 196, 81, 0.72);
+  --brand-pill-glow: 0 6px 26px -8px rgba(245, 196, 81, 0.28), 0 2px 12px rgba(0, 0, 0, 0.8);
+  --brand-pill-glow-scrolled: 0 12px 34px -8px rgba(245, 196, 81, 0.38), 0 4px 20px rgba(0, 0, 0, 0.9);
+  --brand-pill-specular: rgba(255, 230, 153, 0.56);
+  --header-glass-bg: rgba(10, 10, 10, 0.82);
+  --header-glass-bg-scrolled: rgba(6, 6, 8, 0.92);
+  --header-glass-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(245, 196, 81, 0.2);
 
   --theme-bg-primary: #000000;
   --theme-bg-secondary: #111111;
@@ -913,6 +958,63 @@ body.god-mode-unlock-all .god-mode-text-editable {
   opacity: 1;
 }
 
+/* ============================================================================
+   ADAPTIVE FROSTED-GLASS BRAND LOCKUP & FLOATING HEADER SURFACES
+============================================================================ */
+.brand-emblem-shell {
+  background: radial-gradient(
+    circle at 35% 30%,
+    var(--logo-shield-start, #243248) 0%,
+    var(--logo-shield-end, #0A0F1A) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent-primary, #d4af37) 48%, transparent),
+    0 3px 12px -2px rgba(0, 0, 0, 0.32),
+    0 0 14px -4px color-mix(in srgb, var(--accent-primary, #d4af37) 42%, transparent);
+}
+
+.brand-glass-pill {
+  background: var(--brand-pill-bg);
+  border: 1px solid var(--brand-pill-border);
+  box-shadow: var(--brand-pill-glow);
+  transition:
+    background-color 220ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo),
+    box-shadow 260ms var(--ease-out-expo),
+    transform 220ms var(--ease-out-expo);
+}
+
+.brand-glass-pill:hover,
+.brand-glass-pill:focus-visible {
+  border-color: var(--brand-pill-border-hover);
+  box-shadow: var(--brand-pill-glow-scrolled);
+}
+
+.brand-glass-pill[data-compact="true"] {
+  background: var(--brand-pill-bg-scrolled);
+  border-color: var(--brand-pill-border-hover);
+  box-shadow: var(--brand-pill-glow-scrolled);
+}
+
+.brand-wordmark {
+  text-shadow: 0 1px 1px color-mix(in srgb, var(--bg-primary) 55%, transparent);
+}
+
+.header-glass-shell {
+  background: var(--header-glass-bg);
+  border-color: var(--border-subtle);
+  transition:
+    background-color 240ms var(--ease-out-expo),
+    border-color 240ms var(--ease-out-expo),
+    box-shadow 260ms var(--ease-out-expo);
+}
+
+.header-glass-shell[data-scrolled="true"] {
+  background: var(--header-glass-bg-scrolled);
+  border-color: var(--brand-pill-border);
+  box-shadow: var(--header-glass-shadow);
+}
+
 @keyframes pageEnter { from { opacity: 0; } to { opacity: 1; } }
 .page-enter { animation: pageEnter 200ms var(--ease-out-expo) both; }
 
@@ -924,7 +1026,11 @@ body.god-mode-unlock-all .god-mode-text-editable {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
   .page-enter, .slide-from-right, .slide-from-left, .kirtan-eq-bar { animation: none !important; }
-  .modal-anim-root, .modal-anim-root [role="dialog"] > div:first-child, .sanctuary-interactive {
+  .brand-glass-pill,
+  .header-glass-shell,
+  .modal-anim-root,
+  .modal-anim-root [role="dialog"] > div:first-child,
+  .sanctuary-interactive {
     transition-duration: 1ms !important;
     transform: none !important;
   }

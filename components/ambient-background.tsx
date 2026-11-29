@@ -16,7 +16,7 @@ export function AmbientBackground() {
       className="pointer-events-none fixed inset-0 z-0 flex flex-col items-center justify-center overflow-hidden select-none"
     >
       <div className="flex flex-col items-center justify-center gap-3 opacity-[0.045] dark:opacity-[0.06] scale-125 sm:scale-150">
-        <BrandLogo size="xl" />
+        <BrandLogo size="xl" adaptiveBackdrop={false} />
         <span
           style={{ color: "var(--text-primary)" }}
           className="font-serif text-2xl sm:text-3xl font-bold tracking-[0.14em] uppercase"

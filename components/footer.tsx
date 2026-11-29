@@ -25,11 +25,11 @@ export function Footer() {
       <div className="mx-auto max-w-7xl space-y-10">
         <div className="grid gap-10 md:grid-cols-[1.8fr_1fr]">
           <div className="space-y-4">
-            <div className="flex items-center gap-3.5">
-              <BrandLogo size="md" />
+            <div className="inline-flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 brand-glass-pill backdrop-blur-md">
+              <BrandLogo size="md" adaptiveBackdrop={true} />
               <div>
-                <p className="font-serif text-3xl font-bold">
-                  Learn{" "}
+                <p className="brand-wordmark font-serif text-2xl sm:text-3xl font-bold leading-tight">
+                  Learn
                   <span style={{ color: "var(--accent-text, var(--accent-primary))" }}>
                     Sikhi
                   </span>

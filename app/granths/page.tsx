@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { createSectionGlideVariants } from "@/lib/motion-presets";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
@@ -560,6 +561,11 @@ type RemoteSectionLayout = {
 };
 
 export default function GranthsAndKirtanPage() {
+  const prefersReducedMotion = useReducedMotion();
+  const tabVariants = useMemo(
+    () => createSectionGlideVariants(Boolean(prefersReducedMotion), "x", 24),
+    [prefersReducedMotion]
+  );
   const [activeTab, setActiveTab] = useState<"kirtan" | "granths">("kirtan");
   const [kirtanCollectionFilter, setKirtanCollectionFilter] = useState<string>("All");
   const [kirtanQuery, setKirtanQuery] = useState("");
@@ -1351,14 +1357,20 @@ export default function GranthsAndKirtanPage() {
         {/* ================================================================
             TAB A & TAB B WITH SMOOTH GPU TRANSITION
         ================================================================ */}
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false} custom={activeTab === "kirtan" ? -1 : 1}>
         {activeTab === "kirtan" && (
           <motion.div
             key="granths-tab-panel-kirtan"
-            initial={{ opacity: 0, x: -16, scale: 0.99 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 16, scale: 0.99 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            custom={-1}
+            variants={tabVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            style={
+              prefersReducedMotion
+                ? undefined
+                : { willChange: "transform, opacity, filter" }
+            }
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full"
           >
             {/* Full-Width Educational Kirtan & 31 Ragas Hub + Verified / Local Tracks */}
@@ -2387,10 +2399,16 @@ export default function GranthsAndKirtanPage() {
         {activeTab === "granths" && (
           <motion.div
             key="granths-tab-panel-books"
-            initial={{ opacity: 0, x: 16, scale: 0.99 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: -16, scale: 0.99 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            custom={1}
+            variants={tabVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            style={
+              prefersReducedMotion
+                ? undefined
+                : { willChange: "transform, opacity, filter" }
+            }
             className="space-y-8"
           >
             {/* Search & Category Filter Bar */}

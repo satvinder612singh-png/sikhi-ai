@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { createSectionGlideVariants } from "@/lib/motion-presets";
 import { BookOpen, Heart, Image as ImageIcon, Repeat2, Upload } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
@@ -523,6 +524,11 @@ function SangatHubContent() {
   const [shareUploadMsg, setShareUploadMsg] = useState<string | null>(null);
 
   // Stealth Admin, Hero Banner, Overrides & Vichaar Comments
+  const prefersReducedMotion = useReducedMotion();
+  const bubbleVariants = useMemo(
+    () => createSectionGlideVariants(Boolean(prefersReducedMotion), "x", 24),
+    [prefersReducedMotion]
+  );
   const [isStealthAdmin, setIsStealthAdmin] = useState(false);
   const [heroBannerUrl, setHeroBannerUrl] = useState<string>(DEFAULT_HERO_BANNER);
   const [vichaarMap, setVichaarMap] = useState<Record<string, VichaarComment[]>>({});
@@ -2068,24 +2074,36 @@ function SangatHubContent() {
           </div>
         </div>
 
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" initial={false} custom={homeBubble === "sikhstacks" ? -1 : 1}>
           {homeBubble === "sikhstacks" ? (
             <motion.div
               key="bubble-sikhstacks"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              custom={-1}
+              variants={bubbleVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              style={
+                prefersReducedMotion
+                  ? undefined
+                  : { willChange: "transform, opacity, filter" }
+              }
             >
               <SikhStacksHub />
             </motion.div>
           ) : (
             <motion.div
               key="bubble-sikhinterest"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: "easeOut" }}
+              custom={1}
+              variants={bubbleVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              style={
+                prefersReducedMotion
+                  ? undefined
+                  : { willChange: "transform, opacity, filter" }
+              }
               className="space-y-6"
             >
               <section

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { createSlideVariants } from "@/lib/motion-presets";
 import {
   COMMONS_ART,
   ChitrakariCardHeader,
@@ -2304,6 +2305,8 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
   const cms = useCmsSiteState();
   const [liveEditMode] = useAdminEditMode();
   const isVerifiedLiveEdit = useVerifiedLiveEdit();
+  const prefersReducedMotion = useReducedMotion();
+  const slideVariants = createSlideVariants(Boolean(prefersReducedMotion));
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   const [modalItem, setModalItem] = useState<FoundationModalItem | null>(null);
@@ -2487,14 +2490,19 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           if (Math.abs(dx) > 70) go(dx < 0 ? index + 1 : index - 1);
         }}
       >
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence mode="wait" custom={dir} initial={false}>
           <motion.div
             key={SLIDES[index].id}
-            initial={{ opacity: 0, x: dir >= 0 ? 28 : -28, scale: 0.99 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: dir >= 0 ? -24 : 24, scale: 0.99 }}
-            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-            style={{ willChange: "transform, opacity" }}
+            custom={dir}
+            variants={slideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            style={
+              prefersReducedMotion
+                ? undefined
+                : { willChange: "transform, opacity, filter" }
+            }
           >
             {body}
           </motion.div>

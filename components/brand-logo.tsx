@@ -8,6 +8,8 @@ export interface BrandLogoProps {
   size?: BrandLogoSize;
   showText?: boolean;
   animated?: boolean;
+  /** Adds a subtle adaptive high-contrast medallion ring & glow so the emblem stands out on light, dark, or photographic backgrounds. */
+  adaptiveBackdrop?: boolean;
   className?: string;
 }
 
@@ -37,6 +39,7 @@ export function BrandLogo({
   size = "md",
   showText = false,
   animated = false,
+  adaptiveBackdrop = true,
   className = "",
 }: BrandLogoProps) {
   const uid = useId().replace(/:/g, "");
@@ -50,19 +53,23 @@ export function BrandLogo({
       className={`group/logo inline-flex items-center gap-3 select-none ${className}`}
     >
       <span
-        className={`relative inline-flex shrink-0 items-center justify-center rounded-full transition-transform duration-500 ease-out group-hover/logo:scale-105 ${SIZE_CLASSES[size]}`}
+        className={`relative inline-flex shrink-0 items-center justify-center rounded-full transition-transform duration-500 ease-out group-hover/logo:scale-105 ${
+          adaptiveBackdrop ? "brand-emblem-shell p-[2px]" : ""
+        } ${SIZE_CLASSES[size]}`}
       >
         {/* Dynamic theme-reactive aura on hover or when animated */}
         <span
           aria-hidden="true"
           style={{
             background:
-              "radial-gradient(circle, color-mix(in srgb, var(--accent-primary, #d4af37) 34%, transparent) 0%, color-mix(in srgb, var(--theme-accent-highlight, #d97706) 14%, transparent) 55%, transparent 75%)",
+              "radial-gradient(circle, color-mix(in srgb, var(--accent-primary, #d4af37) 40%, transparent) 0%, color-mix(in srgb, var(--theme-accent-highlight, #d97706) 18%, transparent) 55%, transparent 78%)",
           }}
-          className={`pointer-events-none absolute inset-0 rounded-full transition-opacity duration-500 ${
+          className={`pointer-events-none absolute -inset-1 rounded-full transition-opacity duration-500 motion-reduce:animate-none ${
             animated
               ? "opacity-90 animate-pulse"
-              : "opacity-0 group-hover/logo:opacity-100"
+              : adaptiveBackdrop
+                ? "opacity-45 group-hover/logo:opacity-100"
+                : "opacity-0 group-hover/logo:opacity-100"
           }`}
         />
 
@@ -71,23 +78,23 @@ export function BrandLogo({
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
           role="img"
-          aria-label="Learn Sikhi emblem: crossed Talwar swords, Dhaal shield, and Kataar dagger"
-          className="relative h-full w-full drop-shadow-[0_2px_10px_rgba(197,155,39,0.3)] transition-colors duration-500"
+          aria-label="LearnSikhi emblem: crossed Talwar swords, Dhaal shield, and Kataar dagger"
+          className="relative h-full w-full drop-shadow-[0_2px_10px_rgba(197,155,39,0.34)] transition-colors duration-500"
         >
           <defs>
             {/* Theme-bound Primary Metallic Accent Gradient */}
             <linearGradient id={goldGradId} x1="0%" y1="0%" x2="100%" y2="100%">
               <stop
                 offset="0%"
-                style={{ stopColor: "var(--theme-accent-bright, #E5C158)" }}
+                style={{ stopColor: "var(--logo-gold-light, #F5D372)" }}
               />
               <stop
                 offset="50%"
-                style={{ stopColor: "var(--accent-primary, #C59B27)" }}
+                style={{ stopColor: "var(--logo-gold-mid, #D4AF37)" }}
               />
               <stop
                 offset="100%"
-                style={{ stopColor: "var(--theme-accent-highlight, #D97706)" }}
+                style={{ stopColor: "var(--logo-gold-deep, #B45309)" }}
               />
             </linearGradient>
 
@@ -95,48 +102,48 @@ export function BrandLogo({
             <linearGradient id={saffronGradId} x1="0%" y1="100%" x2="100%" y2="0%">
               <stop
                 offset="0%"
-                style={{ stopColor: "var(--accent-primary, #C59B27)" }}
+                style={{ stopColor: "var(--logo-gold-deep, #B45309)" }}
               />
               <stop
                 offset="55%"
-                style={{ stopColor: "var(--theme-accent-bright, #E5C158)" }}
+                style={{ stopColor: "var(--logo-gold-light, #F5D372)" }}
               />
               <stop
                 offset="100%"
-                style={{ stopColor: "var(--theme-accent-highlight, #D97706)" }}
+                style={{ stopColor: "var(--logo-gold-mid, #D4AF37)" }}
               />
             </linearGradient>
 
             {/* Kataar & Talwar Blade Metallic Sheen */}
             <linearGradient id={bladeGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" style={{ stopColor: "#FAF6EE" }} />
+              <stop offset="0%" style={{ stopColor: "#FFFDF7" }} />
               <stop
                 offset="35%"
-                style={{ stopColor: "var(--theme-accent-bright, #E5C158)" }}
+                style={{ stopColor: "var(--logo-gold-light, #F5D372)" }}
               />
               <stop
                 offset="75%"
-                style={{ stopColor: "var(--accent-primary, #C59B27)" }}
+                style={{ stopColor: "var(--logo-gold-mid, #D4AF37)" }}
               />
               <stop
                 offset="100%"
-                style={{ stopColor: "var(--theme-accent-highlight, #9A7418)" }}
+                style={{ stopColor: "var(--logo-gold-deep, #9A7418)" }}
               />
             </linearGradient>
 
-            {/* Theme-bound Dhaal Shield Fill (--bg-surface & shield stops) */}
+            {/* High-Contrast Dhaal Shield Enamel Fill (stays deep & luminous on Light, Dark & OLED) */}
             <radialGradient id={shieldGradId} cx="50%" cy="42%" r="58%">
               <stop
                 offset="0%"
-                style={{ stopColor: "var(--logo-shield-start, #263B2D)" }}
+                style={{ stopColor: "var(--logo-shield-start, #243044)" }}
               />
               <stop
                 offset="65%"
-                style={{ stopColor: "var(--bg-surface, #1B2A20)" }}
+                style={{ stopColor: "var(--logo-shield-mid, #141B29)" }}
               />
               <stop
                 offset="100%"
-                style={{ stopColor: "var(--logo-shield-end, #111B14)" }}
+                style={{ stopColor: "var(--logo-shield-end, #090D16)" }}
               />
             </radialGradient>
           </defs>
@@ -156,7 +163,7 @@ export function BrandLogo({
             {/* Fuller blood-groove on Left-to-Right Talwar */}
             <path
               d="M30 95 C50 73, 74 46, 99 19"
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.75"
               strokeOpacity="0.65"
               strokeLinecap="round"
@@ -181,7 +188,7 @@ export function BrandLogo({
               ry="2.6"
               transform="rotate(45 16.5 107.5)"
               fill={`url(#${saffronGradId})`}
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.9"
             />
             {/* Knuckle-bow guard arc (Bottom-Left) */}
@@ -204,7 +211,7 @@ export function BrandLogo({
             {/* Fuller blood-groove on Right-to-Left Talwar */}
             <path
               d="M90 95 C70 73, 46 46, 21 19"
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.75"
               strokeOpacity="0.65"
               strokeLinecap="round"
@@ -229,7 +236,7 @@ export function BrandLogo({
               ry="2.6"
               transform="rotate(-45 103.5 107.5)"
               fill={`url(#${saffronGradId})`}
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.9"
             />
             {/* Knuckle-bow guard arc (Bottom-Right) */}
@@ -248,8 +255,8 @@ export function BrandLogo({
           <g
             className={
               animated
-                ? "origin-center animate-[spin_28s_linear_infinite]"
-                : "origin-center transition-transform duration-700 group-hover/logo:rotate-12"
+                ? "origin-center animate-[spin_28s_linear_infinite] motion-reduce:animate-none"
+                : "origin-center transition-transform duration-700 group-hover/logo:rotate-12 motion-reduce:transition-none"
             }
           >
             <circle
@@ -313,7 +320,7 @@ export function BrandLogo({
                 cx={boss.cx}
                 cy={boss.cy}
                 r="4.2"
-                style={{ fill: "var(--bg-surface, #1B2A20)" }}
+                style={{ fill: "var(--logo-shield-mid, #141B29)" }}
                 stroke={`url(#${goldGradId})`}
                 strokeWidth="1.4"
               />
@@ -334,8 +341,8 @@ export function BrandLogo({
             <path
               d="M60 11 L68.5 58 H51.5 Z"
               style={{
-                fill: "var(--bg-surface, #1B2A20)",
-                stroke: "var(--bg-surface, #1B2A20)",
+                fill: "var(--logo-shield-mid, #141B29)",
+                stroke: "var(--logo-shield-mid, #141B29)",
               }}
               strokeWidth="2.8"
               strokeLinejoin="round"
@@ -355,7 +362,7 @@ export function BrandLogo({
               y1="15"
               x2="60"
               y2="57"
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="1.1"
               strokeOpacity="0.75"
             />
@@ -376,7 +383,7 @@ export function BrandLogo({
               height="3.5"
               rx="1.5"
               fill={`url(#${saffronGradId})`}
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.8"
             />
 
@@ -388,7 +395,7 @@ export function BrandLogo({
               height="29"
               rx="1.5"
               fill={`url(#${goldGradId})`}
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.7"
             />
             <rect
@@ -398,7 +405,7 @@ export function BrandLogo({
               height="29"
               rx="1.5"
               fill={`url(#${goldGradId})`}
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.7"
             />
 
@@ -411,7 +418,7 @@ export function BrandLogo({
               rx="1.2"
               style={{
                 fill: "var(--theme-accent-bright, #E5C158)",
-                stroke: "var(--bg-surface, #1B2A20)",
+                stroke: "var(--logo-shield-mid, #141B29)",
               }}
               strokeWidth="0.6"
             />
@@ -422,7 +429,7 @@ export function BrandLogo({
               height="2.5"
               rx="1.2"
               fill={`url(#${saffronGradId})`}
-              style={{ stroke: "var(--bg-surface, #1B2A20)" }}
+              style={{ stroke: "var(--logo-shield-mid, #141B29)" }}
               strokeWidth="0.6"
             />
 
@@ -433,7 +440,7 @@ export function BrandLogo({
               r="2.3"
               style={{
                 fill: "var(--theme-accent-bright, #E5C158)",
-                stroke: "var(--bg-surface, #1B2A20)",
+                stroke: "var(--logo-shield-mid, #141B29)",
               }}
               strokeWidth="0.6"
             />
@@ -443,7 +450,7 @@ export function BrandLogo({
               r="2.3"
               style={{
                 fill: "var(--theme-accent-bright, #E5C158)",
-                stroke: "var(--bg-surface, #1B2A20)",
+                stroke: "var(--logo-shield-mid, #141B29)",
               }}
               strokeWidth="0.6"
             />
