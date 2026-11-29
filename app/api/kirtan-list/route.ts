@@ -87,7 +87,8 @@ export async function GET() {
       ""
   );
   const apiKey = stripWrappingQuotes(
-    process.env.GOOGLE_DRIVE_API_KEY ||
+    process.env.KIRTAN_DRIVE_API_KEY ||
+      process.env.GOOGLE_DRIVE_API_KEY ||
       process.env.NEXT_PUBLIC_GOOGLE_DRIVE_API_KEY ||
       ""
   );

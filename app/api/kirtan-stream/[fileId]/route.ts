@@ -18,6 +18,7 @@ async function proxyDriveAudio(
   }
 
   const apiKey = (
+    process.env.KIRTAN_DRIVE_API_KEY ||
     process.env.GOOGLE_DRIVE_API_KEY ||
     process.env.NEXT_PUBLIC_GOOGLE_DRIVE_API_KEY ||
     ""

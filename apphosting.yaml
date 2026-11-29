@@ -10,6 +10,10 @@ env:
     secret: FOUNDER_ADMIN_PASSWORD
   - variable: GOOGLE_DRIVE_API_KEY
     secret: GOOGLE_DRIVE_API_KEY
+  - variable: KIRTAN_DRIVE_API_KEY
+    secret: GOOGLE_DRIVE_API_KEY
+    availability:
+      - RUNTIME
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: AIzaSyA7I7ZYeUszxg-FAny72RIMHBP-CpHru7I
     availability:
