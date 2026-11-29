@@ -19,6 +19,16 @@ export interface UserProfileRecord {
   x_url: string | null;
   substack_url: string | null;
   website_url: string | null;
+  sangat_profile?: {
+    display_name?: string;
+    handle?: string;
+    role_badge?: string;
+    bio?: string;
+    avatar_preset?: string;
+    custom_avatar_data_url?: string | null;
+    accent_color?: string;
+    interests?: string[];
+  };
   created_at: string;
   updated_at: string;
 }
@@ -54,11 +64,12 @@ function docToProfile(
   data: Record<string, unknown>
 ): UserProfileRecord {
   const social = (data.social_links || {}) as Record<string, unknown>;
+  const sp = (data.sangat_profile || {}) as Record<string, unknown>;
   return {
     id: String(data.id || id),
-    username: String(data.username || sanitizeUsername("", id)),
-    display_name: String(data.display_name || "Sangat Member"),
-    bio: String(data.bio || ""),
+    username: String(data.username || sp.handle || sanitizeUsername("", id)),
+    display_name: String(data.display_name || sp.display_name || "Sangat Member"),
+    bio: String(data.bio || sp.bio || ""),
     instagram_url:
       typeof data.instagram_url === "string"
         ? data.instagram_url
@@ -89,6 +100,21 @@ function docToProfile(
         : typeof social.website_url === "string"
           ? social.website_url
           : null,
+    sangat_profile: {
+      display_name: typeof sp.display_name === "string" ? sp.display_name : undefined,
+      handle: typeof sp.handle === "string" ? sp.handle : undefined,
+      role_badge: typeof sp.role_badge === "string" ? sp.role_badge : undefined,
+      bio: typeof sp.bio === "string" ? sp.bio : undefined,
+      avatar_preset: typeof sp.avatar_preset === "string" ? sp.avatar_preset : undefined,
+      custom_avatar_data_url:
+        typeof sp.custom_avatar_data_url === "string"
+          ? sp.custom_avatar_data_url
+          : null,
+      accent_color: typeof sp.accent_color === "string" ? sp.accent_color : undefined,
+      interests: Array.isArray(sp.interests)
+        ? sp.interests.map((x) => String(x || "")).filter(Boolean)
+        : undefined,
+    },
     created_at: serializeTimestamp(data.created_at),
     updated_at: serializeTimestamp(data.updated_at || data.created_at),
   };

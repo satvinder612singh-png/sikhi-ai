@@ -9,9 +9,11 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
+import { MessageCircle } from "lucide-react";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
+import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import {
   useCmsSiteState,
   useAdminEditMode,
@@ -70,6 +72,7 @@ const focusRing =
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
+  const { openInbox, totalBadgeCount, incomingRequests } = useSangatSocial();
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
@@ -387,6 +390,31 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
           {user ? (
             <li className="shrink-0 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  openInbox(incomingRequests.length > 0 ? "requests" : "messages")
+                }
+                aria-label="Open Sangat Inbox & Messages"
+                title="Sangat Friends & Direct Messages"
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor:
+                    totalBadgeCount > 0
+                      ? "var(--accent-primary)"
+                      : "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+                className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-[#C59B27]" />
+                <span>Inbox</span>
+                {totalBadgeCount > 0 && (
+                  <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[10px] font-extrabold text-[#18181B]">
+                    {totalBadgeCount > 99 ? "99+" : totalBadgeCount}
+                  </span>
+                )}
+              </button>
               <Link
                 href="/profile"
                 style={{
@@ -463,6 +491,30 @@ export function Header({ solid = false }: { solid?: boolean }) {
               ✏️ Edit{liveEditMode ? ": ON" : ""}
             </button>
           )}
+          {user && (
+            <button
+              type="button"
+              onClick={() =>
+                openInbox(incomingRequests.length > 0 ? "requests" : "messages")
+              }
+              aria-label="Open Sangat Inbox"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor:
+                  totalBadgeCount > 0
+                    ? "var(--accent-primary)"
+                    : "var(--border-subtle)",
+              }}
+              className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg border ${focusRing}`}
+            >
+              <MessageCircle className="h-4 w-4 text-[#C59B27]" />
+              {totalBadgeCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[9px] font-extrabold text-[#18181B]">
+                  {totalBadgeCount > 9 ? "9+" : totalBadgeCount}
+                </span>
+              )}
+            </button>
+          )}
           <ThemeSwitcher />
           <button
             type="button"
@@ -526,10 +578,28 @@ export function Header({ solid = false }: { solid?: boolean }) {
           ))}
           <li className="mt-1 border-t pt-1" style={{ borderColor: "var(--border-subtle)" }}>
             {user ? (
-              <div className="flex items-center justify-between px-3 py-2">
-                <Link href="/?studio=1" onClick={() => setOpen(false)} className="text-sm font-medium">
-                  Profile
-                </Link>
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
+                <div className="flex items-center gap-3">
+                  <Link href="/profile" onClick={() => setOpen(false)} className="text-sm font-medium">
+                    Profile
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      openInbox(incomingRequests.length > 0 ? "requests" : "messages");
+                    }}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C59B27]"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>Inbox</span>
+                    {totalBadgeCount > 0 && (
+                      <span className="rounded-full bg-[#C59B27] px-1.5 py-0.5 text-[10px] font-extrabold text-[#18181B]">
+                        {totalBadgeCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={() => {

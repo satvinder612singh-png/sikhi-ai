@@ -6,6 +6,7 @@ import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
 import { PageTransitionShell } from "@/components/page-transition-shell";
+import { SangatSocialProvider } from "@/components/social/sangat-social-provider";
 import { SevaConcierge } from "@/components/seva-concierge";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
@@ -84,16 +85,18 @@ export default function RootLayout({
           Skip to main content
         </a>
         <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
-          <AmbientBackground />
-          <SikhiIconDefs />
-          <KirtanAudioProvider>
-            <KirtanPlayerProvider>
-              <div id="main-content" tabIndex={-1} className="outline-none">
-                <PageTransitionShell>{children}</PageTransitionShell>
-              </div>
-              <SevaConcierge />
-            </KirtanPlayerProvider>
-          </KirtanAudioProvider>
+          <SangatSocialProvider>
+            <AmbientBackground />
+            <SikhiIconDefs />
+            <KirtanAudioProvider>
+              <KirtanPlayerProvider>
+                <div id="main-content" tabIndex={-1} className="outline-none">
+                  <PageTransitionShell>{children}</PageTransitionShell>
+                </div>
+                <SevaConcierge />
+              </KirtanPlayerProvider>
+            </KirtanAudioProvider>
+          </SangatSocialProvider>
         </AuthProvider>
       </body>
     </html>

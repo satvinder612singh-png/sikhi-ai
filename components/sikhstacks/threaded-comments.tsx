@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigUp, MessageSquare, CornerDownRight, Send } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import type { PostCommentRecord } from "@/app/api/post-comments/route";
 
 interface ThreadedCommentsProps {
@@ -54,6 +55,7 @@ export function ThreadedComments({
   onCountChange,
 }: ThreadedCommentsProps) {
   const { user } = useAuth();
+  const { openProfileCard } = useSangatSocial();
   const [comments, setComments] = useState<PostCommentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [newBody, setNewBody] = useState("");
@@ -211,17 +213,30 @@ export function ThreadedComments({
         >
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
-                }}
-                className="w-6 h-6 rounded-full border inline-flex items-center justify-center font-semibold text-[11px] shrink-0"
+              <button
+                type="button"
+                onClick={() =>
+                  openProfileCard({
+                    uid: node.author_id || null,
+                    displayName: node.author_name,
+                  })
+                }
+                className="flex items-center gap-2 min-w-0 text-left group"
               >
-                {node.author_name.slice(0, 1).toUpperCase()}
-              </span>
-              <span className="font-semibold truncate">{node.author_name}</span>
+                <span
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                  className="w-6 h-6 rounded-full border inline-flex items-center justify-center font-semibold text-[11px] shrink-0 group-hover:border-[#C59B27] transition-colors"
+                >
+                  {node.author_name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="font-semibold truncate group-hover:text-[#C59B27] group-hover:underline transition-colors">
+                  {node.author_name}
+                </span>
+              </button>
               <span
                 style={{ color: "var(--theme-text-muted)" }}
                 className="text-[11px] shrink-0"

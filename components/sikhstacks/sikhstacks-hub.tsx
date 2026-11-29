@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { isStealthAdminEmail } from "@/components/editable-heritage-image";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
@@ -55,6 +56,7 @@ function formatShortDate(iso: string): string {
 
 export function SikhStacksHub() {
   const { user } = useAuth();
+  const { openProfileCard } = useSangatSocial();
   const [dbPosts, setDbPosts] = useState<ArticleRecord[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -427,15 +429,19 @@ export function SikhStacksHub() {
                 className="flex flex-wrap items-center justify-between gap-2.5 text-xs font-medium pt-1"
               >
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <Link
-                    href={`/u/${encodeURIComponent(
-                      selectedPost.author_id || selectedPost.author_name
-                    )}`}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openProfileCard({
+                        uid: selectedPost.author_id || null,
+                        displayName: selectedPost.author_name,
+                      })
+                    }
                     style={{ color: "var(--text-primary)" }}
-                    className="font-semibold hover:underline"
+                    className="font-semibold hover:underline hover:text-[#C59B27] transition-colors"
                   >
                     {selectedPost.author_name}
-                  </Link>
+                  </button>
                   <span>·</span>
                   <span>{formatShortDate(selectedPost.created_at)}</span>
                   <span>·</span>
@@ -1109,16 +1115,20 @@ export function SikhStacksHub() {
                       >
                         {post.category}
                       </span>
-                      <Link
-                        href={`/u/${encodeURIComponent(
-                          post.author_id || post.author_name
-                        )}`}
-                        onClick={(e) => e.stopPropagation()}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openProfileCard({
+                            uid: post.author_id || null,
+                            displayName: post.author_name,
+                          });
+                        }}
                         style={{ color: "var(--theme-text-muted)" }}
                         className="truncate hover:underline hover:text-[var(--text-primary)]"
                       >
                         {post.author_name}
-                      </Link>
+                      </button>
                       <span style={{ color: "var(--theme-text-muted)" }}>·</span>
                       <span style={{ color: "var(--theme-text-muted)" }}>
                         {formatShortDate(post.created_at)}

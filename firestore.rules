@@ -21,6 +21,41 @@ service cloud.firestore {
         );
     }
 
+    function isDeterministicPair(pairId, uidA, uidB) {
+      return uidA is string
+        && uidB is string
+        && uidA.size() > 0
+        && uidB.size() > 0
+        && uidA != uidB
+        && (
+          (uidA < uidB && pairId == uidA + '_' + uidB)
+          || (uidB < uidA && pairId == uidB + '_' + uidA)
+        );
+    }
+
+    function hasSortedParticipants(pairId, participants, uidA, uidB) {
+      return participants is list
+        && participants.size() == 2
+        && isDeterministicPair(pairId, uidA, uidB)
+        && (
+          (uidA < uidB && participants[0] == uidA && participants[1] == uidB)
+          || (uidB < uidA && participants[0] == uidB && participants[1] == uidA)
+        );
+    }
+
+    function isPairIdParticipant(pairId) {
+      return isSignedIn()
+        && pairId.split('_').size() == 2
+        && request.auth.uid in pairId.split('_');
+    }
+
+    function isAcceptedFriends(pairId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/friend_requests/$(pairId))
+        && get(/databases/$(database)/documents/friend_requests/$(pairId)).data.status == 'accepted'
+        && request.auth.uid in get(/databases/$(database)/documents/friend_requests/$(pairId)).data.participants;
+    }
+
     // 1. components/kirtan-audio-context.tsx
     //    - Public read (getDocs orderBy created_at desc limit 50)
     //    - Public create (new submissions forced to status == 'pending_review')
@@ -83,19 +118,30 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
-    // 3. components/sangat/profile-studio-modal.tsx
-    //    - Owner-only upsert (merge) of Sangat Profile Studio fields
-    //    - Public/profile reads happen via /api/profiles (Admin SDK)
+    // 3. components/sangat/profile-studio-modal.tsx & lib/sangat-social.ts
+    //    - Safe public profile reads for authenticated Sangat members
+    //      (profiles/{userId} stores only public fields — never email/phone/tokens)
+    //    - Owner-only upsert (merge) of whitelisted Sangat Profile Studio fields
     match /profiles/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn()
+        && request.query.limit != null
+        && request.query.limit <= 30;
+
       allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
           'id',
+          'username',
           'display_name',
           'bio',
           'sangat_profile',
           'updated_at'
         ])
         && request.resource.data.id == userId
+        && (
+          !('username' in request.resource.data)
+          || (request.resource.data.username is string && request.resource.data.username.size() <= 40)
+        )
         && request.resource.data.display_name is string
         && request.resource.data.display_name.size() <= 100
         && request.resource.data.bio is string
@@ -104,18 +150,179 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'id',
+          'username',
           'display_name',
           'bio',
           'sangat_profile',
           'updated_at'
         ])
         && request.resource.data.id == userId
+        && (
+          !('username' in request.resource.data)
+          || (request.resource.data.username is string && request.resource.data.username.size() <= 40)
+        )
         && request.resource.data.display_name is string
         && request.resource.data.display_name.size() <= 100
         && request.resource.data.bio is string
         && request.resource.data.bio.size() <= 1000;
 
-      allow read, delete: if false;
+      allow delete: if false;
+    }
+
+    // 4. lib/sangat-social.ts — Friend / Connection Requests
+    //    - Deterministic doc ID `sortedUid1_sortedUid2` prevents self-requests & duplicates
+    //    - Strict participant-only read/write access
+    match /friend_requests/{requestId} {
+      allow get: if isSignedIn() && (
+        resource == null
+          ? isPairIdParticipant(requestId)
+          : (request.auth.uid in resource.data.participants)
+      );
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'participants',
+          'from_uid',
+          'to_uid',
+          'status',
+          'from_profile',
+          'to_profile',
+          'created_at',
+          'updated_at'
+        ])
+        && request.resource.data.id == requestId
+        && request.resource.data.from_uid == request.auth.uid
+        && hasSortedParticipants(
+          requestId,
+          request.resource.data.participants,
+          request.resource.data.from_uid,
+          request.resource.data.to_uid
+        )
+        && request.resource.data.status == 'pending';
+
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.created_at == resource.data.created_at
+        && (
+          // Recipient accepts or declines a pending incoming request
+          (
+            resource.data.status == 'pending'
+            && resource.data.to_uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status',
+              'updated_at'
+            ])
+            && request.resource.data.status in ['accepted', 'declined']
+          )
+          ||
+          // Either participant re-sends a fresh request after a declined request
+          (
+            resource.data.status == 'declined'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'from_uid',
+              'to_uid',
+              'status',
+              'from_profile',
+              'to_profile',
+              'updated_at'
+            ])
+            && request.resource.data.status == 'pending'
+            && request.resource.data.from_uid == request.auth.uid
+            && request.resource.data.to_uid in resource.data.participants
+            && request.resource.data.to_uid != request.auth.uid
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && request.auth.uid in resource.data.participants
+        && (
+          (resource.data.status == 'pending' && resource.data.from_uid == request.auth.uid)
+          || resource.data.status == 'accepted'
+          || resource.data.status == 'declined'
+        );
+    }
+
+    // 5. lib/sangat-social.ts — Direct Message Threads & Messages
+    //    - Deterministic thread ID `sortedUid1_sortedUid2`
+    //    - Locked behind accepted friendship (`isAcceptedFriends(threadId)`)
+    match /dm_threads/{threadId} {
+      allow get: if isSignedIn() && (
+        resource == null
+          ? isAcceptedFriends(threadId)
+          : (request.auth.uid in resource.data.participants)
+      );
+
+      allow list: if isSignedIn()
+        && request.auth.uid in resource.data.participants;
+
+      allow create: if isAcceptedFriends(threadId)
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'participants',
+          'participant_profiles',
+          'last_message',
+          'last_sender_uid',
+          'last_message_at',
+          'unread_counts',
+          'created_at',
+          'updated_at'
+        ])
+        && request.resource.data.id == threadId
+        && request.resource.data.participants == get(/databases/$(database)/documents/friend_requests/$(threadId)).data.participants
+        && request.resource.data.last_message is string
+        && request.resource.data.last_message.size() <= 300
+        && (
+          request.resource.data.last_sender_uid == null
+          || request.resource.data.last_sender_uid == request.auth.uid
+        );
+
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participants
+        && isAcceptedFriends(threadId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'participant_profiles',
+          'last_message',
+          'last_sender_uid',
+          'last_message_at',
+          'unread_counts',
+          'updated_at'
+        ])
+        && request.resource.data.last_message is string
+        && request.resource.data.last_message.size() <= 300
+        && (
+          request.resource.data.last_sender_uid == null
+          || request.resource.data.last_sender_uid == resource.data.last_sender_uid
+          || request.resource.data.last_sender_uid == request.auth.uid
+        );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isAcceptedFriends(threadId)
+          && exists(/databases/$(database)/documents/dm_threads/$(threadId))
+          && request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants;
+
+        allow create: if isAcceptedFriends(threadId)
+          && existsAfter(/databases/$(database)/documents/dm_threads/$(threadId))
+          && request.auth.uid in getAfter(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants
+          && request.resource.data.keys().hasOnly([
+            'sender_uid',
+            'text',
+            'created_at'
+          ])
+          && request.resource.data.sender_uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 2000;
+
+        allow update, delete: if false;
+      }
     }
 
     // 4. lib/games-economy.ts

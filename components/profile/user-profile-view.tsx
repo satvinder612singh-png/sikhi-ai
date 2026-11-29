@@ -7,17 +7,24 @@ import {
   AtSign,
   BookOpen,
   Briefcase,
+  Check,
+  Clock,
   Edit3,
   Globe,
   Image as ImageIcon,
+  MessageCircle,
   Repeat2,
   Save,
   Trash2,
+  UserPlus,
   X,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
+import { useSangatSocial } from "@/components/social/sangat-social-provider";
+import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { summaryToSnapshot } from "@/lib/sangat-social";
 import type { UserProfileRecord } from "@/app/api/profiles/route";
 import type { ReshareRecord } from "@/app/api/reshares/route";
 import type { ArticleRecord } from "@/lib/articles-store";
@@ -38,7 +45,17 @@ type ProfileTab = "sikhstacks" | "sikhinterest" | "reshares";
 
 export function UserProfileView({ profileId }: { profileId?: string }) {
   const { user } = useAuth();
+  const {
+    getRelationship,
+    openProfileCard,
+    sendFriendRequest,
+    cancelFriendRequest,
+    acceptFriendRequest,
+    declineFriendRequest,
+    openDirectMessage,
+  } = useSangatSocial();
   const effectiveLookup = profileId || user?.id || "";
+  const [socialBusy, setSocialBusy] = useState(false);
 
   const [profile, setProfile] = useState<UserProfileRecord | null>(null);
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
@@ -335,16 +352,32 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
-                  <div
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--accent-text)",
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!profile) return;
+                      openProfileCard({
+                        uid: profile.id,
+                        displayName: profile.display_name,
+                        handle: profile.username,
+                        bio: profile.bio,
+                        roleBadge: profile.sangat_profile?.role_badge || "Sangat Member",
+                        avatarPreset: profile.sangat_profile?.avatar_preset || "khanda-crest",
+                        customAvatarUrl: profile.sangat_profile?.custom_avatar_data_url || null,
+                        accentColor: profile.sangat_profile?.accent_color || "darbar-gold",
+                        interests: profile.sangat_profile?.interests || [],
+                        contributionsCount: articles.length + pins.length,
+                      });
                     }}
-                    className="h-14 w-14 rounded-full border flex items-center justify-center font-serif text-2xl font-bold shrink-0"
+                    title="Open Sangat Profile Card"
+                    className="shrink-0 transition-transform hover:scale-105"
                   >
-                    {(profile?.display_name || "S").slice(0, 1).toUpperCase()}
-                  </div>
+                    <SikhHeritageAvatar
+                      preset={profile?.sangat_profile?.avatar_preset || "khanda-crest"}
+                      customDataUrl={profile?.sangat_profile?.custom_avatar_data_url || null}
+                      size="lg"
+                    />
+                  </button>
                   <div className="space-y-1">
                     <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
                       {profile?.display_name || "Sangat Member"}
@@ -368,7 +401,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   </div>
                 </div>
 
-                {isOwnProfile && (
+                {isOwnProfile ? (
                   <button
                     type="button"
                     onClick={() => setIsEditing((v) => !v)}
@@ -390,6 +423,168 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                       </>
                     )}
                   </button>
+                ) : (
+                  (() => {
+                    const targetUid = profile?.id || null;
+                    const rel = getRelationship(targetUid);
+                    const targetSnap = targetUid
+                      ? summaryToSnapshot({
+                          uid: targetUid,
+                          displayName: profile?.display_name || "Sangat Member",
+                          handle: profile?.username || "sangat_member",
+                          roleBadge:
+                            profile?.sangat_profile?.role_badge || "Sangat Member",
+                          avatarPreset:
+                            profile?.sangat_profile?.avatar_preset || "khanda-crest",
+                          customAvatarUrl:
+                            profile?.sangat_profile?.custom_avatar_data_url || null,
+                          accentColor:
+                            profile?.sangat_profile?.accent_color || "darbar-gold",
+                        })
+                      : null;
+
+                    if (rel.status === "unauthenticated") {
+                      return (
+                        <Link
+                          href="/login"
+                          style={{
+                            backgroundColor: "var(--accent-primary)",
+                            color: "var(--cta-text)",
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold shrink-0"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          Sign in to Connect
+                        </Link>
+                      );
+                    }
+                    if (!targetUid || !targetSnap) return null;
+
+                    if (rel.status === "accepted") {
+                      return (
+                        <button
+                          type="button"
+                          disabled={socialBusy}
+                          onClick={async () => {
+                            setSocialBusy(true);
+                            try {
+                              await openDirectMessage(targetSnap);
+                            } finally {
+                              setSocialBusy(false);
+                            }
+                          }}
+                          style={{
+                            background:
+                              "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                            color: "var(--cta-text)",
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold shadow-sm hover:brightness-105 disabled:opacity-60 shrink-0"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          Message
+                        </button>
+                      );
+                    }
+
+                    if (rel.status === "incoming_pending") {
+                      return (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={socialBusy}
+                            onClick={async () => {
+                              setSocialBusy(true);
+                              try {
+                                await acceptFriendRequest(targetUid);
+                              } finally {
+                                setSocialBusy(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-60"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            disabled={socialBusy}
+                            onClick={async () => {
+                              setSocialBusy(true);
+                              try {
+                                await declineFriendRequest(targetUid);
+                              } finally {
+                                setSocialBusy(false);
+                              }
+                            }}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold hover:border-red-500/50 hover:text-red-400"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                            Decline
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    if (rel.status === "outgoing_pending") {
+                      return (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold"
+                          >
+                            <Clock className="w-3.5 h-3.5 text-[#C59B27]" />
+                            Request Pending
+                          </span>
+                          <button
+                            type="button"
+                            disabled={socialBusy}
+                            onClick={async () => {
+                              setSocialBusy(true);
+                              try {
+                                await cancelFriendRequest(targetUid);
+                              } finally {
+                                setSocialBusy(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs font-bold text-red-400 hover:bg-red-500/20"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        type="button"
+                        disabled={socialBusy}
+                        onClick={async () => {
+                          setSocialBusy(true);
+                          try {
+                            await sendFriendRequest(targetSnap);
+                          } finally {
+                            setSocialBusy(false);
+                          }
+                        }}
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                          color: "var(--cta-text)",
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold shadow-sm hover:brightness-105 disabled:opacity-60 shrink-0"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        Add Friend
+                      </button>
+                    );
+                  })()
                 )}
               </div>
 

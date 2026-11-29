@@ -3,6 +3,8 @@
 import React, { useState, useRef } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { PROFILE_ACCENT_PRESETS } from "@/lib/sangat-social";
+import { DiscordProfilePopoutModal } from "@/components/social/discord-profile-popout";
 
 export type AvatarPresetId =
   | "khanda-crest"
@@ -29,6 +31,7 @@ export type SangatUserProfile = {
   bio: string;
   avatarPreset: AvatarPresetId;
   customAvatarDataUrl: string | null;
+  accentColor?: string;
   interests: string[];
 };
 
@@ -39,6 +42,7 @@ export const DEFAULT_SANGAT_PROFILE: SangatUserProfile = {
   bio: "Exploring Gurbani Viyakaran, classical Sikh manuscripts, Puratan Raag Kirtan, and sovereign Panthic history.",
   avatarPreset: "khanda-crest",
   customAvatarDataUrl: null,
+  accentColor: "darbar-gold",
   interests: [
     "Gurbani Research",
     "Sikh History",
@@ -298,6 +302,9 @@ export function ProfileStudioModal({
   const [customAvatarDataUrl, setCustomAvatarDataUrl] = useState<string | null>(
     profile.customAvatarDataUrl
   );
+  const [accentColor, setAccentColor] = useState<string>(
+    profile.accentColor || "darbar-gold"
+  );
   const [interests, setInterests] = useState<string[]>(profile.interests);
   const [customTagInput, setCustomTagInput] = useState("");
   const [saveBanner, setSaveBanner] = useState<string | null>(null);
@@ -350,6 +357,7 @@ export function ProfileStudioModal({
       bio: bio.trim(),
       avatarPreset,
       customAvatarDataUrl,
+      accentColor,
       interests,
     };
 
@@ -365,6 +373,7 @@ export function ProfileStudioModal({
           doc(db, "profiles", uid),
           {
             id: uid,
+            username: updated.handle,
             display_name: updated.displayName,
             bio: updated.bio,
             sangat_profile: {
@@ -374,6 +383,7 @@ export function ProfileStudioModal({
               bio: updated.bio,
               avatar_preset: updated.avatarPreset,
               custom_avatar_data_url: updated.customAvatarDataUrl,
+              accent_color: updated.accentColor || "darbar-gold",
               interests: updated.interests,
               updated_at: serverTimestamp(),
             },
@@ -563,6 +573,36 @@ export function ProfileStudioModal({
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Profile Card Accent Banner Picker */}
+              <div className="pt-3 border-t border-[#C59B27]/20 space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                  Profile Card Accent Banner
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {PROFILE_ACCENT_PRESETS.map((preset) => {
+                    const active = accentColor === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setAccentColor(preset.id)}
+                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "border-2 border-[#C59B27] shadow-sm"
+                            : "border-[#C59B27]/25 opacity-80 hover:opacity-100"
+                        }`}
+                      >
+                        <span
+                          style={{ background: preset.bannerGradient }}
+                          className="h-3.5 w-3.5 rounded-full border border-white/30"
+                        />
+                        <span>{preset.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -813,109 +853,45 @@ export function ProfileStudioModal({
 
 /**
  * Public Researcher Profile Card Modal when clicking any author's name on /sangat.
+ * Powered by the Discord-style glassmorphic profile card with live Friend / DM actions.
  */
 export function PublicResearcherProfileModal({
   author,
   onClose,
 }: {
   author: {
+    uid?: string | null;
     name: string;
     handle: string;
     role: string;
     bio: string;
     avatarPreset: AvatarPresetId | string;
     customAvatar?: string | null;
+    accentColor?: string;
     interests: string[];
     contributionsCount: number;
   } | null;
   onClose: () => void;
 }) {
-  if (!author) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Researcher Profile: ${author.name}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-    >
-      <div
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--accent-primary)",
-          color: "var(--text-primary)",
-        }}
-        className="w-full max-w-lg rounded-3xl border-2 p-6 sm:p-8 shadow-2xl space-y-5"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <SikhHeritageAvatar
-              preset={author.avatarPreset}
-              customDataUrl={author.customAvatar}
-              size="lg"
-            />
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#C59B27]/15 border border-[#C59B27]/40 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
-                {author.role}
-              </span>
-              <h3 className="text-xl sm:text-2xl font-serif font-bold mt-1">
-                {author.name}
-              </h3>
-              <p className="text-xs font-mono text-[#C59B27]">
-                @{author.handle.replace(/^@/, "")}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-3 py-1.5 rounded-xl border border-[#C59B27]/40 text-xs font-bold"
-          >
-            ✕
-          </button>
-        </div>
-
-        <p
-          style={{ color: "var(--theme-text-muted)" }}
-          className="text-sm leading-relaxed"
-        >
-          {author.bio}
-        </p>
-
-        <div className="space-y-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
-            Focus Areas &amp; Interests
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {author.interests.map((tag) => (
-              <span
-                key={tag}
-                style={{
-                  backgroundColor: "var(--bg-primary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="px-2.5 py-1 rounded-full border text-xs font-semibold"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="pt-4 border-t border-[#C59B27]/25 flex items-center justify-between text-xs">
-          <span className="font-bold text-[#C59B27]">
-            {author.contributionsCount} Published Contributions on /sangat
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] font-bold"
-          >
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
+    <DiscordProfilePopoutModal
+      profile={
+        author
+          ? {
+              uid: author.uid ?? null,
+              displayName: author.name,
+              handle: author.handle,
+              roleBadge: author.role,
+              bio: author.bio,
+              avatarPreset: author.avatarPreset,
+              customAvatarUrl: author.customAvatar ?? null,
+              accentColor: author.accentColor || "darbar-gold",
+              interests: author.interests,
+              contributionsCount: author.contributionsCount,
+            }
+          : null
+      }
+      onClose={onClose}
+    />
   );
 }
