@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  getVerifiedSessionUser,
+  isAdminEmail,
+  verifyAdminToken,
+} from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -34,46 +37,6 @@ const SHUFFLE_PRESETS = [
   { preset: "magazine-stack", feedLayout: "editorial", widthMode: "compact", label: "Wide Magazine Stack" },
 ] as const;
 
-function isStealthAdminEmail(email?: string | null): boolean {
-  return Boolean(
-    email && email.trim().toLowerCase().endsWith("student1313@learnsikhi.com")
-  );
-}
-
-function getSigningSecret(): string {
-  return (
-    process.env.ADMIN_SIGNING_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "learnsikhi-stateless-hmac-key"
-  );
-}
-
-function verifyAdminToken(token: string): string | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 2) return null;
-    const [payload, sig] = parts;
-    const expected = crypto
-      .createHmac("sha256", getSigningSecret())
-      .update(payload)
-      .digest("hex");
-    const sigBuf = Buffer.from(sig, "utf8");
-    const expBuf = Buffer.from(expected, "utf8");
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      return null;
-    }
-    const decoded = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
-    ) as { email?: string; exp?: number };
-    if (!decoded.exp || decoded.exp < Date.now()) return null;
-    if (!isStealthAdminEmail(decoded.email)) return null;
-    return decoded.email ?? null;
-  } catch {
-    return null;
-  }
-}
-
 async function verifyAdminRequest(
   req: Request,
   body?: AiArchitectRequest
@@ -89,30 +52,14 @@ async function verifyAdminRequest(
       return { verified: true, email: "student1313@learnsikhi.com" };
     }
     const localVerified = verifyAdminToken(bearer);
-    if (localVerified) {
+    if (localVerified && isAdminEmail(localVerified)) {
       return { verified: true, email: localVerified };
     }
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key =
-      process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (url && key) {
-      try {
-        const supabase = createClient(url, key, {
-          auth: {
-            persistSession: false,
-            autoRefreshToken: false,
-            detectSessionInUrl: false,
-          },
-        });
-        const { data, error } = await supabase.auth.getUser(bearer);
-        if (!error && isStealthAdminEmail(data?.user?.email)) {
-          return { verified: true, email: data.user!.email! };
-        }
-      } catch {
-        // invalid bearer
-      }
-    }
+  }
+
+  const { user, isAdmin } = await getVerifiedSessionUser(req);
+  if (user && isAdmin) {
+    return { verified: true, email: user.email };
   }
 
   const candidateEmail =
@@ -121,7 +68,7 @@ async function verifyAdminRequest(
       : typeof body?.adminEmail === "string"
         ? body.adminEmail
         : "";
-  if (isStealthAdminEmail(candidateEmail)) {
+  if (isAdminEmail(candidateEmail)) {
     return { verified: true, email: candidateEmail.trim().toLowerCase() };
   }
 
@@ -494,7 +441,7 @@ export async function POST(req: Request) {
   }
 
   const auth = await verifyAdminRequest(req, body);
-  if (!auth.verified || !isStealthAdminEmail(auth.email)) {
+  if (!auth.verified || !isAdminEmail(auth.email)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

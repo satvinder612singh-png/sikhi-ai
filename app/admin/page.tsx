@@ -112,7 +112,7 @@ const SECURITY_CONTROLS: {
     key: "requireEmailVerification",
     title: "Require Email Verification",
     description:
-      "Users must have a verified Supabase email address before they can submit articles, comments, or Kirtan suggestions.",
+      "Users must have a verified Firebase email address before they can submit articles, comments, or Kirtan suggestions.",
   },
   {
     key: "requireSignInForSubmissions",
@@ -1099,7 +1099,7 @@ export default function AdminControlCenterPage() {
                       </h2>
                       <p className="text-xs opacity-75">
                         Paste any 5TB Google Drive share link or direct MP3 URL. Streams through{" "}
-                        <code>/api/media-stream</code> with zero Supabase storage cost.
+                        <code>/api/media-stream</code> with zero Firebase Storage cost.
                       </p>
                     </div>
 

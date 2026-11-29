@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import {
   EditableHeritageImage,
@@ -600,7 +600,7 @@ export default function GranthsAndKirtanPage() {
   const [subBy, setSubBy] = useState("");
   const [subMsg, setSubMsg] = useState<string | null>(null);
 
-  // Pass 2: Admin Supabase Storage (kirtan-audio) Upload Panel State
+  // Pass 2: Admin Firebase Cloud Storage (kirtan-audio) Upload Panel State
   const [isAdminUploadOpen, setIsAdminUploadOpen] = useState(false);
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadTitle, setUploadTitle] = useState("");
@@ -715,7 +715,7 @@ export default function GranthsAndKirtanPage() {
           gurmukhiTitle: rt.gurmukhi || "ਗੁਰਮਤਿ ਕੀਰਤਨ",
           ragi: rt.ragi,
           raag: rt.raag || "Gurmat Kirtan",
-          angCitation: "Supabase Audio Vault",
+          angCitation: "Firebase Audio Vault",
           tantiSaaj: rt.pehar || "All Pehars",
           timeOfDay: rt.pehar || "All Pehars",
           durationLabel: rt.duration || "Kirtan",
@@ -848,7 +848,7 @@ export default function GranthsAndKirtanPage() {
       } | null;
 
       if (!res.ok || !data?.ok || !data.track) {
-        setUploadError(data?.error || "Upload failed. Check Supabase kirtan-audio settings.");
+        setUploadError(data?.error || "Upload failed. Check Firebase kirtan-audio storage settings.");
         setUploadingKirtan(false);
         return;
       }
@@ -1011,32 +1011,14 @@ export default function GranthsAndKirtanPage() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const syncVerified = async () => {
-      if (!user) {
-        if (active) setEmailVerified(false);
-        return;
-      }
-      const supabase = getSupabaseBrowserClient();
-      if (!supabase) {
-        if (active) setEmailVerified(true);
-        return;
-      }
-      try {
-        const { data } = await supabase.auth.getUser();
-        const confirmed = Boolean(
-          data?.user?.email_confirmed_at ||
-            (data?.user as { confirmed_at?: string } | undefined)?.confirmed_at
-        );
-        if (active) setEmailVerified(confirmed);
-      } catch {
-        if (active) setEmailVerified(false);
-      }
-    };
-    void syncVerified();
-    return () => {
-      active = false;
-    };
+    if (!user) {
+      setEmailVerified(false);
+      return;
+    }
+    const auth = getFirebaseAuth();
+    setEmailVerified(
+      Boolean(user.emailVerified ?? auth?.currentUser?.emailVerified ?? true)
+    );
   }, [user]);
 
   const allowGuestKirtan = isAdmin || secCfg.allowGuestKirtanPlay !== false;
@@ -1415,7 +1397,7 @@ export default function GranthsAndKirtanPage() {
                       }}
                       className="px-4 py-2.5 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
                     >
-                      {isAdminUploadOpen ? "✕ Close Upload Panel" : "+ Upload Kirtan (Supabase)"}
+                      {isAdminUploadOpen ? "✕ Close Upload Panel" : "+ Upload Kirtan (Firebase)"}
                     </button>
                   )}
                   {allowGuestKirtan ? (
@@ -1481,7 +1463,7 @@ export default function GranthsAndKirtanPage() {
                   )}
                 </div>
 
-                {/* Admin-Only "+ Upload Kirtan" Panel (Supabase Storage bucket: kirtan-audio) */}
+                {/* Admin-Only "+ Upload Kirtan" Panel (Firebase Storage: kirtan-audio) */}
                 {isVerifiedLiveEdit && isAdminUploadOpen && (
                   <form
                     onSubmit={handleAdminKirtanUpload}
@@ -1490,7 +1472,7 @@ export default function GranthsAndKirtanPage() {
                     <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2">
                       <div>
                         <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
-                          Supabase Storage • Bucket: kirtan-audio
+                          Firebase Cloud Storage • Folder: kirtan-audio
                         </p>
                         <h3 className="text-sm font-serif font-bold text-white">
                           Upload Kirtan Track to Sanctuary Playlist
@@ -1513,7 +1495,7 @@ export default function GranthsAndKirtanPage() {
 
                     <div className="space-y-1">
                       <label className="block text-[11px] font-bold text-amber-200">
-                        Audio File (.mp3 / .m4a / .wav — streamed from Supabase Storage)
+                        Audio File (.mp3 / .m4a / .wav — streamed from Firebase Storage)
                       </label>
                       <input
                         type="file"
@@ -1912,7 +1894,7 @@ export default function GranthsAndKirtanPage() {
                       </p>
                       <p className="text-xs text-[#CBD5E1] max-w-md mx-auto leading-relaxed">
                         {isVerifiedLiveEdit
-                          ? "Click + Upload Kirtan above to upload MP3/M4A files to Supabase Storage (kirtan-audio)."
+                          ? "Click + Upload Kirtan above to upload MP3/M4A files to Firebase Cloud Storage (kirtan-audio)."
                           : "Switch back to All Playable Tracks or load a local MP3 preview."}
                       </p>
                     </div>

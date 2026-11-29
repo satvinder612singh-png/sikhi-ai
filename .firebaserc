@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "npx firebase-tools deploy --only firestore:indexes": "learn-sikhi-c90b3"
+  },
+  "targets": {},
+  "etags": {}
+}

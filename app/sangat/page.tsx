@@ -8,7 +8,7 @@ import { BookOpen, Heart, Image as ImageIcon, Repeat2, Upload } from "lucide-rea
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
 import {
@@ -407,32 +407,14 @@ function SangatHubContent() {
   const [emailVerified, setEmailVerified] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const syncVerified = async () => {
-      if (!user) {
-        if (active) setEmailVerified(false);
-        return;
-      }
-      const supabase = getSupabaseBrowserClient();
-      if (!supabase) {
-        if (active) setEmailVerified(true);
-        return;
-      }
-      try {
-        const { data } = await supabase.auth.getUser();
-        const confirmed = Boolean(
-          data?.user?.email_confirmed_at ||
-            (data?.user as { confirmed_at?: string } | undefined)?.confirmed_at
-        );
-        if (active) setEmailVerified(confirmed);
-      } catch {
-        if (active) setEmailVerified(false);
-      }
-    };
-    void syncVerified();
-    return () => {
-      active = false;
-    };
+    if (!user) {
+      setEmailVerified(false);
+      return;
+    }
+    const auth = getFirebaseAuth();
+    setEmailVerified(
+      Boolean(user.emailVerified ?? auth?.currentUser?.emailVerified ?? true)
+    );
   }, [user]);
 
   // Mode 1: Substack Blogs State
@@ -605,7 +587,7 @@ function SangatHubContent() {
     }
   }, [searchParams]);
 
-  // Load user preferences locally, and fetch all posts/deletions globally from Supabase
+  // Load user preferences locally, and fetch all posts/deletions globally from Firestore
   useEffect(() => {
     try {
       const savedProf = window.localStorage.getItem(STORAGE_KEYS.PROFILE);
@@ -1303,7 +1285,7 @@ function SangatHubContent() {
   const handleShareImageFile = async (file: File | undefined) => {
     if (!file) return;
     setShareUploadStatus("uploading");
-    setShareUploadMsg("Uploading image to Supabase Storage...");
+    setShareUploadMsg("Uploading image to Firebase Storage...");
     try {
       const formData = new FormData();
       formData.append("file", file);
@@ -1317,7 +1299,7 @@ function SangatHubContent() {
         setShareImageUrl(data.url);
         setSharePreviewRatio(null);
         setShareUploadStatus("synced");
-        setShareUploadMsg("✓ Image uploaded to Supabase Storage");
+        setShareUploadMsg("✓ Image uploaded to Firebase Storage");
         return;
       }
       // Graceful compressed fallback if storage bucket is not yet created
@@ -3072,7 +3054,7 @@ function SangatHubContent() {
             <form onSubmit={handlePublishShare} className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
               {!isStealthAdmin && secCfg.requireEmailVerification && user && !emailVerified && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                  Verified email required by the Admin before submitting. Please confirm your email address via Supabase auth.
+                  Verified email required by the Admin before submitting. Please confirm your email address via Firebase Auth.
                 </div>
               )}
               {isIdentityHidden && (

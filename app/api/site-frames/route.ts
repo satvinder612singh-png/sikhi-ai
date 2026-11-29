@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
-import crypto from "node:crypto";
+import { Timestamp } from "firebase-admin/firestore";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {
+  getSafeAdminDb,
+  getVerifiedSessionUser,
+  isAdminEmail,
+  signAdminToken,
+  verifyAdminToken,
+  verifyFounderAdminPassword,
+} from "@/lib/firebase/admin";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -193,76 +200,6 @@ const globalStore = globalThis as unknown as {
   __learnsikhiSiteFrames?: SiteFramesPayload;
 };
 
-function getSupabaseAdminOrAnon() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
-
-function getSigningSecret(): string {
-  return (
-    process.env.ADMIN_SIGNING_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "learnsikhi-stateless-hmac-key"
-  );
-}
-
-function isStealthAdminEmail(email?: string | null): boolean {
-  return Boolean(
-    email && email.trim().toLowerCase().endsWith("student1313@learnsikhi.com")
-  );
-}
-
-function signAdminToken(email: string): string {
-  const payload = Buffer.from(
-    JSON.stringify({
-      email: email.trim().toLowerCase(),
-      exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
-    }),
-    "utf8"
-  ).toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", getSigningSecret())
-    .update(payload)
-    .digest("hex");
-  return `${payload}.${sig}`;
-}
-
-function verifyAdminToken(token: string): string | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 2) return null;
-    const [payload, sig] = parts;
-    const expected = crypto
-      .createHmac("sha256", getSigningSecret())
-      .update(payload)
-      .digest("hex");
-    const sigBuf = Buffer.from(sig, "utf8");
-    const expBuf = Buffer.from(expected, "utf8");
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      return null;
-    }
-    const decoded = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
-    ) as { email?: string; exp?: number };
-    if (!decoded.exp || decoded.exp < Date.now()) return null;
-    if (!isStealthAdminEmail(decoded.email)) return null;
-    return decoded.email ?? null;
-  } catch {
-    return null;
-  }
-}
-
 async function verifyAdminRequest(
   req: Request,
   body?: Record<string, unknown>
@@ -278,20 +215,14 @@ async function verifyAdminRequest(
       return { verified: true, email: "student1313@learnsikhi.com" };
     }
     const localVerified = verifyAdminToken(bearer);
-    if (localVerified) {
+    if (localVerified && isAdminEmail(localVerified)) {
       return { verified: true, email: localVerified };
     }
-    const supabase = getSupabaseAdminOrAnon();
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.auth.getUser(bearer);
-        if (!error && isStealthAdminEmail(data?.user?.email)) {
-          return { verified: true, email: data.user!.email! };
-        }
-      } catch {
-        // invalid bearer token
-      }
-    }
+  }
+
+  const { user, isAdmin } = await getVerifiedSessionUser(req);
+  if (user && isAdmin) {
+    return { verified: true, email: user.email };
   }
 
   const rawEmail =
@@ -309,28 +240,8 @@ async function verifyAdminRequest(
   const adminEmail = rawEmail.trim();
   const adminPassword = rawPassword;
 
-  if (adminEmail && adminPassword && isStealthAdminEmail(adminEmail)) {
-    const supabase = getSupabaseAdminOrAnon();
-    if (supabase) {
-      try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: adminEmail,
-          password: adminPassword,
-        });
-        if (!error && isStealthAdminEmail(data?.user?.email)) {
-          return { verified: true, email: data.user!.email! };
-        }
-      } catch {
-        // fall through to constant-time check
-      }
-    }
-    const expectedPwd = process.env.FOUNDER_ADMIN_PASSWORD || "Sikhstudent@13";
-    const providedBuf = Buffer.from(adminPassword, "utf8");
-    const expectedBuf = Buffer.from(expectedPwd, "utf8");
-    if (
-      providedBuf.length === expectedBuf.length &&
-      crypto.timingSafeEqual(providedBuf, expectedBuf)
-    ) {
+  if (adminEmail && adminPassword && isAdminEmail(adminEmail)) {
+    if (verifyFounderAdminPassword(adminPassword)) {
       return { verified: true, email: adminEmail.toLowerCase() };
     }
   }
@@ -446,73 +357,69 @@ async function writeLocalFallback(state: SiteFramesPayload): Promise<void> {
 
 async function readGlobalState(): Promise<{
   state: SiteFramesPayload;
-  source: "supabase" | "local";
+  source: "firestore" | "local";
 }> {
-  const supabase = getSupabaseAdminOrAnon();
-  if (supabase) {
+  const { db } = getSafeAdminDb();
+  if (db) {
     try {
-      const { data, error } = await supabase
-        .from("site_state")
-        .select("value")
-        .eq("key", STATE_KEY)
-        .maybeSingle();
-
-      if (!error && data?.value) {
-        const normalized = normalizeState(data.value);
+      const snap = await db.collection("site_state").doc(STATE_KEY).get();
+      if (snap.exists && snap.data()?.value) {
+        const normalized = normalizeState(snap.data()?.value);
         await writeLocalFallback(normalized);
-        return { state: normalized, source: "supabase" };
+        return { state: normalized, source: "firestore" };
       }
     } catch {
-      // Fall back to local store if table doesn't exist yet
+      // Fall back to local store if Firestore read fails
     }
   }
   return { state: await readLocalFallback(), source: "local" };
 }
 
 async function writeGlobalState(state: SiteFramesPayload): Promise<{
-  source: "supabase" | "local";
-  supabaseError?: string;
+  source: "firestore" | "local";
+  dbError?: string;
 }> {
   await writeLocalFallback(state);
-  const supabase = getSupabaseAdminOrAnon();
-  if (supabase) {
+  const { db, error: initErr } = getSafeAdminDb();
+  if (db) {
     try {
-      const { error } = await supabase.from("site_state").upsert(
-        {
-          key: STATE_KEY,
-          value: state,
-          updated_at: state.updatedAt,
-        },
-        { onConflict: "key" }
-      );
-      if (!error) {
-        try {
-          revalidatePath("/", "layout");
-          revalidatePath("/sangat");
-          revalidatePath("/foundations");
-          revalidatePath("/granths");
-          revalidatePath("/matriarchs");
-          revalidatePath("/articles");
-          revalidatePath("/admin");
-        } catch {
-          // ignore outside Next.js request context
-        }
-        return { source: "supabase" };
+      await db
+        .collection("site_state")
+        .doc(STATE_KEY)
+        .set(
+          {
+            key: STATE_KEY,
+            value: state,
+            updated_at: Timestamp.fromDate(
+              new Date(state.updatedAt || Date.now())
+            ),
+          },
+          { merge: true }
+        );
+      try {
+        revalidatePath("/", "layout");
+        revalidatePath("/sangat");
+        revalidatePath("/foundations");
+        revalidatePath("/granths");
+        revalidatePath("/matriarchs");
+        revalidatePath("/articles");
+        revalidatePath("/admin");
+      } catch {
+        // ignore outside Next.js request context
       }
-      console.error("[/api/site-frames] Supabase site_state upsert error:", error.message);
-      return { source: "local", supabaseError: error.message };
+      return { source: "firestore" };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Unknown Supabase error";
-      console.error("[/api/site-frames] Supabase write exception:", msg);
-      return { source: "local", supabaseError: msg };
+      const msg = err instanceof Error ? err.message : "Unknown Firestore error";
+      console.error("[/api/site-frames] Firestore write exception:", msg);
+      return { source: "local", dbError: msg };
     }
   }
-  return { source: "local", supabaseError: "Supabase not configured" };
+  return { source: "local", dbError: initErr || "Firestore not configured" };
 }
 
 export async function GET() {
   const { state, source } = await readGlobalState();
-  const storageMode = source === "supabase" ? "supabase" : "fallback";
+  const storageMode = source === "firestore" ? "firestore" : "fallback";
   return NextResponse.json(
     { ok: true, source, storageMode, ...state },
     {
@@ -625,13 +532,13 @@ export async function POST(req: Request) {
             kirtanTracks: [track, ...current.kirtanTracks],
             updatedAt: now,
           };
-          const { source, supabaseError } = await writeGlobalState(nextState);
+          const { source, dbError } = await writeGlobalState(nextState);
           return NextResponse.json({
             ok: true,
             publishedDirectly: true,
             source,
-            supabaseError,
-            storageMode: source === "supabase" ? "supabase" : "fallback",
+            dbError,
+            storageMode: source === "firestore" ? "firestore" : "fallback",
             ...nextState,
           });
         }
@@ -656,13 +563,13 @@ export async function POST(req: Request) {
           },
           updatedAt: now,
         };
-        const { source, supabaseError } = await writeGlobalState(nextState);
+        const { source, dbError } = await writeGlobalState(nextState);
         return NextResponse.json({
           ok: true,
           publishedDirectly: true,
           source,
-          supabaseError,
-          storageMode: source === "supabase" ? "supabase" : "fallback",
+          dbError,
+          storageMode: source === "firestore" ? "firestore" : "fallback",
           ...nextState,
         });
       }
@@ -683,13 +590,13 @@ export async function POST(req: Request) {
         pendingSubmissions: [entry, ...current.pendingSubmissions],
         updatedAt: now,
       };
-      const { source, supabaseError } = await writeGlobalState(nextState);
+      const { source, dbError } = await writeGlobalState(nextState);
       return NextResponse.json({
         ok: true,
         publishedDirectly: false,
         source,
-        supabaseError,
-        storageMode: source === "supabase" ? "supabase" : "fallback",
+        dbError,
+        storageMode: source === "firestore" ? "firestore" : "fallback",
         submission: entry,
       });
     }
@@ -874,11 +781,11 @@ export async function POST(req: Request) {
       updatedAt: now,
     };
 
-    const { source, supabaseError } = await writeGlobalState(nextState);
-    const storageMode = source === "supabase" ? "supabase" : "fallback";
+    const { source, dbError } = await writeGlobalState(nextState);
+    const storageMode = source === "firestore" ? "firestore" : "fallback";
     console.log("[site-frames]", req.method, {
       storageMode,
-      supabaseError: supabaseError || null,
+      dbError: dbError || null,
       frameKeys: Object.keys(
         (body?.frames && typeof body.frames === "object"
           ? body.frames
@@ -890,7 +797,7 @@ export async function POST(req: Request) {
         nextState.customPosts.pins.length,
     });
     return NextResponse.json(
-      { ok: true, source, storageMode, supabaseError, ...nextState },
+      { ok: true, source, storageMode, dbError, ...nextState },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );
   } catch (err) {

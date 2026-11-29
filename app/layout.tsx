@@ -6,7 +6,7 @@ import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
 import { SevaConcierge } from "@/components/seva-concierge";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
@@ -82,7 +82,7 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <AuthProvider initialUser={null} configured={isSupabaseConfigured}>
+        <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
           <AmbientBackground />
           <SikhiIconDefs />
           <KirtanAudioProvider>

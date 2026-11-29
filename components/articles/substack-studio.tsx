@@ -424,7 +424,7 @@ export function SubstackPublishingStudio() {
 
                 {viewMode === "write" ? (
                   <div className="space-y-5">
-                    {/* Cover Image Uploader (Supabase Storage site-media + cache busting) */}
+                    {/* Cover Image Uploader (Firebase Storage site-media + cache busting) */}
                     <div
                       style={{
                         backgroundColor: "var(--theme-card-darker)",

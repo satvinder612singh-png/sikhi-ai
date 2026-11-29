@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
-import { createClient } from "@supabase/supabase-js";
+import crypto from "node:crypto";
+import { Timestamp } from "firebase-admin/firestore";
 import {
-  getSupabaseAdminClient,
+  getSafeAdminDb,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+  serializeTimestamp,
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,54 +26,82 @@ export interface ReshareRecord {
   created_at: string;
 }
 
-function getReadClient() {
-  const url = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ""
-  ).trim();
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    ""
-  ).trim();
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
+function docToReshare(
+  id: string,
+  data: Record<string, unknown>
+): ReshareRecord {
+  return {
+    id: String(data.id || id),
+    user_id: String(data.user_id || ""),
+    user_name: String(data.user_name || "Sangat Member"),
+    target_type:
+      data.target_type === "sikhinterest" ? "sikhinterest" : "sikhstacks",
+    target_id: String(data.target_id || ""),
+    target_title: String(data.target_title || ""),
+    target_summary:
+      typeof data.target_summary === "string" ? data.target_summary : null,
+    target_image_url:
+      typeof data.target_image_url === "string" ? data.target_image_url : null,
+    target_author_name:
+      typeof data.target_author_name === "string"
+        ? data.target_author_name
+        : null,
+    target_author_id:
+      typeof data.target_author_id === "string" ? data.target_author_id : null,
+    target_category:
+      typeof data.target_category === "string" ? data.target_category : null,
+    comment: String(data.comment || ""),
+    created_at: serializeTimestamp(data.created_at),
+  };
 }
 
 export async function GET(req: NextRequest) {
   const userId = (req.nextUrl.searchParams.get("userId") || "").trim();
-  const supabase = getReadClient();
-  if (!supabase) {
+  const { db } = getSafeAdminDb();
+  if (!db) {
     return NextResponse.json(
       { ok: true, reshares: [] },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
 
-  let query = supabase
-    .from("reshares")
-    .select("*")
-    .order("created_at", { ascending: false });
-  if (userId) {
-    query = query.eq("user_id", userId);
-  }
-  const { data, error } = await query;
-  if (error) {
+  try {
+    const snap = userId
+      ? await db
+          .collection("profiles")
+          .doc(userId)
+          .collection("reshares")
+          .orderBy("created_at", "desc")
+          .get()
+      : await db
+          .collectionGroup("reshares")
+          .orderBy("created_at", "desc")
+          .limit(50)
+          .get();
+
+    const reshares = snap.docs.map((doc) =>
+      docToReshare(doc.id, doc.data() as Record<string, unknown>)
+    );
+
     return NextResponse.json(
-      { ok: true, reshares: [], warning: error.message },
+      { ok: true, reshares },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: true,
+        reshares: [],
+        warning:
+          err instanceof Error ? err.message : "Could not read reshares.",
+      },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
-
-  return NextResponse.json(
-    { ok: true, reshares: (data || []) as ReshareRecord[] },
-    { headers: { "Cache-Control": "no-store, max-age=0" } }
-  );
 }
 
 export async function POST(req: NextRequest) {
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Please sign in to reshare posts." },
@@ -80,12 +109,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   try {
@@ -102,8 +128,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
     const record: ReshareRecord = {
-      id: crypto.randomUUID(),
+      id,
       user_id: currentUser.id,
       user_name:
         String(body.user_name || "").trim().slice(0, 80) ||
@@ -128,31 +156,30 @@ export async function POST(req: NextRequest) {
         ? String(body.target_category).trim().slice(0, 80)
         : null,
       comment: String(body.comment || "").trim().slice(0, 1000),
-      created_at: new Date().toISOString(),
+      created_at: nowIso,
     };
 
-    const { data, error } = await admin.client
-      .from("reshares")
-      .insert(record)
-      .select("*")
-      .single();
+    const targetRef =
+      targetType === "sikhstacks"
+        ? db.collection("articles").doc(targetId)
+        : db.collection("sikhinterest_posts").doc(targetId);
 
-    if (error || !data) {
-      return NextResponse.json(
+    await db
+      .collection("profiles")
+      .doc(currentUser.id)
+      .collection("reshares")
+      .doc(id)
+      .set(
         {
-          ok: false,
-          error:
-            error?.message ||
-            "Could not save reshare. Ensure public.reshares exists in Supabase.",
+          ...record,
+          user_ref: db.collection("profiles").doc(currentUser.id),
+          target_ref: targetRef,
+          created_at: Timestamp.fromDate(new Date(nowIso)),
         },
-        { status: 500 }
+        { merge: true }
       );
-    }
 
-    return NextResponse.json(
-      { ok: true, reshare: data as ReshareRecord },
-      { status: 201 }
-    );
+    return NextResponse.json({ ok: true, reshare: record }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
       {
@@ -165,7 +192,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const { user: currentUser, isAdmin } = await getVerifiedSessionUser();
+  const { user: currentUser, isAdmin } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required." },
@@ -173,12 +200,9 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   const id = (req.nextUrl.searchParams.get("id") || "").trim();
@@ -189,26 +213,48 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const { data: existing } = await admin.client
-    .from("reshares")
-    .select("id, user_id")
-    .eq("id", id)
-    .maybeSingle();
+  try {
+    // 1. Fast path: owner deleting their own reshare under profiles/{uid}/reshares/{id}
+    const ownRef = db
+      .collection("profiles")
+      .doc(currentUser.id)
+      .collection("reshares")
+      .doc(id);
+    const ownSnap = await ownRef.get();
+    if (ownSnap.exists) {
+      await ownRef.delete();
+      return NextResponse.json({ ok: true, deletedId: id });
+    }
 
-  if (existing && existing.user_id !== currentUser.id && !isAdmin) {
-    return NextResponse.json(
-      { ok: false, error: "Forbidden: You can only delete your own reshares." },
-      { status: 403 }
-    );
-  }
+    // 2. Admin path: locate via collectionGroup('reshares')
+    const found = await db
+      .collectionGroup("reshares")
+      .where("id", "==", id)
+      .limit(1)
+      .get();
+    if (!found.empty) {
+      const docSnap = found.docs[0];
+      const ownerId = String(docSnap.data()?.user_id || "");
+      if (ownerId !== currentUser.id && !isAdmin) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Forbidden: You can only delete your own reshares.",
+          },
+          { status: 403 }
+        );
+      }
+      await docSnap.ref.delete();
+    }
 
-  const { error } = await admin.client.from("reshares").delete().eq("id", id);
-  if (error) {
+    return NextResponse.json({ ok: true, deletedId: id });
+  } catch (err) {
     return NextResponse.json(
-      { ok: false, error: error.message },
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to delete reshare.",
+      },
       { status: 500 }
     );
   }
-
-  return NextResponse.json({ ok: true, deletedId: id });
 }

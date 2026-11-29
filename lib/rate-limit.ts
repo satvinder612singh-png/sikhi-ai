@@ -1,7 +1,7 @@
 /**
  * Tiny in-memory sliding-window limiter. It is per server instance, so on
  * serverless/multi-instance hosting treat it as a courtesy guard and use a
- * shared store (Upstash, Supabase, etc.) if you need hard limits.
+ * shared store (Upstash, Firestore, etc.) if you need hard limits.
  */
 const hits = new Map<string, number[]>();
 

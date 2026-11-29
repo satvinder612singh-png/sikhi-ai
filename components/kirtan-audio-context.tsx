@@ -10,7 +10,18 @@ import React, {
   useMemo,
 } from "react";
 import Link from "next/link";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client";
 import { useCmsSiteState } from "@/components/editable-heritage-image";
 
 export type KirtanCollectionCategory =
@@ -296,7 +307,7 @@ export function KirtanAudioProvider({
     };
   }, []);
 
-  // 2. Load Kirtan Submissions from localStorage + Supabase
+  // 2. Load Kirtan Submissions from localStorage + Cloud Firestore
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(SUBMISSIONS_STORAGE_KEY);
@@ -310,18 +321,30 @@ export function KirtanAudioProvider({
       // Ignore storage errors
     }
 
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      supabase
-        .from("kirtan_submissions")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50)
-        .then(({ data }) => {
-          if (Array.isArray(data) && data.length > 0) {
-            const remoteMapped: KirtanSubmission[] = data.map(
-              (row: Record<string, unknown>) => ({
-                id: String(row.id),
+    const db = getFirebaseDb();
+    if (db) {
+      const q = query(
+        collection(db, "kirtan_submissions"),
+        orderBy("created_at", "desc"),
+        limit(50)
+      );
+      getDocs(q)
+        .then((snap) => {
+          if (!snap.empty) {
+            const remoteMapped: KirtanSubmission[] = snap.docs.map((d) => {
+              const row = d.data() as Record<string, unknown>;
+              const createdVal = row.created_at as
+                | { toDate?: () => Date }
+                | string
+                | undefined;
+              const createdAt =
+                typeof createdVal === "object" && createdVal?.toDate
+                  ? createdVal.toDate().toISOString()
+                  : typeof createdVal === "string"
+                    ? createdVal
+                    : new Date().toISOString();
+              return {
+                id: String(row.id || d.id),
                 title: String(row.title || ""),
                 gurmukhiTitle: String(row.gurmukhi_title || ""),
                 ragi: String(row.ragi || ""),
@@ -334,11 +357,9 @@ export function KirtanAudioProvider({
                 submittedBy: String(row.submitted_by || "Sangat Member"),
                 status:
                   (row.status as KirtanSubmissionStatus) || "pending_review",
-                createdAt: String(
-                  row.created_at || new Date().toISOString()
-                ),
-              })
-            );
+                createdAt,
+              };
+            });
             setSubmissions((prev) => {
               const existingIds = new Set(remoteMapped.map((r) => r.id));
               return [
@@ -347,6 +368,9 @@ export function KirtanAudioProvider({
               ];
             });
           }
+        })
+        .catch(() => {
+          // LocalStorage fallback already loaded
         });
     }
   }, []);
@@ -385,7 +409,7 @@ export function KirtanAudioProvider({
           gurmukhiTitle: rt.gurmukhi || "ਗੁਰਬਾਣੀ ਕੀਰਤਨ",
           ragi: rt.ragi || "Hazoori Ragi Jatha",
           raag: rt.raag || "Puratan Raag Kirtan",
-          angCitation: "SUPABASE AUDIO • VERIFIED KIRTAN",
+          angCitation: "FIREBASE AUDIO • VERIFIED KIRTAN",
           tantiSaaj: rt.pehar || "All Pehars",
           timeOfDay: rt.pehar || "All Pehars",
           durationLabel: rt.duration || "Kirtan",
@@ -708,20 +732,26 @@ export function KirtanAudioProvider({
 
       persistSubmissions([newSub, ...submissions]);
 
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
+      const db = getFirebaseDb();
+      if (db) {
         try {
-          await supabase.from("kirtan_submissions").insert({
-            title: newSub.title,
-            gurmukhi_title: newSub.gurmukhiTitle,
-            ragi: newSub.ragi,
-            raag: newSub.raag,
-            category: newSub.category,
-            source_url: newSub.sourceUrl,
-            authenticity_notes: newSub.authenticityNotes,
-            submitted_by: newSub.submittedBy,
-            status: "pending_review",
-          });
+          await setDoc(
+            doc(db, "kirtan_submissions", newSub.id),
+            {
+              id: newSub.id,
+              title: newSub.title,
+              gurmukhi_title: newSub.gurmukhiTitle,
+              ragi: newSub.ragi,
+              raag: newSub.raag,
+              category: newSub.category,
+              source_url: newSub.sourceUrl,
+              authenticity_notes: newSub.authenticityNotes,
+              submitted_by: newSub.submittedBy,
+              status: "pending_review",
+              created_at: serverTimestamp(),
+            },
+            { merge: true }
+          );
         } catch {
           // LocalStorage fallback already saved
         }
@@ -737,12 +767,11 @@ export function KirtanAudioProvider({
       );
       persistSubmissions(updated);
 
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        void supabase
-          .from("kirtan_submissions")
-          .update({ status: "approved" })
-          .eq("id", id);
+      const db = getFirebaseDb();
+      if (db) {
+        void updateDoc(doc(db, "kirtan_submissions", id), {
+          status: "approved",
+        }).catch(() => {});
       }
     },
     [persistSubmissions, submissions]
@@ -755,12 +784,11 @@ export function KirtanAudioProvider({
       );
       persistSubmissions(updated);
 
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        void supabase
-          .from("kirtan_submissions")
-          .update({ status: "rejected" })
-          .eq("id", id);
+      const db = getFirebaseDb();
+      if (db) {
+        void updateDoc(doc(db, "kirtan_submissions", id), {
+          status: "rejected",
+        }).catch(() => {});
       }
     },
     [persistSubmissions, submissions]

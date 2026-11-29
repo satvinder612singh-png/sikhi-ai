@@ -11,13 +11,21 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  onIdTokenChanged,
+  signOut as firebaseSignOut,
+} from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 
-export type AuthUser = { id: string; email: string | null };
+export type AuthUser = {
+  id: string;
+  email: string | null;
+  emailVerified?: boolean;
+};
 
 type AuthContextValue = {
   user: AuthUser | null;
-  /** False when Supabase env vars are missing (auth cannot work). */
+  /** False when Firebase env vars are missing (auth cannot work). */
   configured: boolean;
   signOut: () => Promise<void>;
 };
@@ -25,9 +33,8 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Receives the server-verified user from the root layout, so the first client
- * render matches the server HTML (no hydration mismatch). It then follows
- * Supabase auth events so the state stays correct across client navigations.
+ * Hydrates Firebase Auth on the client so public pages stay static/ISR (zero server auth CPU)
+ * and syncs the HTTP-only `__session` cookie via `/api/auth/session` for server API routes.
  */
 export function AuthProvider({
   initialUser,
@@ -41,46 +48,65 @@ export function AuthProvider({
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(initialUser);
   const lastId = useRef<string | null>(initialUser?.id ?? null);
+  const initializedRef = useRef(false);
 
   useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
+    const auth = getFirebaseAuth();
+    if (!auth) return;
 
-    // Hydrate session on the client so public pages stay static/ISR (zero server auth CPU).
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      const next = session?.user
-        ? { id: session.user.id, email: session.user.email ?? null }
+    const unsubscribe = onIdTokenChanged(auth, async (fbUser) => {
+      const next: AuthUser | null = fbUser
+        ? {
+            id: fbUser.uid,
+            email: fbUser.email ?? null,
+            emailVerified: fbUser.emailVerified,
+          }
         : null;
-      lastId.current = next?.id ?? null;
-      setUser(next);
-    });
 
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      const next = session?.user
-        ? { id: session.user.id, email: session.user.email ?? null }
-        : null;
       setUser(next);
+
+      if (fbUser) {
+        try {
+          const idToken = await fbUser.getIdToken();
+          await fetch("/api/auth/session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken }),
+          });
+        } catch {
+          // Ignore transient session sync failures
+        }
+      } else if (initializedRef.current && lastId.current !== null) {
+        try {
+          await fetch("/api/auth/session", { method: "DELETE" });
+        } catch {
+          // Ignore
+        }
+      }
 
       const nextId = next?.id ?? null;
-      // Only refresh server components on explicit sign-in / sign-out transitions,
-      // not on INITIAL_SESSION hydration.
-      if (
-        (event === "SIGNED_IN" || event === "SIGNED_OUT") &&
-        nextId !== lastId.current
-      ) {
+      if (initializedRef.current && nextId !== lastId.current) {
         lastId.current = nextId;
         router.refresh();
       } else {
         lastId.current = nextId;
+        initializedRef.current = true;
       }
     });
 
-    return () => data.subscription.unsubscribe();
+    return () => unsubscribe();
   }, [router]);
 
   const signOut = useCallback(async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) await supabase.auth.signOut();
+    const auth = getFirebaseAuth();
+    if (auth) {
+      await firebaseSignOut(auth);
+    }
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } catch {
+      // Ignore
+    }
     setUser(null);
     lastId.current = null;
     router.push("/");

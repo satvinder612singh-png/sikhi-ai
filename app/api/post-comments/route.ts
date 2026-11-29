@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
-import { createClient } from "@supabase/supabase-js";
+import crypto from "node:crypto";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import {
-  getSupabaseAdminClient,
+  getSafeAdminDb,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+  serializeTimestamp,
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,37 +21,63 @@ export interface PostCommentRecord {
   created_at: string;
 }
 
-function getReadClient() {
-  const url = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ""
-  ).trim();
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    ""
-  ).trim();
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
+function docToComment(
+  id: string,
+  data: Record<string, unknown>
+): PostCommentRecord {
+  return {
+    id: String(data.id || id),
+    post_id: String(data.post_id || ""),
+    parent_comment_id:
+      typeof data.parent_comment_id === "string"
+        ? data.parent_comment_id
+        : null,
+    author_id: typeof data.author_id === "string" ? data.author_id : null,
+    author_name: String(data.author_name || "Sangat Member"),
+    body: String(data.body || ""),
+    upvotes: Number(data.upvotes || 0),
+    created_at: serializeTimestamp(data.created_at),
+  };
+}
+
+async function resolveParentCollection(
+  db: FirebaseFirestore.Firestore,
+  postId: string
+): Promise<"articles" | "sikhinterest_posts" | null> {
+  const artSnap = await db.collection("articles").doc(postId).get();
+  if (artSnap.exists) return "articles";
+  const artPostSnap = await db
+    .collection("sikhinterest_posts")
+    .doc(postId)
+    .get();
+  if (artPostSnap.exists) return "sikhinterest_posts";
+  return null;
 }
 
 export async function GET(req: NextRequest) {
   const countsOnly = req.nextUrl.searchParams.get("counts") === "true";
   const postId = req.nextUrl.searchParams.get("postId")?.trim() || "";
-  const supabase = getReadClient();
+  const { db } = getSafeAdminDb();
 
   if (countsOnly) {
     const counts: Record<string, number> = {};
-    if (supabase) {
-      const { data, error } = await supabase
-        .from("post_comments")
-        .select("post_id");
-      if (!error && Array.isArray(data)) {
-        for (const row of data) {
-          const pid = String((row as { post_id?: string }).post_id || "");
-          if (pid) counts[pid] = (counts[pid] || 0) + 1;
+    if (db) {
+      try {
+        // Read denormalized comments_count from articles & sikhinterest_posts first
+        const [articlesSnap, postsSnap] = await Promise.all([
+          db.collection("articles").select("comments_count").get(),
+          db.collection("sikhinterest_posts").select("comments_count").get(),
+        ]);
+        for (const doc of articlesSnap.docs) {
+          const c = Number(doc.data()?.comments_count || 0);
+          if (c > 0) counts[doc.id] = c;
         }
+        for (const doc of postsSnap.docs) {
+          const c = Number(doc.data()?.comments_count || 0);
+          if (c > 0) counts[doc.id] = c;
+        }
+      } catch {
+        // Non-fatal
       }
     }
     return NextResponse.json(
@@ -66,31 +93,47 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  if (!supabase) {
+  if (!db) {
     return NextResponse.json({ ok: true, comments: [] });
   }
 
-  const { data, error } = await supabase
-    .from("post_comments")
-    .select("*")
-    .eq("post_id", postId)
-    .order("created_at", { ascending: true });
+  try {
+    const parentCol = await resolveParentCollection(db, postId);
+    const snap = parentCol
+      ? await db
+          .collection(parentCol)
+          .doc(postId)
+          .collection("comments")
+          .orderBy("created_at", "asc")
+          .get()
+      : await db
+          .collection("post_comments")
+          .where("post_id", "==", postId)
+          .get();
 
-  if (error) {
+    const comments = snap.docs
+      .map((d) => docToComment(d.id, d.data() as Record<string, unknown>))
+      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+
     return NextResponse.json(
-      { ok: true, comments: [], warning: error.message },
+      { ok: true, comments },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: true,
+        comments: [],
+        warning:
+          err instanceof Error ? err.message : "Could not load comments.",
+      },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
-
-  return NextResponse.json(
-    { ok: true, comments: (data || []) as PostCommentRecord[] },
-    { headers: { "Cache-Control": "no-store, max-age=0" } }
-  );
 }
 
 export async function POST(req: NextRequest) {
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Please sign in to post a comment." },
@@ -98,12 +141,9 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   try {
@@ -113,7 +153,11 @@ export async function POST(req: NextRequest) {
       ? String(payload.parentCommentId).trim()
       : null;
     const authorName =
-      String(payload?.authorName || currentUser.email?.split("@")[0] || "Sangat Member")
+      String(
+        payload?.authorName ||
+          currentUser.email?.split("@")[0] ||
+          "Sangat Member"
+      )
         .trim()
         .slice(0, 80) || "Sangat Member";
     const body = String(payload?.body || "").trim().slice(0, 4000);
@@ -125,38 +169,58 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const newComment = {
-      id: crypto.randomUUID(),
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const parentCol = await resolveParentCollection(db, postId);
+
+    const commentRef = parentCol
+      ? db.collection(parentCol).doc(postId).collection("comments").doc(id)
+      : db.collection("post_comments").doc(id);
+
+    const parentCommentRef =
+      parentCommentId && parentCol
+        ? db
+            .collection(parentCol)
+            .doc(postId)
+            .collection("comments")
+            .doc(parentCommentId)
+        : parentCommentId
+          ? db.collection("post_comments").doc(parentCommentId)
+          : null;
+
+    const record: PostCommentRecord = {
+      id,
       post_id: postId,
       parent_comment_id: parentCommentId,
       author_id: currentUser.id,
       author_name: authorName,
       body,
       upvotes: 1,
+      created_at: nowIso,
     };
 
-    const { data, error } = await admin.client
-      .from("post_comments")
-      .insert(newComment)
-      .select("*")
-      .single();
-
-    if (error || !data) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            error?.message ||
-            "Could not post comment. Ensure public.post_comments exists in Supabase.",
-        },
-        { status: 500 }
+    const batch = db.batch();
+    batch.set(
+      commentRef,
+      {
+        ...record,
+        parent_collection: parentCol || "post_comments",
+        parent_comment_ref: parentCommentRef,
+        author_ref: db.collection("profiles").doc(currentUser.id),
+        created_at: Timestamp.fromDate(new Date(nowIso)),
+      },
+      { merge: true }
+    );
+    if (parentCol) {
+      batch.set(
+        db.collection(parentCol).doc(postId),
+        { comments_count: FieldValue.increment(1) },
+        { merge: true }
       );
     }
+    await batch.commit();
 
-    return NextResponse.json(
-      { ok: true, comment: data as PostCommentRecord },
-      { status: 201 }
-    );
+    return NextResponse.json({ ok: true, comment: record }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
       {
@@ -169,7 +233,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to vote." },
@@ -177,17 +241,15 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   try {
     const payload = await req.json();
     const commentId = String(payload?.commentId || "").trim();
+    const postId = String(payload?.postId || "").trim();
     const delta = Number(payload?.delta ?? 1);
     const step = delta < 0 ? -1 : 1;
 
@@ -198,38 +260,55 @@ export async function PATCH(req: NextRequest) {
       );
     }
 
-    const { data: current, error: fetchErr } = await admin.client
-      .from("post_comments")
-      .select("id, upvotes")
-      .eq("id", commentId)
-      .maybeSingle();
+    let targetSnap: FirebaseFirestore.DocumentSnapshot | null = null;
 
-    if (fetchErr || !current) {
+    if (postId) {
+      const parentCol = await resolveParentCollection(db, postId);
+      if (parentCol) {
+        const snap = await db
+          .collection(parentCol)
+          .doc(postId)
+          .collection("comments")
+          .doc(commentId)
+          .get();
+        if (snap.exists) targetSnap = snap;
+      }
+    }
+
+    if (!targetSnap) {
+      const groupQuery = await db
+        .collectionGroup("comments")
+        .where("id", "==", commentId)
+        .limit(1)
+        .get();
+      if (!groupQuery.empty) {
+        targetSnap = groupQuery.docs[0];
+      } else {
+        const topSnap = await db
+          .collection("post_comments")
+          .doc(commentId)
+          .get();
+        if (topSnap.exists) targetSnap = topSnap;
+      }
+    }
+
+    if (!targetSnap || !targetSnap.exists) {
       return NextResponse.json(
         { ok: false, error: "Comment not found." },
         { status: 404 }
       );
     }
 
-    const nextVotes = Math.max(0, Number(current.upvotes || 0) + step);
-    const { data: updated, error: updErr } = await admin.client
-      .from("post_comments")
-      .update({ upvotes: nextVotes })
-      .eq("id", commentId)
-      .select("*")
-      .single();
+    const currentData = (targetSnap.data() || {}) as Record<string, unknown>;
+    const nextVotes = Math.max(0, Number(currentData.upvotes || 0) + step);
+    await targetSnap.ref.set({ upvotes: nextVotes }, { merge: true });
 
-    if (updErr || !updated) {
-      return NextResponse.json(
-        { ok: false, error: updErr?.message || "Failed to update vote." },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      comment: updated as PostCommentRecord,
+    const updated = docToComment(targetSnap.id, {
+      ...currentData,
+      upvotes: nextVotes,
     });
+
+    return NextResponse.json({ ok: true, comment: updated });
   } catch (err) {
     return NextResponse.json(
       {

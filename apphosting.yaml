@@ -1,0 +1,17 @@
+runConfig:
+  minInstances: 0
+
+env:
+  - variable: GEMINI_API_KEY
+    secret: GEMINI_API_KEY
+  - variable: ADMIN_SIGNING_SECRET
+    secret: ADMIN_SIGNING_SECRET
+  - variable: FOUNDER_ADMIN_PASSWORD
+    secret: FOUNDER_ADMIN_PASSWORD
+  - variable: GOOGLE_DRIVE_API_KEY
+    secret: GOOGLE_DRIVE_API_KEY
+  - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+    value: learn-sikhi-c90b3.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME

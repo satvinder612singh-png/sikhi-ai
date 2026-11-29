@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { onAuthStateChanged } from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import { SlidePresentationCanvas } from "@/components/inline-cms-editor";
 
 export type FrameOrientation =
@@ -555,13 +556,11 @@ let cachedTokenVerification: { token: string; ok: boolean } | null = null;
 export async function getVerifiedAdminToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
   try {
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      const { data } = await supabase.auth.getSession();
-      const session = data?.session;
-      if (session?.access_token && isStealthAdminEmail(session.user?.email)) {
-        return session.access_token;
-      }
+    const auth = getFirebaseAuth();
+    const fbUser = auth?.currentUser;
+    if (fbUser && isStealthAdminEmail(fbUser.email)) {
+      const idToken = await fbUser.getIdToken();
+      if (idToken) return idToken;
     }
   } catch {
     // ignore session check errors
@@ -581,29 +580,26 @@ export async function getVerifiedAdminToken(): Promise<string | null> {
 export async function checkVerifiedAdminStatus(): Promise<boolean> {
   if (typeof window === "undefined") return false;
   try {
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      const { data } = await supabase.auth.getSession();
-      const session = data?.session;
-      if (session?.user) {
-        if (isStealthAdminEmail(session.user.email)) {
-          try {
-            window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
-          } catch {
-            // ignore
-          }
-          return true;
+    const auth = getFirebaseAuth();
+    const fbUser = auth?.currentUser;
+    if (fbUser) {
+      if (isStealthAdminEmail(fbUser.email)) {
+        try {
+          window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+        } catch {
+          // ignore
         }
-        // Signed in as a non-admin account -> ensure admin flags are cleared unless server token overrides
-        const fallbackToken = window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY);
-        if (!fallbackToken) {
-          try {
-            window.localStorage.removeItem(ADMIN_STORAGE_KEY);
-          } catch {
-            // ignore
-          }
-          return false;
+        return true;
+      }
+      // Signed in as a non-admin account -> ensure admin flags are cleared unless server token overrides
+      const fallbackToken = window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY);
+      if (!fallbackToken) {
+        try {
+          window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+        } catch {
+          // ignore
         }
+        return false;
       }
     }
   } catch {
@@ -898,8 +894,8 @@ function pushFrameToServer(
       });
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean;
-        storageMode?: "supabase" | "fallback";
-        supabaseError?: string;
+        storageMode?: "firestore" | "fallback";
+        dbError?: string;
         frames?: Record<string, HeritageFrameSettings>;
         error?: string;
       } | null;
@@ -909,12 +905,12 @@ function pushFrameToServer(
       if (data.frames) {
         writeCmsCache({ frames: data.frames });
       }
-      if (data.storageMode === "supabase") {
-        onStatus?.("synced", "✓ Image saved & synced globally (Supabase)");
+      if (data.storageMode === "firestore") {
+        onStatus?.("synced", "✓ Image saved & synced globally (Firestore)");
       } else {
         onStatus?.(
           "error",
-          `Saved locally only — Supabase sync warning: ${data.supabaseError || "check site_state RLS/credentials"}`
+          `Saved locally only — Firestore sync warning: ${data.dbError || "check Firebase Admin credentials"}`
         );
       }
     } catch (err) {
@@ -1009,7 +1005,7 @@ export function EditableHeritageImage({
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const canEdit = isStealthAdmin || allowUserEdit;
 
-  // Sync verified admin status from Supabase Auth or signed server token
+  // Sync verified admin status from Firebase Auth or signed server token
   useEffect(() => {
     let active = true;
     const syncAdmin = async () => {
@@ -1018,12 +1014,12 @@ export function EditableHeritageImage({
     };
     void syncAdmin();
 
-    const supabase = getSupabaseBrowserClient();
-    const { data: authSub } = supabase
-      ? supabase.auth.onAuthStateChange(() => {
+    const auth = getFirebaseAuth();
+    const unsubAuth = auth
+      ? onAuthStateChanged(auth, () => {
           void syncAdmin();
         })
-      : { data: null };
+      : null;
 
     const onSyncEvent = () => {
       void syncAdmin();
@@ -1033,7 +1029,7 @@ export function EditableHeritageImage({
     window.addEventListener("learnsikhi-admin-change", onSyncEvent);
     return () => {
       active = false;
-      authSub?.subscription?.unsubscribe();
+      unsubAuth?.();
       window.removeEventListener("storage", onSyncEvent);
       window.removeEventListener("focus", onSyncEvent);
       window.removeEventListener("learnsikhi-admin-change", onSyncEvent);
@@ -1144,7 +1140,7 @@ export function EditableHeritageImage({
   const handleFileUpload = async (file: File | undefined) => {
     if (!file) return;
     setSyncStatus("syncing");
-    setSyncMessage("Uploading to Supabase Storage & syncing...");
+    setSyncMessage("Uploading to Firebase Cloud Storage & syncing...");
     try {
       const token = await getVerifiedAdminToken();
       const formData = new FormData();
@@ -1182,7 +1178,7 @@ export function EditableHeritageImage({
         return;
       }
 
-      // Surface real Supabase Storage error visibly instead of failing silently
+      // Surface real Firebase Storage error visibly instead of failing silently
       const storageErr =
         uploadJson?.error ||
         `Storage upload failed (HTTP ${uploadRes.status}).`;

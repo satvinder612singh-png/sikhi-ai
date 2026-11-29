@@ -8,25 +8,30 @@ import {
   type ArticleStatus,
 } from "@/lib/articles-store";
 import {
-  getSupabaseAdminClient,
+  getAdminStorage,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function tryDeleteStorageImage(imageUrl?: string | null) {
   if (!imageUrl || typeof imageUrl !== "string") return;
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) return;
-  const match = imageUrl.match(
-    /\/storage\/v1\/object\/public\/([^/]+)\/(.+?)(?:\?|$)/
-  );
-  if (!match) return;
-  const bucket = decodeURIComponent(match[1]);
-  const objectPath = decodeURIComponent(match[2]);
   try {
-    await admin.client.storage.from(bucket).remove([objectPath]);
+    const bucket = getAdminStorage().bucket();
+    // Match Firebase Storage download URLs or GCS public URLs
+    const fbMatch = imageUrl.match(/\/o\/([^?]+)/);
+    const gcsMatch = imageUrl.match(
+      /storage\.googleapis\.com\/[^/]+\/(.+?)(?:\?|$)/
+    );
+    const objectPath = fbMatch
+      ? decodeURIComponent(fbMatch[1])
+      : gcsMatch
+        ? decodeURIComponent(gcsMatch[1])
+        : null;
+    if (objectPath) {
+      await bucket.file(objectPath).delete({ ignoreNotFound: true });
+    }
   } catch {
     // Non-fatal if storage object was already removed
   }
@@ -62,7 +67,7 @@ export async function PATCH(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { user: currentUser, isAdmin: isSessionAdmin } =
-    await getVerifiedSessionUser();
+    await getVerifiedSessionUser(req);
   const isHeaderAdmin = verifyFounderAdminHeader(req);
 
   if (!currentUser && !isHeaderAdmin) {
@@ -179,7 +184,7 @@ export async function DELETE(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { user: currentUser, isAdmin: isSessionAdmin } =
-    await getVerifiedSessionUser();
+    await getVerifiedSessionUser(req);
   const isHeaderAdmin = verifyFounderAdminHeader(req);
 
   if (!currentUser && !isHeaderAdmin) {

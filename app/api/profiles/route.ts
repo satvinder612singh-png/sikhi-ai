@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { Timestamp } from "firebase-admin/firestore";
 import {
-  getSupabaseAdminClient,
+  getSafeAdminDb,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+  serializeTimestamp,
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,21 +21,6 @@ export interface UserProfileRecord {
   website_url: string | null;
   created_at: string;
   updated_at: string;
-}
-
-function getReadClient() {
-  const url = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ""
-  ).trim();
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    ""
-  ).trim();
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
 }
 
 function sanitizeUrl(raw: unknown): string | null {
@@ -63,9 +49,54 @@ function sanitizeUsername(raw: unknown, fallbackId: string): string {
   return cleaned || `member_${fallbackId.slice(0, 8)}`;
 }
 
+function docToProfile(
+  id: string,
+  data: Record<string, unknown>
+): UserProfileRecord {
+  const social = (data.social_links || {}) as Record<string, unknown>;
+  return {
+    id: String(data.id || id),
+    username: String(data.username || sanitizeUsername("", id)),
+    display_name: String(data.display_name || "Sangat Member"),
+    bio: String(data.bio || ""),
+    instagram_url:
+      typeof data.instagram_url === "string"
+        ? data.instagram_url
+        : typeof social.instagram_url === "string"
+          ? social.instagram_url
+          : null,
+    linkedin_url:
+      typeof data.linkedin_url === "string"
+        ? data.linkedin_url
+        : typeof social.linkedin_url === "string"
+          ? social.linkedin_url
+          : null,
+    x_url:
+      typeof data.x_url === "string"
+        ? data.x_url
+        : typeof social.x_url === "string"
+          ? social.x_url
+          : null,
+    substack_url:
+      typeof data.substack_url === "string"
+        ? data.substack_url
+        : typeof social.substack_url === "string"
+          ? social.substack_url
+          : null,
+    website_url:
+      typeof data.website_url === "string"
+        ? data.website_url
+        : typeof social.website_url === "string"
+          ? social.website_url
+          : null,
+    created_at: serializeTimestamp(data.created_at),
+    updated_at: serializeTimestamp(data.updated_at || data.created_at),
+  };
+}
+
 export async function GET(req: NextRequest) {
   const lookup = (req.nextUrl.searchParams.get("id") || "").trim();
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   const targetKey = lookup || currentUser?.id || "";
 
   if (!targetKey) {
@@ -75,32 +106,67 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const supabase = getReadClient();
-  if (supabase) {
-    const { data: byId, error: idErr } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", targetKey)
-      .maybeSingle();
+  const { db } = getSafeAdminDb();
+  if (db) {
+    try {
+      // 1. Direct doc lookup by UID
+      const byIdSnap = await db.collection("profiles").doc(targetKey).get();
+      if (byIdSnap.exists) {
+        return NextResponse.json(
+          {
+            ok: true,
+            profile: docToProfile(
+              byIdSnap.id,
+              byIdSnap.data() as Record<string, unknown>
+            ),
+          },
+          { headers: { "Cache-Control": "no-store, max-age=0" } }
+        );
+      }
 
-    if (!idErr && byId) {
-      return NextResponse.json(
-        { ok: true, profile: byId as UserProfileRecord },
-        { headers: { "Cache-Control": "no-store, max-age=0" } }
-      );
-    }
+      // 2. O(1) lookup via usernames/{username}
+      const lowerKey = targetKey.toLowerCase();
+      const unameSnap = await db.collection("usernames").doc(lowerKey).get();
+      if (unameSnap.exists) {
+        const uid = String(unameSnap.data()?.user_id || "");
+        if (uid) {
+          const profSnap = await db.collection("profiles").doc(uid).get();
+          if (profSnap.exists) {
+            return NextResponse.json(
+              {
+                ok: true,
+                profile: docToProfile(
+                  profSnap.id,
+                  profSnap.data() as Record<string, unknown>
+                ),
+              },
+              { headers: { "Cache-Control": "no-store, max-age=0" } }
+            );
+          }
+        }
+      }
 
-    const { data: byUsername, error: userErr } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("username", targetKey.toLowerCase())
-      .maybeSingle();
-
-    if (!userErr && byUsername) {
-      return NextResponse.json(
-        { ok: true, profile: byUsername as UserProfileRecord },
-        { headers: { "Cache-Control": "no-store, max-age=0" } }
-      );
+      // 3. Fallback query by username field
+      const byUname = await db
+        .collection("profiles")
+        .where("username", "==", lowerKey)
+        .limit(1)
+        .get();
+      if (!byUname.empty) {
+        const first = byUname.docs[0];
+        return NextResponse.json(
+          {
+            ok: true,
+            profile: docToProfile(
+              first.id,
+              first.data() as Record<string, unknown>
+            ),
+          },
+          { headers: { "Cache-Control": "no-store, max-age=0" } }
+        );
+      }
+    } catch {
+      // fall through to default shell
     }
   }
 
@@ -131,31 +197,34 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
-      { ok: false, error: "Unauthorized: Sign in required to update your profile." },
+      {
+        ok: false,
+        error: "Unauthorized: Sign in required to update your profile.",
+      },
       { status: 401 }
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   try {
     const body = (await req.json()) as Record<string, unknown>;
-    const now = new Date().toISOString();
+    const nowIso = new Date().toISOString();
+    const nowTs = Timestamp.fromDate(new Date(nowIso));
+    const username = sanitizeUsername(
+      body.username || currentUser.email?.split("@")[0],
+      currentUser.id
+    );
+
     const record: UserProfileRecord = {
       id: currentUser.id,
-      username: sanitizeUsername(
-        body.username || currentUser.email?.split("@")[0],
-        currentUser.id
-      ),
+      username,
       display_name:
         String(body.display_name || "").trim().slice(0, 80) ||
         currentUser.email?.split("@")[0] ||
@@ -166,30 +235,52 @@ export async function POST(req: NextRequest) {
       x_url: sanitizeUrl(body.x_url),
       substack_url: sanitizeUrl(body.substack_url),
       website_url: sanitizeUrl(body.website_url),
-      created_at: now,
-      updated_at: now,
+      created_at: nowIso,
+      updated_at: nowIso,
     };
 
-    const { data, error } = await admin.client
-      .from("profiles")
-      .upsert(record, { onConflict: "id" })
-      .select("*")
-      .single();
+    const profileRef = db.collection("profiles").doc(currentUser.id);
+    const existingSnap = await profileRef.get();
+    const prevUsername = existingSnap.exists
+      ? String(existingSnap.data()?.username || "").toLowerCase()
+      : "";
 
-    if (error || !data) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            error?.message ||
-            "Could not save profile. Ensure public.profiles exists in Supabase.",
+    const batch = db.batch();
+    batch.set(
+      profileRef,
+      {
+        ...record,
+        social_links: {
+          instagram_url: record.instagram_url,
+          linkedin_url: record.linkedin_url,
+          x_url: record.x_url,
+          substack_url: record.substack_url,
+          website_url: record.website_url,
         },
-        { status: 500 }
-      );
+        created_at: existingSnap.exists
+          ? existingSnap.data()?.created_at || nowTs
+          : nowTs,
+        updated_at: nowTs,
+      },
+      { merge: true }
+    );
+
+    if (prevUsername && prevUsername !== username) {
+      batch.delete(db.collection("usernames").doc(prevUsername));
     }
+    batch.set(
+      db.collection("usernames").doc(username),
+      {
+        username,
+        user_id: currentUser.id,
+        profile_ref: profileRef,
+      },
+      { merge: true }
+    );
+    await batch.commit();
 
     return NextResponse.json(
-      { ok: true, profile: data as UserProfileRecord },
+      { ok: true, profile: record },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {

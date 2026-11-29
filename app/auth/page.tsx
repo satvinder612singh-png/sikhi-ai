@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/firebase/admin";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { LoginForm } from "@/components/login-form";
 import { Header } from "@/components/header";

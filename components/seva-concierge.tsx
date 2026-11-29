@@ -5,7 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useKirtanAudio, PURATAN_KIRTAN_TRACKS } from "@/components/kirtan-audio-context";
 import { useKirtanPlayerOptional } from "@/components/kirtan-player";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client";
 import { useCmsSiteState } from "@/components/editable-heritage-image";
 
 export type IntentRouteItem = {
@@ -318,18 +319,19 @@ function ConciergeCore({
       // Ignore localStorage quota errors
     }
 
-    // Attempt optional Supabase sync if configured
+    // Attempt optional Firestore sync if configured
     try {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        await supabase.from("seva_requests").insert({
+      const db = getFirebaseDb();
+      if (db) {
+        await addDoc(collection(db, "seva_requests"), {
           topic_category: record.topicCategory,
           details: record.details,
           contact: record.contact || null,
+          created_at: serverTimestamp(),
         });
       }
     } catch {
-      // Graceful fallback when table isn't provisioned
+      // Graceful fallback when Firestore isn't configured
     }
 
     setSubmitting(false);

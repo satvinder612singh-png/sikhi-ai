@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client";
 
 export type BadgeId =
   | "larivaar-khoji"
@@ -168,38 +169,27 @@ function writeLocalWallet(next: GamesWalletState) {
   }
 }
 
-async function syncWalletToSupabase(wallet: GamesWalletState, userId?: string | null) {
+async function syncWalletToFirestore(
+  wallet: GamesWalletState,
+  userId?: string | null
+) {
   if (!userId) return false;
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return false;
+  const db = getFirebaseDb();
+  if (!db) return false;
 
   try {
-    // 1. Sync to Supabase user_metadata (works immediately on any Supabase project without custom table migrations)
-    await supabase.auth.updateUser({
-      data: {
-        games_wallet: {
-          coins: wallet.coins,
-          streak: wallet.streak,
-          gamesPlayed: wallet.gamesPlayed,
-          unlockedBadges: wallet.unlockedBadges,
-          updatedAt: wallet.updatedAt,
-        },
-      },
-    });
-
-    // 2. Also attempt upsert to user_game_wallets table if present
-    await supabase.from("user_game_wallets").upsert(
+    await setDoc(
+      doc(db, "user_game_wallets", userId),
       {
         user_id: userId,
         coins: wallet.coins,
         streak: wallet.streak,
         games_played: wallet.gamesPlayed,
         unlocked_badges: wallet.unlockedBadges,
-        updated_at: wallet.updatedAt,
+        updated_at: serverTimestamp(),
       },
-      { onConflict: "user_id" }
+      { merge: true }
     );
-
     return true;
   } catch {
     return false;
@@ -212,7 +202,7 @@ export function useGamesWallet(userId?: string | null) {
   const [cloudSynced, setCloudSynced] = useState(false);
   const [lastDelta, setLastDelta] = useState<{ delta: number; label: string } | null>(null);
 
-  // Hydrate from localStorage and merge with Supabase user_metadata if logged in
+  // Hydrate from localStorage and merge with Firestore user_game_wallets/{userId} if logged in
   useEffect(() => {
     const local = readLocalWallet();
     setWallet(local);
@@ -237,31 +227,44 @@ export function useGamesWallet(userId?: string | null) {
       return;
     }
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-    const sb = supabase;
+    const db = getFirebaseDb();
+    if (!db) return;
+    const firestore = db;
 
     let cancelled = false;
 
     async function reconcileCloudWallet() {
       try {
-        const { data } = await sb.auth.getUser();
-        const remote = data?.user?.user_metadata?.games_wallet as
-          | Partial<GamesWalletState>
-          | undefined;
+        const snap = await getDoc(doc(firestore, "user_game_wallets", userId!));
+        const remote = snap.exists()
+          ? (snap.data() as {
+              coins?: number;
+              streak?: number;
+              games_played?: number;
+              unlocked_badges?: BadgeId[];
+            })
+          : undefined;
 
         const currentLocal = readLocalWallet();
 
         if (remote && typeof remote.coins === "number") {
           const mergedBadges = Array.from(
-            new Set([...(currentLocal.unlockedBadges || []), ...(remote.unlockedBadges || [])])
+            new Set([
+              ...(currentLocal.unlockedBadges || []),
+              ...(Array.isArray(remote.unlocked_badges)
+                ? remote.unlocked_badges
+                : []),
+            ])
           ) as BadgeId[];
 
           const merged: GamesWalletState = {
             ...currentLocal,
             coins: Math.max(currentLocal.coins, remote.coins),
             streak: Math.max(currentLocal.streak, remote.streak ?? 0),
-            gamesPlayed: Math.max(currentLocal.gamesPlayed, remote.gamesPlayed ?? 0),
+            gamesPlayed: Math.max(
+              currentLocal.gamesPlayed,
+              remote.games_played ?? 0
+            ),
             unlockedBadges: mergedBadges,
             updatedAt: new Date().toISOString(),
           };
@@ -271,7 +274,7 @@ export function useGamesWallet(userId?: string | null) {
             setCloudSynced(true);
           }
         } else {
-          const ok = await syncWalletToSupabase(currentLocal, userId);
+          const ok = await syncWalletToFirestore(currentLocal, userId);
           if (!cancelled) setCloudSynced(ok);
         }
       } catch {
@@ -329,7 +332,7 @@ export function useGamesWallet(userId?: string | null) {
       setLastDelta({ delta: params.delta, label: params.reason });
 
       if (userId) {
-        void syncWalletToSupabase(nextState, userId).then((ok) => setCloudSynced(ok));
+        void syncWalletToFirestore(nextState, userId).then((ok) => setCloudSynced(ok));
       }
     },
     [userId]

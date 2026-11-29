@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { Timestamp } from "firebase-admin/firestore";
 import {
-  getSupabaseAdminClient,
+  getSafeAdminDb,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+  serializeTimestamp,
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,63 +25,86 @@ export interface SikhInterestPostRecord {
   created_at: string;
 }
 
-function getReadClient() {
-  const url = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ""
-  ).trim();
-  const key = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    ""
-  ).trim();
-  if (!url || !key) return null;
-  return createClient(url, key, { auth: { persistSession: false } });
+function docToPost(
+  id: string,
+  data: Record<string, unknown>
+): SikhInterestPostRecord {
+  return {
+    id: String(data.id || id),
+    author_id: typeof data.author_id === "string" ? data.author_id : null,
+    author_name: String(data.author_name || "Sangat Artist"),
+    author_handle:
+      typeof data.author_handle === "string" ? data.author_handle : null,
+    title: String(data.title || "Untitled Artwork"),
+    description: String(data.description || ""),
+    category: String(data.category || "Sikh Art & Miniature"),
+    gurmukhi_calligraphy:
+      typeof data.gurmukhi_calligraphy === "string"
+        ? data.gurmukhi_calligraphy
+        : null,
+    image_url: typeof data.image_url === "string" ? data.image_url : null,
+    likes_count: Number(data.likes_count || 0),
+    created_at: serializeTimestamp(data.created_at),
+  };
 }
 
-export async function GET() {
-  const supabase = getReadClient();
-  if (!supabase) {
+export async function GET(req: NextRequest) {
+  const { db } = getSafeAdminDb();
+  if (!db) {
     return NextResponse.json(
       { ok: true, posts: [] },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
 
-  const { data, error } = await supabase
-    .from("sikhinterest_posts")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const authorId = (req.nextUrl.searchParams.get("authorId") || "").trim();
 
-  if (error) {
+  try {
+    let query: FirebaseFirestore.Query = db.collection("sikhinterest_posts");
+    if (authorId) {
+      query = query
+        .where("author_id", "==", authorId)
+        .orderBy("created_at", "desc");
+    } else {
+      query = query.orderBy("created_at", "desc");
+    }
+    const snap = await query.get();
+    const posts = snap.docs.map((doc) =>
+      docToPost(doc.id, doc.data() as Record<string, unknown>)
+    );
+
     return NextResponse.json(
-      { ok: true, posts: [], warning: error.message },
+      { ok: true, posts },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: true,
+        posts: [],
+        warning:
+          err instanceof Error ? err.message : "Could not read sikhinterest_posts.",
+      },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
-
-  return NextResponse.json(
-    { ok: true, posts: (data || []) as SikhInterestPostRecord[] },
-    { headers: { "Cache-Control": "no-store, max-age=0" } }
-  );
 }
 
 export async function POST(req: NextRequest) {
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
-      { ok: false, error: "Unauthorized: Please sign in to upload artwork to SikhInterest." },
+      {
+        ok: false,
+        error: "Unauthorized: Please sign in to upload artwork to SikhInterest.",
+      },
       { status: 401 }
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   try {
@@ -111,8 +135,10 @@ export async function POST(req: NextRequest) {
       String(body.author_handle || "").trim() ||
       defaultName.toLowerCase().replace(/[^a-z0-9_]+/g, "_");
 
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
     const record: SikhInterestPostRecord = {
-      id: crypto.randomUUID(),
+      id,
       author_id: currentUser.id,
       author_name: defaultName,
       author_handle: defaultHandle,
@@ -122,26 +148,21 @@ export async function POST(req: NextRequest) {
       gurmukhi_calligraphy: gurmukhiCalligraphy,
       image_url: imageUrl,
       likes_count: 0,
-      created_at: new Date().toISOString(),
+      created_at: nowIso,
     };
 
-    const { data, error } = await admin.client
-      .from("sikhinterest_posts")
-      .insert(record)
-      .select("*")
-      .single();
-
-    if (error || !data) {
-      return NextResponse.json(
+    await db
+      .collection("sikhinterest_posts")
+      .doc(id)
+      .set(
         {
-          ok: false,
-          error:
-            error?.message ||
-            "Failed to save artwork. Ensure 006_phase1_schema_sync.sql has been run in Supabase.",
+          ...record,
+          author_ref: db.collection("profiles").doc(currentUser.id),
+          comments_count: 0,
+          created_at: Timestamp.fromDate(new Date(nowIso)),
         },
-        { status: 500 }
+        { merge: true }
       );
-    }
 
     try {
       revalidatePath("/");
@@ -150,10 +171,7 @@ export async function POST(req: NextRequest) {
       // ignore
     }
 
-    return NextResponse.json(
-      { ok: true, post: data as SikhInterestPostRecord },
-      { status: 201 }
-    );
+    return NextResponse.json({ ok: true, post: record }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
       {

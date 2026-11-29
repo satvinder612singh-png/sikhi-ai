@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { verifyFounderAdminHeader } from "@/lib/articles-store";
+import { Timestamp } from "firebase-admin/firestore";
 import {
-  getSupabaseAdminClient,
+  getAdminStorage,
+  getSafeAdminDb,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+  verifyFounderAdminHeader,
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { user: currentUser, isAdmin: isSessionAdmin } =
-    await getVerifiedSessionUser();
+    await getVerifiedSessionUser(req);
   const isHeaderAdmin = verifyFounderAdminHeader(req);
   const isAdmin = isHeaderAdmin || isSessionAdmin;
 
@@ -27,12 +29,9 @@ export async function DELETE(
     );
   }
 
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
   }
 
   const { id } = await context.params;
@@ -47,50 +46,64 @@ export async function DELETE(
   const bareId = rawId.replace(/^(link|essay|visual):/, "");
 
   try {
-    // 1. Delete from dedicated sikhinterest_posts table if present
-    const { data: dedicatedPost } = await admin.client
-      .from("sikhinterest_posts")
-      .select("id, author_id, image_url")
-      .eq("id", bareId)
-      .maybeSingle();
+    // 1. Delete from Firestore sikhinterest_posts if present
+    const postRef = db.collection("sikhinterest_posts").doc(bareId);
+    const postSnap = await postRef.get();
 
-    if (dedicatedPost) {
+    if (postSnap.exists) {
+      const dedicatedPost = (postSnap.data() || {}) as Record<string, unknown>;
       const isAuthor =
-        Boolean(currentUser?.id) && dedicatedPost.author_id === currentUser?.id;
+        Boolean(currentUser?.id) &&
+        dedicatedPost.author_id === currentUser?.id;
       if (!isAdmin && !isAuthor) {
         return NextResponse.json(
-          { ok: false, error: "Forbidden: Only the author or an admin can delete this post." },
+          {
+            ok: false,
+            error:
+              "Forbidden: Only the author or an admin can delete this post.",
+          },
           { status: 403 }
         );
       }
-      await admin.client.from("sikhinterest_posts").delete().eq("id", bareId);
+      await postRef.delete();
+
       if (typeof dedicatedPost.image_url === "string") {
-        const match = dedicatedPost.image_url.match(
-          /\/storage\/v1\/object\/public\/([^/]+)\/(.+?)(?:\?|$)/
-        );
-        if (match) {
-          await admin.client.storage
-            .from(decodeURIComponent(match[1]))
-            .remove([decodeURIComponent(match[2])])
-            .catch(() => {});
+        try {
+          const bucket = getAdminStorage().bucket();
+          const fbMatch = dedicatedPost.image_url.match(/\/o\/([^?]+)/);
+          const gcsMatch = dedicatedPost.image_url.match(
+            /storage\.googleapis\.com\/[^/]+\/(.+?)(?:\?|$)/
+          );
+          const objectPath = fbMatch
+            ? decodeURIComponent(fbMatch[1])
+            : gcsMatch
+              ? decodeURIComponent(gcsMatch[1])
+              : null;
+          if (objectPath) {
+            await bucket.file(objectPath).delete({ ignoreNotFound: true });
+          }
+        } catch {
+          // Non-fatal storage cleanup error
         }
       }
     } else if (!isAdmin) {
       return NextResponse.json(
-        { ok: false, error: "Forbidden: Admin privileges required to delete legacy community posts." },
+        {
+          ok: false,
+          error:
+            "Forbidden: Admin privileges required to delete legacy community posts.",
+        },
         { status: 403 }
       );
     }
 
-    // 2. Clean up any legacy entries in site_state if present
-    const { data: row } = await admin.client
-      .from("site_state")
-      .select("value")
-      .eq("key", SITE_STATE_KEY)
-      .maybeSingle();
+    // 2. Clean up any legacy entries in site_state/{SITE_STATE_KEY}
+    const stateRef = db.collection("site_state").doc(SITE_STATE_KEY);
+    const stateSnap = await stateRef.get();
+    const rowVal = stateSnap.exists ? stateSnap.data()?.value : null;
 
-    if (row?.value && typeof row.value === "object") {
-      const currentVal = row.value as Record<string, unknown>;
+    if (rowVal && typeof rowVal === "object") {
+      const currentVal = rowVal as Record<string, unknown>;
       const filterArray = (arr: unknown): unknown[] => {
         if (!Array.isArray(arr)) return [];
         return arr.filter((item) => {
@@ -115,13 +128,13 @@ export async function DELETE(
         },
       };
 
-      await admin.client.from("site_state").upsert(
+      await stateRef.set(
         {
           key: SITE_STATE_KEY,
           value: nextValue,
-          updated_at: new Date().toISOString(),
+          updated_at: Timestamp.now(),
         },
-        { onConflict: "key" }
+        { merge: true }
       );
     }
 

@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { verifyFounderAdminHeader } from "@/lib/articles-store";
+import crypto from "node:crypto";
+import { getDownloadURL, getStorage } from "firebase-admin/storage";
 import {
-  getSupabaseAdminClient,
+  getFirebaseAdminApp,
   getVerifiedSessionUser,
-} from "@/lib/supabase/admin";
+  verifyFounderAdminHeader,
+} from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const BUCKET_NAME = "site-media";
+const FOLDER_PREFIX = "site-media";
 const ALLOWED_MIME_MAP: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/jpg": "jpg",
@@ -29,7 +31,7 @@ function sanitizeSegment(raw: string, fallback: string): string {
 }
 
 export async function POST(req: Request) {
-  const { user: currentUser } = await getVerifiedSessionUser();
+  const { user: currentUser } = await getVerifiedSessionUser(req);
   const isFounderAdmin = verifyFounderAdminHeader(req);
 
   if (!currentUser && !isFounderAdmin) {
@@ -38,15 +40,6 @@ export async function POST(req: Request) {
       { status: 401 }
     );
   }
-
-  const admin = getSupabaseAdminClient();
-  if (!admin.client) {
-    return NextResponse.json(
-      { ok: false, error: admin.error },
-      { status: 500 }
-    );
-  }
-  const supabase = admin.client;
 
   let formData: FormData;
   try {
@@ -93,66 +86,43 @@ export async function POST(req: Request) {
     "media"
   );
   const timestamp = Date.now();
-  const storagePath = `${folder}/${recordId}-${timestamp}.${extFromMime}`;
-
-  // Ensure bucket exists and is public using server-only service-role admin client
-  try {
-    const { data: buckets } = await supabase.storage.listBuckets();
-    const exists = Array.isArray(buckets)
-      ? buckets.some((b) => b.id === BUCKET_NAME)
-      : false;
-    if (!exists) {
-      await supabase.storage.createBucket(BUCKET_NAME, {
-        public: true,
-        fileSizeLimit: 10485760,
-        allowedMimeTypes: Object.keys(ALLOWED_MIME_MAP),
-      });
-    }
-  } catch {
-    // non-fatal
-  }
+  const storagePath = `${FOLDER_PREFIX}/${folder}/${recordId}-${timestamp}.${extFromMime}`;
+  const downloadToken = crypto.randomUUID();
 
   try {
+    const configuredBucket = (
+      process.env.FIREBASE_STORAGE_BUCKET ||
+      process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
+      ""
+    ).trim();
+    const bucket =
+      configuredBucket && !configuredBucket.startsWith("REPLACE_WITH_")
+        ? getStorage(getFirebaseAdminApp()).bucket(configuredBucket)
+        : getStorage(getFirebaseAdminApp()).bucket();
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(storagePath, buffer, {
+    const fileRef = bucket.file(storagePath);
+    await fileRef.save(buffer, {
+      resumable: false,
+      metadata: {
         contentType: file.type,
-        cacheControl: "31536000",
-        upsert: true,
-      });
-
-    if (uploadError) {
-      console.error("[/api/upload-image] Supabase Storage upload error:", uploadError);
-      return NextResponse.json(
-        {
-          ok: false,
-          bucket: BUCKET_NAME,
-          path: storagePath,
-          error: `Supabase Storage error (${BUCKET_NAME}): ${uploadError.message}. Run migration 004_articles_sources_media.sql to create the public "${BUCKET_NAME}" bucket & RLS policies.`,
+        cacheControl: "public, max-age=31536000",
+        metadata: {
+          firebaseStorageDownloadTokens: downloadToken,
         },
-        { status: 502 }
-      );
+      },
+    });
+
+    let publicUrl: string;
+    try {
+      const downloadUrl = await getDownloadURL(fileRef);
+      publicUrl = `${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}v=${timestamp}`;
+    } catch {
+      const encodedPath = encodeURIComponent(storagePath);
+      publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media&token=${downloadToken}&v=${timestamp}`;
     }
 
-    const { data: publicUrlData } = supabase.storage
-      .from(BUCKET_NAME)
-      .getPublicUrl(storagePath);
-
-    const basePublicUrl = publicUrlData?.publicUrl || "";
-    if (!basePublicUrl) {
-      return NextResponse.json(
-        { ok: false, error: "Upload succeeded but failed to resolve public URL." },
-        { status: 500 }
-      );
-    }
-
-    // Append explicit cache-busting query string so CDN & browsers always render the fresh image
-    const cacheBustedUrl = `${basePublicUrl}?v=${timestamp}`;
-
-    // Invalidate Next.js App Router caches across the platform
     try {
       revalidatePath("/", "layout");
       revalidatePath("/articles");
@@ -168,9 +138,10 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ok: true,
-        bucket: BUCKET_NAME,
+        bucket: bucket.name,
         path: storagePath,
-        publicUrl: cacheBustedUrl,
+        url: publicUrl,
+        publicUrl,
         version: timestamp,
       },
       {
@@ -181,7 +152,7 @@ export async function POST(req: Request) {
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Unexpected image upload failure.";
-    console.error("[/api/upload-image] Unexpected error:", message);
+    console.error("[/api/upload-image] Firebase Storage upload error:", message);
     return NextResponse.json(
       { ok: false, error: message },
       { status: 500 }

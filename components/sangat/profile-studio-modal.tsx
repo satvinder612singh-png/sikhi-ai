@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { doc, serverTimestamp, setDoc } from "firebase/firestore";
+import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 
 export type AvatarPresetId =
   | "khanda-crest"
@@ -354,35 +355,32 @@ export function ProfileStudioModal({
 
     onSaveProfile(updated);
 
-    // Sync to Supabase user_metadata & public.sangat_profiles if signed in
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
+    // Sync to Cloud Firestore profiles/{uid} if signed in
+    const auth = getFirebaseAuth();
+    const db = getFirebaseDb();
+    if (auth?.currentUser && db) {
       try {
-        await supabase.auth.updateUser({
-          data: {
+        const uid = auth.currentUser.uid;
+        await setDoc(
+          doc(db, "profiles", uid),
+          {
+            id: uid,
             display_name: updated.displayName,
-            handle: updated.handle,
-            role_badge: updated.roleBadge,
             bio: updated.bio,
-            avatar_preset: updated.avatarPreset,
+            sangat_profile: {
+              display_name: updated.displayName,
+              handle: updated.handle,
+              role_badge: updated.roleBadge,
+              bio: updated.bio,
+              avatar_preset: updated.avatarPreset,
+              custom_avatar_data_url: updated.customAvatarDataUrl,
+              interests: updated.interests,
+              updated_at: serverTimestamp(),
+            },
+            updated_at: serverTimestamp(),
           },
-        });
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (user) {
-          await supabase.from("sangat_profiles").upsert({
-            user_id: user.id,
-            display_name: updated.displayName,
-            handle: updated.handle,
-            role_badge: updated.roleBadge,
-            bio: updated.bio,
-            avatar_preset: updated.avatarPreset,
-            custom_avatar_data_url: updated.customAvatarDataUrl,
-            interests: updated.interests,
-            updated_at: new Date().toISOString(),
-          });
-        }
+          { merge: true }
+        );
       } catch {
         // LocalStorage already persisted
       }

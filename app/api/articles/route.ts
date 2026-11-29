@@ -10,7 +10,7 @@ import {
   type ArticleRecord,
   type ArticleStatus,
 } from "@/lib/articles-store";
-import { getVerifiedSessionUser } from "@/lib/supabase/admin";
+import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +57,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const { user: currentUser, isAdmin: isSessionAdmin } =
-    await getVerifiedSessionUser();
+    await getVerifiedSessionUser(req);
   const isHeaderAdmin = verifyFounderAdminHeader(req);
   if (!currentUser && !isHeaderAdmin) {
     return NextResponse.json(
