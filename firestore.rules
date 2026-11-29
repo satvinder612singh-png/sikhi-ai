@@ -1,0 +1,174 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email != null
+        && (
+          request.auth.token.email == 'satvinder612singh@gmail.com'
+          || request.auth.token.email == 'student1313@learnsikhi.com'
+        );
+    }
+
+    // 1. components/kirtan-audio-context.tsx
+    //    - Public read (getDocs orderBy created_at desc limit 50)
+    //    - Public create (new submissions forced to status == 'pending_review')
+    //    - Admin-only status update ('approved' | 'rejected')
+    match /kirtan_submissions/{submissionId} {
+      allow read: if true;
+
+      allow create: if request.resource.data.keys().hasOnly([
+          'id',
+          'title',
+          'gurmukhi_title',
+          'ragi',
+          'raag',
+          'category',
+          'source_url',
+          'authenticity_notes',
+          'submitted_by',
+          'status',
+          'created_at'
+        ])
+        && request.resource.data.status == 'pending_review'
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.source_url is string
+        && request.resource.data.source_url.size() > 0
+        && request.resource.data.source_url.size() <= 1000;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['approved', 'rejected'];
+
+      allow delete: if false;
+    }
+
+    // 2. components/seva-concierge.tsx
+    //    - Public create only (append-only intake; no browser reads/updates/deletes)
+    match /seva_requests/{requestId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'topic_category',
+          'details',
+          'contact',
+          'created_at'
+        ])
+        && request.resource.data.topic_category is string
+        && request.resource.data.topic_category.size() > 0
+        && request.resource.data.topic_category.size() <= 120
+        && request.resource.data.details is string
+        && request.resource.data.details.size() > 0
+        && request.resource.data.details.size() <= 4000
+        && (
+          !('contact' in request.resource.data)
+          || request.resource.data.contact == null
+          || (
+            request.resource.data.contact is string
+            && request.resource.data.contact.size() <= 200
+          )
+        );
+
+      allow read, update, delete: if false;
+    }
+
+    // 3. components/sangat/profile-studio-modal.tsx
+    //    - Owner-only upsert (merge) of Sangat Profile Studio fields
+    //    - Public/profile reads happen via /api/profiles (Admin SDK)
+    match /profiles/{userId} {
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'display_name',
+          'bio',
+          'sangat_profile',
+          'updated_at'
+        ])
+        && request.resource.data.id == userId
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 100
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 1000;
+
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'id',
+          'display_name',
+          'bio',
+          'sangat_profile',
+          'updated_at'
+        ])
+        && request.resource.data.id == userId
+        && request.resource.data.display_name is string
+        && request.resource.data.display_name.size() <= 100
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 1000;
+
+      allow read, delete: if false;
+    }
+
+    // 4. lib/games-economy.ts
+    //    - Owner-only single-doc get + upsert (merge) of own game wallet
+    match /user_game_wallets/{userId} {
+      allow get: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'user_id',
+          'coins',
+          'streak',
+          'games_played',
+          'unlocked_badges',
+          'updated_at'
+        ])
+        && request.resource.data.user_id == userId
+        && request.resource.data.coins is int
+        && request.resource.data.coins >= 0
+        && request.resource.data.streak is int
+        && request.resource.data.streak >= 0
+        && request.resource.data.games_played is int
+        && request.resource.data.games_played >= 0
+        && request.resource.data.unlocked_badges is list
+        && request.resource.data.unlocked_badges.size() <= 20;
+
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'user_id',
+          'coins',
+          'streak',
+          'games_played',
+          'unlocked_badges',
+          'updated_at'
+        ])
+        && request.resource.data.user_id == userId
+        && request.resource.data.coins is int
+        && request.resource.data.coins >= 0
+        && request.resource.data.streak is int
+        && request.resource.data.streak >= 0
+        && request.resource.data.games_played is int
+        && request.resource.data.games_played >= 0
+        && request.resource.data.unlocked_badges is list
+        && request.resource.data.unlocked_badges.size() <= 20;
+
+      allow list, delete: if false;
+    }
+
+    // Default deny: all other collections (articles, sikhinterest_posts,
+    // comments, reshares, site_state, approved_sources, chitrakari_artworks, etc.)
+    // are accessed exclusively server-side via Firebase Admin SDK.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

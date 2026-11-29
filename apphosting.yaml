@@ -10,8 +10,33 @@ env:
     secret: FOUNDER_ADMIN_PASSWORD
   - variable: GOOGLE_DRIVE_API_KEY
     secret: GOOGLE_DRIVE_API_KEY
+  - variable: NEXT_PUBLIC_FIREBASE_API_KEY
+    value: AIzaSyA7I7ZYeUszxg-FAny72RIMHBP-CpHru7I
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+    value: learn-sikhi-c90b3.firebaseapp.com
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_PROJECT_ID
+    value: learn-sikhi-c90b3
+    availability:
+      - BUILD
+      - RUNTIME
   - variable: NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
     value: learn-sikhi-c90b3.firebasestorage.app
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+    value: "1063397976672"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_FIREBASE_APP_ID
+    value: 1:1063397976672:web:6cf7d518f7a6ed0dea3105
     availability:
       - BUILD
       - RUNTIME

@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// All uploads use server-side Firebase Admin SDK (/api/upload-image & /api/kirtan-upload)
+// and are served via Firebase Storage download tokens. Deny all direct browser access.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
