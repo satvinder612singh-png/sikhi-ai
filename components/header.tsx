@@ -10,7 +10,7 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
-import { MessageCircle } from "lucide-react";
+import { MessageCircle, PanelRightClose, PanelRightOpen, Search, Users } from "lucide-react";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLanguage } from "@/components/language-provider";
@@ -83,8 +83,15 @@ const focusRing =
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
   const { lang, setLang, dict } = useLanguage();
-  const { myProfile, openInbox, totalBadgeCount, incomingRequests } =
-    useSangatSocial();
+  const {
+    myProfile,
+    openInbox,
+    totalBadgeCount,
+    incomingRequests,
+    memberRailOpen,
+    toggleMemberRail,
+    openCommandPalette,
+  } = useSangatSocial();
 
   const navLinks: { href: string; title: string; sub?: string }[] = [
     { href: "/", title: dict.nav.home, sub: dict.nav.homeSub },
@@ -444,6 +451,69 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </li>
 
           <li className="shrink-0 pl-1">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Open universal search (Ctrl+K)"
+              title="Search LearnSikhi (Ctrl+K)"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+                color: "var(--theme-text-primary)",
+              }}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+            >
+              <Search className="h-3.5 w-3.5 text-[#C59B27]" />
+              <span>{dict.nav.search}</span>
+              <kbd
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--card-border)",
+                  color: "var(--theme-text-muted)",
+                }}
+                className="hidden 2xl:inline-block rounded border px-1 py-0.5 text-[10px] font-mono leading-none"
+              >
+                ⌘K
+              </kbd>
+            </button>
+          </li>
+
+          <li className="shrink-0">
+            <button
+              type="button"
+              onClick={toggleMemberRail}
+              aria-pressed={memberRailOpen}
+              aria-label={
+                memberRailOpen
+                  ? "Hide Sangat Member Rail"
+                  : "Show Sangat Member Rail"
+              }
+              title={
+                memberRailOpen
+                  ? "Hide Sangat Member Rail"
+                  : "Show Sangat Member Rail"
+              }
+              style={{
+                backgroundColor: memberRailOpen
+                  ? "color-mix(in srgb, var(--accent-primary) 16%, var(--bg-tertiary))"
+                  : "var(--bg-tertiary)",
+                borderColor: memberRailOpen
+                  ? "var(--accent-primary)"
+                  : "var(--card-border)",
+                color: "var(--theme-text-primary)",
+              }}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+            >
+              {memberRailOpen ? (
+                <PanelRightClose className="h-3.5 w-3.5 text-[#C59B27]" />
+              ) : (
+                <PanelRightOpen className="h-3.5 w-3.5 text-[#C59B27]" />
+              )}
+              <span>{dict.nav.sangatRail}</span>
+            </button>
+          </li>
+
+          <li className="shrink-0 pl-1">
             <ThemeSwitcher />
           </li>
 
@@ -615,6 +685,35 @@ export function Header({ solid = false }: { solid?: boolean }) {
               ਪੰ
             </button>
           </div>
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Open universal search (Ctrl+K)"
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              borderColor: "var(--card-border)",
+            }}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${focusRing}`}
+          >
+            <Search className="h-4 w-4 text-[#C59B27]" />
+          </button>
+          <button
+            type="button"
+            onClick={toggleMemberRail}
+            aria-pressed={memberRailOpen}
+            aria-label={memberRailOpen ? "Hide Sangat Rail" : "Show Sangat Rail"}
+            style={{
+              backgroundColor: memberRailOpen
+                ? "color-mix(in srgb, var(--accent-primary) 16%, var(--bg-tertiary))"
+                : "var(--bg-tertiary)",
+              borderColor: memberRailOpen
+                ? "var(--accent-primary)"
+                : "var(--card-border)",
+            }}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${focusRing}`}
+          >
+            <Users className="h-4 w-4 text-[#C59B27]" />
+          </button>
           <ThemeSwitcher />
           <button
             type="button"

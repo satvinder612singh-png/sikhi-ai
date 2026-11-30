@@ -10,6 +10,7 @@ import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
 import { PageTransitionShell } from "@/components/page-transition-shell";
 import { SangatSocialProvider } from "@/components/social/sangat-social-provider";
+import { SangatMemberRail } from "@/components/sangat/sangat-member-rail";
 import { SevaConcierge } from "@/components/seva-concierge";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
@@ -103,6 +104,7 @@ export default function RootLayout({
                   <div id="main-content" tabIndex={-1} className="outline-none">
                     <PageTransitionShell>{children}</PageTransitionShell>
                   </div>
+                  <SangatMemberRail />
                   <SevaConcierge />
                 </KirtanPlayerProvider>
               </KirtanAudioProvider>

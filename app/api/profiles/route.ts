@@ -14,6 +14,7 @@ export interface UserProfileRecord {
   username: string;
   display_name: string;
   bio: string;
+  role?: string;
   avatar_url: string | null;
   instagram_url: string | null;
   linkedin_url: string | null;
@@ -130,7 +131,133 @@ function docToProfile(
   };
 }
 
+export interface PublicSangatMember {
+  uid: string;
+  username: string;
+  display_name: string;
+  bio: string;
+  role: "founder" | "sevadar" | "verified_organizer" | "scholar" | "member";
+  role_badge: string;
+  avatar_preset: string;
+  avatar_url: string | null;
+  accent_color: string;
+  interests: string[];
+  updated_at: string;
+}
+
+function resolveMemberRole(
+  rawRole: unknown,
+  rawBadge: unknown
+): PublicSangatMember["role"] {
+  const roleVal = String(rawRole || "").trim().toLowerCase();
+  if (
+    roleVal === "founder" ||
+    roleVal === "sevadar" ||
+    roleVal === "verified_organizer" ||
+    roleVal === "scholar" ||
+    roleVal === "member"
+  ) {
+    return roleVal;
+  }
+  const badgeVal = String(rawBadge || "").trim().toLowerCase();
+  if (badgeVal.includes("founder")) return "founder";
+  if (badgeVal.includes("sevadar")) return "sevadar";
+  if (badgeVal.includes("organizer")) return "verified_organizer";
+  if (badgeVal.includes("scholar")) return "scholar";
+  return "member";
+}
+
+const ROLE_PRIORITY: Record<PublicSangatMember["role"], number> = {
+  founder: 0,
+  sevadar: 1,
+  scholar: 2,
+  verified_organizer: 3,
+  member: 4,
+};
+
 export async function GET(req: NextRequest) {
+  const isDirectory = req.nextUrl.searchParams.get("directory") === "true";
+  if (isDirectory) {
+    const { db } = getSafeAdminDb();
+    if (!db) {
+      return NextResponse.json(
+        { ok: true, members: [] as PublicSangatMember[] },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+
+    try {
+      const snap = await db.collection("profiles").limit(60).get();
+      const members: PublicSangatMember[] = [];
+      for (const docSnap of snap.docs) {
+        const data = (docSnap.data() || {}) as Record<string, unknown>;
+        if (data.is_banned === true) continue;
+        const sp = (data.sangat_profile || {}) as Record<string, unknown>;
+        const role = resolveMemberRole(data.role, sp.role_badge);
+        const rawAvatar =
+          typeof data.avatar_url === "string" && data.avatar_url.trim()
+            ? data.avatar_url.trim()
+            : typeof sp.custom_avatar_data_url === "string" &&
+                sp.custom_avatar_data_url.trim()
+              ? sp.custom_avatar_data_url.trim()
+              : null;
+
+        members.push({
+          uid: docSnap.id,
+          username: String(
+            sp.handle || data.username || sanitizeUsername("", docSnap.id)
+          ),
+          display_name: String(
+            sp.display_name || data.display_name || "Sangat Member"
+          ),
+          bio: String(sp.bio || data.bio || ""),
+          role,
+          role_badge: String(
+            sp.role_badge ||
+              (role === "founder"
+                ? "Founder"
+                : role === "sevadar"
+                  ? "Sevadar"
+                  : role === "scholar"
+                    ? "Scholar"
+                    : role === "verified_organizer"
+                      ? "Verified Organizer"
+                      : "Sangat Member")
+          ),
+          avatar_preset:
+            typeof sp.avatar_preset === "string" && sp.avatar_preset
+              ? sp.avatar_preset
+              : "khanda-crest",
+          avatar_url: rawAvatar,
+          accent_color:
+            typeof sp.accent_color === "string" && sp.accent_color
+              ? sp.accent_color
+              : "darbar-gold",
+          interests: Array.isArray(sp.interests)
+            ? sp.interests.map((x) => String(x || "").trim()).filter(Boolean)
+            : [],
+          updated_at: serializeTimestamp(data.updated_at || data.created_at),
+        });
+      }
+
+      members.sort((a, b) => {
+        const tierDiff = ROLE_PRIORITY[a.role] - ROLE_PRIORITY[b.role];
+        if (tierDiff !== 0) return tierDiff;
+        return Date.parse(b.updated_at) - Date.parse(a.updated_at);
+      });
+
+      return NextResponse.json(
+        { ok: true, members },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    } catch {
+      return NextResponse.json(
+        { ok: true, members: [] as PublicSangatMember[] },
+        { headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+  }
+
   const lookup = (req.nextUrl.searchParams.get("id") || "").trim();
   const { user: currentUser } = await getVerifiedSessionUser(req);
   const targetKey = lookup || currentUser?.id || "";

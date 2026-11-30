@@ -56,6 +56,14 @@ const SangatInboxDrawer = dynamic(
   { ssr: false }
 );
 
+const CommandPalette = dynamic(
+  () =>
+    import("@/components/command-palette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
+
+const MEMBER_RAIL_STORAGE_KEY = "learnsikhi_member_rail_v1";
+
 export type InboxTab = "messages" | "friends" | "requests";
 
 export interface ProfileCardSeed {
@@ -96,6 +104,12 @@ interface SangatSocialContextValue {
   openDirectMessage: (target: SocialUserSnapshot) => Promise<void>;
   sendDirectMessage: (target: SocialUserSnapshot, text: string) => Promise<void>;
   markThreadRead: (threadId: string) => Promise<void>;
+  memberRailOpen: boolean;
+  setMemberRailOpen: (open: boolean) => void;
+  toggleMemberRail: () => void;
+  commandPaletteOpen: boolean;
+  openCommandPalette: () => void;
+  closeCommandPalette: () => void;
 }
 
 const SangatSocialContext = createContext<SangatSocialContextValue | null>(null);
@@ -191,6 +205,81 @@ export function SangatSocialProvider({
   const [pendingChatTarget, setPendingChatTarget] = useState<SocialUserSnapshot | null>(
     null
   );
+
+  // Collapsible right-hand Sangat Member Rail & Universal Ctrl+K Command Palette
+  const [memberRailOpen, setMemberRailOpenState] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(MEMBER_RAIL_STORAGE_KEY);
+      if (saved === "open") {
+        setMemberRailOpenState(true);
+      } else if (saved === "closed") {
+        setMemberRailOpenState(false);
+      } else {
+        setMemberRailOpenState(window.innerWidth >= 1280);
+      }
+    } catch {
+      setMemberRailOpenState(window.innerWidth >= 1280);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.setAttribute(
+      "data-member-rail",
+      memberRailOpen ? "open" : "closed"
+    );
+  }, [memberRailOpen]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const setMemberRailOpen = useCallback((open: boolean) => {
+    setMemberRailOpenState(open);
+    try {
+      window.localStorage.setItem(
+        MEMBER_RAIL_STORAGE_KEY,
+        open ? "open" : "closed"
+      );
+    } catch {
+      // ignore storage error
+    }
+  }, []);
+
+  const toggleMemberRail = useCallback(() => {
+    setMemberRailOpenState((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(
+          MEMBER_RAIL_STORAGE_KEY,
+          next ? "open" : "closed"
+        );
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
+  }, []);
+
+  const openCommandPalette = useCallback(() => {
+    setCommandPaletteOpen(true);
+  }, []);
+
+  const closeCommandPalette = useCallback(() => {
+    setCommandPaletteOpen(false);
+  }, []);
 
   // Subscribe to own profile, friend_requests, and dm_threads when signed in
   useEffect(() => {
@@ -532,6 +621,12 @@ export function SangatSocialProvider({
       openDirectMessage,
       sendDirectMessage,
       markThreadRead,
+      memberRailOpen,
+      setMemberRailOpen,
+      toggleMemberRail,
+      commandPaletteOpen,
+      openCommandPalette,
+      closeCommandPalette,
     }),
     [
       myProfile,
@@ -555,6 +650,12 @@ export function SangatSocialProvider({
       openDirectMessage,
       sendDirectMessage,
       markThreadRead,
+      memberRailOpen,
+      setMemberRailOpen,
+      toggleMemberRail,
+      commandPaletteOpen,
+      openCommandPalette,
+      closeCommandPalette,
     ]
   );
 
@@ -577,6 +678,12 @@ export function SangatSocialProvider({
           activeThreadId={activeThreadId}
           onSelectThread={handleSelectThread}
           pendingChatTarget={pendingChatTarget}
+        />
+      )}
+      {commandPaletteOpen && (
+        <CommandPalette
+          isOpen={commandPaletteOpen}
+          onClose={closeCommandPalette}
         />
       )}
     </SangatSocialContext.Provider>

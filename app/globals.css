@@ -1080,6 +1080,13 @@ body.god-mode-unlock-all .god-mode-text-editable {
 #main-content {
   position: relative;
   z-index: 2;
+  transition: padding-right 220ms var(--ease-out-expo);
+}
+
+@media (min-width: 1280px) {
+  html[data-member-rail="open"] #main-content {
+    padding-right: 260px;
+  }
 }
 
 @keyframes ambientWatermarkDrift {

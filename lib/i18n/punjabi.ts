@@ -18,6 +18,8 @@ export interface UiDictionary {
     menu: string;
     close: string;
     skipToContent: string;
+    search: string;
+    sangatRail: string;
   };
   footer: {
     tagline: string;
@@ -32,6 +34,7 @@ export interface UiDictionary {
     description: string;
     viewProfile: string;
     sikhStacksTab: string;
+    sangatLoungeTab: string;
     sikhInterestTab: string;
     sikhInterestBadge: string;
     sikhInterestTitle: string;
@@ -168,6 +171,8 @@ export const UI_TRANSLATIONS: Record<AppLanguage, UiDictionary> = {
       menu: "Menu",
       close: "Close",
       skipToContent: "Skip to main content",
+      search: "Search",
+      sangatRail: "Sangat",
     },
     footer: {
       tagline: "Knowledge • Scholarship • Community",
@@ -185,6 +190,7 @@ export const UI_TRANSLATIONS: Record<AppLanguage, UiDictionary> = {
         "A safe space for Sikhs and scholars to share knowledge, sources, books, and work together.",
       viewProfile: "View Profile →",
       sikhStacksTab: "SikhStacks",
+      sangatLoungeTab: "Sangat Lounge",
       sikhInterestTab: "SikhInterest",
       sikhInterestBadge: "SikhInterest • Visual Heritage Gallery",
       sikhInterestTitle: "Paintings, Gurmukhi Calligraphy & Visual Graphics",
@@ -354,6 +360,8 @@ export const UI_TRANSLATIONS: Record<AppLanguage, UiDictionary> = {
       menu: "ਮੇਨੂ",
       close: "ਬੰਦ ਕਰੋ",
       skipToContent: "ਮੁੱਖ ਸਮੱਗਰੀ 'ਤੇ ਜਾਓ",
+      search: "ਖੋਜ",
+      sangatRail: "ਸੰਗਤ",
     },
     footer: {
       tagline: "ਗਿਆਨ • ਵਿਦਵਤਾ • ਸੰਗਤ",
@@ -371,6 +379,7 @@ export const UI_TRANSLATIONS: Record<AppLanguage, UiDictionary> = {
         "ਸਿੱਖਾਂ ਅਤੇ ਵਿਦਵਾਨਾਂ ਲਈ ਗਿਆਨ, ਸਰੋਤ, ਕਿਤਾਬਾਂ ਸਾਂਝੀਆਂ ਕਰਨ ਅਤੇ ਮਿਲ ਕੇ ਕੰਮ ਕਰਨ ਲਈ ਇੱਕ ਸੁਰੱਖਿਅਤ ਮੰਚ।",
       viewProfile: "ਪ੍ਰੋਫਾਈਲ ਵੇਖੋ →",
       sikhStacksTab: "ਸਿੱਖਸਟੈਕਸ",
+      sangatLoungeTab: "ਸੰਗਤ ਲੌਂਜ",
       sikhInterestTab: "ਸਿੱਖਇੰਟਰੈਸਟ",
       sikhInterestBadge: "ਸਿੱਖਇੰਟਰੈਸਟ • ਵਿਰਾਸਤੀ ਦ੍ਰਿਸ਼ ਗੈਲਰੀ",
       sikhInterestTitle: "ਚਿੱਤਰਕਲਾ, ਗੁਰਮੁਖੀ ਲਿਖਾਈ ਅਤੇ ਵਿਰਾਸਤੀ ਕਲਾ",

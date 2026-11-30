@@ -31,6 +31,12 @@ service cloud.firestore {
       return isAdmin() || isSevadar();
     }
 
+    function callerProfileRole() {
+      return exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('role', 'member')
+        : 'member';
+    }
+
     function isNotMutedOrBanned() {
       return isSignedIn()
         && (
@@ -588,7 +594,7 @@ service cloud.firestore {
           'created_at'
         ])
         && request.resource.data.id == reportId
-        && request.resource.data.target_type in ['sikhstacks', 'comment', 'samagam_flyer']
+        && request.resource.data.target_type in ['sikhstacks', 'comment', 'samagam_flyer', 'vichaar']
         && request.resource.data.target_id is string
         && request.resource.data.target_id.size() >= 1
         && request.resource.data.target_id.size() <= 140
@@ -687,6 +693,99 @@ service cloud.firestore {
         && request.resource.data.unlocked_badges.size() <= 20;
 
       allow list, delete: if false;
+    }
+
+    // 9. components/sangat/sangat-lounge.tsx — Open Sangat Vichaar Lounge Channels
+    //    - Publicly readable topic channels
+    //    - Signed-in non-muted/non-banned users may post, react, and edit/delete their own messages
+    //    - Founders & Sevadars (`isModerator()`) may delete abusive messages
+    match /vichaars/{vichaarId} {
+      allow read: if true;
+
+      allow create: if isSignedIn()
+        && isNotMutedOrBanned()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'channel',
+          'parent_id',
+          'author_uid',
+          'author_name',
+          'author_handle',
+          'author_role',
+          'author_avatar_preset',
+          'author_avatar_url',
+          'body',
+          'reactions',
+          'created_at'
+        ])
+        && request.resource.data.id == vichaarId
+        && request.resource.data.author_uid == request.auth.uid
+        && request.resource.data.channel in [
+          'open-thoughts',
+          'gurbani-vichaar',
+          'sikh-history',
+          'kirtan-raags',
+          'diaspora-talk'
+        ]
+        && (
+          request.resource.data.parent_id == null
+          || (
+            request.resource.data.parent_id is string
+            && request.resource.data.parent_id.size() >= 1
+            && request.resource.data.parent_id.size() <= 120
+          )
+        )
+        && request.resource.data.author_name is string
+        && request.resource.data.author_name.size() >= 1
+        && request.resource.data.author_name.size() <= 100
+        && request.resource.data.author_handle is string
+        && request.resource.data.author_handle.size() >= 1
+        && request.resource.data.author_handle.size() <= 50
+        && (
+          request.resource.data.author_role == callerProfileRole()
+          || (isAdmin() && request.resource.data.author_role == 'founder')
+        )
+        && request.resource.data.author_avatar_preset is string
+        && request.resource.data.author_avatar_preset.size() <= 60
+        && (
+          request.resource.data.author_avatar_url == null
+          || (
+            request.resource.data.author_avatar_url is string
+            && request.resource.data.author_avatar_url.size() <= 1000
+          )
+        )
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 2
+        && request.resource.data.body.size() <= 2000
+        && request.resource.data.reactions is map
+        && request.resource.data.reactions.size() <= 8;
+
+      allow update: if (
+        isSignedIn()
+        && isNotMutedOrBanned()
+        && resource.data.author_uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'body',
+          'edited_at'
+        ])
+        && request.resource.data.body is string
+        && request.resource.data.body.size() >= 2
+        && request.resource.data.body.size() <= 2000
+      ) || (
+        isSignedIn()
+        && isNotMutedOrBanned()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'reactions'
+        ])
+        && request.resource.data.reactions is map
+        && request.resource.data.reactions.size() <= 8
+      );
+
+      allow delete: if isSignedIn()
+        && (
+          resource.data.author_uid == request.auth.uid
+          || isModerator()
+        );
     }
 
     // Default deny: all other collections (articles, sikhinterest_posts,

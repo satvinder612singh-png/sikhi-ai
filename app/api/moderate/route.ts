@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 interface ModerateRequestBody {
   text?: string;
   title?: string;
-  targetType?: "sikhstacks" | "comment" | "samagam_flyer";
+  targetType?: "sikhstacks" | "comment" | "samagam_flyer" | "vichaar";
   targetId?: string;
   authorUid?: string | null;
   authorName?: string;

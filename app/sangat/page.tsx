@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSectionGlideVariants } from "@/lib/motion-presets";
-import { BookOpen, Heart, Image as ImageIcon, Repeat2, Upload } from "lucide-react";
+import { BookOpen, Heart, Image as ImageIcon, MessageSquare, Repeat2, Upload } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
@@ -23,6 +23,12 @@ import type { ReshareTarget } from "@/components/social/reshare-modal";
 const ReshareModal = dynamic(
   () =>
     import("@/components/social/reshare-modal").then((m) => m.ReshareModal),
+  { ssr: false }
+);
+
+const SangatLounge = dynamic(
+  () =>
+    import("@/components/sangat/sangat-lounge").then((m) => m.SangatLounge),
   { ssr: false }
 );
 
@@ -410,8 +416,24 @@ function SangatHubContent() {
   const router = useRouter();
 
   const [activeMode, setActiveMode] = useState<"blogs" | "pins" | "dil">("blogs");
-  const [homeBubble, setHomeBubble] = useState<"sikhstacks" | "sikhinterest">("sikhstacks");
+  const [homeBubble, setHomeBubble] = useState<
+    "sikhstacks" | "lounge" | "sikhinterest"
+  >("sikhstacks");
+  const [loungeChannel, setLoungeChannel] = useState<string>("open-thoughts");
   const [reshareTarget, setReshareTarget] = useState<ReshareTarget | null>(null);
+
+  useEffect(() => {
+    const tabParam = searchParams?.get("tab");
+    const channelParam = searchParams?.get("channel");
+    if (tabParam === "lounge") {
+      setHomeBubble("lounge");
+      if (channelParam) setLoungeChannel(channelParam);
+    } else if (tabParam === "sikhinterest") {
+      setHomeBubble("sikhinterest");
+    } else if (tabParam === "sikhstacks") {
+      setHomeBubble("sikhstacks");
+    }
+  }, [searchParams]);
 
   // User Profile Studio State
   const [profile, setProfile] = useState<SangatUserProfile>(DEFAULT_SANGAT_PROFILE);
@@ -2059,7 +2081,7 @@ function SangatHubContent() {
         {/* Interactive Daily Gurbani Word Flip-Card & Quick Sikhi Trivia */}
         <DailySikhiFlipCard />
 
-        {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ SikhInterest) */}
+        {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest) */}
         <div className="flex justify-center">
           <div
             role="tablist"
@@ -2068,7 +2090,7 @@ function SangatHubContent() {
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
-            className="inline-flex items-center p-1 rounded-full border"
+            className="inline-flex flex-wrap justify-center items-center p-1 rounded-full border"
           >
             {(
               [
@@ -2076,6 +2098,11 @@ function SangatHubContent() {
                   id: "sikhstacks",
                   label: dict.hero.sikhStacksTab,
                   icon: <BookOpen className="w-4 h-4" />,
+                },
+                {
+                  id: "lounge",
+                  label: dict.hero.sangatLoungeTab,
+                  icon: <MessageSquare className="w-4 h-4" />,
                 },
                 {
                   id: "sikhinterest",
@@ -2102,7 +2129,7 @@ function SangatHubContent() {
                       ? "var(--bg-primary)"
                       : "var(--theme-text-muted)",
                   }}
-                  className="relative px-5 sm:px-7 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center gap-2"
+                  className="relative px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center gap-2"
                 >
                   {active && (
                     <motion.span
@@ -2142,6 +2169,22 @@ function SangatHubContent() {
               }
             >
               <SikhStacksHub />
+            </motion.div>
+          ) : homeBubble === "lounge" ? (
+            <motion.div
+              key="bubble-lounge"
+              custom={0}
+              variants={bubbleVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              style={
+                prefersReducedMotion
+                  ? undefined
+                  : { willChange: "transform, opacity, filter" }
+              }
+            >
+              <SangatLounge initialChannel={loungeChannel} />
             </motion.div>
           ) : (
             <motion.div

@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -380,6 +381,11 @@ export default function AdminCommandCenterPage() {
           if (matchedFlyer) {
             await deleteSamagamFlyerDoc(matchedFlyer).catch(() => null);
             setFlyers((prev) => prev.filter((f) => f.id !== report.target_id));
+          }
+        } else if (report.target_type === "vichaar" && report.target_id) {
+          const db = getFirebaseDb();
+          if (db) {
+            await deleteDoc(doc(db, "vichaars", report.target_id)).catch(() => null);
           }
         }
         await updateModerationReportStatus(

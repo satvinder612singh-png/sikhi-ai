@@ -56,7 +56,7 @@ export const ROLE_META: Record<
   },
 };
 
-export type ReportTargetType = "sikhstacks" | "comment" | "samagam_flyer";
+export type ReportTargetType = "sikhstacks" | "comment" | "samagam_flyer" | "vichaar";
 export type ReportStatus = "pending" | "approved" | "hidden" | "warned" | "muted";
 
 export interface ModerationReportRecord {
