@@ -1,0 +1,1550 @@
+"use client";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  BadgeCheck,
+  CalendarPlus,
+  Check,
+  Clock,
+  Globe2,
+  ImagePlus,
+  Loader2,
+  MapPin,
+  Plus,
+  Search,
+  Share2,
+  ShieldCheck,
+  Tag,
+  Trash2,
+  Upload,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import {
+  collection,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+} from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client";
+import { useAuth } from "@/components/auth-provider";
+import {
+  ALLOWED_FLYER_TYPES,
+  createSamagamFlyerDoc,
+  deleteSamagamFlyerDoc,
+  downloadSamagamIcs,
+  FLYER_CATEGORIES,
+  FLYER_COUNTRIES,
+  formatEventDateLabel,
+  isOfficialAdminEmail,
+  MAX_FLYER_BYTES,
+  normalizeFlyerTimestamp,
+  STARTER_SAMAGAM_FLYERS,
+  SUGGESTED_FLYER_TAGS,
+  toggleFlyerVerifiedDoc,
+  type FlyerCategory,
+  type SamagamFlyerRecord,
+} from "@/lib/samagam-flyers";
+import { FUTURISTIC_EASE, FUTURISTIC_SPRING } from "@/lib/motion-presets";
+
+function docToFlyer(
+  id: string,
+  data: Record<string, unknown>
+): SamagamFlyerRecord {
+  return {
+    id: String(data.id || id),
+    title: String(data.title || "Sangat Program"),
+    venue: String(data.venue || "Gurdwara Sahib"),
+    event_date: String(data.event_date || ""),
+    event_time: String(data.event_time || ""),
+    country: String(data.country || "Global"),
+    city: String(data.city || ""),
+    category: String(data.category || "Kirtan Samagam"),
+    organizer_name: String(data.organizer_name || "Sangat Organizer"),
+    tags: Array.isArray(data.tags)
+      ? data.tags.map((t) => String(t || "").trim()).filter(Boolean)
+      : [],
+    image_url: String(data.image_url || "/images/puratan-darbar.jpg"),
+    storage_path:
+      typeof data.storage_path === "string" ? data.storage_path : null,
+    created_by_uid: String(data.created_by_uid || ""),
+    created_by_name: String(data.created_by_name || "Sangat Member"),
+    is_verified_organizer: Boolean(data.is_verified_organizer),
+    notes: String(data.notes || ""),
+    created_at: normalizeFlyerTimestamp(data.created_at),
+    isCuratedSample: false,
+  };
+}
+
+export function SamagamFlyerBoard() {
+  const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
+  const isAdmin = isOfficialAdminEmail(user?.email);
+
+  const [dbFlyers, setDbFlyers] = useState<SamagamFlyerRecord[]>([]);
+  const [flyersLoaded, setFlyersLoaded] = useState(false);
+
+  // Filter state
+  const [selectedCountry, setSelectedCountry] = useState<string>("All");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Lightbox state
+  const [lightboxFlyer, setLightboxFlyer] = useState<SamagamFlyerRecord | null>(
+    null
+  );
+  const [zoomLevel, setZoomLevel] = useState<1 | 1.75 | 2.5>(1);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [lightboxBusy, setLightboxBusy] = useState(false);
+
+  // Upload modal state
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [showSignInHint, setShowSignInHint] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [venue, setVenue] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [eventTime, setEventTime] = useState("");
+  const [countryChoice, setCountryChoice] = useState<string>("UK");
+  const [customCountry, setCustomCountry] = useState("");
+  const [city, setCity] = useState("");
+  const [category, setCategory] = useState<FlyerCategory>("Kirtan Samagam");
+  const [organizerName, setOrganizerName] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Real-time Firestore listener on `samagam_flyers`
+  useEffect(() => {
+    const db = getFirebaseDb();
+    if (!db) {
+      setFlyersLoaded(true);
+      return;
+    }
+
+    const q = query(
+      collection(db, "samagam_flyers"),
+      orderBy("created_at", "desc"),
+      limit(60)
+    );
+
+    const unsub = onSnapshot(
+      q,
+      (snap) => {
+        const items: SamagamFlyerRecord[] = [];
+        snap.forEach((docSnap) => {
+          items.push(
+            docToFlyer(docSnap.id, docSnap.data() as Record<string, unknown>)
+          );
+        });
+        setDbFlyers(items);
+        setFlyersLoaded(true);
+      },
+      () => {
+        setFlyersLoaded(true);
+      }
+    );
+
+    return () => unsub();
+  }, []);
+
+  // Merge live Firestore flyers first; show curated starter board if none or alongside live board
+  const allFlyers = useMemo(() => {
+    if (dbFlyers.length === 0) return STARTER_SAMAGAM_FLYERS;
+    const seenIds = new Set(dbFlyers.map((f) => f.id));
+    return [
+      ...dbFlyers,
+      ...STARTER_SAMAGAM_FLYERS.filter((s) => !seenIds.has(s.id)),
+    ];
+  }, [dbFlyers]);
+
+  // Open deep-linked flyer `?flyer=ID`
+  useEffect(() => {
+    const targetId = searchParams?.get("flyer");
+    if (!targetId || allFlyers.length === 0) return;
+    const found = allFlyers.find((f) => f.id === targetId);
+    if (found) {
+      setLightboxFlyer(found);
+      setZoomLevel(1);
+    }
+  }, [searchParams, allFlyers]);
+
+  // Escape closes modals
+  useEffect(() => {
+    if (!lightboxFlyer && !uploadOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxFlyer(null);
+        setUploadOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxFlyer, uploadOpen]);
+
+  // Dynamic countries & counts
+  const { countryPills, popularTags } = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const tagCounts: Record<string, number> = {};
+    for (const f of allFlyers) {
+      const c = (f.country || "").trim();
+      if (c) counts[c] = (counts[c] || 0) + 1;
+      for (const t of f.tags) {
+        tagCounts[t] = (tagCounts[t] || 0) + 1;
+      }
+    }
+
+    const baseCountries: string[] = [...FLYER_COUNTRIES];
+    for (const c of Object.keys(counts)) {
+      if (!baseCountries.some((b) => b.toLowerCase() === c.toLowerCase())) {
+        baseCountries.push(c);
+      }
+    }
+
+    const pills = [
+      { name: "All", count: allFlyers.length },
+      ...baseCountries.map((name) => ({
+        name,
+        count: counts[name] || 0,
+      })),
+    ];
+
+    const topTags = Object.entries(tagCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([tag]) => tag);
+
+    return { countryPills: pills, popularTags: topTags };
+  }, [allFlyers]);
+
+  const filteredFlyers = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return allFlyers.filter((f) => {
+      if (
+        selectedCountry !== "All" &&
+        f.country.trim().toLowerCase() !== selectedCountry.toLowerCase()
+      ) {
+        return false;
+      }
+      if (
+        selectedCategory !== "All" &&
+        f.category.trim().toLowerCase() !== selectedCategory.toLowerCase()
+      ) {
+        return false;
+      }
+      if (
+        selectedTag &&
+        !f.tags.some((t) => t.toLowerCase() === selectedTag.toLowerCase())
+      ) {
+        return false;
+      }
+      if (!needle) return true;
+      const hay = [
+        f.title,
+        f.venue,
+        f.city,
+        f.country,
+        f.category,
+        f.organizer_name,
+        f.notes,
+        ...f.tags,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [allFlyers, selectedCountry, selectedCategory, selectedTag, searchQuery]);
+
+  const handleOpenUpload = () => {
+    if (!user) {
+      setShowSignInHint((prev) => !prev);
+      return;
+    }
+    setShowSignInHint(false);
+    setFormError(null);
+    setUploadOpen(true);
+  };
+
+  const handlePickFile = (picked: File | null | undefined) => {
+    if (!picked) return;
+    setFormError(null);
+    if (!ALLOWED_FLYER_TYPES.has(picked.type)) {
+      setFormError("Please upload a JPG, PNG, or WebP flyer image.");
+      return;
+    }
+    if (picked.size > MAX_FLYER_BYTES) {
+      setFormError("Flyer image must be 5 MB or smaller.");
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFile(picked);
+    setPreviewUrl(URL.createObjectURL(picked));
+  };
+
+  const handleAppendQuickTag = (tag: string) => {
+    const current = tagsInput
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (current.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+      setTagsInput(
+        current
+          .filter((t) => t.toLowerCase() !== tag.toLowerCase())
+          .join(", ")
+      );
+    } else {
+      setTagsInput([...current, tag].join(", "));
+    }
+  };
+
+  const resetUploadForm = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFile(null);
+    setPreviewUrl(null);
+    setTitle("");
+    setVenue("");
+    setEventDate("");
+    setEventTime("");
+    setCountryChoice("UK");
+    setCustomCountry("");
+    setCity("");
+    setCategory("Kirtan Samagam");
+    setOrganizerName("");
+    setTagsInput("");
+    setNotes("");
+    setFormError(null);
+  };
+
+  const handleSubmitFlyer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.id) return;
+
+    const finalCountry =
+      countryChoice === "__custom__" ? customCountry.trim() : countryChoice;
+    if (!file) {
+      setFormError("Please attach the event flyer or pamphlet image (max 5MB).");
+      return;
+    }
+    if (!title.trim() || !venue.trim() || !eventDate.trim() || !finalCountry) {
+      setFormError(
+        "Program Title, Gurdwara / Venue, Date, and Country are required."
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      const tags = tagsInput
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      await createSamagamFlyerDoc({
+        uid: user.id,
+        creatorName:
+          organizerName.trim() ||
+          user.email?.split("@")[0] ||
+          "Sangat Member",
+        isVerifiedOrganizer: isAdmin,
+        file,
+        title,
+        venue,
+        eventDate,
+        eventTime: eventTime.trim() || "Evening Program",
+        country: finalCountry,
+        city: city.trim() || finalCountry,
+        category,
+        organizerName:
+          organizerName.trim() ||
+          user.email?.split("@")[0] ||
+          "Local Sangat",
+        tags,
+        notes,
+      });
+
+      resetUploadForm();
+      setUploadOpen(false);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Could not upload flyer."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleShareFlyer = async (flyer: SamagamFlyerRecord) => {
+    const url =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/news?flyer=${encodeURIComponent(flyer.id)}`
+        : `/news?flyer=${encodeURIComponent(flyer.id)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: flyer.title,
+          text: `${flyer.title} — ${flyer.venue}, ${flyer.city}, ${flyer.country}`,
+          url,
+        });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2500);
+    } catch {
+      // Ignore user cancel
+    }
+  };
+
+  const handleDeleteFlyer = async (flyer: SamagamFlyerRecord) => {
+    if (flyer.isCuratedSample) return;
+    if (
+      !window.confirm(`Remove "${flyer.title}" from the Samagam Flyer Board?`)
+    ) {
+      return;
+    }
+    setLightboxBusy(true);
+    try {
+      await deleteSamagamFlyerDoc(flyer);
+      setLightboxFlyer(null);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not delete flyer.");
+    } finally {
+      setLightboxBusy(false);
+    }
+  };
+
+  const handleToggleVerified = async (flyer: SamagamFlyerRecord) => {
+    if (!isAdmin || flyer.isCuratedSample) return;
+    setLightboxBusy(true);
+    try {
+      const next = !flyer.is_verified_organizer;
+      await toggleFlyerVerifiedDoc(flyer.id, next);
+      setLightboxFlyer({ ...flyer, is_verified_organizer: next });
+    } catch {
+      // Ignore error
+    } finally {
+      setLightboxBusy(false);
+    }
+  };
+
+  const cycleZoom = () => {
+    setZoomLevel((prev) =>
+      prev === 1 ? 1.75 : prev === 1.75 ? 2.5 : 1
+    );
+  };
+
+  return (
+    <section
+      aria-label="Global Samagam and Programs Flyer Board"
+      style={{
+        backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
+        borderColor: "var(--brand-pill-border, var(--border-subtle))",
+      }}
+      className="rounded-3xl border p-5 sm:p-8 backdrop-blur-xl shadow-sm space-y-6"
+    >
+      {/* Header Row */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+              <Globe2 className="h-3.5 w-3.5" />
+              Global Samagam &amp; Programs Board
+            </span>
+            <span
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--theme-text-muted)",
+              }}
+              className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+            >
+              {allFlyers.length} programs worldwide
+            </span>
+          </div>
+          <h2 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight">
+            Worldwide Kirtan Samagams, Camps &amp; Seva Flyers
+          </h2>
+          <p
+            style={{ color: "var(--theme-text-muted)" }}
+            className="text-xs sm:text-sm max-w-2xl leading-relaxed"
+          >
+            Filter programs instantly by country or keyword, inspect high-res
+            flyers with zoom, share direct links, or save dates straight to your
+            calendar.
+          </p>
+        </div>
+
+        <div className="shrink-0 flex flex-col items-start md:items-end gap-2">
+          <button
+            type="button"
+            onClick={handleOpenUpload}
+            style={{
+              background:
+                "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+              color: "var(--cta-text)",
+            }}
+            className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-md hover:brightness-105 transition"
+          >
+            <Plus className="h-4 w-4" />
+            Post Samagam Flyer
+          </button>
+          {showSignInHint && !user && (
+            <div
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
+            >
+              <span>Sign in to upload event flyers:</span>
+              <Link
+                href="/login?next=%2Fnews"
+                className="font-bold text-[#C59B27] hover:underline"
+              >
+                Sign In →
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Smart Country Pills + Search + Category & Tag Filters */}
+      <div
+        style={{
+          backgroundColor: "var(--bg-tertiary)",
+          borderColor: "var(--border-subtle)",
+        }}
+        className="rounded-2xl border p-4 space-y-3.5"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Country Pills */}
+          <div
+            role="tablist"
+            aria-label="Filter flyers by country"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {countryPills.map((c) => {
+              const active = selectedCountry === c.name;
+              return (
+                <button
+                  key={c.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedCountry(c.name)}
+                  style={
+                    active
+                      ? undefined
+                      : {
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }
+                  }
+                  className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? "border-transparent text-[#18181B]"
+                      : "hover:border-[#C59B27]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="flyer-country-pill"
+                      transition={FUTURISTIC_SPRING}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{c.name}</span>
+                  <span
+                    className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
+                      active ? "bg-black/15" : "bg-black/10 dark:bg-white/10"
+                    }`}
+                  >
+                    {c.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search Bar */}
+          <div className="relative w-full lg:w-72 shrink-0">
+            <Search
+              style={{ color: "var(--theme-text-muted)" }}
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search city, Gurdwara, jatha, tag…"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="w-full rounded-xl border py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-[#C59B27] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Category Filter Row */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {["All", ...FLYER_CATEGORIES].map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--text-primary)",
+                        color: "var(--bg-primary)",
+                        borderColor: "var(--text-primary)",
+                      }
+                    : {
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--theme-text-muted)",
+                      }
+                }
+                className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition hover:text-[var(--text-primary)]"
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Keyword / Tag Chips */}
+        {popularTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-black/10 dark:border-white/10">
+            <span
+              style={{ color: "var(--theme-text-muted)" }}
+              className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mr-1"
+            >
+              <Tag className="h-3 w-3 text-[#C59B27]" />
+              Tags:
+            </span>
+            {popularTags.map((tag) => {
+              const active =
+                selectedTag?.toLowerCase() === tag.toLowerCase();
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSelectedTag(active ? null : tag)}
+                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                    active
+                      ? "border-[#C59B27] bg-[#C59B27]/20 text-[#C59B27] font-bold"
+                      : "border-transparent bg-black/5 dark:bg-white/5 hover:border-[#C59B27]/50"
+                  }`}
+                >
+                  #{tag}
+                </button>
+              );
+            })}
+            {(selectedCountry !== "All" ||
+              selectedCategory !== "All" ||
+              selectedTag ||
+              searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCountry("All");
+                  setSelectedCategory("All");
+                  setSelectedTag(null);
+                  setSearchQuery("");
+                }}
+                className="ml-auto text-[11px] font-bold text-[#C59B27] hover:underline"
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Flyer Cards Grid */}
+      {!flyersLoaded ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="h-96 rounded-2xl border animate-pulse"
+            />
+          ))}
+        </div>
+      ) : filteredFlyers.length === 0 ? (
+        <div
+          style={{
+            backgroundColor: "var(--bg-tertiary)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-2xl border p-10 text-center space-y-3"
+        >
+          <p className="font-serif text-xl font-bold">
+            No Samagam flyers match your current filters
+          </p>
+          <p
+            style={{ color: "var(--theme-text-muted)" }}
+            className="text-xs sm:text-sm max-w-md mx-auto"
+          >
+            Try clearing your country or keyword filter, or post an upcoming
+            Gurdwara program in this region.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCountry("All");
+              setSelectedCategory("All");
+              setSelectedTag(null);
+              setSearchQuery("");
+            }}
+            className="rounded-xl border border-[#C59B27]/50 px-4 py-2 text-xs font-bold text-[#C59B27] hover:bg-[#C59B27]/10"
+          >
+            Show All Worldwide Flyers
+          </button>
+        </div>
+      ) : (
+        <motion.div
+          layout={!prefersReducedMotion}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+        >
+          <AnimatePresence mode="popLayout">
+            {filteredFlyers.map((flyer) => (
+              <motion.article
+                key={flyer.id}
+                layout={!prefersReducedMotion}
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 12, scale: 0.98 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.96 }
+                }
+                transition={{ duration: 0.22, ease: FUTURISTIC_EASE }}
+                onClick={() => {
+                  setLightboxFlyer(flyer);
+                  setZoomLevel(1);
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setLightboxFlyer(flyer);
+                    setZoomLevel(1);
+                  }
+                }}
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:border-[#C59B27] hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              >
+                {/* Flyer Image Preview */}
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-950">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={flyer.image_url}
+                    alt={flyer.title}
+                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/35" />
+
+                  {/* Top Badges */}
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <span className="rounded-full border border-amber-300/45 bg-black/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 backdrop-blur-md">
+                      {flyer.category}
+                    </span>
+                    <span className="rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
+                      {flyer.country}
+                    </span>
+                  </div>
+
+                  {/* Bottom Verified & Zoom Prompt */}
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+                    {flyer.is_verified_organizer ? (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-950/80 px-2.5 py-1 text-[10px] font-bold text-emerald-200 backdrop-blur-md">
+                        <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                        Verified Organizer
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 backdrop-blur-md">
+                        Sangat Event
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold text-amber-200 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-md">
+                      <ZoomIn className="h-3 w-3" />
+                      Inspect
+                    </span>
+                  </div>
+                </div>
+
+                {/* Flyer Metadata Body */}
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                  <div className="space-y-2">
+                    <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-[#C59B27] transition-colors line-clamp-2">
+                      {flyer.title}
+                    </h3>
+
+                    <div
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="space-y-1 text-xs"
+                    >
+                      <p className="flex items-start gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#C59B27]" />
+                        <span className="line-clamp-1">
+                          {flyer.venue} · {flyer.city}
+                        </span>
+                      </p>
+                      <p className="flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 shrink-0 text-[#C59B27]" />
+                        <span className="truncate">
+                          {formatEventDateLabel(flyer.event_date)} •{" "}
+                          {flyer.event_time}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Tags & Organizer Footer */}
+                  <div
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="pt-3 border-t space-y-2"
+                  >
+                    {flyer.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {flyer.tags.slice(0, 3).map((tag) => (
+                          <span
+                            key={tag}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                            className="rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="truncate font-medium"
+                      >
+                        By {flyer.organizer_name}
+                      </span>
+                      <span className="font-bold text-[#C59B27] shrink-0">
+                        Open Flyer →
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </motion.article>
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      )}
+
+      {/* ====================================================================
+          HIGH-CONTRAST FLYER LIGHTBOX MODAL WITH ZOOM, SHARE & .ICS EXPORT
+      ==================================================================== */}
+      <AnimatePresence>
+        {lightboxFlyer && (
+          <motion.div
+            key="flyer-lightbox-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxFlyer.title}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLightboxFlyer(null);
+            }}
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
+          >
+            <motion.div
+              key={`flyer-lightbox-card-${lightboxFlyer.id}`}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 16, scale: 0.96 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 12, scale: 0.97 }
+              }
+              transition={FUTURISTIC_SPRING}
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                color: "var(--text-primary)",
+              }}
+              className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl border shadow-2xl grid grid-cols-1 lg:grid-cols-12"
+            >
+              {/* Left: Zoomable Flyer Image Viewport */}
+              <div className="lg:col-span-7 relative bg-zinc-950 flex flex-col min-h-[260px] max-h-[52vh] lg:max-h-[90vh]">
+                <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                  <span className="pointer-events-auto rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[11px] font-bold text-amber-200 backdrop-blur-md">
+                    Zoom: {zoomLevel}×
+                  </span>
+                  <button
+                    type="button"
+                    onClick={cycleZoom}
+                    className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-3 py-1 text-xs font-bold text-white backdrop-blur-md hover:border-amber-400"
+                  >
+                    {zoomLevel > 1 ? (
+                      <>
+                        <ZoomOut className="h-3.5 w-3.5" />
+                        Cycle Zoom
+                      </>
+                    ) : (
+                      <>
+                        <ZoomIn className="h-3.5 w-3.5" />
+                        Zoom Flyer
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div
+                  onClick={cycleZoom}
+                  className="flex-1 overflow-auto flex items-center justify-center p-4 cursor-zoom-in"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={lightboxFlyer.image_url}
+                    alt={lightboxFlyer.title}
+                    style={{
+                      transform: `scale(${zoomLevel})`,
+                      transformOrigin: "center center",
+                    }}
+                    className="max-h-full w-auto max-w-full rounded-xl object-contain transition-transform duration-300 ease-out select-none"
+                  />
+                </div>
+              </div>
+
+              {/* Right: Full Event Details & Actions */}
+              <div className="lg:col-span-5 flex flex-col max-h-[42vh] lg:max-h-[90vh] overflow-y-auto p-6 space-y-5 border-t lg:border-t-0 lg:border-l border-white/10">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full border border-[#C59B27]/40 bg-[#C59B27]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                        {lightboxFlyer.category}
+                      </span>
+                      {lightboxFlyer.is_verified_organizer && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                          <BadgeCheck className="h-3 w-3" />
+                          Verified Official Organizer
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="font-serif text-2xl font-bold leading-snug">
+                      {lightboxFlyer.title}
+                    </h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setLightboxFlyer(null)}
+                    aria-label="Close flyer lightbox"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="rounded-2xl border p-4 space-y-2.5 text-xs sm:text-sm"
+                >
+                  <p className="flex items-start gap-2">
+                    <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-[#C59B27]" />
+                    <span>
+                      <strong>{lightboxFlyer.venue}</strong>
+                      <br />
+                      <span style={{ color: "var(--theme-text-muted)" }}>
+                        {lightboxFlyer.city}, {lightboxFlyer.country}
+                      </span>
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <Clock className="h-4 w-4 shrink-0 mt-0.5 text-[#C59B27]" />
+                    <span>
+                      <strong>{formatEventDateLabel(lightboxFlyer.event_date)}</strong>
+                      <br />
+                      <span style={{ color: "var(--theme-text-muted)" }}>
+                        {lightboxFlyer.event_time}
+                      </span>
+                    </span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#C59B27]" />
+                    <span>
+                      Organized by <strong>{lightboxFlyer.organizer_name}</strong>
+                    </span>
+                  </p>
+                </div>
+
+                {lightboxFlyer.notes && (
+                  <p
+                    style={{ color: "var(--theme-text-muted)" }}
+                    className="text-xs sm:text-sm leading-relaxed"
+                  >
+                    {lightboxFlyer.notes}
+                  </p>
+                )}
+
+                {lightboxFlyer.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {lightboxFlyer.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Actions: Calendar (.ics) & Share Link */}
+                <div className="pt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => downloadSamagamIcs(lightboxFlyer)}
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                      color: "var(--cta-text)",
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-sm hover:brightness-105"
+                  >
+                    <CalendarPlus className="h-4 w-4" />
+                    Add to Calendar (.ics)
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleShareFlyer(lightboxFlyer)}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold hover:border-[#C59B27]"
+                  >
+                    {shareCopied ? (
+                      <>
+                        <Check className="h-4 w-4 text-emerald-500" />
+                        Copied Link
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="h-4 w-4 text-[#C59B27]" />
+                        Share Link
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Admin Verify & Owner/Admin Delete */}
+                {!lightboxFlyer.isCuratedSample &&
+                  (isAdmin ||
+                    (user?.id &&
+                      lightboxFlyer.created_by_uid === user.id)) && (
+                    <div
+                      style={{ borderColor: "var(--border-subtle)" }}
+                      className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+                    >
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          disabled={lightboxBusy}
+                          onClick={() => void handleToggleVerified(lightboxFlyer)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-500 hover:bg-emerald-500/20 disabled:opacity-50"
+                        >
+                          <BadgeCheck className="h-3.5 w-3.5" />
+                          {lightboxFlyer.is_verified_organizer
+                            ? "Revoke Verified Badge"
+                            : "Mark Official Verified"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={lightboxBusy}
+                        onClick={() => void handleDeleteFlyer(lightboxFlyer)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/20 disabled:opacity-50 ml-auto"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete Flyer
+                      </button>
+                    </div>
+                  )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ====================================================================
+          UPLOAD SAMAGAM FLYER MODAL
+      ==================================================================== */}
+      <AnimatePresence>
+        {uploadOpen && user && (
+          <motion.div
+            key="flyer-upload-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Post a Global Samagam Flyer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !submitting) {
+                setUploadOpen(false);
+              }
+            }}
+            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-md overflow-y-auto"
+          >
+            <motion.form
+              key="flyer-upload-form"
+              onSubmit={(e) => void handleSubmitFlyer(e)}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 16, scale: 0.97 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 10, scale: 0.98 }
+              }
+              transition={FUTURISTIC_SPRING}
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                color: "var(--text-primary)",
+              }}
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border p-6 sm:p-7 shadow-2xl space-y-5 my-auto"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+                    Global Samagam Board • Firebase Storage Upload
+                  </span>
+                  <h3 className="font-serif text-2xl font-bold mt-0.5">
+                    Post a Samagam or Program Flyer
+                  </h3>
+                  {isAdmin && (
+                    <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-500">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      Admin posting automatically carries the Verified Official
+                      Organizer badge.
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setUploadOpen(false)}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-[#C59B27]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Image Upload Dropzone */}
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => handlePickFile(e.target.files?.[0])}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: previewUrl
+                      ? "var(--accent-primary)"
+                      : "var(--border-subtle)",
+                  }}
+                  className="w-full rounded-2xl border-2 border-dashed p-4 text-center hover:border-[#C59B27] transition"
+                >
+                  {previewUrl ? (
+                    <div className="flex flex-col sm:flex-row items-center gap-4 text-left">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={previewUrl}
+                        alt="Flyer preview"
+                        className="h-28 w-24 rounded-xl object-cover border border-[#C59B27]/50 shrink-0"
+                      />
+                      <div className="space-y-1">
+                        <p className="text-xs font-bold text-[#C59B27]">
+                          Flyer Selected: {file?.name}
+                        </p>
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-[11px]"
+                        >
+                          Click to replace image (JPG, PNG, or WebP • max 5MB)
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-4 space-y-1.5">
+                      <ImagePlus className="mx-auto h-7 w-7 text-[#C59B27]" />
+                      <p className="text-xs font-bold">
+                        Click to upload event flyer / poster
+                      </p>
+                      <p
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-[11px]"
+                      >
+                        JPG, PNG, or WebP up to 5 MB
+                      </p>
+                    </div>
+                  )}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold">
+                    Program Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={140}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Annual Winter Youth Kirtan Samagam"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold">
+                    Gurdwara / Venue *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={160}
+                    value={venue}
+                    onChange={(e) => setVenue(e.target.value)}
+                    placeholder="e.g., Sri Guru Singh Sabha Gurdwara, Southall"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={eventDate}
+                    onChange={(e) => setEventDate(e.target.value)}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Time *</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={60}
+                    value={eventTime}
+                    onChange={(e) => setEventTime(e.target.value)}
+                    placeholder="e.g., 6:00 PM – 9:30 PM"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Country *</label>
+                  <select
+                    value={countryChoice}
+                    onChange={(e) => setCountryChoice(e.target.value)}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  >
+                    {FLYER_COUNTRIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                    <option value="__custom__">Other (Specify Country)…</option>
+                  </select>
+                </div>
+
+                {countryChoice === "__custom__" ? (
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold">
+                      Custom Country *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={60}
+                      value={customCountry}
+                      onChange={(e) => setCustomCountry(e.target.value)}
+                      placeholder="e.g., Malaysia, Kenya, NZ"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold">City *</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g., London, Brampton, Amritsar"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {countryChoice === "__custom__" && (
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="text-xs font-semibold">City *</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g., Kuala Lumpur, Nairobi, Auckland"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">Category *</label>
+                  <select
+                    value={category}
+                    onChange={(e) =>
+                      setCategory(e.target.value as FlyerCategory)
+                    }
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  >
+                    {FLYER_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold">
+                    Official Organizer Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={organizerName}
+                    onChange={(e) => setOrganizerName(e.target.value)}
+                    placeholder="e.g., Gurdwara Management / Youth Jatha"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                </div>
+
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="text-xs font-semibold">
+                    Keywords / Tags (comma separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={tagsInput}
+                    onChange={(e) => setTagsInput(e.target.value)}
+                    placeholder="Akhand Kirtan, Tanti Saaj, Amrit Sanchar, Langar"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUGGESTED_FLYER_TAGS.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => handleAppendQuickTag(tag)}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium hover:border-[#C59B27]"
+                      >
+                        + {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="sm:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold">
+                    Program Details / Notes (optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={800}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Key speakers, Ragi Jathas, livestream notes, or transport info…"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {formError && (
+                <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs font-medium text-red-400">
+                  {formError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => setUploadOpen(false)}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="rounded-xl border px-4 py-2 text-xs font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                    color: "var(--cta-text)",
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-xs font-bold shadow-md hover:brightness-105 disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Publishing Flyer…
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4" />
+                      Publish Samagam Flyer
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+export default SamagamFlyerBoard;

@@ -337,6 +337,97 @@ service cloud.firestore {
       }
     }
 
+    // 6. lib/samagam-flyers.ts — Global Samagam & Program Flyers
+    //    - Public read; authenticated create with strict field & length validation
+    //    - Only admins may set/toggle `is_verified_organizer`; owner or admin may delete
+    match /samagam_flyers/{flyerId} {
+      allow read: if true;
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'title',
+          'venue',
+          'event_date',
+          'event_time',
+          'country',
+          'city',
+          'category',
+          'organizer_name',
+          'tags',
+          'image_url',
+          'storage_path',
+          'created_by_uid',
+          'created_by_name',
+          'is_verified_organizer',
+          'notes',
+          'created_at'
+        ])
+        && request.resource.data.id == flyerId
+        && request.resource.data.created_by_uid == request.auth.uid
+        && request.resource.data.created_by_name is string
+        && request.resource.data.created_by_name.size() >= 1
+        && request.resource.data.created_by_name.size() <= 100
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 140
+        && request.resource.data.venue is string
+        && request.resource.data.venue.size() >= 1
+        && request.resource.data.venue.size() <= 160
+        && request.resource.data.event_date is string
+        && request.resource.data.event_date.size() >= 4
+        && request.resource.data.event_date.size() <= 40
+        && request.resource.data.event_time is string
+        && request.resource.data.event_time.size() >= 1
+        && request.resource.data.event_time.size() <= 60
+        && request.resource.data.country is string
+        && request.resource.data.country.size() >= 1
+        && request.resource.data.country.size() <= 60
+        && request.resource.data.city is string
+        && request.resource.data.city.size() >= 1
+        && request.resource.data.city.size() <= 80
+        && request.resource.data.category in [
+          'Kirtan Samagam',
+          'Rainsabai',
+          'Youth Camp',
+          'Nagar Kirtan',
+          'Katha',
+          'Seva'
+        ]
+        && request.resource.data.organizer_name is string
+        && request.resource.data.organizer_name.size() >= 1
+        && request.resource.data.organizer_name.size() <= 120
+        && request.resource.data.tags is list
+        && request.resource.data.tags.size() <= 12
+        && request.resource.data.image_url is string
+        && request.resource.data.image_url.size() >= 1
+        && request.resource.data.image_url.size() <= 1000
+        && (
+          request.resource.data.storage_path == null
+          || (
+            request.resource.data.storage_path is string
+            && request.resource.data.storage_path.size() <= 200
+          )
+        )
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 800
+        && request.resource.data.is_verified_organizer is bool
+        && (
+          request.resource.data.is_verified_organizer == false
+          || isAdmin()
+        );
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_verified_organizer'])
+        && request.resource.data.is_verified_organizer is bool;
+
+      allow delete: if isSignedIn()
+        && (
+          resource.data.created_by_uid == request.auth.uid
+          || isAdmin()
+        );
+    }
+
     // 4. lib/games-economy.ts
     //    - Owner-only single-doc get + upsert (merge) of own game wallet
     match /user_game_wallets/{userId} {

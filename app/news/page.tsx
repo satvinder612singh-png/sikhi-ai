@@ -1,13 +1,72 @@
 "use client";
 
-import React from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { MotionConfig, motion } from "framer-motion";
-import { ArrowRight, BookOpen, Compass } from "lucide-react";
+import { MotionConfig, motion, useReducedMotion } from "framer-motion";
+import {
+  ArrowRight,
+  BookOpen,
+  CalendarDays,
+  Compass,
+  Globe2,
+  Newspaper,
+  Sparkles,
+} from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { SamagamFlyerBoard } from "@/components/news/samagam-flyer-board";
+import { SikhNewsBriefingDeck } from "@/components/news/sikh-news-briefing-deck";
+import { ExploreActivitiesStrip } from "@/components/news/explore-activities-strip";
+import { CURATED_SIKHI_NEWS_ITEMS } from "@/lib/samagam-flyers";
+import { getNanakshahiDate } from "@/lib/sikhi-foundations-data";
+import { FUTURISTIC_EASE } from "@/lib/motion-presets";
+import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
 
 export default function ExploreNewsPage() {
+  const prefersReducedMotion = useReducedMotion();
+  const [liveNews, setLiveNews] = useState<SikhiNewsItem[]>([]);
+  const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
+  const [newsLoading, setNewsLoading] = useState(true);
+
+  const nsToday = useMemo(() => getNanakshahiDate(new Date()), []);
+
+  const loadNews = useCallback(async () => {
+    setNewsLoading(true);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch("/api/sikhi-news", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok && Array.isArray(json.items)) {
+        setLiveNews(json.items as SikhiNewsItem[]);
+      }
+      if (typeof json?.updatedAt === "string") {
+        setNewsUpdatedAt(json.updatedAt);
+      }
+    } catch {
+      // Fallback curated news items remain seamlessly populated
+    } finally {
+      window.clearTimeout(timer);
+      setNewsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNews();
+  }, [loadNews]);
+
+  const combinedNews = useMemo(() => {
+    if (liveNews.length === 0) return CURATED_SIKHI_NEWS_ITEMS;
+    const seen = new Set(liveNews.map((n) => n.id));
+    return [
+      ...liveNews,
+      ...CURATED_SIKHI_NEWS_ITEMS.filter((c) => !seen.has(c.id)),
+    ];
+  }, [liveNews]);
+
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -19,82 +78,152 @@ export default function ExploreNewsPage() {
       >
         <Header solid />
 
-        <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 pb-28 space-y-10">
-          <motion.header
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="space-y-3"
-          >
-            <p
-              style={{ color: "var(--accent-text)" }}
-              className="text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              Explore &amp; News
-            </p>
-            <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight">
-              Curated Dispatches &amp; Community Updates
-            </h1>
-            <p
-              style={{ color: "var(--theme-text-muted)" }}
-              className="text-sm sm:text-base leading-relaxed max-w-2xl"
-            >
-              A calm, minimalist space reserved for future curated Sikh
-              community dispatches and announcements.
-            </p>
-          </motion.header>
-
+        <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 pb-28 space-y-12">
+          {/* ================================================================
+              1. GLOBAL SIKH HUB HERO
+          ================================================================ */}
           <motion.section
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22, delay: 0.04, ease: "easeOut" }}
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, y: 14, scale: 0.99 }
+            }
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.3, ease: FUTURISTIC_EASE }}
             style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
+              borderColor: "var(--brand-pill-border, var(--border-subtle))",
             }}
-            className="rounded-2xl border p-8 sm:p-10 space-y-6"
+            className="relative overflow-hidden rounded-3xl border p-6 sm:p-10 backdrop-blur-xl shadow-sm space-y-6"
           >
-            <div className="space-y-2">
-              <h2 className="font-serif text-2xl font-bold tracking-tight">
-                Coming Soon
-              </h2>
-              <p
-                style={{ color: "var(--theme-text-muted)" }}
-                className="text-sm sm:text-base leading-relaxed max-w-xl"
-              >
-                This page is intentionally kept clean and fast while we prepare
-                curated community updates. In the meantime, explore essays on
-                SikhStacks or browse Foundations of Sikhi.
-              </p>
-            </div>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="space-y-3 max-w-3xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em]"
+                  >
+                    <Compass className="w-3.5 h-3.5" />
+                    Explore &amp; Global Sikh Hub
+                  </span>
+                  <span
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
+                  >
+                    <CalendarDays className="h-3 w-3 text-[#C59B27]" />
+                    <span lang="pa" className="font-gurmukhi text-[#C59B27]">
+                      {nsToday.month.gurmukhi}
+                    </span>
+                    <span>
+                      {nsToday.day}, NS {nsToday.nsYear}
+                    </span>
+                  </span>
+                </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href="/"
-                style={{
-                  backgroundColor: "var(--accent-primary)",
-                  color: "var(--cta-text)",
-                }}
-                className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-opacity duration-150 hover:opacity-95"
-              >
-                <BookOpen className="w-4 h-4" />
-                Explore SikhStacks
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/foundations"
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
-                }}
-                className="inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors duration-150 hover:border-[var(--accent-primary)]"
-              >
-                Foundations of Sikhi
-              </Link>
+                <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight">
+                  Global Samagams, Panthic News &amp; Interactive Learning
+                </h1>
+                <p
+                  style={{ color: "var(--theme-text-muted)" }}
+                  className="text-sm sm:text-base leading-relaxed"
+                >
+                  Discover Kirtan Samagams, Youth Camps, Rainsabais, and Nagar
+                  Kirtans across every continent, browse curated Sikhi dispatches,
+                  and track upcoming Gurpurab dates &amp; historical milestones.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <a
+                  href="#samagam-board"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                    color: "var(--cta-text)",
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-sm hover:brightness-105 transition"
+                >
+                  <Globe2 className="h-4 w-4" />
+                  Samagam Flyers
+                </a>
+                <a
+                  href="#global-news"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
+                >
+                  <Newspaper className="h-4 w-4 text-[#C59B27]" />
+                  Global News
+                </a>
+                <Link
+                  href="/foundations"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
+                >
+                  <BookOpen className="h-4 w-4 text-[#C59B27]" />
+                  Foundations
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
           </motion.section>
+
+          {/* ================================================================
+              2. GLOBAL SAMAGAM & PROGRAMS FLYER BOARD
+          ================================================================ */}
+          <div id="samagam-board" className="scroll-mt-24">
+            <Suspense
+              fallback={
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="h-96 rounded-3xl border animate-pulse"
+                />
+              }
+            >
+              <SamagamFlyerBoard />
+            </Suspense>
+          </div>
+
+          {/* ================================================================
+              3. LIVE & CURATED GLOBAL SIKHI NEWS DECK
+          ================================================================ */}
+          <section id="global-news" className="scroll-mt-24 space-y-5">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Curated Panthic Briefing
+              </span>
+              <h2 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight">
+                Global Sikhi News &amp; Community Dispatches
+              </h2>
+            </div>
+
+            <SikhNewsBriefingDeck
+              items={combinedNews}
+              loading={newsLoading && combinedNews.length === 0}
+              updatedAt={newsUpdatedAt}
+              surface="theme"
+              onRefresh={() => void loadNews()}
+            />
+          </section>
+
+          {/* ================================================================
+              4. INTERACTIVE GURPURAB COUNTDOWNS & TIMELINE HIGHLIGHTS
+          ================================================================ */}
+          <div id="sikhi-activities" className="scroll-mt-24">
+            <ExploreActivitiesStrip />
+          </div>
         </main>
 
         <Footer />
