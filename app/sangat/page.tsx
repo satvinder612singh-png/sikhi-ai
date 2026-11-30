@@ -10,13 +10,10 @@ import { BookOpen, Heart, Image as ImageIcon, MessageSquare, Repeat2, Upload } f
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
-import { useLanguage } from "@/components/language-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
-import { SikhiHeadlinesMarquee } from "@/components/interactive/sikhi-headlines-marquee";
-import { DailySikhiFlipCard } from "@/components/interactive/daily-sikhi-flip-card";
 import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 
@@ -410,7 +407,6 @@ const STORAGE_KEYS = {
 
 function SangatHubContent() {
   const { user } = useAuth();
-  const { dict, isPunjabi } = useLanguage();
   const { myProfile } = useSangatSocial();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1993,9 +1989,7 @@ function SangatHubContent() {
                   pageKey="sangat"
                   tag="p"
                   defaultText={
-                    isPunjabi
-                      ? dict.hero.badge
-                      : heroInline?.badge || dict.hero.badge
+                    heroInline?.badge || "LEARN SIKHI • EDITORIAL & VISUAL COMMONS"
                   }
                   style={{ color: "var(--accent-text)" }}
                   className="text-[11px] font-semibold uppercase tracking-[0.18em]"
@@ -2016,9 +2010,9 @@ function SangatHubContent() {
                 pageKey="sangat"
                 tag="h1"
                 defaultText={
-                  isPunjabi
-                    ? dict.hero.title
-                    : heroInline?.title || heroSec?.customTitle || dict.hero.title
+                  heroInline?.title ||
+                  heroSec?.customTitle ||
+                  "SikhStacks & SikhInterest"
                 }
                 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight"
               />
@@ -2027,11 +2021,9 @@ function SangatHubContent() {
                 pageKey="sangat"
                 tag="p"
                 defaultText={
-                  isPunjabi
-                    ? dict.hero.description
-                    : heroInline?.description ||
-                      heroSec?.customSubtitle ||
-                      dict.hero.description
+                  heroInline?.description ||
+                  heroSec?.customSubtitle ||
+                  "A safe space for Sikhs and scholars to share knowledge, sources, books, and work together."
                 }
                 style={{
                   color: "var(--theme-text-muted)",
@@ -2040,46 +2032,42 @@ function SangatHubContent() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Link
-                href="/profile"
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border hover:border-[var(--accent-primary)] transition-colors duration-150 text-left"
-              >
-                <SikhHeritageAvatar
-                  preset={myProfile?.avatar_preset || profile.avatarPreset}
-                  customDataUrl={
-                    myProfile?.custom_avatar_data_url || profile.customAvatarDataUrl
-                  }
-                  size="sm"
-                />
-                <span className="min-w-0">
-                  <span className="block text-xs font-serif font-bold truncate max-w-[140px]">
-                    {myProfile?.display_name ||
-                      user?.email?.split("@")[0] ||
-                      profile.displayName}
+            {user && (
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <Link
+                  href="/profile"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border hover:border-[var(--accent-primary)] transition-colors duration-150 text-left"
+                >
+                  <SikhHeritageAvatar
+                    preset={myProfile?.avatar_preset || profile.avatarPreset}
+                    customDataUrl={
+                      myProfile?.custom_avatar_data_url || profile.customAvatarDataUrl
+                    }
+                    size="sm"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-serif font-bold truncate max-w-[140px]">
+                      {myProfile?.display_name ||
+                        user.email?.split("@")[0] ||
+                        profile.displayName}
+                    </span>
+                    <span
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="block text-[10px] font-medium truncate"
+                    >
+                      View Profile →
+                    </span>
                   </span>
-                  <span
-                    style={{ color: "var(--theme-text-muted)" }}
-                    className="block text-[10px] font-medium truncate"
-                  >
-                    {dict.hero.viewProfile}
-                  </span>
-                </span>
-              </Link>
-            </div>
+                </Link>
+              </div>
+            )}
           </div>
         </section>
         </GodModeBox>
-
-        {/* Smooth Moving Sikhi Headlines & Highlights Marquee (Pauses on Hover) */}
-        <SikhiHeadlinesMarquee />
-
-        {/* Interactive Daily Gurbani Word Flip-Card & Quick Sikhi Trivia */}
-        <DailySikhiFlipCard />
 
         {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest) */}
         <div className="flex justify-center min-w-0 max-w-full">
@@ -2096,17 +2084,17 @@ function SangatHubContent() {
               [
                 {
                   id: "sikhstacks",
-                  label: dict.hero.sikhStacksTab,
+                  label: "SikhStacks",
                   icon: <BookOpen className="w-4 h-4" />,
                 },
                 {
                   id: "lounge",
-                  label: dict.hero.sangatLoungeTab,
+                  label: "Sangat Lounge",
                   icon: <MessageSquare className="w-4 h-4" />,
                 },
                 {
                   id: "sikhinterest",
-                  label: dict.hero.sikhInterestTab,
+                  label: "SikhInterest",
                   icon: <ImageIcon className="w-4 h-4" />,
                 },
               ] as const
@@ -2213,16 +2201,16 @@ function SangatHubContent() {
                     style={{ color: "var(--accent-text)" }}
                     className="text-[11px] font-semibold uppercase tracking-[0.18em]"
                   >
-                    {dict.hero.sikhInterestBadge}
+                    SikhInterest • Visual Heritage Gallery
                   </p>
                   <h2 className="font-serif text-xl sm:text-2xl font-bold">
-                    {dict.hero.sikhInterestTitle}
+                    Paintings, Gurmukhi Calligraphy &amp; Visual Graphics
                   </h2>
                 </div>
 
                 {isMaintenancePaused ? (
                   <span className="px-3.5 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs font-semibold">
-                    {dict.hero.submissionsPaused}
+                    Community Submissions Paused
                   </span>
                 ) : (
                   <button
@@ -2244,7 +2232,7 @@ function SangatHubContent() {
                     className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity shrink-0"
                   >
                     <Upload className="w-4 h-4" />
-                    {dict.hero.uploadArt}
+                    + Upload Art
                   </button>
                 )}
               </section>

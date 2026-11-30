@@ -11,7 +11,6 @@ import {
 } from "@/lib/avatar-upload";
 import { DiscordProfilePopoutModal } from "@/components/social/discord-profile-popout";
 import { ModalPortal } from "@/components/ui/modal-portal";
-import { useLanguage } from "@/components/language-provider";
 
 export type AvatarPresetId =
   | "khanda-crest"
@@ -299,7 +298,6 @@ export function ProfileStudioModal({
   savedPinsCount: number;
   publishedItems: PublishedSummaryItem[];
 }) {
-  const { dict } = useLanguage();
   const [activeTab, setActiveTab] = useState<"studio" | "dashboard">("studio");
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [handle, setHandle] = useState(profile.handle);
@@ -484,7 +482,7 @@ export function ProfileStudioModal({
       }
     }
 
-    setSaveBanner(dict.profileStudio.savedBanner);
+    setSaveBanner("Profile Studio saved and synced across SikhInterest & Vichaar!");
     window.setTimeout(() => setSaveBanner(null), 3500);
   };
 
@@ -518,7 +516,7 @@ export function ProfileStudioModal({
             />
             <div>
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
-                {dict.profileStudio.eyebrow}
+                SIKHINTEREST &amp; VICHAAR • PROFILE STUDIO
               </span>
               <h2 className="text-xl sm:text-2xl font-serif font-bold mt-0.5">
                 {displayName || "Sangat Researcher"}{" "}
@@ -531,7 +529,7 @@ export function ProfileStudioModal({
                 className="text-xs"
               >
                 {roleBadge}{" "}
-                {userEmail ? `• ${userEmail}` : dict.profileStudio.previewMode}
+                {userEmail ? `• ${userEmail}` : "• Preview Mode"}
               </p>
             </div>
           </div>
@@ -546,7 +544,7 @@ export function ProfileStudioModal({
                   : "border border-[#C59B27]/40"
               }`}
             >
-              {dict.profileStudio.tabIdentity}
+              ੧ · Avatar &amp; Identity Studio
             </button>
             <button
               type="button"
@@ -557,14 +555,14 @@ export function ProfileStudioModal({
                   : "border border-[#C59B27]/40"
               }`}
             >
-              {dict.profileStudio.tabDashboard} ({publishedItems.length})
+              ੨ · My Blogs, Pins &amp; Saved ({publishedItems.length})
             </button>
             <button
               type="button"
               onClick={onClose}
               className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl border border-[#C59B27]/45 text-xs font-bold hover:border-[#C59B27]"
             >
-              {dict.profileStudio.close}
+              ✕ Close
             </button>
           </div>
         </div>
@@ -589,13 +587,13 @@ export function ProfileStudioModal({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 className="text-base font-serif font-bold">
-                    {dict.profileStudio.avatarHeading}
+                    1. Choose Your Regal Sikh Heritage Emblem or Upload Custom Photo
                   </h3>
                   <p
                     style={{ color: "var(--theme-text-muted)" }}
                     className="text-xs"
                   >
-                    {dict.profileStudio.avatarSubheading}
+                    Pick from 8 curated Panthic heritage medallions or upload your own portrait/artwork.
                   </p>
                 </div>
 
@@ -614,14 +612,14 @@ export function ProfileStudioModal({
                     className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold disabled:opacity-60"
                   >
                     {avatarUploading
-                      ? dict.profileStudio.uploadingPhoto
-                      : dict.profileStudio.uploadPhoto}
+                      ? "Uploading Photo…"
+                      : "📷 Upload Profile Photo"}
                   </button>
                   <span
                     style={{ color: "var(--theme-text-muted)" }}
                     className="text-[11px]"
                   >
-                    {dict.profileStudio.photoHint}
+                    JPG, PNG or WebP (max 2MB)
                   </span>
                   {customAvatarDataUrl && (
                     <button
@@ -630,7 +628,7 @@ export function ProfileStudioModal({
                       onClick={() => void handleRemoveCustomAvatar()}
                       className="px-3 py-2 rounded-xl border border-[#C59B27]/40 text-xs font-bold text-[#C59B27]"
                     >
-                      {dict.profileStudio.useHeritageEmblem}
+                      Use Heritage Emblem Instead
                     </button>
                   )}
                 </div>
@@ -686,7 +684,7 @@ export function ProfileStudioModal({
               {/* Profile Card Accent Banner Picker */}
               <div className="pt-3 border-t border-[#C59B27]/20 space-y-2.5">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
-                  {dict.profileStudio.accentBannerLabel}
+                  Profile Card Accent Banner
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {PROFILE_ACCENT_PRESETS.map((preset) => {
@@ -718,7 +716,7 @@ export function ProfileStudioModal({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold mb-1">
-                  {dict.profileStudio.displayNameLabel}
+                  Display Name *
                 </label>
                 <input
                   type="text"
@@ -736,7 +734,7 @@ export function ProfileStudioModal({
 
               <div>
                 <label className="block text-xs font-bold mb-1">
-                  {dict.profileStudio.handleLabel}
+                  @handle *
                 </label>
                 <input
                   type="text"
@@ -754,7 +752,7 @@ export function ProfileStudioModal({
 
               <div>
                 <label className="block text-xs font-bold mb-1">
-                  {dict.profileStudio.roleBadgeLabel}
+                  Role / Title Badge
                 </label>
                 <select
                   value={roleBadge}
@@ -778,13 +776,13 @@ export function ProfileStudioModal({
 
             <div>
               <label className="block text-xs font-bold mb-1">
-                {dict.profileStudio.bioLabel}
+                Researcher &amp; Sangat Bio
               </label>
               <textarea
                 rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder={dict.profileStudio.bioPlaceholder}
+                placeholder="Share your research interests, favorite Banis, or artistic focus..."
                 style={{
                   backgroundColor: "var(--bg-primary)",
                   borderColor: "var(--border-subtle)",
@@ -796,7 +794,7 @@ export function ProfileStudioModal({
             {/* Interests Tags */}
             <div className="space-y-2.5">
               <label className="block text-xs font-bold">
-                {dict.profileStudio.interestsLabel}
+                Personal Research &amp; Sangati Interests
               </label>
               <div className="flex flex-wrap gap-2">
                 {SUGGESTED_INTEREST_TAGS.map((tag) => {
@@ -823,7 +821,7 @@ export function ProfileStudioModal({
                   type="text"
                   value={customTagInput}
                   onChange={(e) => setCustomTagInput(e.target.value)}
-                  placeholder={dict.profileStudio.customTagPlaceholder}
+                  placeholder="Add custom interest tag..."
                   style={{
                     backgroundColor: "var(--bg-primary)",
                     borderColor: "var(--border-subtle)",
@@ -835,7 +833,7 @@ export function ProfileStudioModal({
                   onClick={handleAddCustomInterest}
                   className="px-3.5 py-1.5 rounded-xl border border-[#C59B27]/50 text-xs font-bold text-[#C59B27]"
                 >
-                  {dict.profileStudio.addTag}
+                  + Add Tag
                 </button>
               </div>
             </div>
@@ -846,13 +844,13 @@ export function ProfileStudioModal({
                 onClick={onClose}
                 className="px-4 py-2.5 rounded-xl border border-[#C59B27]/40 text-xs font-bold"
               >
-                {dict.profileStudio.cancel}
+                Cancel
               </button>
               <button
                 type="submit"
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
               >
-                {dict.profileStudio.saveButton}
+                Save Profile Studio →
               </button>
             </div>
           </form>
@@ -863,10 +861,10 @@ export function ProfileStudioModal({
           <div className="space-y-6">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {[
-                { label: dict.profileStudio.statEssays, count: myBlogsCount },
-                { label: dict.profileStudio.statPins, count: myPinsCount },
-                { label: dict.profileStudio.statDilPosts, count: myDilPostsCount },
-                { label: dict.profileStudio.statSaved, count: savedPinsCount },
+                { label: "Published Essays", count: myBlogsCount },
+                { label: "SikhInterest Pins", count: myPinsCount },
+                { label: "Dil Di Baat Posts", count: myDilPostsCount },
+                { label: "Saved Collection", count: savedPinsCount },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -891,7 +889,7 @@ export function ProfileStudioModal({
 
             <div className="space-y-3">
               <h3 className="text-base font-serif font-bold">
-                {dict.profileStudio.dashboardHeading}
+                Your Published Essays, Pins &amp; Dil Di Baat Reflections
               </h3>
 
               {publishedItems.length === 0 ? (
@@ -903,7 +901,7 @@ export function ProfileStudioModal({
                   }}
                   className="p-8 rounded-2xl border text-center text-xs sm:text-sm"
                 >
-                  {dict.profileStudio.dashboardEmpty}
+                  You haven&apos;t published any custom blogs, pins, or reflections yet. Use the buttons on /sangat to share your first contribution!
                 </div>
               ) : (
                 <div className="space-y-2.5">
@@ -933,7 +931,7 @@ export function ProfileStudioModal({
                           style={{ color: "var(--theme-text-muted)" }}
                           className="text-[11px]"
                         >
-                          {dict.profileStudio.publishedLabel} {item.createdAt}
+                          Published {item.createdAt}
                         </p>
                       </div>
 
@@ -943,7 +941,7 @@ export function ProfileStudioModal({
                           onClick={() => item.onDelete?.(item.id)}
                           className="px-3 py-1.5 rounded-xl border border-red-500/40 text-xs font-bold text-red-500 hover:bg-red-500/10"
                         >
-                          {dict.profileStudio.remove}
+                          Remove
                         </button>
                       )}
                     </div>

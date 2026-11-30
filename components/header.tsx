@@ -1,7 +1,6 @@
 ﻿"use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import {
@@ -10,10 +9,9 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
-import { Compass, MessageCircle, PanelRightClose, PanelRightOpen, Search, Sparkles, Users } from "lucide-react";
+import { MessageCircle, PanelRightClose, PanelRightOpen, Search, Sparkles, Users } from "lucide-react";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { useLanguage } from "@/components/language-provider";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
@@ -36,14 +34,6 @@ import {
   clampFloatingWidgetPos,
   getRegisteredCanvasNodesSnapshot,
 } from "@/components/inline-cms-editor";
-
-const GlobalExplorerSidebar = dynamic(
-  () =>
-    import("@/components/global-explorer-sidebar").then(
-      (m) => m.GlobalExplorerSidebar
-    ),
-  { ssr: false }
-);
 
 const VISITOR_THEME_KEY = "learn_sikhi_theme_v2";
 
@@ -82,7 +72,6 @@ const focusRing =
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
-  const { lang, setLang, dict } = useLanguage();
   const {
     myProfile,
     openInbox,
@@ -92,15 +81,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
     toggleMemberRail,
     openCommandPalette,
   } = useSangatSocial();
-
-  const navLinks: { href: string; title: string; sub?: string }[] = [
-    { href: "/", title: dict.nav.home, sub: dict.nav.homeSub },
-    { href: "/foundations", title: dict.nav.foundations },
-    { href: "/granths", title: dict.nav.granths },
-    { href: "/matriarchs", title: dict.nav.matriarchs },
-    { href: "/games", title: dict.nav.games },
-    { href: "/news", title: dict.nav.news },
-  ];
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
@@ -385,7 +365,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           />
 
         <ul className="hidden items-center gap-1 xl:gap-2 lg:flex">
-          {navLinks.map((l) => {
+          {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
               <li key={l.href} className="shrink-0">
@@ -412,44 +392,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
             );
           })}
 
-          <li className="shrink-0 pl-1.5">
-            <div
-              role="group"
-              aria-label="Language switcher"
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="inline-flex items-center rounded-full border p-0.5 text-[11px] font-bold"
-            >
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                aria-pressed={lang === "en"}
-                className={`rounded-full px-2 py-1 transition-colors ${focusRing} ${
-                  lang === "en"
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] shadow-sm"
-                    : "opacity-75 hover:opacity-100"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                lang="pa"
-                onClick={() => setLang("pa")}
-                aria-pressed={lang === "pa"}
-                className={`font-gurmukhi rounded-full px-2 py-1 transition-colors leading-none ${focusRing} ${
-                  lang === "pa"
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] shadow-sm"
-                    : "opacity-75 hover:opacity-100"
-                }`}
-              >
-                ਪੰਜਾਬੀ
-              </button>
-            </div>
-          </li>
-
           <li className="shrink-0 pl-1">
             <button
               type="button"
@@ -464,7 +406,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
             >
               <Search className="h-3.5 w-3.5 text-[#C59B27]" />
-              <span>{dict.nav.search}</span>
+              <span>Search</span>
               <kbd
                 style={{
                   backgroundColor: "var(--bg-surface)",
@@ -509,7 +451,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               ) : (
                 <PanelRightOpen className="h-3.5 w-3.5 text-[#C59B27]" />
               )}
-              <span>{dict.nav.sangatRail}</span>
+              <span>Sangat</span>
             </button>
           </li>
 
@@ -537,7 +479,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#C59B27]" />
-                <span>{dict.nav.inbox}</span>
+                <span>Inbox</span>
                 {totalBadgeCount > 0 && (
                   <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[10px] font-extrabold text-[#18181B]">
                     {totalBadgeCount > 99 ? "99+" : totalBadgeCount}
@@ -559,7 +501,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   size="sm"
                   className="!h-6 !w-6 !rounded-full !border"
                 />
-                <span>{dict.nav.profile}</span>
+                <span>Profile</span>
               </Link>
               <button
                 type="button"
@@ -567,7 +509,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 title={user.email ?? undefined}
                 className={`whitespace-nowrap px-2 py-1.5 text-xs font-medium opacity-75 hover:opacity-100 ${focusRing}`}
               >
-                {dict.nav.signOut}
+                Sign out
               </button>
             </li>
           ) : (
@@ -577,7 +519,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 style={{ backgroundColor: "var(--accent-primary)", color: "#FFFFFF" }}
                 className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold shadow-sm transition hover:brightness-105 ${focusRing}`}
               >
-                {dict.nav.signIn}
+                Sign in
               </Link>
             </li>
           )}
@@ -685,10 +627,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
             className={`relative inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border px-3 py-2 text-xs uppercase tracking-[0.16em] font-semibold ${focusRing}`}
             aria-expanded={open}
             aria-controls={menuId}
-            aria-label={open ? dict.nav.close : dict.nav.menu}
+            aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? dict.nav.close : dict.nav.menu}
+            {open ? "Close" : "Menu"}
             {user && totalBadgeCount > 0 && !open && (
               <span
                 aria-hidden="true"
@@ -727,7 +669,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         className="mx-3 sm:mx-4 mt-2 mb-3 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2.5 shadow-xl backdrop-blur-xl lg:hidden"
       >
         <ul className="flex flex-col gap-0.5">
-          {navLinks.map((l) => (
+          {LINKS.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
@@ -746,28 +688,11 @@ export function Header({ solid = false }: { solid?: boolean }) {
             </li>
           ))}
 
-          {/* Quick Sanctuary Tools (Explore & News Drawer + Khoj AI) */}
+          {/* Khoj AI & Theme Switcher */}
           <li
-            className="mt-1.5 border-t pt-2 px-1 grid grid-cols-2 gap-2"
+            className="mt-1.5 border-t pt-2 px-2 flex flex-wrap items-center justify-between gap-2"
             style={{ borderColor: "var(--border-subtle)" }}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(new CustomEvent("learnsikhi-open-explorer"));
-                }
-              }}
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--card-border)",
-              }}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${focusRing}`}
-            >
-              <Compass className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span className="truncate">Explore &amp; News</span>
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -780,53 +705,11 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--card-border)",
               }}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${focusRing}`}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${focusRing}`}
             >
               <Sparkles className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span className="truncate">Khoj AI</span>
+              <span>Khoj AI</span>
             </button>
-          </li>
-
-          {/* Language & Theme Preferences */}
-          <li
-            className="mt-1.5 border-t pt-2 px-2 flex flex-wrap items-center justify-between gap-2"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            <div
-              role="group"
-              aria-label="Language switcher"
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="inline-flex items-center rounded-full border p-0.5 text-xs font-bold"
-            >
-              <button
-                type="button"
-                onClick={() => setLang("en")}
-                aria-pressed={lang === "en"}
-                className={`min-h-[38px] rounded-full px-3 py-1 transition-colors ${focusRing} ${
-                  lang === "en"
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                    : "opacity-75"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                lang="pa"
-                onClick={() => setLang("pa")}
-                aria-pressed={lang === "pa"}
-                className={`font-gurmukhi min-h-[38px] rounded-full px-3 py-1 transition-colors leading-none ${focusRing} ${
-                  lang === "pa"
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                    : "opacity-75"
-                }`}
-              >
-                ਪੰਜਾਬੀ
-              </button>
-            </div>
             <ThemeSwitcher />
           </li>
 
@@ -845,7 +728,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       size="sm"
                       className="!h-6 !w-6 !rounded-full !border"
                     />
-                    <span>{dict.nav.profile}</span>
+                    <span>Profile</span>
                   </Link>
                   <button
                     type="button"
@@ -856,7 +739,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-[#C59B27]"
                   >
                     <MessageCircle className="h-4 w-4" />
-                    <span>{dict.nav.inbox}</span>
+                    <span>Inbox</span>
                     {totalBadgeCount > 0 && (
                       <span className="rounded-full bg-[#C59B27] px-1.5 py-0.5 text-[10px] font-extrabold text-[#18181B]">
                         {totalBadgeCount}
@@ -872,7 +755,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   }}
                   className="inline-flex min-h-[44px] items-center px-2 text-sm font-medium opacity-75"
                 >
-                  {dict.nav.signOut}
+                  Sign out
                 </button>
               </div>
             ) : (
@@ -882,7 +765,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 style={{ color: "var(--accent-primary)" }}
                 className="flex min-h-[44px] items-center px-3 py-2 text-sm font-bold"
               >
-                {dict.nav.signIn}
+                Sign in
               </Link>
             )}
           </li>
@@ -1373,7 +1256,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
         </div>
       )}
-      <GlobalExplorerSidebar isAdmin={isStealthAdmin} />
     </header>
   );
 }

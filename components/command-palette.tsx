@@ -7,19 +7,16 @@ import {
   ArrowRight,
   BookOpen,
   Calendar,
-  Hash,
+  Compass,
   Loader2,
   Music2,
   Search,
-  Users,
   X,
 } from "lucide-react";
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { ModalPortal } from "@/components/ui/modal-portal";
-import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SGGS_31_RAAGS } from "@/lib/raags-data";
-import { VICHAAR_CHANNELS } from "@/lib/sangat-lounge";
 import {
   STARTER_SAMAGAM_FLYERS,
   formatEventDateLabel,
@@ -27,15 +24,13 @@ import {
 } from "@/lib/samagam-flyers";
 import { STARTER_SIKHSTACKS_ARTICLES } from "@/lib/starter-community-content";
 import type { ArticleRecord } from "@/lib/articles-store";
-import type { PublicSangatMember } from "@/app/api/profiles/route";
 
 type SearchFilterTab =
   | "all"
+  | "pages"
   | "articles"
   | "kirtan"
-  | "samagams"
-  | "sangat"
-  | "lounge";
+  | "samagams";
 
 interface SearchResultItem {
   id: string;
@@ -43,15 +38,121 @@ interface SearchResultItem {
   title: string;
   subtitle: string;
   searchHaystack: string;
-  href?: string;
-  member?: PublicSangatMember;
+  href: string;
 }
+
+const SITE_PAGES_AND_SECTIONS: Omit<SearchResultItem, "kind">[] = [
+  {
+    id: "page-sikhstacks",
+    title: "Home — SikhStacks",
+    subtitle: "Essays, Gurbani scholarship & community research",
+    searchHaystack: "home sikhstacks essays articles research scholarship reading",
+    href: "/?tab=sikhstacks",
+  },
+  {
+    id: "page-sangat-lounge",
+    title: "Sangat Lounge — Open Vichaar",
+    subtitle: "Open Sangat discussion channels and reflections",
+    searchHaystack: "sangat lounge open vichaar gurbani history kirtan diaspora discussions",
+    href: "/?tab=lounge",
+  },
+  {
+    id: "page-sikhinterest",
+    title: "SikhInterest — Visual Heritage Gallery",
+    subtitle: "Paintings, Gurmukhi calligraphy & historical graphics",
+    searchHaystack: "sikhinterest visual heritage gallery paintings calligraphy art",
+    href: "/?tab=sikhinterest",
+  },
+  {
+    id: "page-foundations",
+    title: "Foundations of Sikhi",
+    subtitle: "Ten Gurus, Five Ks, Panj Pyare, Sahibzaade & Shaheeds",
+    searchHaystack: "foundations sikhi 101 ten gurus five ks panj pyare sahibzaade shaheeds",
+    href: "/foundations",
+  },
+  {
+    id: "page-granths",
+    title: "Granths & Puratan Kirtan",
+    subtitle: "Sri Guru Granth Sahib Ji, Dasam Granth, Bhai Gurdas Ji Vaaran & Gurbani Reader",
+    searchHaystack: "granths sri guru granth sahib ji dasam granth bhai gurdas vaaran gurbani reader ang",
+    href: "/granths",
+  },
+  {
+    id: "page-31-raags",
+    title: "31 Classical Raags of Sri Guru Granth Sahib Ji",
+    subtitle: "Complete Raag directory, Ang ranges, mood & 8-Pehar timings",
+    searchHaystack: "31 classical raags sggs raga ang pehar gurbani music",
+    href: "/granths#granths-31-raags-section",
+  },
+  {
+    id: "page-kirtan-player",
+    title: "Puratan Kirtan & 8-Pehar Player",
+    subtitle: "Time-aware Raag Kirtan streaming & Google Drive archive",
+    searchHaystack: "puratan kirtan 8 pehar amritvela raag player playlist audio",
+    href: "/granths#granths-playlist-canvas",
+  },
+  {
+    id: "page-matriarchs",
+    title: "Unsung Sikh Women (Matriarchs)",
+    subtitle: "Mata Khivi, Mai Bhago, Mata Gujri, Bibi Nanaki & 13 profiles",
+    searchHaystack: "unsung sikh women matriarchs mata khivi mai bhago mata gujri bibi nanaki history",
+    href: "/matriarchs",
+  },
+  {
+    id: "page-games",
+    title: "Adaptive Sikhi Learning Games",
+    subtitle: "Gurmukhi Letter Match, Sikh History Quiz & Concepts Match",
+    searchHaystack: "games learning gurmukhi letter match sikh history quiz concepts",
+    href: "/games",
+  },
+  {
+    id: "page-news",
+    title: "Explore, News & Global Samagams",
+    subtitle: "Global Panthic news, Samagam flyers & Sikhi learning activities",
+    searchHaystack: "explore news global samagams headlines activities events",
+    href: "/news",
+  },
+  {
+    id: "page-samagam-board",
+    title: "Samagam Flyer Board",
+    subtitle: "Upcoming Kirtan Samagams, Rainsabais & camps worldwide",
+    searchHaystack: "samagam flyer board kirtan rainsabai youth camp nagar kirtan katha",
+    href: "/news#samagam-board",
+  },
+  {
+    id: "page-global-news",
+    title: "Global Sikhi Headlines",
+    subtitle: "Curated Sikhi dispatches and Panthic news archive",
+    searchHaystack: "global sikhi headlines news dispatches archive",
+    href: "/news#global-news",
+  },
+  {
+    id: "page-sources",
+    title: "Primary Sources & Archive",
+    subtitle: "Verified Sikh historical chronicles, texts & reference links",
+    searchHaystack: "primary sources archive chronicles texts references citations",
+    href: "/sources",
+  },
+  {
+    id: "page-ask",
+    title: "Ask Khoj AI",
+    subtitle: "Grounded Gurmat & Sikh history Q&A companion",
+    searchHaystack: "ask khoj ai questions gurbani sikh history search",
+    href: "/ask",
+  },
+  {
+    id: "page-write",
+    title: "Write & Publish on SikhStacks",
+    subtitle: "Compose essays, research summaries & book notes",
+    searchHaystack: "write publish sikhstacks compose essay studio author",
+    href: "/write",
+  },
+];
 
 interface CachedPaletteData {
   articles: ArticleRecord[];
   kirtanTracks: { id: string; title: string; ragi: string }[];
   flyers: SamagamFlyerRecord[];
-  members: PublicSangatMember[];
   fetchedAt: number;
 }
 
@@ -66,7 +167,6 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
-  const { openProfileCard } = useSangatSocial();
 
   const [queryText, setQueryText] = useState("");
   const [activeTab, setActiveTab] = useState<SearchFilterTab>("all");
@@ -76,7 +176,6 @@ export function CommandPalette({
     articles: cachedPaletteStore?.articles || STARTER_SIKHSTACKS_ARTICLES,
     kirtanTracks: cachedPaletteStore?.kirtanTracks || [],
     flyers: cachedPaletteStore?.flyers || STARTER_SAMAGAM_FLYERS,
-    members: cachedPaletteStore?.members || [],
     fetchedAt: cachedPaletteStore?.fetchedAt || 0,
   }));
 
@@ -150,15 +249,9 @@ export function CommandPalette({
       fetch("/api/kirtan-list", { signal: controller.signal, cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
-      fetch("/api/profiles?directory=true", {
-        signal: controller.signal,
-        cache: "no-store",
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .catch(() => null),
       fetchFlyers(),
     ])
-      .then(([articlesRes, kirtanRes, membersRes, flyersList]) => {
+      .then(([articlesRes, kirtanRes, flyersList]) => {
         if (!active) return;
         const dbArticles =
           articlesRes?.ok && Array.isArray(articlesRes.articles)
@@ -175,16 +268,10 @@ export function CommandPalette({
             ? (kirtanRes.tracks as { id: string; title: string; ragi: string }[])
             : [];
 
-        const membersList =
-          membersRes?.ok && Array.isArray(membersRes.members)
-            ? (membersRes.members as PublicSangatMember[])
-            : [];
-
         const nextData: CachedPaletteData = {
           articles: mergedArticles,
           kirtanTracks: tracks,
           flyers: flyersList,
-          members: membersList,
           fetchedAt: Date.now(),
         };
         cachedPaletteStore = nextData;
@@ -205,9 +292,16 @@ export function CommandPalette({
   const allItems = useMemo<SearchResultItem[]>(() => {
     const items: SearchResultItem[] = [];
 
+    for (const page of SITE_PAGES_AND_SECTIONS) {
+      items.push({
+        ...page,
+        kind: "pages",
+      });
+    }
+
     for (const art of data.articles) {
       const href = art.id.startsWith("starter-")
-        ? "/"
+        ? `/?article=${encodeURIComponent(art.id)}`
         : `/articles/${encodeURIComponent(art.slug || art.id)}`;
       items.push({
         id: `art-${art.id}`,
@@ -226,7 +320,7 @@ export function CommandPalette({
         title: track.title,
         subtitle: `Kirtan Recording · ${track.ragi}`,
         searchHaystack: `${track.title} ${track.ragi} kirtan recording`.toLowerCase(),
-        href: "/granths",
+        href: "/granths#granths-playlist-canvas",
       });
     }
 
@@ -237,7 +331,7 @@ export function CommandPalette({
         title: `Raag ${raag.name} (${raag.gurmukhi})`,
         subtitle: `Ang ${raag.angRange} · ${raag.pehar} (${raag.timeWindow}) · ${raag.ras}`,
         searchHaystack: `raag ${raag.name} ${raag.gurmukhi} ${raag.pehar} ${raag.ras} ${raag.gurus}`.toLowerCase(),
-        href: "/granths",
+        href: "/granths#granths-31-raags-section",
       });
     }
 
@@ -252,28 +346,6 @@ export function CommandPalette({
       });
     }
 
-    for (const member of data.members) {
-      items.push({
-        id: `member-${member.uid}`,
-        kind: "sangat",
-        title: member.display_name,
-        subtitle: `@${member.username} · ${member.role_badge}`,
-        searchHaystack: `${member.display_name} ${member.username} ${member.role_badge} ${member.bio} ${member.interests.join(" ")}`.toLowerCase(),
-        member,
-      });
-    }
-
-    for (const ch of VICHAAR_CHANNELS) {
-      items.push({
-        id: `lounge-${ch.id}`,
-        kind: "lounge",
-        title: `#${ch.label}`,
-        subtitle: `${ch.title} — ${ch.description}`,
-        searchHaystack: `#${ch.label} ${ch.title} ${ch.description} lounge vichaar`.toLowerCase(),
-        href: `/?tab=lounge&channel=${encodeURIComponent(ch.id)}`,
-      });
-    }
-
     return items;
   }, [data]);
 
@@ -285,21 +357,19 @@ export function CommandPalette({
         : allItems.filter((item) => item.kind === activeTab);
 
     if (!q) {
-      // Curated balanced mix on empty search
       if (activeTab === "all") {
         const picks: SearchResultItem[] = [];
         for (const kind of [
+          "pages",
           "articles",
-          "lounge",
-          "samagams",
-          "sangat",
           "kirtan",
+          "samagams",
         ] as const) {
-          picks.push(...byTab.filter((i) => i.kind === kind).slice(0, 3));
+          picks.push(...byTab.filter((i) => i.kind === kind).slice(0, 4));
         }
         return picks;
       }
-      return byTab.slice(0, 14);
+      return byTab.slice(0, 15);
     }
 
     const terms = q.split(/\s+/).filter(Boolean);
@@ -314,21 +384,6 @@ export function CommandPalette({
 
   const activateItem = (item: SearchResultItem) => {
     onClose();
-    if (item.member) {
-      const m = item.member;
-      openProfileCard({
-        uid: m.uid,
-        displayName: m.display_name,
-        handle: m.username,
-        bio: m.bio,
-        roleBadge: m.role_badge,
-        avatarPreset: m.avatar_preset,
-        customAvatarUrl: m.avatar_url,
-        accentColor: m.accent_color,
-        interests: m.interests,
-      });
-      return;
-    }
     if (item.href) {
       router.push(item.href);
     }
@@ -364,11 +419,10 @@ export function CommandPalette({
   });
 
   const renderIcon = (kind: SearchResultItem["kind"]) => {
+    if (kind === "pages") return <Compass className="h-4 w-4 text-amber-400" />;
     if (kind === "articles") return <BookOpen className="h-4 w-4 text-[#C59B27]" />;
     if (kind === "kirtan") return <Music2 className="h-4 w-4 text-emerald-400" />;
-    if (kind === "samagams") return <Calendar className="h-4 w-4 text-sky-400" />;
-    if (kind === "sangat") return <Users className="h-4 w-4 text-purple-400" />;
-    return <Hash className="h-4 w-4 text-amber-400" />;
+    return <Calendar className="h-4 w-4 text-sky-400" />;
   };
 
   return (
@@ -420,7 +474,7 @@ export function CommandPalette({
                   type="text"
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
-                  placeholder="Search articles, Raags & Kirtan, Samagams, or Sangat…"
+                  placeholder="Search pages, articles, 31 Raags, Kirtan tracks, or Samagams…"
                   style={{ color: "var(--theme-text-primary)" }}
                   className="w-full min-w-0 bg-transparent text-sm sm:text-base focus:outline-none border-0"
                 />
@@ -452,11 +506,10 @@ export function CommandPalette({
                 {(
                   [
                     { id: "all", label: "All" },
+                    { id: "pages", label: "Pages & Sections" },
                     { id: "articles", label: "Articles" },
-                    { id: "kirtan", label: "Kirtan & Raags" },
+                    { id: "kirtan", label: "Kirtan & 31 Raags" },
                     { id: "samagams", label: "Samagams" },
-                    { id: "sangat", label: "Sangat" },
-                    { id: "lounge", label: "Lounge" },
                   ] as { id: SearchFilterTab; label: string }[]
                 ).map((tab) => {
                   const active = activeTab === tab.id;
@@ -495,7 +548,7 @@ export function CommandPalette({
                     style={{ color: "var(--theme-text-muted)" }}
                     className="text-xs"
                   >
-                    Try searching for Japji Sahib, Asa, Southall, or a Sangat member name.
+                    Try searching for Foundations, Japji Sahib, Raag Asa, or Southall.
                   </p>
                 </div>
               ) : (
