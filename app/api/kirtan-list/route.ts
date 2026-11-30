@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { detectRaagFromTrackName, type PeharId } from "@/lib/raag-pehar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,12 +20,18 @@ interface DriveFilesResponse {
 
 export interface DriveKirtanTrackItem {
   id: string;
+  fileName?: string;
   title: string;
   ragi: string;
   streamUrl: string;
   source: "google-drive";
   size?: number;
   mimeType?: string;
+  raagName?: string | null;
+  raagGurmukhi?: string | null;
+  peharId?: PeharId | null;
+  peharLabel?: string | null;
+  peharTimeWindow?: string | null;
 }
 
 const AUDIO_EXT_RE = /\.(mp3|m4a|wav|ogg|aac|flac|webm)$/i;
@@ -180,14 +187,21 @@ export async function GET() {
       .map((file) => {
         const { ragi, title } = parseKirtanFilename(file.name);
         const parsedSize = file.size ? Number(file.size) : undefined;
+        const detected = detectRaagFromTrackName(file.name, ragi);
         return {
           id: file.id,
+          fileName: file.name,
           title,
           ragi,
           streamUrl: `/api/kirtan-stream/${encodeURIComponent(file.id)}`,
           source: "google-drive" as const,
           size: Number.isFinite(parsedSize) ? parsedSize : undefined,
           mimeType: file.mimeType || "audio/mpeg",
+          raagName: detected?.raagName ?? null,
+          raagGurmukhi: detected?.raagGurmukhi ?? null,
+          peharId: detected?.peharId ?? null,
+          peharLabel: detected?.peharShortLabel ?? null,
+          peharTimeWindow: detected?.peharTimeWindow ?? null,
         };
       })
       .sort((a, b) => {
