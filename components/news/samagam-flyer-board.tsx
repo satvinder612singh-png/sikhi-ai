@@ -34,6 +34,7 @@ import {
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useLanguage } from "@/components/language-provider";
+import { ReportContentButton } from "@/components/social/report-content-button";
 import {
   translateCountry,
   translateFlyerCategory,
@@ -1103,6 +1104,15 @@ export function SamagamFlyerBoard() {
                       </>
                     )}
                   </button>
+
+                  <ReportContentButton
+                    targetType="samagam_flyer"
+                    targetId={lightboxFlyer.id}
+                    targetTitle={lightboxFlyer.title}
+                    contentExcerpt={`${lightboxFlyer.venue}, ${lightboxFlyer.city}, ${lightboxFlyer.country} — ${lightboxFlyer.notes || lightboxFlyer.organizer_name}`}
+                    targetAuthorUid={lightboxFlyer.created_by_uid}
+                    targetAuthorName={lightboxFlyer.organizer_name}
+                  />
                 </div>
 
                 {/* Admin Verify & Owner/Admin Delete */}

@@ -21,6 +21,31 @@ service cloud.firestore {
         );
     }
 
+    function isSevadar() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('role', 'member') in ['founder', 'sevadar'];
+    }
+
+    function isModerator() {
+      return isAdmin() || isSevadar();
+    }
+
+    function isNotMutedOrBanned() {
+      return isSignedIn()
+        && (
+          !exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          || (
+            get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('is_banned', false) != true
+            && (
+              !('muted_until' in get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data)
+              || get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.muted_until == null
+              || get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.muted_until < request.time
+            )
+          )
+        );
+    }
+
     function isDeterministicPair(pairId, uidA, uidB) {
       return uidA is string
         && uidB is string
@@ -126,7 +151,10 @@ service cloud.firestore {
       allow get: if isSignedIn();
       allow list: if isSignedIn()
         && request.query.limit != null
-        && request.query.limit <= 30;
+        && (
+          request.query.limit <= 30
+          || (isModerator() && request.query.limit <= 100)
+        );
 
       allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
@@ -153,7 +181,8 @@ service cloud.firestore {
         && request.resource.data.bio is string
         && request.resource.data.bio.size() <= 1000;
 
-      allow update: if isOwner(userId)
+      allow update: if (
+        isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'id',
           'username',
@@ -176,7 +205,57 @@ service cloud.firestore {
         && request.resource.data.display_name is string
         && request.resource.data.display_name.size() <= 100
         && request.resource.data.bio is string
-        && request.resource.data.bio.size() <= 1000;
+        && request.resource.data.bio.size() <= 1000
+      ) || (
+        isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'role',
+          'is_banned',
+          'muted_until',
+          'warnings_count',
+          'updated_at'
+        ])
+        && (
+          !('role' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.role in [
+            'founder',
+            'sevadar',
+            'verified_organizer',
+            'scholar',
+            'member'
+          ]
+        )
+        && (
+          !('is_banned' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.is_banned is bool
+        )
+        && (
+          !('muted_until' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.muted_until == null
+          || request.resource.data.muted_until is timestamp
+        )
+        && (
+          !('warnings_count' in request.resource.data.diff(resource.data).affectedKeys())
+          || (request.resource.data.warnings_count is int && request.resource.data.warnings_count >= 0)
+        )
+      ) || (
+        isSevadar()
+        && !(resource.data.get('role', 'member') in ['founder', 'sevadar'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'muted_until',
+          'warnings_count',
+          'updated_at'
+        ])
+        && (
+          !('muted_until' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.muted_until == null
+          || request.resource.data.muted_until is timestamp
+        )
+        && (
+          !('warnings_count' in request.resource.data.diff(resource.data).affectedKeys())
+          || (request.resource.data.warnings_count is int && request.resource.data.warnings_count >= 0)
+        )
+      );
 
       allow delete: if false;
     }
@@ -195,6 +274,7 @@ service cloud.firestore {
         && request.auth.uid in resource.data.participants;
 
       allow create: if isSignedIn()
+        && isNotMutedOrBanned()
         && request.resource.data.keys().hasOnly([
           'id',
           'participants',
@@ -274,6 +354,7 @@ service cloud.firestore {
         && request.auth.uid in resource.data.participants;
 
       allow create: if isAcceptedFriends(threadId)
+        && isNotMutedOrBanned()
         && request.resource.data.keys().hasOnly([
           'id',
           'participants',
@@ -321,6 +402,7 @@ service cloud.firestore {
           && request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants;
 
         allow create: if isAcceptedFriends(threadId)
+          && isNotMutedOrBanned()
           && existsAfter(/databases/$(database)/documents/dm_threads/$(threadId))
           && request.auth.uid in getAfter(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants
           && request.resource.data.keys().hasOnly([
@@ -344,6 +426,7 @@ service cloud.firestore {
       allow read: if true;
 
       allow create: if isSignedIn()
+        && isNotMutedOrBanned()
         && request.resource.data.keys().hasOnly([
           'id',
           'title',
@@ -414,18 +497,98 @@ service cloud.firestore {
         && request.resource.data.is_verified_organizer is bool
         && (
           request.resource.data.is_verified_organizer == false
-          || isAdmin()
+          || isModerator()
         );
 
-      allow update: if isAdmin()
+      allow update: if isModerator()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_verified_organizer'])
         && request.resource.data.is_verified_organizer is bool;
 
       allow delete: if isSignedIn()
         && (
           resource.data.created_by_uid == request.auth.uid
-          || isAdmin()
+          || isModerator()
         );
+    }
+
+    // 7. lib/admin-command.ts — Community & AI Moderation Reports
+    //    - Read, update, delete strictly locked to Founders & Sevadars (`isModerator()`)
+    //    - Signed-in non-muted/non-banned users may file user reports (`status == 'pending'`)
+    match /moderation_reports/{reportId} {
+      allow read: if isModerator();
+
+      allow create: if isSignedIn()
+        && isNotMutedOrBanned()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'target_type',
+          'target_id',
+          'target_title',
+          'content_excerpt',
+          'target_author_uid',
+          'target_author_name',
+          'reason',
+          'source',
+          'ai_category',
+          'status',
+          'reporter_uid',
+          'reporter_name',
+          'created_at'
+        ])
+        && request.resource.data.id == reportId
+        && request.resource.data.target_type in ['sikhstacks', 'comment', 'samagam_flyer']
+        && request.resource.data.target_id is string
+        && request.resource.data.target_id.size() >= 1
+        && request.resource.data.target_id.size() <= 140
+        && request.resource.data.target_title is string
+        && request.resource.data.target_title.size() <= 200
+        && request.resource.data.content_excerpt is string
+        && request.resource.data.content_excerpt.size() <= 600
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 2
+        && request.resource.data.reason.size() <= 400
+        && request.resource.data.source == 'user'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.reporter_uid == request.auth.uid;
+
+      allow update: if isModerator()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'resolved_by',
+          'resolution_note',
+          'resolved_at'
+        ])
+        && request.resource.data.status in ['pending', 'approved', 'hidden', 'warned', 'muted'];
+
+      allow delete: if isModerator();
+    }
+
+    // 8. lib/admin-command.ts & components/site-appearance-provider.tsx — Site Settings
+    //    - `appearance` is publicly readable so banners & card styles sync live site-wide
+    //    - All writes strictly locked to Founders (`isAdmin()`)
+    match /site_settings/{settingId} {
+      allow read: if settingId == 'appearance' || isModerator();
+
+      allow create, update: if isAdmin()
+        && settingId == 'appearance'
+        && request.resource.data.keys().hasOnly([
+          'announcement_enabled',
+          'announcement_text',
+          'announcement_link',
+          'featured_accent',
+          'card_surface_style',
+          'updated_by',
+          'updated_at'
+        ])
+        && request.resource.data.announcement_enabled is bool
+        && request.resource.data.announcement_text is string
+        && request.resource.data.announcement_text.size() <= 280
+        && request.resource.data.announcement_link is string
+        && request.resource.data.announcement_link.size() <= 300
+        && request.resource.data.featured_accent in ['gold', 'indigo', 'emerald', 'saffron', 'crimson']
+        && request.resource.data.card_surface_style in ['glass', 'solid', 'subtle-border'];
+
+      allow delete: if false;
     }
 
     // 4. lib/games-economy.ts

@@ -5,6 +5,8 @@ import { ArrowBigUp, MessageSquare, CornerDownRight, Send } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { ReportContentButton } from "@/components/social/report-content-button";
+import { checkContentWithAiModeration } from "@/lib/admin-command";
 import {
   resolveUserAvatarMap,
   type ResolvedAvatarInfo,
@@ -147,6 +149,18 @@ export function ThreadedComments({
         onCountChange?.(next.length);
         return next;
       });
+
+      // Non-blocking debate-friendly AI moderation check for comments
+      void checkContentWithAiModeration({
+        title: `Comment on post ${postId}`,
+        text,
+        targetType: "comment",
+        targetId: data.comment.id,
+        authorUid: user?.id || null,
+        authorName: defaultAuthorName,
+        autoQueue: true,
+      });
+
       if (parentId) {
         setReplyBody("");
         setReplyingTo(null);
@@ -305,6 +319,16 @@ export function ThreadedComments({
                 {isReplying ? "Cancel" : "Reply"}
               </button>
             )}
+
+            <ReportContentButton
+              targetType="comment"
+              targetId={node.id}
+              targetTitle={`Comment by ${node.author_name}`}
+              contentExcerpt={node.body}
+              targetAuthorUid={node.author_id}
+              targetAuthorName={node.author_name}
+              compact
+            />
           </div>
 
           {isReplying && (

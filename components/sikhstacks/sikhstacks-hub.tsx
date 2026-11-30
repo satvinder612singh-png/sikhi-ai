@@ -45,6 +45,8 @@ import {
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { isStealthAdminEmail } from "@/components/editable-heritage-image";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
+import { ReportContentButton } from "@/components/social/report-content-button";
+import { checkContentWithAiModeration } from "@/lib/admin-command";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 import type { ArticleRecord } from "@/lib/articles-store";
 
@@ -614,6 +616,18 @@ export function SikhStacksHub() {
 
       const created = data.article as ArticleRecord;
       setDbPosts((prev) => [created, ...prev]);
+
+      // Non-blocking debate-friendly AI moderation check (auto-queues only genuine abuse/spam)
+      void checkContentWithAiModeration({
+        title: created.title,
+        text: `${created.summary_short}\n\n${created.content_markdown}`,
+        targetType: "sikhstacks",
+        targetId: created.id,
+        authorUid: user?.id || null,
+        authorName,
+        autoQueue: true,
+      });
+
       setTitle("");
       setSummary("");
       setSourceName("");
@@ -897,6 +911,15 @@ export function SikhStacksHub() {
                     <Repeat2 className="w-3.5 h-3.5" />
                     {dict.sikhstacks.reshare}
                   </button>
+
+                  <ReportContentButton
+                    targetType="sikhstacks"
+                    targetId={selectedPost.id}
+                    targetTitle={selectedPost.title}
+                    contentExcerpt={selectedPost.summary_short || selectedPost.content_markdown.slice(0, 300)}
+                    targetAuthorUid={selectedPost.author_id}
+                    targetAuthorName={selectedPost.author_name}
+                  />
                 </div>
               </div>
 

@@ -6,6 +6,7 @@ import {
   getVerifiedSessionUser,
   serializeTimestamp,
 } from "@/lib/firebase/admin";
+import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -138,6 +139,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Please sign in to post a comment." },
       { status: 401 }
+    );
+  }
+
+  const sanction = await checkUserPostingAllowed(currentUser.id);
+  if (!sanction.allowed) {
+    return NextResponse.json(
+      { ok: false, error: sanction.reason || "Account restricted from commenting." },
+      { status: 403 }
     );
   }
 

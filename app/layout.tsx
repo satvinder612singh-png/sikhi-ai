@@ -4,6 +4,7 @@ import { AuthProvider } from "@/components/auth-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { AmbientBackground } from "@/components/ambient-background";
 import { CinematicBrandIntro } from "@/components/cinematic-brand-intro";
+import { SiteAppearanceProvider } from "@/components/site-appearance-provider";
 import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
@@ -93,6 +94,7 @@ export default function RootLayout({
         <LanguageProvider>
           <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
             <SangatSocialProvider>
+              <SiteAppearanceProvider />
               <CinematicBrandIntro />
               <AmbientBackground />
               <SikhiIconDefs />

@@ -1,0 +1,365 @@
+"use client";
+
+import {
+  collection,
+  doc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+} from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client";
+import { normalizeFlyerTimestamp } from "@/lib/samagam-flyers";
+
+export const SANGAT_ROLES = [
+  "founder",
+  "sevadar",
+  "verified_organizer",
+  "scholar",
+  "member",
+] as const;
+
+export type SangatRole = (typeof SANGAT_ROLES)[number];
+
+export const ROLE_META: Record<
+  SangatRole,
+  { label: string; colorClass: string; description: string }
+> = {
+  founder: {
+    label: "Founder",
+    colorClass: "border-amber-400/60 bg-amber-400/15 text-amber-400",
+    description: "Full platform stewardship & role control",
+  },
+  sevadar: {
+    label: "Sevadar",
+    colorClass: "border-emerald-400/50 bg-emerald-500/15 text-emerald-400",
+    description: "Community moderation, reports & appearance",
+  },
+  verified_organizer: {
+    label: "Verified Organizer",
+    colorClass: "border-sky-400/50 bg-sky-500/15 text-sky-400",
+    description: "Trusted Gurdwara & Samagam event organizer",
+  },
+  scholar: {
+    label: "Scholar",
+    colorClass: "border-purple-400/50 bg-purple-500/15 text-purple-300",
+    description: "Gurbani, history & manuscript researcher",
+  },
+  member: {
+    label: "Member",
+    colorClass: "border-zinc-500/40 bg-zinc-500/10 text-zinc-400",
+    description: "Standard Sangat community member",
+  },
+};
+
+export type ReportTargetType = "sikhstacks" | "comment" | "samagam_flyer";
+export type ReportStatus = "pending" | "approved" | "hidden" | "warned" | "muted";
+
+export interface ModerationReportRecord {
+  id: string;
+  target_type: ReportTargetType;
+  target_id: string;
+  target_title: string;
+  content_excerpt: string;
+  target_author_uid: string | null;
+  target_author_name: string;
+  reason: string;
+  source: "user" | "ai";
+  ai_category: string | null;
+  status: ReportStatus;
+  reporter_uid: string | null;
+  reporter_name: string;
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  resolution_note: string | null;
+}
+
+export type CardSurfaceStyle = "glass" | "solid" | "subtle-border";
+export type FeaturedAccentId = "gold" | "indigo" | "emerald" | "saffron" | "crimson";
+
+export interface SiteAppearanceSettings {
+  announcement_enabled: boolean;
+  announcement_text: string;
+  announcement_link: string;
+  featured_accent: FeaturedAccentId;
+  card_surface_style: CardSurfaceStyle;
+  updated_at?: string;
+  updated_by?: string;
+}
+
+export const DEFAULT_SITE_APPEARANCE: SiteAppearanceSettings = {
+  announcement_enabled: false,
+  announcement_text: "",
+  announcement_link: "",
+  featured_accent: "gold",
+  card_surface_style: "glass",
+};
+
+export interface ManagedUserProfile {
+  uid: string;
+  display_name: string;
+  handle: string;
+  role: SangatRole;
+  role_badge: string;
+  avatar_preset: string;
+  avatar_url: string | null;
+  is_banned: boolean;
+  muted_until: string | null;
+  warnings_count: number;
+  updated_at: string;
+}
+
+export function normalizeRole(raw: unknown): SangatRole {
+  const val = String(raw || "").trim().toLowerCase();
+  if (
+    val === "founder" ||
+    val === "sevadar" ||
+    val === "verified_organizer" ||
+    val === "scholar" ||
+    val === "member"
+  ) {
+    return val;
+  }
+  return "member";
+}
+
+export function normalizeNullableIso(val: unknown): string | null {
+  if (!val) return null;
+  if (val instanceof Timestamp) return val.toDate().toISOString();
+  if (typeof val === "string") return val;
+  if (
+    typeof val === "object" &&
+    val !== null &&
+    "toDate" in val &&
+    typeof (val as { toDate: () => Date }).toDate === "function"
+  ) {
+    return (val as { toDate: () => Date }).toDate().toISOString();
+  }
+  return null;
+}
+
+export function isCurrentlyMuted(mutedUntilIso: string | null): boolean {
+  if (!mutedUntilIso) return false;
+  const ts = Date.parse(mutedUntilIso);
+  return Number.isFinite(ts) && ts > Date.now();
+}
+
+export async function submitModerationReport(input: {
+  targetType: ReportTargetType;
+  targetId: string;
+  targetTitle: string;
+  contentExcerpt: string;
+  targetAuthorUid?: string | null;
+  targetAuthorName?: string;
+  reason: string;
+  reporterUid: string;
+  reporterName: string;
+}): Promise<string> {
+  const db = getFirebaseDb();
+  if (!db) throw new Error("Firebase is not configured.");
+
+  const reportId = `rep_${Date.now().toString(36)}_${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+
+  await setDoc(doc(db, "moderation_reports", reportId), {
+    id: reportId,
+    target_type: input.targetType,
+    target_id: input.targetId.slice(0, 140),
+    target_title: input.targetTitle.trim().slice(0, 200) || "Untitled content",
+    content_excerpt: input.contentExcerpt.trim().slice(0, 600),
+    target_author_uid: input.targetAuthorUid || null,
+    target_author_name: (input.targetAuthorName || "Sangat Member").slice(0, 100),
+    reason: input.reason.trim().slice(0, 400),
+    source: "user",
+    ai_category: null,
+    status: "pending",
+    reporter_uid: input.reporterUid,
+    reporter_name: input.reporterName.trim().slice(0, 100) || "Sangat Member",
+    created_at: serverTimestamp(),
+  });
+
+  return reportId;
+}
+
+export async function checkContentWithAiModeration(input: {
+  text: string;
+  title?: string;
+  targetType: ReportTargetType;
+  targetId?: string;
+  authorUid?: string | null;
+  authorName?: string;
+  autoQueue?: boolean;
+}): Promise<{
+  flagged: boolean;
+  category: string;
+  reason: string;
+}> {
+  try {
+    const res = await fetch("/api/moderate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      flagged?: boolean;
+      category?: string;
+      reason?: string;
+    } | null;
+    if (res.ok && data?.ok) {
+      return {
+        flagged: Boolean(data.flagged),
+        category: data.category || "safe",
+        reason: data.reason || "",
+      };
+    }
+  } catch {
+    // Non-blocking fallback
+  }
+  return { flagged: false, category: "safe", reason: "" };
+}
+
+export async function fetchManagedUsers(): Promise<ManagedUserProfile[]> {
+  const db = getFirebaseDb();
+  if (!db) return [];
+
+  const q = query(collection(db, "profiles"), limit(100));
+  const snap = await getDocs(q);
+  const users: ManagedUserProfile[] = [];
+  snap.forEach((docSnap) => {
+    const data = docSnap.data() as Record<string, unknown>;
+    const nested =
+      data.sangat_profile && typeof data.sangat_profile === "object"
+        ? (data.sangat_profile as Record<string, unknown>)
+        : {};
+    const displayName = String(
+      nested.display_name || data.display_name || data.username || "Sangat Member"
+    );
+    const handle = String(
+      nested.handle || data.username || docSnap.id.slice(0, 10)
+    );
+    const avatarUrl =
+      typeof data.avatar_url === "string" && data.avatar_url.trim()
+        ? data.avatar_url.trim()
+        : typeof nested.custom_avatar_data_url === "string" &&
+            nested.custom_avatar_data_url.trim()
+          ? nested.custom_avatar_data_url.trim()
+          : null;
+
+    users.push({
+      uid: docSnap.id,
+      display_name: displayName,
+      handle,
+      role: normalizeRole(data.role),
+      role_badge: String(nested.role_badge || "Sangat Member"),
+      avatar_preset: String(nested.avatar_preset || "khanda-crest"),
+      avatar_url: avatarUrl,
+      is_banned: Boolean(data.is_banned),
+      muted_until: normalizeNullableIso(data.muted_until),
+      warnings_count: Number(data.warnings_count || 0),
+      updated_at: normalizeFlyerTimestamp(data.updated_at),
+    });
+  });
+
+  return users.sort((a, b) => a.display_name.localeCompare(b.display_name));
+}
+
+export async function fetchModerationReports(): Promise<ModerationReportRecord[]> {
+  const db = getFirebaseDb();
+  if (!db) return [];
+
+  const q = query(
+    collection(db, "moderation_reports"),
+    orderBy("created_at", "desc"),
+    limit(100)
+  );
+  const snap = await getDocs(q);
+  const reports: ModerationReportRecord[] = [];
+  snap.forEach((docSnap) => {
+    const d = docSnap.data() as Record<string, unknown>;
+    reports.push({
+      id: String(d.id || docSnap.id),
+      target_type: (d.target_type as ReportTargetType) || "sikhstacks",
+      target_id: String(d.target_id || ""),
+      target_title: String(d.target_title || "Reported Content"),
+      content_excerpt: String(d.content_excerpt || ""),
+      target_author_uid:
+        typeof d.target_author_uid === "string" ? d.target_author_uid : null,
+      target_author_name: String(d.target_author_name || "Sangat Member"),
+      reason: String(d.reason || ""),
+      source: d.source === "ai" ? "ai" : "user",
+      ai_category: typeof d.ai_category === "string" ? d.ai_category : null,
+      status: (d.status as ReportStatus) || "pending",
+      reporter_uid: typeof d.reporter_uid === "string" ? d.reporter_uid : null,
+      reporter_name: String(d.reporter_name || "System"),
+      created_at: normalizeFlyerTimestamp(d.created_at),
+      resolved_at: normalizeNullableIso(d.resolved_at),
+      resolved_by: typeof d.resolved_by === "string" ? d.resolved_by : null,
+      resolution_note:
+        typeof d.resolution_note === "string" ? d.resolution_note : null,
+    });
+  });
+
+  return reports;
+}
+
+export async function updateUserRoleOrSanction(
+  uid: string,
+  patch: {
+    role?: SangatRole;
+    is_banned?: boolean;
+    muted_until?: Timestamp | null;
+    warnings_count?: number;
+  }
+): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) throw new Error("Firebase is not configured.");
+  await updateDoc(doc(db, "profiles", uid), {
+    ...patch,
+    updated_at: serverTimestamp(),
+  });
+}
+
+export async function updateModerationReportStatus(
+  reportId: string,
+  status: ReportStatus,
+  resolvedBy: string,
+  resolutionNote: string
+): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) throw new Error("Firebase is not configured.");
+  await updateDoc(doc(db, "moderation_reports", reportId), {
+    status,
+    resolved_by: resolvedBy,
+    resolution_note: resolutionNote,
+    resolved_at: serverTimestamp(),
+  });
+}
+
+export async function saveSiteAppearanceSettings(
+  settings: SiteAppearanceSettings,
+  updatedBy: string
+): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) throw new Error("Firebase is not configured.");
+
+  await setDoc(
+    doc(db, "site_settings", "appearance"),
+    {
+      announcement_enabled: Boolean(settings.announcement_enabled),
+      announcement_text: settings.announcement_text.trim().slice(0, 280),
+      announcement_link: settings.announcement_link.trim().slice(0, 300),
+      featured_accent: settings.featured_accent,
+      card_surface_style: settings.card_surface_style,
+      updated_by: updatedBy,
+      updated_at: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}

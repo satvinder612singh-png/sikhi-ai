@@ -1119,6 +1119,37 @@ body.god-mode-unlock-all .god-mode-text-editable {
   border-color: var(--accent-primary);
 }
 
+/* Live Admin Appearance Controls (`site_settings/appearance`) */
+html[data-card-surface="glass"] .theme-card {
+  background-color: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  backdrop-filter: blur(12px);
+}
+html[data-card-surface="solid"] .theme-card {
+  background-color: var(--card-bg);
+  backdrop-filter: none;
+}
+html[data-card-surface="subtle-border"] .theme-card {
+  background-color: color-mix(in srgb, var(--card-bg) 55%, transparent);
+  border-color: color-mix(in srgb, var(--accent-primary) 26%, var(--card-border));
+}
+
+html[data-featured-accent="indigo"] {
+  --accent-primary: #6366F1;
+  --accent-text: #818CF8;
+}
+html[data-featured-accent="emerald"] {
+  --accent-primary: #10B981;
+  --accent-text: #34D399;
+}
+html[data-featured-accent="saffron"] {
+  --accent-primary: #EA580C;
+  --accent-text: #FB923C;
+}
+html[data-featured-accent="crimson"] {
+  --accent-primary: #E11D48;
+  --accent-text: #FB7185;
+}
+
 @keyframes slideFromRight { from { opacity: 0; transform: translate3d(24px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 @keyframes slideFromLeft { from { opacity: 0; transform: translate3d(-24px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 .slide-from-right { animation: slideFromRight 240ms var(--ease-out-expo) both; }

@@ -1,0 +1,195 @@
+import { NextResponse } from "next/server";
+import { GoogleGenAI } from "@google/genai";
+import { FieldValue } from "firebase-admin/firestore";
+import { getSafeAdminDb } from "@/lib/firebase/admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+interface ModerateRequestBody {
+  text?: string;
+  title?: string;
+  targetType?: "sikhstacks" | "comment" | "samagam_flyer";
+  targetId?: string;
+  authorUid?: string | null;
+  authorName?: string;
+  autoQueue?: boolean;
+}
+
+type ModerationCategory =
+  | "safe"
+  | "hate_speech"
+  | "gurbani_mockery"
+  | "harassment"
+  | "spam";
+
+const SYSTEM_PROMPT = `You are a calm, debate-friendly community moderator for LearnSikhi (an educational Sikh history, Gurbani philosophy, and Sangat community platform).
+
+CRITICAL POLICY — PROTECT RESPECTFUL DEBATE:
+- EXPLICITLY ALLOW respectful Sikh debates, differing scholarly interpretations, historical disagreements, theological questions, honest skepticism, constructive criticism, and passionate Panthic discussion.
+- NEVER flag content simply because it is controversial, asks tough questions, or disagrees with mainstream views.
+
+ONLY FLAG ("flagged": true) when the content clearly contains:
+1. "hate_speech": Hate speech, racial/religious slurs, incitement to violence, or dehumanization of any group.
+2. "gurbani_mockery": Malicious mockery, profanity, or deliberate insult aimed at Sri Guru Granth Sahib Ji, Gurbani, or the Sikh Gurus.
+3. "harassment": Direct personal attacks, threats, bullying, or doxxing of community members.
+4. "spam": Commercial spam, phishing links, scams, or repetitive gibberish.
+
+Return STRICT JSON only (no markdown fences):
+{
+  "flagged": false,
+  "category": "safe" | "hate_speech" | "gurbani_mockery" | "harassment" | "spam",
+  "confidence": 0.0,
+  "reason": "Short 1-sentence explanation"
+}`;
+
+export async function POST(req: Request) {
+  let body: ModerateRequestBody = {};
+  try {
+    body = (await req.json()) as ModerateRequestBody;
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Invalid JSON payload." },
+      { status: 400 }
+    );
+  }
+
+  const title = typeof body.title === "string" ? body.title.trim().slice(0, 220) : "";
+  const text = typeof body.text === "string" ? body.text.trim().slice(0, 6000) : "";
+
+  if (!title && !text) {
+    return NextResponse.json({
+      ok: true,
+      flagged: false,
+      category: "safe" as ModerationCategory,
+      confidence: 1,
+      reason: "Empty content.",
+    });
+  }
+
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) {
+    return NextResponse.json({
+      ok: true,
+      flagged: false,
+      category: "safe" as ModerationCategory,
+      confidence: 0,
+      reason: "AI moderation skipped (GEMINI_API_KEY not configured).",
+    });
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: `${SYSTEM_PROMPT}\n\nSubmission to evaluate:\nTitle: ${title || "(none)"}\nBody:\n${text}`,
+        config: {
+          responseMimeType: "application/json",
+          temperature: 0.1,
+        },
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Moderation timeout")), 6000)
+      ),
+    ]);
+
+    const raw = (response.text || "").trim();
+    const cleaned = raw
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+
+    const parsed = JSON.parse(cleaned) as {
+      flagged?: unknown;
+      category?: unknown;
+      confidence?: unknown;
+      reason?: unknown;
+    };
+
+    const flagged = Boolean(parsed.flagged);
+    const validCategories: ModerationCategory[] = [
+      "safe",
+      "hate_speech",
+      "gurbani_mockery",
+      "harassment",
+      "spam",
+    ];
+    const category: ModerationCategory =
+      typeof parsed.category === "string" &&
+      validCategories.includes(parsed.category as ModerationCategory)
+        ? (parsed.category as ModerationCategory)
+        : flagged
+          ? "harassment"
+          : "safe";
+    const confidence =
+      typeof parsed.confidence === "number" && Number.isFinite(parsed.confidence)
+        ? Math.min(1, Math.max(0, parsed.confidence))
+        : flagged
+          ? 0.85
+          : 0.95;
+    const reason =
+      typeof parsed.reason === "string" && parsed.reason.trim()
+        ? parsed.reason.trim().slice(0, 360)
+        : flagged
+          ? `AI flagged for ${category}`
+          : "Allowed under debate-friendly guidelines.";
+
+    // Auto-enqueue flagged content into Firestore `moderation_reports` for Sevadar review
+    if (flagged && body.autoQueue && body.targetId) {
+      const { db } = getSafeAdminDb();
+      if (db) {
+        const reportId = `ai_${Date.now().toString(36)}_${Math.random()
+          .toString(36)
+          .slice(2, 7)}`;
+        await db
+          .collection("moderation_reports")
+          .doc(reportId)
+          .set({
+            id: reportId,
+            target_type: body.targetType || "sikhstacks",
+            target_id: String(body.targetId).slice(0, 140),
+            target_title: (title || "Community Submission").slice(0, 200),
+            content_excerpt: text.slice(0, 600),
+            target_author_uid: body.authorUid || null,
+            target_author_name: String(body.authorName || "Sangat Member").slice(
+              0,
+              100
+            ),
+            reason,
+            source: "ai",
+            ai_category: category,
+            ai_confidence: confidence,
+            status: "pending",
+            reporter_uid: null,
+            reporter_name: "LearnSikhi AI Guard",
+            created_at: FieldValue.serverTimestamp(),
+          })
+          .catch(() => {
+            // Non-fatal if queueing fails
+          });
+      }
+    }
+
+    return NextResponse.json(
+      {
+        ok: true,
+        flagged,
+        category,
+        confidence,
+        reason,
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.warn("[/api/moderate] Non-fatal error:", err);
+    return NextResponse.json({
+      ok: true,
+      flagged: false,
+      category: "safe" as ModerationCategory,
+      confidence: 0,
+      reason: "Moderation check timed out; allowed by default.",
+    });
+  }
+}

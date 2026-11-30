@@ -11,6 +11,7 @@ import {
   type ArticleStatus,
 } from "@/lib/articles-store";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,6 +65,16 @@ export async function POST(req: Request) {
       { ok: false, error: "Unauthorized: Sign in required to publish on SikhStacks." },
       { status: 401 }
     );
+  }
+
+  if (currentUser && !isSessionAdmin && !isHeaderAdmin) {
+    const sanction = await checkUserPostingAllowed(currentUser.id);
+    if (!sanction.allowed) {
+      return NextResponse.json(
+        { ok: false, error: sanction.reason || "Account restricted from publishing." },
+        { status: 403 }
+      );
+    }
   }
 
   let body: Record<string, unknown>;
