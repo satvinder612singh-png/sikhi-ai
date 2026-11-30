@@ -80,8 +80,8 @@ export function DailySikhiFlipCard() {
     <section
       aria-label="Daily Gurbani Word and Quick Sikhi Trivia"
       style={{
-        backgroundColor: "var(--bg-surface)",
-        borderColor: "var(--brand-pill-border, var(--border-subtle))",
+        backgroundColor: "var(--card-bg)",
+        borderColor: "var(--card-border)",
       }}
       className="relative overflow-hidden rounded-2xl border p-4 sm:p-5 shadow-sm"
     >

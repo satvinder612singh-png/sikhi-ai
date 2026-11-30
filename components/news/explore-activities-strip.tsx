@@ -67,8 +67,8 @@ export function ExploreActivitiesStrip() {
       {/* Panel 1: Gurpurab Countdowns & Nanakshahi Today */}
       <div
         style={{
-          backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
-          borderColor: "var(--brand-pill-border, var(--border-subtle))",
+          backgroundColor: "var(--card-bg)",
+          borderColor: "var(--card-border)",
         }}
         className="lg:col-span-5 rounded-3xl border p-6 backdrop-blur-md shadow-sm flex flex-col justify-between gap-5"
       >
@@ -112,7 +112,7 @@ export function ExploreActivitiesStrip() {
                 key={ev.title}
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
+                  borderColor: "var(--card-border)",
                 }}
                 className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 transition-colors hover:border-[#C59B27]"
               >
@@ -158,8 +158,8 @@ export function ExploreActivitiesStrip() {
       {/* Panel 2: Interactive Sikh History Timeline Highlights */}
       <div
         style={{
-          backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
-          borderColor: "var(--brand-pill-border, var(--border-subtle))",
+          backgroundColor: "var(--card-bg)",
+          borderColor: "var(--card-border)",
         }}
         className="lg:col-span-7 rounded-3xl border p-6 backdrop-blur-md shadow-sm flex flex-col justify-between gap-5 overflow-hidden"
       >

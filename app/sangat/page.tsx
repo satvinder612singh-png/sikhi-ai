@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -17,10 +18,21 @@ import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
 import { SikhiHeadlinesMarquee } from "@/components/interactive/sikhi-headlines-marquee";
 import { DailySikhiFlipCard } from "@/components/interactive/daily-sikhi-flip-card";
 import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
-import {
-  ReshareModal,
-  type ReshareTarget,
-} from "@/components/social/reshare-modal";
+import type { ReshareTarget } from "@/components/social/reshare-modal";
+
+const ReshareModal = dynamic(
+  () =>
+    import("@/components/social/reshare-modal").then((m) => m.ReshareModal),
+  { ssr: false }
+);
+
+const PublicResearcherProfileModal = dynamic(
+  () =>
+    import("@/components/sangat/profile-studio-modal").then(
+      (m) => m.PublicResearcherProfileModal
+    ),
+  { ssr: false }
+);
 import {
   EditableHeritageImage,
   compressImageFile,
@@ -52,7 +64,6 @@ import {
 } from "@/components/inline-cms-editor";
 import {
   SikhHeritageAvatar,
-  PublicResearcherProfileModal,
   DEFAULT_SANGAT_PROFILE,
   SIKH_HERITAGE_AVATARS,
   type SangatUserProfile,
@@ -117,17 +128,22 @@ function SmartHeritageFrame({
     return (
       <div
         key={src}
-        className="relative w-full overflow-hidden rounded-xl bg-[#111318] flex items-center justify-center min-h-[190px] max-h-[260px] sm:max-h-[320px]"
+        style={{ backgroundColor: "var(--bg-tertiary)" }}
+        className="relative w-full overflow-hidden rounded-xl flex items-center justify-center aspect-[16/10] sm:aspect-[16/9] min-h-[190px] max-h-[260px] sm:max-h-[320px]"
       >
         <img
           src={src}
           alt=""
           aria-hidden="true"
+          loading="lazy"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-35 pointer-events-none select-none"
         />
         <img
           src={src}
           alt={alt}
+          loading="lazy"
+          decoding="async"
           onLoad={(e) => {
             const img = e.currentTarget;
             if (img.naturalWidth && img.naturalHeight) {
@@ -143,11 +159,14 @@ function SmartHeritageFrame({
   return (
     <div
       key={src}
-      className="relative w-full overflow-hidden rounded-xl bg-[#111318] aspect-[16/10] sm:aspect-[16/9]"
+      style={{ backgroundColor: "var(--bg-tertiary)" }}
+      className="relative w-full overflow-hidden rounded-xl aspect-[16/10] sm:aspect-[16/9]"
     >
       <img
         src={src}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         onLoad={(e) => {
           const img = e.currentTarget;
           if (img.naturalWidth && img.naturalHeight) {
@@ -1934,8 +1953,8 @@ function SangatHubContent() {
         <section
           id="topic-sangat-hero"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--card-bg)",
+            borderColor: "var(--card-border)",
             fontFamily: heroInline?.fontFamily
               ? resolveCmsFontFamily(heroInline.fontFamily)
               : undefined,
@@ -2141,8 +2160,8 @@ function SangatHubContent() {
             >
               <section
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
                 }}
                 className="rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
@@ -2837,10 +2856,12 @@ function SangatHubContent() {
         )}
       </main>
 
-      <ReshareModal
-        target={reshareTarget}
-        onClose={() => setReshareTarget(null)}
-      />
+      {reshareTarget && (
+        <ReshareModal
+          target={reshareTarget}
+          onClose={() => setReshareTarget(null)}
+        />
+      )}
 
       {/* ================================================================
           CLICK-TO-READ SUMMARY & SOURCE ATTRIBUTION MODAL
@@ -3158,7 +3179,12 @@ function SangatHubContent() {
                       <select
                         value={curateCategory}
                         onChange={(e) => setCurateCategory(e.target.value as CuratedCategory)}
-                        className="w-full rounded-xl border border-[#C59B27]/35 bg-[#FAF7F0] dark:bg-[#111318] px-3 py-2 text-sm focus:outline-none focus:border-[#C59B27]"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:border-[#C59B27]"
                       >
                         <option value="essays">SikhStacks Essays &amp; Research</option>
                         <option value="visuals">SikhInterest Visuals</option>
@@ -3345,7 +3371,8 @@ function SangatHubContent() {
                   return (
                     <div className="space-y-3 pt-1">
                       <div
-                        className={`relative w-full overflow-hidden rounded-xl bg-[#111318] flex items-center justify-center ${aspectCls}`}
+                        style={{ backgroundColor: "var(--bg-tertiary)" }}
+                        className={`relative w-full overflow-hidden rounded-xl flex items-center justify-center ${aspectCls}`}
                       >
                         {resolvedFit === "contain-museum" ? (
                           <>
@@ -3353,11 +3380,15 @@ function SangatHubContent() {
                               src={shareImageUrl}
                               alt=""
                               aria-hidden="true"
+                              loading="lazy"
+                              decoding="async"
                               className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-35 pointer-events-none select-none"
                             />
                             <img
                               src={shareImageUrl}
                               alt="Artwork preview"
+                              loading="lazy"
+                              decoding="async"
                               onLoad={(e) => {
                                 const img = e.currentTarget;
                                 if (img.naturalWidth && img.naturalHeight) {
@@ -3375,6 +3406,8 @@ function SangatHubContent() {
                           <img
                             src={shareImageUrl}
                             alt="Artwork preview"
+                            loading="lazy"
+                            decoding="async"
                             draggable={false}
                             onLoad={(e) => {
                               const img = e.currentTarget;
@@ -4342,10 +4375,15 @@ function SangatHubContent() {
                               : "border-[#C59B27]/25 hover:border-[#C59B27]/60"
                           }`}
                         >
-                          <div className="h-10 w-full overflow-hidden rounded-lg bg-[#111318]">
+                          <div
+                            style={{ backgroundColor: "var(--bg-tertiary)" }}
+                            className="h-10 w-full overflow-hidden rounded-lg"
+                          >
                             <img
                               src={art.src}
                               alt={art.label}
+                              loading="lazy"
+                              decoding="async"
                               className={`w-full h-full object-cover ${art.objectPos}`}
                             />
                           </div>
@@ -4365,10 +4403,15 @@ function SangatHubContent() {
                             : "border-[#C59B27]/25 hover:border-[#C59B27]/60"
                         }`}
                       >
-                        <div className="h-10 w-full overflow-hidden rounded-lg bg-[#111318]">
+                        <div
+                          style={{ backgroundColor: "var(--bg-tertiary)" }}
+                          className="h-10 w-full overflow-hidden rounded-lg"
+                        >
                           <img
                             src={heroBannerUrl}
                             alt="Uploaded Heritage Artwork"
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover object-center"
                           />
                         </div>
@@ -4426,10 +4469,12 @@ function SangatHubContent() {
       {/* ================================================================
           MODAL: PUBLIC RESEARCHER PROFILE CARD
       ================================================================ */}
-      <PublicResearcherProfileModal
-        author={inspectedAuthor}
-        onClose={() => setInspectedAuthor(null)}
-      />
+      {inspectedAuthor && (
+        <PublicResearcherProfileModal
+          author={inspectedAuthor}
+          onClose={() => setInspectedAuthor(null)}
+        />
+      )}
 
       <GodModeBox id="sangat-footer-box" pageKey="sangat" label="Page Footer">
         <div className="max-w-7xl mx-auto px-4 pt-4 text-center">

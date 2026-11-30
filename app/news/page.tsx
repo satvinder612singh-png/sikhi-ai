@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import {
@@ -15,12 +16,48 @@ import {
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { SamagamFlyerBoard } from "@/components/news/samagam-flyer-board";
-import { SikhNewsBriefingDeck } from "@/components/news/sikh-news-briefing-deck";
-import { ExploreActivitiesStrip } from "@/components/news/explore-activities-strip";
 import { CURATED_SIKHI_NEWS_ITEMS } from "@/lib/samagam-flyers";
 import { getNanakshahiDate } from "@/lib/sikhi-foundations-data";
 import { FUTURISTIC_EASE } from "@/lib/motion-presets";
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
+
+const SikhNewsBriefingDeck = dynamic(
+  () =>
+    import("@/components/news/sikh-news-briefing-deck").then(
+      (m) => m.SikhNewsBriefingDeck
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        style={{
+          backgroundColor: "var(--card-bg)",
+          borderColor: "var(--card-border)",
+        }}
+        className="h-80 rounded-3xl border animate-pulse"
+      />
+    ),
+  }
+);
+
+const ExploreActivitiesStrip = dynamic(
+  () =>
+    import("@/components/news/explore-activities-strip").then(
+      (m) => m.ExploreActivitiesStrip
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        style={{
+          backgroundColor: "var(--card-bg)",
+          borderColor: "var(--card-border)",
+        }}
+        className="h-64 rounded-3xl border animate-pulse"
+      />
+    ),
+  }
+);
 
 export default function ExploreNewsPage() {
   const prefersReducedMotion = useReducedMotion();
@@ -33,7 +70,7 @@ export default function ExploreNewsPage() {
   const loadNews = useCallback(async () => {
     setNewsLoading(true);
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 6000);
+    const timer = window.setTimeout(() => controller.abort(), 4500);
     try {
       const res = await fetch("/api/sikhi-news", {
         cache: "no-store",
@@ -91,8 +128,8 @@ export default function ExploreNewsPage() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.3, ease: FUTURISTIC_EASE }}
             style={{
-              backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
-              borderColor: "var(--brand-pill-border, var(--border-subtle))",
+              backgroundColor: "var(--card-bg)",
+              borderColor: "var(--card-border)",
             }}
             className="relative overflow-hidden rounded-3xl border p-6 sm:p-10 backdrop-blur-xl shadow-sm space-y-6"
           >
@@ -109,7 +146,7 @@ export default function ExploreNewsPage() {
                   <span
                     style={{
                       backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--border-subtle)",
+                      borderColor: "var(--card-border)",
                     }}
                     className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
                   >
@@ -153,7 +190,7 @@ export default function ExploreNewsPage() {
                   href="#global-news"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
-                    borderColor: "var(--border-subtle)",
+                    borderColor: "var(--card-border)",
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
                 >
@@ -164,7 +201,7 @@ export default function ExploreNewsPage() {
                   href="/foundations"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
-                    borderColor: "var(--border-subtle)",
+                    borderColor: "var(--card-border)",
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
                 >
@@ -184,8 +221,8 @@ export default function ExploreNewsPage() {
               fallback={
                 <div
                   style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
                   }}
                   className="h-96 rounded-3xl border animate-pulse"
                 />

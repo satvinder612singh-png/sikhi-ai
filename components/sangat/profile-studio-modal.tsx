@@ -170,12 +170,15 @@ export function SikhHeritageAvatar({
   if (customDataUrl) {
     return (
       <div
-        className={`${dims} rounded-2xl overflow-hidden border-2 border-[#C59B27] shadow-sm shrink-0 bg-[#121C15] ${className}`}
+        style={{ backgroundColor: "var(--bg-tertiary)" }}
+        className={`${dims} rounded-2xl overflow-hidden border-2 border-[#C59B27] shadow-sm shrink-0 ${className}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={customDataUrl}
           alt="User profile avatar"
+          loading="lazy"
+          decoding="async"
           className="h-full w-full object-cover"
         />
       </div>

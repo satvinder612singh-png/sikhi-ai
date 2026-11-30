@@ -67,8 +67,8 @@ export function SikhiHeadlinesMarquee() {
     <section
       aria-label="Sikhi Headlines and Highlights Ticker"
       style={{
-        backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
-        borderColor: "var(--brand-pill-border, var(--border-subtle))",
+        backgroundColor: "var(--card-bg)",
+        borderColor: "var(--card-border)",
       }}
       className="relative overflow-hidden rounded-2xl border backdrop-blur-md shadow-sm"
     >

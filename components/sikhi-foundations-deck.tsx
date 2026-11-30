@@ -63,8 +63,8 @@ const SLIDES: { id: string; short: string; title: string; icon: SikhiIconName }[
 ];
 
 const card: React.CSSProperties = {
-  backgroundColor: "var(--bg-surface)",
-  borderColor: "var(--border-subtle)",
+  backgroundColor: "var(--card-bg)",
+  borderColor: "var(--card-border)",
   color: "var(--text-primary)",
 };
 const muted: React.CSSProperties = { color: "var(--theme-text-muted)" };

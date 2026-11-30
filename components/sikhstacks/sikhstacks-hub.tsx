@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -44,12 +45,22 @@ import {
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { isStealthAdminEmail } from "@/components/editable-heritage-image";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
-import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
-import {
-  ReshareModal,
-  type ReshareTarget,
-} from "@/components/social/reshare-modal";
+import type { ReshareTarget } from "@/components/social/reshare-modal";
 import type { ArticleRecord } from "@/lib/articles-store";
+
+const ThreadedComments = dynamic(
+  () =>
+    import("@/components/sikhstacks/threaded-comments").then(
+      (m) => m.ThreadedComments
+    ),
+  { ssr: false }
+);
+
+const ReshareModal = dynamic(
+  () =>
+    import("@/components/social/reshare-modal").then((m) => m.ReshareModal),
+  { ssr: false }
+);
 
 export const SIKHSTACKS_POST_TYPES = [
   "Research & Essay",
@@ -688,20 +699,25 @@ export function SikhStacksHub() {
         <article
           lang={showingPunjabi ? "pa" : undefined}
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            backgroundColor: "var(--card-bg)",
+            borderColor: "var(--card-border)",
           }}
           className="rounded-2xl border overflow-hidden"
         >
           {selectedPost.cover_image_url && (
             <div
-              className="relative w-full h-64 sm:h-80 overflow-hidden border-b bg-zinc-950"
-              style={{ borderColor: "var(--border-subtle)" }}
+              className="relative w-full aspect-[16/9] sm:aspect-[21/9] max-h-80 overflow-hidden border-b"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+              }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedPost.cover_image_url}
                 alt={displayTitle}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
@@ -1171,10 +1187,12 @@ export function SikhStacksHub() {
           }
         />
 
-        <ReshareModal
-          target={reshareTarget}
-          onClose={() => setReshareTarget(null)}
-        />
+        {reshareTarget && (
+          <ReshareModal
+            target={reshareTarget}
+            onClose={() => setReshareTarget(null)}
+          />
+        )}
       </motion.div>
     );
   }
@@ -1339,8 +1357,8 @@ export function SikhStacksHub() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--card-bg)",
+              borderColor: "var(--card-border)",
             }}
             className="max-w-3xl mx-auto rounded-2xl border p-6 sm:p-10 space-y-6"
           >
@@ -1578,6 +1596,8 @@ export function SikhStacksHub() {
                     <img
                       src={coverImageUrl}
                       alt="Cover preview"
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-52 object-cover"
                     />
                     <button
@@ -1712,20 +1732,25 @@ export function SikhStacksHub() {
                   }
                 }}
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
                 }}
-                className="group cursor-pointer text-left rounded-xl border overflow-hidden hover:border-[var(--accent-primary)] transition-colors duration-150 flex flex-col justify-between"
+                className="theme-card theme-card-hover group cursor-pointer text-left rounded-xl border overflow-hidden transition-colors duration-150 flex flex-col justify-between"
               >
                 {post.cover_image_url && (
                   <div
-                    className="w-full h-44 overflow-hidden border-b"
-                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="w-full aspect-[16/9] overflow-hidden border-b"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--card-border)",
+                    }}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={post.cover_image_url}
                       alt={post.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
                     />
                   </div>
@@ -1964,10 +1989,12 @@ export function SikhStacksHub() {
           <ArrowUpRight className="w-3.5 h-3.5" />
         </a>
       </div>
-      <ReshareModal
-        target={reshareTarget}
-        onClose={() => setReshareTarget(null)}
-      />
+      {reshareTarget && (
+        <ReshareModal
+          target={reshareTarget}
+          onClose={() => setReshareTarget(null)}
+        />
+      )}
     </section>
   );
 }

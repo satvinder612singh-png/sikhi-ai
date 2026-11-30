@@ -455,8 +455,8 @@ export function SamagamFlyerBoard() {
     <section
       aria-label="Global Samagam and Programs Flyer Board"
       style={{
-        backgroundColor: "var(--brand-pill-bg, var(--bg-surface))",
-        borderColor: "var(--brand-pill-border, var(--border-subtle))",
+        backgroundColor: "var(--card-bg)",
+        borderColor: "var(--card-border)",
       }}
       className="rounded-3xl border p-5 sm:p-8 backdrop-blur-xl shadow-sm space-y-6"
     >
@@ -768,17 +768,22 @@ export function SamagamFlyerBoard() {
                   }
                 }}
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
                 }}
-                className="group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:border-[#C59B27] hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="theme-card theme-card-hover group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
               >
                 {/* Flyer Image Preview */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-950">
+                <div
+                  style={{ backgroundColor: "var(--bg-tertiary)" }}
+                  className="relative aspect-[4/3] w-full overflow-hidden"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={flyer.image_url}
                     alt={flyer.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/35" />
@@ -913,14 +918,17 @@ export function SamagamFlyerBoard() {
               }
               transition={FUTURISTIC_SPRING}
               style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
                 color: "var(--text-primary)",
               }}
               className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl border shadow-2xl grid grid-cols-1 lg:grid-cols-12"
             >
               {/* Left: Zoomable Flyer Image Viewport */}
-              <div className="lg:col-span-7 relative bg-zinc-950 flex flex-col min-h-[260px] max-h-[52vh] lg:max-h-[90vh]">
+              <div
+                style={{ backgroundColor: "var(--bg-tertiary)" }}
+                className="lg:col-span-7 relative flex flex-col min-h-[280px] max-h-[52vh] lg:max-h-[90vh]"
+              >
                 <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
                   <span className="pointer-events-auto rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[11px] font-bold text-amber-200 backdrop-blur-md">
                     Zoom: {zoomLevel}×
@@ -952,6 +960,8 @@ export function SamagamFlyerBoard() {
                   <img
                     src={lightboxFlyer.image_url}
                     alt={lightboxFlyer.title}
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       transform: `scale(${zoomLevel})`,
                       transformOrigin: "center center",
@@ -1234,6 +1244,8 @@ export function SamagamFlyerBoard() {
                       <img
                         src={previewUrl}
                         alt="Flyer preview"
+                        loading="lazy"
+                        decoding="async"
                         className="h-28 w-24 rounded-xl object-cover border border-[#C59B27]/50 shrink-0"
                       />
                       <div className="space-y-1">

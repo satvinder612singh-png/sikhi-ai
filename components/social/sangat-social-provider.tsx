@@ -6,11 +6,14 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import dynamic from "next/dynamic";
 import {
   collection,
   doc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -37,8 +40,21 @@ import {
   type SocialUserSnapshot,
   type SocialUserSummary,
 } from "@/lib/sangat-social";
-import { DiscordProfilePopoutModal } from "@/components/social/discord-profile-popout";
-import { SangatInboxDrawer } from "@/components/social/sangat-inbox-drawer";
+const DiscordProfilePopoutModal = dynamic(
+  () =>
+    import("@/components/social/discord-profile-popout").then(
+      (m) => m.DiscordProfilePopoutModal
+    ),
+  { ssr: false }
+);
+
+const SangatInboxDrawer = dynamic(
+  () =>
+    import("@/components/social/sangat-inbox-drawer").then(
+      (m) => m.SangatInboxDrawer
+    ),
+  { ssr: false }
+);
 
 export type InboxTab = "messages" | "friends" | "requests";
 
@@ -158,6 +174,8 @@ export function SangatSocialProvider({
   children: React.ReactNode;
 }) {
   const { user } = useAuth();
+  const userEmailRef = useRef<string | null | undefined>(user?.email);
+  userEmailRef.current = user?.email;
   const [myProfile, setMyProfile] = useState<SocialUserSnapshot | null>(null);
   const [requests, setRequests] = useState<FriendRequestRecord[]>([]);
   const [threads, setThreads] = useState<DmThreadRecord[]>([]);
@@ -186,13 +204,14 @@ export function SangatSocialProvider({
       return;
     }
 
+    const fallbackEmail = userEmailRef.current;
     const fallbackName =
-      user.email?.split("@")[0]?.replace(/[._-]+/g, " ") || "Sangat Member";
+      fallbackEmail?.split("@")[0]?.replace(/[._-]+/g, " ") || "Sangat Member";
     const defaultSelf: SocialUserSnapshot = {
       uid: user.id,
       display_name: fallbackName,
       handle:
-        user.email?.split("@")[0]?.toLowerCase().replace(/[^a-z0-9_]+/g, "_") ||
+        fallbackEmail?.split("@")[0]?.toLowerCase().replace(/[^a-z0-9_]+/g, "_") ||
         `member_${user.id.slice(0, 6)}`,
       role_badge: "Sangat Member",
       avatar_preset: "khanda-crest",
@@ -228,7 +247,8 @@ export function SangatSocialProvider({
     const reqQuery = query(
       collection(db, "friend_requests"),
       where("participants", "array-contains", user.id),
-      orderBy("updated_at", "desc")
+      orderBy("updated_at", "desc"),
+      limit(50)
     );
     const unsubRequests = onSnapshot(
       reqQuery,
@@ -252,7 +272,8 @@ export function SangatSocialProvider({
     const dmQuery = query(
       collection(db, "dm_threads"),
       where("participants", "array-contains", user.id),
-      orderBy("last_message_at", "desc")
+      orderBy("last_message_at", "desc"),
+      limit(50)
     );
     const unsubThreads = onSnapshot(
       dmQuery,
@@ -278,7 +299,7 @@ export function SangatSocialProvider({
       unsubRequests();
       unsubThreads();
     };
-  }, [user?.id, user?.email]);
+  }, [user?.id]);
 
   const friends = useMemo(
     () => requests.filter((r) => r.status === "accepted"),
@@ -396,6 +417,14 @@ export function SangatSocialProvider({
   const closeInbox = useCallback(() => {
     setInboxOpen(false);
   }, []);
+
+  const handleSelectThread = useCallback(
+    (tid: string | null, target?: SocialUserSnapshot | null) => {
+      setActiveThreadId(tid);
+      if (target !== undefined) setPendingChatTarget(target);
+    },
+    []
+  );
 
   const ensureMySnapshot = useCallback((): SocialUserSnapshot => {
     if (!user?.id) throw new Error("Sign in required.");
@@ -532,23 +561,24 @@ export function SangatSocialProvider({
   return (
     <SangatSocialContext.Provider value={value}>
       {children}
-      <DiscordProfilePopoutModal
-        profile={activeProfile}
-        loading={profileLoading}
-        onClose={closeProfileCard}
-      />
-      <SangatInboxDrawer
-        isOpen={inboxOpen}
-        onClose={closeInbox}
-        activeTab={inboxTab}
-        onTabChange={setInboxTab}
-        activeThreadId={activeThreadId}
-        onSelectThread={(tid, target) => {
-          setActiveThreadId(tid);
-          if (target !== undefined) setPendingChatTarget(target);
-        }}
-        pendingChatTarget={pendingChatTarget}
-      />
+      {activeProfile && (
+        <DiscordProfilePopoutModal
+          profile={activeProfile}
+          loading={profileLoading}
+          onClose={closeProfileCard}
+        />
+      )}
+      {inboxOpen && (
+        <SangatInboxDrawer
+          isOpen={inboxOpen}
+          onClose={closeInbox}
+          activeTab={inboxTab}
+          onTabChange={setInboxTab}
+          activeThreadId={activeThreadId}
+          onSelectThread={handleSelectThread}
+          pendingChatTarget={pendingChatTarget}
+        />
+      )}
     </SangatSocialContext.Provider>
   );
 }

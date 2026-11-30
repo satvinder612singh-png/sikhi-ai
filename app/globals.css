@@ -16,6 +16,9 @@ html[data-theme="terracotta"] {
   --bg-surface: #FFFFFF;
   --bg-secondary: #FFFFFF;
   --bg-tertiary: #F3F1EC;
+  --card-bg: #FFFFFF;
+  --card-border: #E4E2DD;
+  --card-hover: #F7F4EE;
 
   --text-primary: #141413;
   --text-on-surface: #141413;
@@ -84,6 +87,9 @@ html[data-theme="indigo"] {
   --bg-surface: #161920;
   --bg-secondary: #161920;
   --bg-tertiary: #1D212A;
+  --card-bg: #161920;
+  --card-border: #262A34;
+  --card-hover: #1E232E;
 
   --text-primary: #F3F4F6;
   --text-on-surface: #F3F4F6;
@@ -152,6 +158,9 @@ html[data-theme="obsidian"] {
   --bg-surface: #0A0A0A;
   --bg-secondary: #0A0A0A;
   --bg-tertiary: #111111;
+  --card-bg: #0A0A0A;
+  --card-border: #1F1F1F;
+  --card-hover: #141416;
 
   --text-primary: #F5F5F5;
   --text-on-surface: #F5F5F5;
@@ -1098,6 +1107,17 @@ body.god-mode-unlock-all .god-mode-text-editable {
 
 @keyframes pageEnter { from { opacity: 0; } to { opacity: 1; } }
 .page-enter { animation: pageEnter 200ms var(--ease-out-expo) both; }
+
+.theme-card {
+  background-color: var(--card-bg);
+  border-color: var(--card-border);
+  color: var(--text-primary);
+  transition: background-color 180ms ease-out, border-color 180ms ease-out;
+}
+.theme-card-hover:hover {
+  background-color: var(--card-hover);
+  border-color: var(--accent-primary);
+}
 
 @keyframes slideFromRight { from { opacity: 0; transform: translate3d(24px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
 @keyframes slideFromLeft { from { opacity: 0; transform: translate3d(-24px, 0, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }

@@ -603,7 +603,13 @@ export default function AdminControlCenterPage() {
             Checking session...
           </div>
         ) : !unlocked ? (
-          <section className="max-w-md mx-auto rounded-3xl border border-[#C59B27]/40 bg-[var(--bg-surface)] p-6 sm:p-8 shadow-xl space-y-5">
+          <section
+            style={{
+              backgroundColor: "var(--card-bg)",
+              borderColor: "var(--card-border)",
+            }}
+            className="max-w-md mx-auto rounded-3xl border p-6 sm:p-8 shadow-xl space-y-5"
+          >
             <div className="space-y-1.5 text-center">
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]">
                 RESTRICTED WORKSPACE
@@ -696,8 +702,8 @@ export default function AdminControlCenterPage() {
             {/* Header & 3 Streamlined Tabs */}
             <section
               style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
               }}
               className="rounded-3xl border p-6 sm:p-7 shadow-sm space-y-5"
             >
@@ -788,8 +794,8 @@ export default function AdminControlCenterPage() {
             {activeTab === "security" && (
               <section
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
                 }}
                 className="rounded-3xl border p-6 space-y-5"
               >
@@ -810,7 +816,10 @@ export default function AdminControlCenterPage() {
                     return (
                       <div
                         key={ctrl.key}
-                        style={{ borderColor: "var(--border-subtle)" }}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--card-border)",
+                        }}
                         className={`rounded-2xl border p-5 flex items-start justify-between gap-4 transition ${
                           ctrl.danger && enabled
                             ? "border-red-500/60 bg-red-500/5"
@@ -871,8 +880,8 @@ export default function AdminControlCenterPage() {
               <div className="space-y-6">
                 <section
                   style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
                   }}
                   className="rounded-3xl border p-6 space-y-5"
                 >
@@ -948,8 +957,8 @@ export default function AdminControlCenterPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                   <section
                     style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--card-bg)",
+                      borderColor: "var(--card-border)",
                     }}
                     className="rounded-3xl border p-6 space-y-4"
                   >
@@ -1032,8 +1041,8 @@ export default function AdminControlCenterPage() {
 
                   <section
                     style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--card-bg)",
+                      borderColor: "var(--card-border)",
                     }}
                     className="rounded-3xl border p-6 space-y-4"
                   >
@@ -1088,8 +1097,8 @@ export default function AdminControlCenterPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                   <section
                     style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--card-bg)",
+                      borderColor: "var(--card-border)",
                     }}
                     className="rounded-3xl border p-6 space-y-4"
                   >
@@ -1236,8 +1245,8 @@ export default function AdminControlCenterPage() {
 
                   <section
                     style={{
-                      backgroundColor: "var(--bg-surface)",
-                      borderColor: "var(--border-subtle)",
+                      backgroundColor: "var(--card-bg)",
+                      borderColor: "var(--card-border)",
                     }}
                     className="rounded-3xl border p-6 space-y-4"
                   >
@@ -1429,8 +1438,8 @@ export default function AdminControlCenterPage() {
                 {/* Uploaded Paintings & Media Vault */}
                 <section
                   style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
                   }}
                   className="rounded-3xl border p-6 space-y-5"
                 >
@@ -1453,7 +1462,10 @@ export default function AdminControlCenterPage() {
                       {Object.entries(siteState.frames).map(([imageKey, frame]) => (
                         <div
                           key={imageKey}
-                          style={{ borderColor: "var(--border-subtle)" }}
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
                           className="rounded-2xl border p-4 space-y-3"
                         >
                           <div className="flex items-center justify-between gap-2">

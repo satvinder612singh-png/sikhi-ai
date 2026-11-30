@@ -242,12 +242,16 @@ function SlideVisualPanel({
   }
 
   return (
-    <div className="relative h-full w-full min-h-[16rem] sm:min-h-[21rem] bg-zinc-950 overflow-hidden">
+    <div
+      style={{ backgroundColor: "var(--bg-tertiary)" }}
+      className="relative h-full w-full aspect-[16/10] lg:aspect-auto min-h-[16rem] sm:min-h-[21rem] overflow-hidden"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={story.imageUrl}
         alt={story.title}
-        loading="eager"
+        loading="lazy"
+        decoding="async"
         onError={() => setImgFailed(true)}
         className="h-full w-full object-cover"
       />
@@ -401,10 +405,16 @@ export function SikhNewsBriefingDeck({
         className="space-y-6"
       >
         <div
-          className={`rounded-[var(--radius-card)] border p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse ${
+          style={
             isDark
-              ? "border-amber-400/25 bg-white/[0.04]"
-              : "border-amber-700/20 bg-white"
+              ? undefined
+              : {
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
+                }
+          }
+          className={`rounded-[var(--radius-card)] border p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse ${
+            isDark ? "border-amber-400/25 bg-white/[0.04]" : ""
           }`}
         >
           <div className="lg:col-span-5 h-64 rounded-2xl bg-current opacity-10" />
@@ -431,10 +441,19 @@ export function SikhNewsBriefingDeck({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
               <span
+                style={
+                  isDark
+                    ? undefined
+                    : {
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                        color: "var(--text-primary)",
+                      }
+                }
                 className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-bold ${
                   isDark
                     ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-200"
-                    : "border-emerald-700/30 bg-emerald-50 text-emerald-900"
+                    : ""
                 }`}
               >
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -451,10 +470,19 @@ export function SikhNewsBriefingDeck({
                   type="button"
                   onClick={() => setAutoPlay((v) => !v)}
                   aria-pressed={autoPlay}
+                  style={
+                    isDark
+                      ? undefined
+                      : {
+                          backgroundColor: "var(--card-bg)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--text-primary)",
+                        }
+                  }
                   className={`sanctuary-interactive rounded-full border px-3 py-1.5 text-xs font-bold backdrop-blur-md transition ${
                     isDark
                       ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
-                      : "border-stone-300 bg-white/90 text-stone-800 hover:border-amber-600"
+                      : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
                   {autoPlay ? "⏸ Auto-Play On" : "▶ Auto-Play Paused"}
@@ -465,10 +493,19 @@ export function SikhNewsBriefingDeck({
                   type="button"
                   disabled={loading}
                   onClick={onRefresh}
+                  style={
+                    isDark
+                      ? undefined
+                      : {
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--accent-text, var(--accent-primary))",
+                        }
+                  }
                   className={`sanctuary-interactive rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition disabled:opacity-50 ${
                     isDark
                       ? "border-amber-300/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
-                      : "border-amber-700/40 bg-amber-100 text-amber-950 hover:bg-amber-200"
+                      : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
                   {loading ? "Refreshing Live News…" : "↻ Refresh News"}
@@ -493,12 +530,21 @@ export function SikhNewsBriefingDeck({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setSelectedCategory(cat)}
+                  style={
+                    active || isDark
+                      ? undefined
+                      : {
+                          backgroundColor: "var(--card-bg)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--theme-text-muted)",
+                        }
+                  }
                   className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? "text-stone-950"
                       : isDark
                         ? "border border-white/15 bg-white/[0.04] text-zinc-200 hover:text-white hover:border-amber-400/50"
-                        : "border border-stone-300 bg-white text-stone-700 hover:text-stone-950 hover:border-amber-600"
+                        : "border hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
                   }`}
                 >
                   {active && (
@@ -541,10 +587,19 @@ export function SikhNewsBriefingDeck({
                 else if (delta > 50) handlePrev();
               }
             }}
+            style={
+              isDark
+                ? undefined
+                : {
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
+                    color: "var(--text-primary)",
+                  }
+            }
             className={`relative rounded-[var(--radius-card)] border overflow-hidden shadow-2xl transition-colors ${
               isDark
                 ? "border-amber-400/40 bg-gradient-to-br from-[#121928] via-[#0e1522] to-[#0a101b]"
-                : "border-amber-700/25 bg-white shadow-[0_24px_56px_-22px_rgba(24,24,27,0.22)]"
+                : ""
             }`}
           >
             {/* Subtle ambient golden radial accent behind slide */}
@@ -555,8 +610,9 @@ export function SikhNewsBriefingDeck({
 
             {/* Auto-Play Progress Bar (GPU scaleX only) */}
             <div
+              style={isDark ? undefined : { backgroundColor: "var(--bg-tertiary)" }}
               className={`h-1 w-full overflow-hidden ${
-                isDark ? "bg-white/10" : "bg-stone-200"
+                isDark ? "bg-white/10" : ""
               }`}
             >
               {shouldAutoPlay ? (
@@ -612,10 +668,19 @@ export function SikhNewsBriefingDeck({
                     {/* Metadata Pill Row */}
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span
+                        style={
+                          isDark
+                            ? undefined
+                            : {
+                                backgroundColor: "var(--bg-tertiary)",
+                                borderColor: "var(--accent-primary)",
+                                color: "var(--accent-text, var(--accent-primary))",
+                              }
+                        }
                         className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-extrabold uppercase tracking-[0.14em] ${
                           isDark
                             ? "border-amber-400/45 bg-amber-400/20 text-amber-200"
-                            : "border-amber-400 bg-amber-100 text-amber-950"
+                            : ""
                         }`}
                       >
                         {Boolean(
@@ -627,17 +692,28 @@ export function SikhNewsBriefingDeck({
                         {activeStory.category}
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-1 font-semibold ${
+                        style={
                           isDark
-                            ? "bg-white/10 text-zinc-200"
-                            : "bg-stone-100 text-stone-700"
+                            ? undefined
+                            : {
+                                backgroundColor: "var(--bg-tertiary)",
+                                color: "var(--theme-text-muted)",
+                              }
+                        }
+                        className={`rounded-full px-2.5 py-1 font-semibold ${
+                          isDark ? "bg-white/10 text-zinc-200" : ""
                         }`}
                       >
                         {activeStory.sourceName}
                       </span>
                       <span
+                        style={
+                          isDark
+                            ? undefined
+                            : { color: "var(--theme-text-muted)" }
+                        }
                         className={`font-semibold ${
-                          isDark ? "text-zinc-300" : "text-stone-600"
+                          isDark ? "text-zinc-300" : ""
                         }`}
                       >
                         • {formatReadableDate(activeStory.publishedAt)}
@@ -646,8 +722,9 @@ export function SikhNewsBriefingDeck({
 
                     {/* Headline */}
                     <h3
+                      style={isDark ? undefined : { color: "var(--text-primary)" }}
                       className={`font-serif text-2xl sm:text-3xl font-bold leading-tight tracking-tight ${
-                        isDark ? "text-amber-50" : "text-stone-900"
+                        isDark ? "text-amber-50" : ""
                       }`}
                     >
                       {activeStory.title}
@@ -655,8 +732,11 @@ export function SikhNewsBriefingDeck({
 
                     {/* Concise 2-Sentence Overview */}
                     <p
+                      style={
+                        isDark ? undefined : { color: "var(--theme-text-muted)" }
+                      }
                       className={`text-sm sm:text-base leading-relaxed ${
-                        isDark ? "text-zinc-200" : "text-stone-700"
+                        isDark ? "text-zinc-200" : ""
                       }`}
                     >
                       {activeStory.summary}
@@ -666,8 +746,13 @@ export function SikhNewsBriefingDeck({
                     {activeStory.keyPoints.length > 0 && (
                       <div className="space-y-2 pt-1">
                         <p
+                          style={
+                            isDark
+                              ? undefined
+                              : { color: "var(--accent-text, var(--accent-primary))" }
+                          }
                           className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${
-                            isDark ? "text-amber-200/90" : "text-amber-900"
+                            isDark ? "text-amber-200/90" : ""
                           }`}
                         >
                           Key Takeaways
@@ -676,14 +761,17 @@ export function SikhNewsBriefingDeck({
                           {activeStory.keyPoints.slice(0, 4).map((pt, i) => (
                             <li
                               key={i}
+                              style={
+                                isDark ? undefined : { color: "var(--text-primary)" }
+                              }
                               className={`flex items-start gap-2.5 text-sm leading-relaxed ${
-                                isDark ? "text-zinc-100" : "text-stone-800"
+                                isDark ? "text-zinc-100" : ""
                               }`}
                             >
                               <span
                                 aria-hidden="true"
                                 className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
-                                  isDark ? "bg-amber-400" : "bg-amber-600"
+                                  isDark ? "bg-amber-400" : "bg-[var(--accent-primary)]"
                                 }`}
                               />
                               <span>{pt}</span>
@@ -695,22 +783,37 @@ export function SikhNewsBriefingDeck({
 
                     {/* Highlighted "Why It Matters" Callout Box */}
                     <div
+                      style={
+                        isDark
+                          ? undefined
+                          : {
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--card-border)",
+                              borderLeftColor: "var(--accent-primary)",
+                            }
+                      }
                       className={`rounded-2xl border-l-4 px-4 py-3.5 space-y-1 ${
                         isDark
                           ? "border-l-amber-400 bg-amber-400/12 border border-amber-400/25"
-                          : "border-l-amber-600 bg-amber-50 border border-amber-200"
+                          : "border"
                       }`}
                     >
                       <p
+                        style={
+                          isDark
+                            ? undefined
+                            : { color: "var(--accent-text, var(--accent-primary))" }
+                        }
                         className={`text-[11px] font-extrabold uppercase tracking-[0.16em] ${
-                          isDark ? "text-amber-200" : "text-amber-950"
+                          isDark ? "text-amber-200" : ""
                         }`}
                       >
                         ✦ Why It Matters
                       </p>
                       <p
+                        style={isDark ? undefined : { color: "var(--text-primary)" }}
                         className={`text-sm font-medium leading-relaxed ${
-                          isDark ? "text-amber-50" : "text-stone-900"
+                          isDark ? "text-amber-50" : ""
                         }`}
                       >
                         {activeStory.highlightQuote || activeStory.whyItMatters}
@@ -720,8 +823,11 @@ export function SikhNewsBriefingDeck({
 
                   {/* Primary Action Row: Read Full Article + Admin Controls */}
                   <div
+                    style={
+                      isDark ? undefined : { borderColor: "var(--card-border)" }
+                    }
                     className={`flex flex-wrap items-center justify-between gap-3 pt-4 border-t ${
-                      isDark ? "border-white/12" : "border-stone-200"
+                      isDark ? "border-white/12" : ""
                     }`}
                   >
                     {activeStory.internalSlug ||
@@ -804,20 +910,35 @@ export function SikhNewsBriefingDeck({
             {/* Bottom Slider Control Bar (Prev / Indicator Pills / Next) */}
             {filteredItems.length > 1 && (
               <div
-                className={`px-5 py-3.5 border-t backdrop-blur-md flex flex-wrap items-center justify-between gap-3 ${
+                style={
                   isDark
-                    ? "border-white/12 bg-black/35"
-                    : "border-stone-200 bg-stone-50/90"
+                    ? undefined
+                    : {
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                      }
+                }
+                className={`px-5 py-3.5 border-t backdrop-blur-md flex flex-wrap items-center justify-between gap-3 ${
+                  isDark ? "border-white/12 bg-black/35" : ""
                 }`}
               >
                 <button
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous news slide"
+                  style={
+                    isDark
+                      ? undefined
+                      : {
+                          backgroundColor: "var(--card-bg)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--text-primary)",
+                        }
+                  }
                   className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold backdrop-blur-md transition ${
                     isDark
                       ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
-                      : "border-stone-300 bg-white text-stone-900 hover:border-amber-600"
+                      : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
                   <span aria-hidden="true">←</span>
@@ -845,7 +966,7 @@ export function SikhNewsBriefingDeck({
                             ? "w-8 bg-gradient-to-r from-amber-500 to-orange-500"
                             : isDark
                               ? "w-2.5 bg-white/30 hover:bg-amber-300/70"
-                              : "w-2.5 bg-stone-300 hover:bg-amber-500"
+                              : "w-2.5 bg-[var(--card-border)] hover:bg-[var(--accent-primary)]"
                         }`}
                       />
                     );
@@ -856,10 +977,19 @@ export function SikhNewsBriefingDeck({
                   type="button"
                   onClick={handleNext}
                   aria-label="Next news slide"
+                  style={
+                    isDark
+                      ? undefined
+                      : {
+                          backgroundColor: "var(--card-bg)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--text-primary)",
+                        }
+                  }
                   className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold backdrop-blur-md transition ${
                     isDark
                       ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
-                      : "border-stone-300 bg-white text-stone-900 hover:border-amber-600"
+                      : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
                   <span>Next</span>
@@ -870,10 +1000,17 @@ export function SikhNewsBriefingDeck({
           </div>
         ) : (
           <div
-            className={`rounded-2xl border p-8 text-center text-sm font-medium ${
+            style={
               isDark
-                ? "border-white/15 bg-white/5 text-zinc-200"
-                : "border-stone-300 bg-white text-stone-700"
+                ? undefined
+                : {
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
+                    color: "var(--theme-text-muted)",
+                  }
+            }
+            className={`rounded-2xl border p-8 text-center text-sm font-medium ${
+              isDark ? "border-white/15 bg-white/5 text-zinc-200" : ""
             }`}
           >
             No stories found in &ldquo;{selectedCategory}&rdquo; yet. Select
@@ -888,15 +1025,17 @@ export function SikhNewsBriefingDeck({
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h4
+                style={isDark ? undefined : { color: "var(--text-primary)" }}
                 className={`font-serif text-xl font-bold ${
-                  isDark ? "text-amber-50" : "text-stone-900"
+                  isDark ? "text-amber-50" : ""
                 }`}
               >
                 All Briefing Stories ({filteredItems.length})
               </h4>
               <p
+                style={isDark ? undefined : { color: "var(--theme-text-muted)" }}
                 className={`text-xs font-medium ${
-                  isDark ? "text-zinc-300" : "text-stone-600"
+                  isDark ? "text-zinc-300" : ""
                 }`}
               >
                 Click any card to jump to its slide
@@ -918,32 +1057,57 @@ export function SikhNewsBriefingDeck({
                       delay: Math.min(idx * 0.04, 0.2),
                       ease: [0.22, 1, 0.36, 1],
                     }}
+                    style={
+                      isDark
+                        ? undefined
+                        : {
+                            backgroundColor: isCurrent
+                              ? "var(--card-hover)"
+                              : "var(--card-bg)",
+                            borderColor: isCurrent
+                              ? "var(--accent-primary)"
+                              : "var(--card-border)",
+                            color: "var(--text-primary)",
+                          }
+                    }
                     className={`sanctuary-interactive h-full rounded-2xl border p-5 flex flex-col justify-between gap-4 transition ${
                       isHidden ? "opacity-60" : ""
                     } ${
                       isCurrent
                         ? isDark
                           ? "border-2 border-amber-400 bg-amber-400/10 shadow-[0_0_24px_rgba(245,197,66,0.16)]"
-                          : "border-2 border-amber-600 bg-amber-50/70 shadow-md"
+                          : "border-2 shadow-sm"
                         : isDark
                           ? "border-white/15 bg-white/[0.04] hover:border-amber-400/60 hover:bg-white/[0.07]"
-                          : "border-stone-200 bg-white hover:border-amber-500 shadow-sm"
+                          : "theme-card-hover shadow-sm"
                     }`}
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span
+                          style={
+                            isDark
+                              ? undefined
+                              : {
+                                  backgroundColor: "var(--bg-tertiary)",
+                                  borderColor: "var(--card-border)",
+                                  color: "var(--accent-text, var(--accent-primary))",
+                                }
+                          }
                           className={`rounded-full border px-2.5 py-0.5 font-extrabold uppercase tracking-wider ${
                             isDark
                               ? "border-amber-400/35 bg-amber-400/15 text-amber-200"
-                              : "border-amber-300 bg-amber-100 text-amber-950"
+                              : ""
                           }`}
                         >
                           {story.category}
                         </span>
                         <span
+                          style={
+                            isDark ? undefined : { color: "var(--theme-text-muted)" }
+                          }
                           className={`font-semibold ${
-                            isDark ? "text-zinc-300" : "text-stone-600"
+                            isDark ? "text-zinc-300" : ""
                           }`}
                         >
                           {formatReadableDate(story.publishedAt)}
@@ -956,8 +1120,9 @@ export function SikhNewsBriefingDeck({
                         className="text-left group"
                       >
                         <h5
+                          style={isDark ? undefined : { color: "var(--text-primary)" }}
                           className={`font-serif text-base sm:text-lg font-bold leading-snug group-hover:underline ${
-                            isDark ? "text-white" : "text-stone-900"
+                            isDark ? "text-white" : ""
                           }`}
                         >
                           {story.title}
@@ -965,8 +1130,11 @@ export function SikhNewsBriefingDeck({
                       </button>
 
                       <p
+                        style={
+                          isDark ? undefined : { color: "var(--theme-text-muted)" }
+                        }
                         className={`text-xs sm:text-sm leading-relaxed line-clamp-3 ${
-                          isDark ? "text-zinc-300" : "text-stone-700"
+                          isDark ? "text-zinc-300" : ""
                         }`}
                       >
                         {story.summary}
@@ -974,15 +1142,23 @@ export function SikhNewsBriefingDeck({
                     </div>
 
                     <div
+                      style={
+                        isDark ? undefined : { borderColor: "var(--card-border)" }
+                      }
                       className={`pt-3 border-t flex items-center justify-between gap-2 text-xs ${
-                        isDark ? "border-white/10" : "border-stone-200"
+                        isDark ? "border-white/10" : ""
                       }`}
                     >
                       <button
                         type="button"
                         onClick={() => jumpToStoryFromGrid(idx)}
+                        style={
+                          isDark
+                            ? undefined
+                            : { color: "var(--accent-text, var(--accent-primary))" }
+                        }
                         className={`font-bold hover:underline ${
-                          isDark ? "text-amber-200" : "text-amber-900"
+                          isDark ? "text-amber-200" : ""
                         }`}
                       >
                         {isCurrent ? "● Viewing Slide" : `Open Slide #${idx + 1}`}
@@ -996,8 +1172,9 @@ export function SikhNewsBriefingDeck({
                               ? `/articles/${encodeURIComponent(story.internalSlug)}`
                               : story.sourceUrl
                           }
+                          style={isDark ? undefined : { color: "var(--text-primary)" }}
                           className={`font-extrabold hover:underline ${
-                            isDark ? "text-white" : "text-stone-900"
+                            isDark ? "text-white" : ""
                           }`}
                         >
                           Read In-Page →
@@ -1007,8 +1184,9 @@ export function SikhNewsBriefingDeck({
                           href={story.sourceUrl || story.url}
                           target="_blank"
                           rel="noopener noreferrer"
+                          style={isDark ? undefined : { color: "var(--text-primary)" }}
                           className={`font-extrabold hover:underline ${
-                            isDark ? "text-white" : "text-stone-900"
+                            isDark ? "text-white" : ""
                           }`}
                         >
                           Read Source ↗

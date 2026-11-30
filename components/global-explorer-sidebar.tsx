@@ -6,9 +6,23 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  Compass,
+  Globe2,
+  MapPin,
+  Newspaper,
+  RefreshCw,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client";
+import {
   useCmsSiteState,
   useAdminEditMode,
-  pushAdminCmsPatch,
 } from "@/components/editable-heritage-image";
 import { useVerifiedLiveEdit } from "@/components/inline-cms-editor";
 import { useKirtanAudio } from "@/components/kirtan-audio-context";
@@ -19,14 +33,19 @@ import {
   SAHIBZAADE,
   SHAHEEDS,
 } from "@/lib/sikhi-foundations-data";
-import type {
-  SikhiNewsCategory,
-  SikhiNewsItem,
-} from "@/app/api/sikhi-news/route";
-import { SikhNewsBriefingDeck } from "@/components/news/sikh-news-briefing-deck";
+import {
+  CURATED_SIKHI_NEWS_ITEMS,
+  formatEventDateLabel,
+  normalizeFlyerTimestamp,
+  STARTER_SAMAGAM_FLYERS,
+  type SamagamFlyerRecord,
+} from "@/lib/samagam-flyers";
+import { DAILY_GURBANI_WORDS } from "@/lib/starter-community-content";
+import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
 
 export const OPEN_EXPLORER_EVENT = "learnsikhi-open-explorer";
 const PENDING_ANCHOR_KEY = "learnsikhi_pending_explorer_anchor_v1";
+const LIVE_FETCH_TIMEOUT_MS = 4000;
 
 interface DirectoryTopicItem {
   id: string;
@@ -44,76 +63,17 @@ interface DirectoryPageGroup {
   topics: DirectoryTopicItem[];
 }
 
-const STATIC_SANGAT_TOPICS: DirectoryTopicItem[] = [];
-
-const STATIC_BANI_TOPICS: DirectoryTopicItem[] = [
-  {
-    id: "nitnem-hero",
-    anchorId: "topic-nitnem-hero",
-    title: "Daily Bani Hero & Quick Links",
-    subtitle: "Section",
-  },
-  {
-    id: "japji-sahib",
-    anchorId: "topic-japji-sahib",
-    title: "Japji Sahib",
-    subtitle: "Morning Nitnem • 38 Pauris",
-  },
-  {
-    id: "jaap-sahib",
-    anchorId: "topic-jaap-sahib",
-    title: "Jaap Sahib",
-    subtitle: "Morning Nitnem • 199 Chhands",
-  },
-  {
-    id: "tav-prasad-savaiye",
-    anchorId: "topic-tav-prasad-savaiye",
-    title: "Tav-Prasad Savaiye",
-    subtitle: "Morning Nitnem • 10 Savaiyes",
-  },
-  {
-    id: "chaupai-sahib",
-    anchorId: "topic-chaupai-sahib",
-    title: "Chaupai Sahib",
-    subtitle: "Morning Nitnem",
-  },
-  {
-    id: "anand-sahib",
-    anchorId: "topic-anand-sahib",
-    title: "Anand Sahib",
-    subtitle: "Morning Nitnem • 40 Pauris",
-  },
-  {
-    id: "rehras-sahib",
-    anchorId: "topic-rehras-sahib",
-    title: "Rehras Sahib",
-    subtitle: "Evening Nitnem",
-  },
-  {
-    id: "kirtan-sohila",
-    anchorId: "topic-kirtan-sohila",
-    title: "Kirtan Sohila",
-    subtitle: "Nighttime Nitnem",
-  },
-  {
-    id: "sukhmani-sahib",
-    anchorId: "topic-sukhmani-sahib",
-    title: "Sukhmani Sahib (All 24 Ashtpadis)",
-    subtitle: "Extended Bani",
-  },
-  {
-    id: "asa-di-vaar",
-    anchorId: "topic-asa-di-vaar",
-    title: "Asa Di Vaar",
-    subtitle: "Morning Kirtan Bani",
-  },
-  {
-    id: "ardas",
-    anchorId: "topic-ardas",
-    title: "Ardas",
-    subtitle: "Daily Prayer",
-  },
+const QUICK_NAV_LINKS: { href: string; label: string; badge: string }[] = [
+  { href: "/", label: "SikhStacks & Hub", badge: "Home" },
+  { href: "/foundations", label: "Foundations of Sikhi", badge: "101" },
+  { href: "/granths", label: "Granths & Kirtan", badge: "Bani" },
+  { href: "/matriarchs", label: "Sikh Women", badge: "Itihaas" },
+  { href: "/games", label: "Sikhi Games", badge: "Play" },
+  { href: "/news", label: "Explore & Samagams", badge: "Global" },
+  { href: "/profile", label: "My Profile & Inbox", badge: "Sangat" },
 ];
+
+const STATIC_SANGAT_TOPICS: DirectoryTopicItem[] = [];
 
 const STATIC_GRANTH_TOPICS: DirectoryTopicItem[] = [
   {
@@ -155,84 +115,19 @@ const STATIC_GRANTH_TOPICS: DirectoryTopicItem[] = [
 ];
 
 const STATIC_MATRIARCH_TOPICS: DirectoryTopicItem[] = [
-  {
-    id: "bebe-nanaki",
-    anchorId: "topic-bebe-nanaki",
-    title: "Bebe Nanaki Ji",
-    subtitle: "First Disciple",
-  },
-  {
-    id: "mata-khivi",
-    anchorId: "topic-mata-khivi",
-    title: "Mata Khivi Ji",
-    subtitle: "Architect of Langar",
-  },
-  {
-    id: "mata-gujri",
-    anchorId: "topic-mata-gujri",
-    title: "Mata Gujri Ji",
-    subtitle: "Martyr of Thanda Burj",
-  },
-  {
-    id: "mai-bhago",
-    anchorId: "topic-mai-bhago",
-    title: "Mai Bhago Ji (Mata Bhag Kaur)",
-    subtitle: "Commander at Muktsar",
-  },
-  {
-    id: "bibi-sharan-kaur",
-    anchorId: "topic-bibi-sharan-kaur",
-    title: "Bibi Sharan Kaur Pabla",
-    subtitle: "Martyr of Chamkaur",
-  },
-  {
-    id: "bibi-harsharan-rup-amro",
-    anchorId: "topic-bibi-harsharan-rup-amro",
-    title: "Bibi Amro Ji, Bibi Rup Kaur & Bibi Harsharan Kaur",
-    subtitle: "Preservers of Bani",
-  },
-  {
-    id: "mata-sahib-kaur",
-    anchorId: "topic-mata-sahib-kaur",
-    title: "Mata Sahib Kaur Ji & Mata Sundari Ji",
-    subtitle: "Mothers of the Khalsa",
-  },
-  {
-    id: "bibi-dalair-kaur",
-    anchorId: "topic-bibi-dalair-kaur",
-    title: "Bibi Dalair Kaur Ji",
-    subtitle: "Sikh Garrison Commander",
-  },
-  {
-    id: "rani-sada-kaur",
-    anchorId: "topic-rani-sada-kaur",
-    title: "Sardarni Sada Kaur",
-    subtitle: "Kanhaiya Misl Chief",
-  },
-  {
-    id: "bibi-rajinder-kaur",
-    anchorId: "topic-bibi-rajinder-kaur",
-    title: "Bibi Rajinder Kaur of Patiala",
-    subtitle: "Stateswoman & Defender",
-  },
-  {
-    id: "maharani-jind-kaur",
-    anchorId: "topic-maharani-jind-kaur",
-    title: "Maharani Jind Kaur (Mai Jindan)",
-    subtitle: "Sovereign Regent",
-  },
-  {
-    id: "bibi-gulab-kaur",
-    anchorId: "topic-bibi-gulab-kaur",
-    title: "Bibi Gulab Kaur",
-    subtitle: "Ghadar Revolutionary",
-  },
-  {
-    id: "bibi-upkar-kaur-1984",
-    anchorId: "topic-bibi-upkar-kaur-1984",
-    title: "Bibi Upkar Kaur & Mothers of 1978–1984",
-    subtitle: "Witness & Steadfastness",
-  },
+  { id: "bebe-nanaki", anchorId: "topic-bebe-nanaki", title: "Bebe Nanaki Ji", subtitle: "First Disciple" },
+  { id: "mata-khivi", anchorId: "topic-mata-khivi", title: "Mata Khivi Ji", subtitle: "Architect of Langar" },
+  { id: "mata-gujri", anchorId: "topic-mata-gujri", title: "Mata Gujri Ji", subtitle: "Martyr of Thanda Burj" },
+  { id: "mai-bhago", anchorId: "topic-mai-bhago", title: "Mai Bhago Ji (Mata Bhag Kaur)", subtitle: "Commander at Muktsar" },
+  { id: "bibi-sharan-kaur", anchorId: "topic-bibi-sharan-kaur", title: "Bibi Sharan Kaur Pabla", subtitle: "Martyr of Chamkaur" },
+  { id: "bibi-harsharan-rup-amro", anchorId: "topic-bibi-harsharan-rup-amro", title: "Bibi Amro Ji, Bibi Rup Kaur & Bibi Harsharan Kaur", subtitle: "Preservers of Bani" },
+  { id: "mata-sahib-kaur", anchorId: "topic-mata-sahib-kaur", title: "Mata Sahib Kaur Ji & Mata Sundari Ji", subtitle: "Mothers of the Khalsa" },
+  { id: "bibi-dalair-kaur", anchorId: "topic-bibi-dalair-kaur", title: "Bibi Dalair Kaur Ji", subtitle: "Sikh Garrison Commander" },
+  { id: "rani-sada-kaur", anchorId: "topic-rani-sada-kaur", title: "Sardarni Sada Kaur", subtitle: "Kanhaiya Misl Chief" },
+  { id: "bibi-rajinder-kaur", anchorId: "topic-bibi-rajinder-kaur", title: "Bibi Rajinder Kaur of Patiala", subtitle: "Stateswoman & Defender" },
+  { id: "maharani-jind-kaur", anchorId: "topic-maharani-jind-kaur", title: "Maharani Jind Kaur (Mai Jindan)", subtitle: "Sovereign Regent" },
+  { id: "bibi-gulab-kaur", anchorId: "topic-bibi-gulab-kaur", title: "Bibi Gulab Kaur", subtitle: "Ghadar Revolutionary" },
+  { id: "bibi-upkar-kaur-1984", anchorId: "topic-bibi-upkar-kaur-1984", title: "Bibi Upkar Kaur & Mothers of 1978–1984", subtitle: "Witness & Steadfastness" },
 ];
 
 const STATIC_FOUNDATIONS_TOPICS: DirectoryTopicItem[] = [
@@ -290,6 +185,35 @@ function pulseHighlightAnchor(anchorId: string) {
   return true;
 }
 
+function docToFlyerStub(
+  id: string,
+  data: Record<string, unknown>
+): SamagamFlyerRecord {
+  return {
+    id: String(data.id || id),
+    title: String(data.title || "Sangat Program"),
+    venue: String(data.venue || "Gurdwara Sahib"),
+    event_date: String(data.event_date || ""),
+    event_time: String(data.event_time || ""),
+    country: String(data.country || "Global"),
+    city: String(data.city || ""),
+    category: String(data.category || "Kirtan Samagam"),
+    organizer_name: String(data.organizer_name || "Sangat Organizer"),
+    tags: Array.isArray(data.tags)
+      ? data.tags.map((t) => String(t || "").trim()).filter(Boolean)
+      : [],
+    image_url: String(data.image_url || "/images/puratan-darbar.jpg"),
+    storage_path:
+      typeof data.storage_path === "string" ? data.storage_path : null,
+    created_by_uid: String(data.created_by_uid || ""),
+    created_by_name: String(data.created_by_name || "Sangat Member"),
+    is_verified_organizer: Boolean(data.is_verified_organizer),
+    notes: String(data.notes || ""),
+    created_at: normalizeFlyerTimestamp(data.created_at),
+    isCuratedSample: false,
+  };
+}
+
 export function GlobalExplorerSidebar({
   isAdmin = false,
 }: {
@@ -306,30 +230,32 @@ export function GlobalExplorerSidebar({
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"news" | "map">("news");
   const touchStartXRef = useRef<number | null>(null);
+  const hasLoadedLiveRef = useRef(false);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedPages, setExpandedPages] = useState<Record<string, boolean>>({
     sangat: true,
     foundations: true,
-    nitnem: true,
     granths: true,
     matriarchs: true,
     games: true,
   });
 
-  // Live Sikh News Briefing state
-  const [newsItems, setNewsItems] = useState<SikhiNewsItem[]>([]);
-  const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
-  const [newsLoading, setNewsLoading] = useState(false);
-  const [showPostForm, setShowPostForm] = useState(false);
-  const [customTitle, setCustomTitle] = useState("");
-  const [customSummary, setCustomSummary] = useState("");
-  const [customKeyPoints, setCustomKeyPoints] = useState("");
-  const [customWhyItMatters, setCustomWhyItMatters] = useState("");
-  const [customUrl, setCustomUrl] = useState("");
-  const [customSource, setCustomSource] = useState("Learn Sikhi Editorial");
-  const [customCategory, setCustomCategory] =
-    useState<SikhiNewsCategory>("Global Sangat");
-  const [postingNews, setPostingNews] = useState(false);
+  // Seed immediately with curated news + starter Samagams so drawer is never blank or stuck
+  const [newsItems, setNewsItems] = useState<SikhiNewsItem[]>(
+    CURATED_SIKHI_NEWS_ITEMS
+  );
+  const [upcomingSamagams, setUpcomingSamagams] = useState<SamagamFlyerRecord[]>(
+    () => STARTER_SAMAGAM_FLYERS.slice(0, 3)
+  );
+  const [refreshing, setRefreshing] = useState(false);
+
+  const dailyWord = useMemo(() => {
+    const now = new Date();
+    const idx =
+      (now.getDate() + now.getMonth() * 3) % DAILY_GURBANI_WORDS.length;
+    return DAILY_GURBANI_WORDS[idx] || DAILY_GURBANI_WORDS[0];
+  }, []);
 
   const showArchivedForAdmin = isAdmin && liveEditMode;
 
@@ -372,35 +298,82 @@ export function GlobalExplorerSidebar({
     return () => window.clearInterval(timer);
   }, [pathname]);
 
-  const loadNewsFeed = useCallback(async (forceRefresh = false) => {
-    setNewsLoading(true);
+  const refreshLiveSidebarData = useCallback(async (forceRefresh = false) => {
+    setRefreshing(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(
+      () => controller.abort(),
+      LIVE_FETCH_TIMEOUT_MS
+    );
+
     try {
-      const res = await fetch(
+      const newsPromise = fetch(
         forceRefresh ? "/api/sikhi-news?refresh=true" : "/api/sikhi-news",
-        { cache: "no-store" }
-      );
-      const data = await res.json();
-      if (data?.ok && Array.isArray(data.items)) {
-        setNewsItems(data.items);
-        setNewsUpdatedAt(data.updatedAt || new Date().toISOString());
+        { cache: "no-store", signal: controller.signal }
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null);
+
+      const flyersPromise = (async () => {
+        const db = getFirebaseDb();
+        if (!db) return [] as SamagamFlyerRecord[];
+        const q = query(
+          collection(db, "samagam_flyers"),
+          orderBy("created_at", "desc"),
+          limit(3)
+        );
+        const snap = await Promise.race([
+          getDocs(q),
+          new Promise<never>((_, reject) =>
+            window.setTimeout(
+              () => reject(new Error("Flyer fetch timeout")),
+              LIVE_FETCH_TIMEOUT_MS
+            )
+          ),
+        ]);
+        const liveList: SamagamFlyerRecord[] = [];
+        snap.forEach((docSnap) => {
+          liveList.push(
+            docToFlyerStub(docSnap.id, docSnap.data() as Record<string, unknown>)
+          );
+        });
+        return liveList;
+      })().catch(() => [] as SamagamFlyerRecord[]);
+
+      const [newsData, liveFlyers] = await Promise.all([
+        newsPromise,
+        flyersPromise,
+      ]);
+
+      if (newsData?.ok && Array.isArray(newsData.items) && newsData.items.length > 0) {
+        const liveNews = newsData.items as SikhiNewsItem[];
+        const seen = new Set(liveNews.map((n) => n.id));
+        setNewsItems([
+          ...liveNews,
+          ...CURATED_SIKHI_NEWS_ITEMS.filter((c) => !seen.has(c.id)),
+        ]);
       }
-    } catch {
-      // Keep current items if network fails
+
+      if (liveFlyers.length > 0) {
+        const seenFlyers = new Set(liveFlyers.map((f) => f.id));
+        setUpcomingSamagams(
+          [
+            ...liveFlyers,
+            ...STARTER_SAMAGAM_FLYERS.filter((s) => !seenFlyers.has(s.id)),
+          ].slice(0, 3)
+        );
+      }
     } finally {
-      setNewsLoading(false);
+      window.clearTimeout(timeoutId);
+      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    if (
-      isOpen &&
-      activeTab === "news" &&
-      newsItems.length === 0 &&
-      !newsLoading
-    ) {
-      void loadNewsFeed(false);
-    }
-  }, [isOpen, activeTab, newsItems.length, newsLoading, loadNewsFeed]);
+    if (!isOpen || hasLoadedLiveRef.current) return;
+    hasLoadedLiveRef.current = true;
+    void refreshLiveSidebarData(false);
+  }, [isOpen, refreshLiveSidebarData]);
 
   const deletedSet = useMemo(
     () => new Set(cms.deletedIds || []),
@@ -410,6 +383,27 @@ export function GlobalExplorerSidebar({
     () => new Set(cms.archivedIds || []),
     [cms.archivedIds]
   );
+  const pinnedSet = useMemo(
+    () => new Set(cms.pinnedIds || []),
+    [cms.pinnedIds]
+  );
+
+  const visibleNewsItems = useMemo(() => {
+    return [...newsItems]
+      .filter((story) => {
+        const key = `news:${story.id}`;
+        if (!isAdmin && archivedSet.has(key)) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const aPinned = Boolean(a.isCustom || pinnedSet.has(`news:${a.id}`));
+        const bPinned = Boolean(b.isCustom || pinnedSet.has(`news:${b.id}`));
+        if (aPinned && !bPinned) return -1;
+        if (!aPinned && bPinned) return 1;
+        return 0;
+      })
+      .slice(0, 5);
+  }, [newsItems, isAdmin, archivedSet, pinnedSet]);
 
   const directoryGroups: DirectoryPageGroup[] = useMemo(() => {
     const filterAndDecorate = (
@@ -551,138 +545,13 @@ export function GlobalExplorerSidebar({
     router.push(`${group.href}#${topic.anchorId}`);
   };
 
-  const handleCreateCustomNews = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customTitle.trim() || !customUrl.trim()) return;
-    setPostingNews(true);
-
-    const existingList = (
-      (
-        cms.sectionLayoutMap?.customNewsList as
-          | { items?: SikhiNewsItem[] }
-          | undefined
-      )?.items || []
-    ).filter(Boolean);
-
-    const parsedPoints = customKeyPoints
-      .split("\n")
-      .map((line) => line.replace(/^[-•*]\s*/, "").trim())
-      .filter(Boolean)
-      .slice(0, 4);
-
-    const cleanUrl = customUrl.trim();
-    const cleanSource = customSource.trim() || "Learn Sikhi Editorial";
-
-    const created: SikhiNewsItem = {
-      id: `custom-news-${Date.now()}`,
-      title: customTitle.trim(),
-      summary:
-        customSummary.trim() ||
-        "Admin-featured positive Sikh community editorial briefing.",
-      keyPoints:
-        parsedPoints.length >= 2
-          ? parsedPoints
-          : [
-              `Curated editorial dispatch from ${cleanSource}.`,
-              `Highlighted under ${customCategory} for the global Sangat.`,
-              "Full original reporting available via the publisher link below.",
-            ],
-      whyItMatters:
-        customWhyItMatters.trim() ||
-        "Spotlights inspiring Sikh community initiatives and heritage updates worth sharing with the Sangat.",
-      sourceUrl: cleanUrl,
-      url: cleanUrl,
-      sourceName: cleanSource,
-      source: cleanSource,
-      publishedAt: new Date().toISOString(),
-      category: customCategory,
-      imageUrl: null,
-      isCustom: true,
-      pinned: true,
-    };
-
-    await pushAdminCmsPatch({
-      sectionLayoutMap: {
-        ...(cms.sectionLayoutMap || {}),
-        customNewsList: { items: [created, ...existingList] },
-      },
-    });
-
-    setCustomTitle("");
-    setCustomSummary("");
-    setCustomKeyPoints("");
-    setCustomWhyItMatters("");
-    setCustomUrl("");
-    setShowPostForm(false);
-    setPostingNews(false);
-    await loadNewsFeed(true);
-  };
-
-  const handleDeleteCustomNews = async (newsId: string) => {
-    const existingList = (
-      (
-        cms.sectionLayoutMap?.customNewsList as
-          | { items?: SikhiNewsItem[] }
-          | undefined
-      )?.items || []
-    ).filter((it) => it && it.id !== newsId);
-
-    await pushAdminCmsPatch({
-      sectionLayoutMap: {
-        ...(cms.sectionLayoutMap || {}),
-        customNewsList: { items: existingList },
-      },
-    });
-    await loadNewsFeed(true);
-  };
-
-  const pinnedSet = useMemo(() => new Set(cms.pinnedIds || []), [cms.pinnedIds]);
-
-  const handleTogglePinNews = async (newsId: string) => {
-    const key = `news:${newsId}`;
-    const currentPinned = Array.isArray(cms.pinnedIds) ? cms.pinnedIds : [];
-    const isPinned = currentPinned.includes(key);
-    const nextPinned = isPinned
-      ? currentPinned.filter((id) => id !== key)
-      : [key, ...currentPinned];
-    await pushAdminCmsPatch({ pinnedIds: nextPinned });
-  };
-
-  const handleToggleHideNews = async (newsId: string) => {
-    const key = `news:${newsId}`;
-    const currentArchived = Array.isArray(cms.archivedIds)
-      ? cms.archivedIds
-      : [];
-    const isHidden = currentArchived.includes(key);
-    const nextArchived = isHidden
-      ? currentArchived.filter((id) => id !== key)
-      : [...currentArchived, key];
-    await pushAdminCmsPatch({ archivedIds: nextArchived });
-  };
-
-  const visibleNewsItems = useMemo(() => {
-    return [...newsItems]
-      .filter((story) => {
-        const key = `news:${story.id}`;
-        if (!isAdmin && archivedSet.has(key)) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        const aPinned = Boolean(a.isCustom || pinnedSet.has(`news:${a.id}`));
-        const bPinned = Boolean(b.isCustom || pinnedSet.has(`news:${b.id}`));
-        if (aPinned && !bPinned) return -1;
-        if (!aPinned && bPinned) return 1;
-        return 0;
-      });
-  }, [newsItems, isAdmin, archivedSet, pinnedSet]);
-
   if (!mounted || typeof document === "undefined") {
     return null;
   }
 
   return createPortal(
     <MotionConfig reducedMotion="user">
-      {/* Pinned Left-Edge Viewport Trigger Tab */}
+      {/* Theme-aware Pinned Left-Edge Viewport Trigger Tab */}
       {!isOpen && (
         <button
           type="button"
@@ -690,17 +559,23 @@ export function GlobalExplorerSidebar({
             setActiveTab("news");
             setIsOpen(true);
           }}
-          aria-label="Open Explore & Sikh News Briefing"
-          className="dark-surface fixed left-0 top-1/3 -translate-y-1/2 z-[80] flex items-center gap-1.5 rounded-r-2xl border border-l-0 border-amber-400/60 bg-[#0d1424]/95 px-2.5 py-2.5 text-[11px] font-extrabold text-amber-50 shadow-xl shadow-black/40 backdrop-blur-md hover:bg-[#172136] hover:pl-3.5 transition-all"
+          aria-label="Open Explore & Sikh News Drawer"
+          style={{
+            backgroundColor: "var(--brand-pill-bg, var(--card-bg))",
+            borderColor: "var(--brand-pill-border, var(--card-border))",
+            color: "var(--text-primary)",
+            boxShadow: "var(--brand-pill-glow)",
+          }}
+          className="fixed left-0 top-1/3 -translate-y-1/2 z-[80] flex items-center gap-1.5 rounded-r-2xl border border-l-0 px-3 py-2.5 text-[11px] font-extrabold backdrop-blur-md hover:pl-4 hover:border-[var(--accent-primary)] transition-all"
         >
-          <span>🧭</span>
+          <Compass className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
           <span className="hidden sm:inline tracking-wide">
             Explore &amp; News
           </span>
         </button>
       )}
 
-      {/* Interactive Overlay: Wide Editorial Slide Briefing for News, Sleek Drawer for Map */}
+      {/* Sleek Theme-Aware Left Slide-Out Drawer */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -709,34 +584,21 @@ export function GlobalExplorerSidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className={`fixed inset-0 z-[96] flex bg-black/70 backdrop-blur-md ${
-              activeTab === "news"
-                ? "items-center justify-center p-2 sm:p-5"
-                : "items-stretch justify-start"
-            }`}
+            className="fixed inset-0 z-[96] flex items-stretch justify-start bg-black/60 backdrop-blur-sm"
             onClick={() => setIsOpen(false)}
           >
             <motion.aside
-              key={`explorer-shell-${activeTab}`}
-              initial={
-                activeTab === "news"
-                  ? { opacity: 0, scale: 0.97, y: 14 }
-                  : { opacity: 0, x: -32 }
-              }
-              animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-              exit={
-                activeTab === "news"
-                  ? { opacity: 0, scale: 0.98, y: 10 }
-                  : { opacity: 0, x: -24 }
-              }
+              key="explorer-drawer-shell"
+              initial={{ opacity: 0, x: -36 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -28 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              aria-label="Explore Sanctuary & Sikh News Briefing"
+              aria-label="Explore & Sikh News Drawer"
               onClick={(e) => e.stopPropagation()}
               onTouchStart={(e) => {
                 touchStartXRef.current = e.touches[0]?.clientX ?? null;
               }}
               onTouchEnd={(e) => {
-                if (activeTab !== "map") return;
                 const startX = touchStartXRef.current;
                 touchStartXRef.current = null;
                 const endX = e.changedTouches[0]?.clientX ?? null;
@@ -744,240 +606,388 @@ export function GlobalExplorerSidebar({
                   setIsOpen(false);
                 }
               }}
-              className={`dark-surface admin-studio-ui bg-[#090d16] text-amber-50 border-amber-400/50 shadow-2xl flex flex-col overflow-hidden ${
-                activeTab === "news"
-                  ? "w-[96vw] max-w-6xl max-h-[92vh] rounded-3xl border"
-                  : "h-full w-[92vw] max-w-md border-r-2"
-              }`}
+              style={{
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
+                color: "var(--text-primary)",
+              }}
+              className="h-full w-[94vw] max-w-md border-r shadow-2xl flex flex-col overflow-hidden"
             >
-              {/* Header */}
-              <div className="px-4 sm:px-6 py-4 border-b border-white/12 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#111827] via-[#0f172a] to-[#111827]">
-                <div className="min-w-0">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-amber-300">
-                    Learn Sikhi Sanctuary
-                  </p>
-                  <h2 className="font-serif text-lg sm:text-xl font-bold text-white truncate">
-                    {activeTab === "news"
-                      ? "Sikh News Editorial Briefing"
-                      : "Site & Topic Explorer"}
-                  </h2>
-                </div>
-
-                {/* Mode Switcher Tabs + Full Page Link + Close */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <div
-                    role="tablist"
-                    aria-label="Explorer mode"
-                    className="flex items-center gap-1 rounded-xl border border-white/15 bg-black/40 p-1"
-                  >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "news"}
-                      onClick={() => setActiveTab("news")}
-                      className={`relative rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                        activeTab === "news"
-                          ? "text-stone-950"
-                          : "text-zinc-200 hover:text-white"
-                      }`}
+              {/* Drawer Header */}
+              <div
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--card-border)",
+                }}
+                className="shrink-0 px-4 sm:px-5 py-4 border-b space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p
+                      style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                      className="text-[10px] font-extrabold uppercase tracking-[0.2em]"
                     >
-                      {activeTab === "news" && (
-                        <motion.span
-                          layoutId="explorer-mode-pill"
-                          transition={{
-                            type: "spring",
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className="absolute inset-0 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500"
-                        />
-                      )}
-                      <span className="relative z-10">📰 Sikh News Slides</span>
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "map"}
-                      onClick={() => setActiveTab("map")}
-                      className={`relative rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                        activeTab === "map"
-                          ? "text-stone-950"
-                          : "text-zinc-200 hover:text-white"
-                      }`}
-                    >
-                      {activeTab === "map" && (
-                        <motion.span
-                          layoutId="explorer-mode-pill"
-                          transition={{
-                            type: "spring",
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className="absolute inset-0 rounded-lg bg-gradient-to-r from-amber-400 to-amber-500"
-                        />
-                      )}
-                      <span className="relative z-10">🗺️ Topic Map</span>
-                    </button>
+                      LearnSikhi Sanctuary
+                    </p>
+                    <h2 className="font-serif text-xl font-bold truncate">
+                      Explore &amp; News
+                    </h2>
                   </div>
 
-                  {activeTab === "news" && (
-                    <Link
-                      href="/news"
-                      onClick={() => setIsOpen(false)}
-                      className="rounded-xl border border-amber-300/45 bg-amber-400/10 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-400/20 transition"
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void refreshLiveSidebarData(true)}
+                      disabled={refreshing}
+                      aria-label="Refresh live headlines and Samagams"
+                      title="Refresh live updates"
+                      style={{
+                        backgroundColor: "var(--card-bg)",
+                        borderColor: "var(--card-border)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-[var(--accent-primary)] transition disabled:opacity-50"
                     >
-                      Full Page ↗
-                    </Link>
-                  )}
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      aria-label="Close Explore and News"
+                      style={{
+                        backgroundColor: "var(--card-bg)",
+                        borderColor: "var(--card-border)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-[var(--accent-primary)] transition"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
 
+                {/* Mode Tabs */}
+                <div
+                  role="tablist"
+                  aria-label="Explorer sections"
+                  style={{
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
+                  }}
+                  className="grid grid-cols-2 gap-1 rounded-xl border p-1"
+                >
                   <button
                     type="button"
-                    onClick={() => setIsOpen(false)}
-                    aria-label="Close Explorer and News"
-                    className="h-9 w-9 rounded-full border border-white/25 bg-white/5 text-xs font-bold text-white hover:border-amber-400 flex items-center justify-center shrink-0"
+                    role="tab"
+                    aria-selected={activeTab === "news"}
+                    onClick={() => setActiveTab("news")}
+                    className={`relative rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                      activeTab === "news"
+                        ? "text-[#18181B]"
+                        : "opacity-80 hover:opacity-100"
+                    }`}
                   >
-                    ✕
+                    {activeTab === "news" && (
+                      <motion.span
+                        layoutId="explorer-mode-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <Newspaper className="h-3.5 w-3.5" />
+                      Explore &amp; News
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === "map"}
+                    onClick={() => setActiveTab("map")}
+                    className={`relative rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                      activeTab === "map"
+                        ? "text-[#18181B]"
+                        : "opacity-80 hover:opacity-100"
+                    }`}
+                  >
+                    {activeTab === "map" && (
+                      <motion.span
+                        layoutId="explorer-mode-pill"
+                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <Compass className="h-3.5 w-3.5" />
+                      Topic Map
+                    </span>
                   </button>
                 </div>
               </div>
 
-              {/* Tab 1: Interactive Slide-Style Sikh News Briefing */}
+              {/* Tab 1: Instant Explore & News Feed */}
               {activeTab === "news" && (
-                <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
-                  {isAdmin && showPostForm && (
-                    <form
-                      onSubmit={handleCreateCustomNews}
-                      className="rounded-2xl border border-amber-400/40 bg-[#111827] p-4 space-y-3 text-xs"
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-6">
+                  {/* 1. Quick Navigation */}
+                  <section className="space-y-2.5">
+                    <h3
+                      style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                      className="text-[11px] font-extrabold uppercase tracking-[0.18em]"
                     >
-                      <p className="font-serif text-base font-bold text-amber-200">
-                        Publish Featured Editorial Slide
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <input
-                          type="text"
-                          required
-                          value={customTitle}
-                          onChange={(e) => setCustomTitle(e.target.value)}
-                          placeholder="Headline (positive Sikh update)..."
-                          className="dark-input rounded-xl border border-white/20 bg-black/50 px-3 py-2 text-xs text-white"
-                        />
-                        <input
-                          type="url"
-                          required
-                          value={customUrl}
-                          onChange={(e) => setCustomUrl(e.target.value)}
-                          placeholder="Original Publisher URL (https://...)"
-                          className="dark-input rounded-xl border border-white/20 bg-black/50 px-3 py-2 text-xs text-white"
-                        />
-                        <input
-                          type="text"
-                          value={customSource}
-                          onChange={(e) => setCustomSource(e.target.value)}
-                          placeholder="Publisher / Source Name"
-                          className="dark-input rounded-xl border border-white/20 bg-black/50 px-3 py-2 text-xs text-white"
-                        />
-                        <select
-                          value={customCategory}
-                          onChange={(e) =>
-                            setCustomCategory(
-                              e.target.value as SikhiNewsCategory
-                            )
-                          }
-                          className="dark-input rounded-xl border border-white/20 bg-black/60 px-3 py-2 text-xs text-white"
-                        >
-                          <option value="Global Sangat">Global Sangat</option>
-                          <option value="Punjab & Heritage">
-                            Punjab &amp; Heritage
-                          </option>
-                          <option value="Seva & Community">
-                            Seva &amp; Community
-                          </option>
-                          <option value="Youth & Education">
-                            Youth &amp; Education
-                          </option>
-                          <option value="Kirtan & Culture">
-                            Kirtan &amp; Culture
-                          </option>
-                        </select>
-                      </div>
-                      <textarea
-                        rows={2}
-                        value={customSummary}
-                        onChange={(e) => setCustomSummary(e.target.value)}
-                        placeholder="Concise 2-sentence overview..."
-                        className="dark-input w-full rounded-xl border border-white/20 bg-black/50 px-3 py-2 text-xs text-white"
-                      />
-                      <textarea
-                        rows={3}
-                        value={customKeyPoints}
-                        onChange={(e) => setCustomKeyPoints(e.target.value)}
-                        placeholder="Key points (one per line, 3–4 bullets)..."
-                        className="dark-input w-full rounded-xl border border-white/20 bg-black/50 px-3 py-2 text-xs text-white"
-                      />
-                      <input
-                        type="text"
-                        value={customWhyItMatters}
-                        onChange={(e) => setCustomWhyItMatters(e.target.value)}
-                        placeholder="Why It Matters takeaway..."
-                        className="dark-input w-full rounded-xl border border-white/20 bg-black/50 px-3 py-2 text-xs text-white"
-                      />
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowPostForm(false)}
-                          className="rounded-lg border border-white/25 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:text-white"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={postingNews}
-                          className="rounded-lg bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-stone-950 hover:bg-amber-300"
-                        >
-                          {postingNews ? "Publishing…" : "Publish Briefing Slide"}
-                        </button>
-                      </div>
-                    </form>
-                  )}
+                      Quick Navigation
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {QUICK_NAV_LINKS.map((item) => {
+                        const isCurr =
+                          item.href === "/"
+                            ? pathname === "/"
+                            : pathname?.startsWith(item.href);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setIsOpen(false)}
+                            style={
+                              isCurr
+                                ? {
+                                    backgroundColor: "var(--card-hover)",
+                                    borderColor: "var(--accent-primary)",
+                                  }
+                                : undefined
+                            }
+                            className="theme-card theme-card-hover rounded-xl border px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold"
+                          >
+                            <span className="truncate">{item.label}</span>
+                            <span
+                              style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                              className="text-[10px] font-bold shrink-0"
+                            >
+                              {item.badge}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </section>
 
-                  <SikhNewsBriefingDeck
-                    items={visibleNewsItems}
-                    loading={newsLoading}
-                    updatedAt={newsUpdatedAt}
-                    surface="dark"
-                    keyboardActive={isOpen && activeTab === "news"}
-                    isAdmin={isAdmin}
-                    pinnedSet={pinnedSet}
-                    archivedSet={archivedSet}
-                    onRefresh={() => void loadNewsFeed(true)}
-                    onTogglePin={(id) => void handleTogglePinNews(id)}
-                    onToggleHide={(id) => void handleToggleHideNews(id)}
-                    onDeleteCustom={(id) => void handleDeleteCustomNews(id)}
-                    headerActions={
-                      isAdmin ? (
-                        <button
-                          type="button"
-                          onClick={() => setShowPostForm((v) => !v)}
-                          className="sanctuary-interactive rounded-full bg-amber-400 px-3.5 py-1.5 text-xs font-extrabold text-stone-950 hover:bg-amber-300"
+                  {/* 2. Daily Gurbani Word Preview */}
+                  <section className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h3
+                        style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em]"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        Daily Gurbani Word
+                      </h3>
+                      <Link
+                        href="/foundations"
+                        onClick={() => setIsOpen(false)}
+                        style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                        className="text-[11px] font-bold hover:underline inline-flex items-center gap-1"
+                      >
+                        Foundations <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                    <div className="theme-card rounded-2xl border p-4 space-y-1.5">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p
+                          lang="pa"
+                          className="font-gurmukhi text-xl font-bold text-[var(--accent-primary)]"
                         >
-                          {showPostForm ? "✕ Close Form" : "+ Post Story"}
-                        </button>
-                      ) : null
-                    }
-                  />
+                          {dailyWord.gurmukhi}
+                        </p>
+                        <span
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-[10px] font-semibold"
+                        >
+                          {dailyWord.angRef}
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold">
+                        {dailyWord.transliteration}
+                      </p>
+                      <p
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-xs leading-relaxed"
+                      >
+                        {dailyWord.meaning}
+                      </p>
+                    </div>
+                  </section>
+
+                  {/* 3. Upcoming Global Samagams (Top 3) */}
+                  <section className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3
+                        style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em]"
+                      >
+                        <Globe2 className="h-3.5 w-3.5" />
+                        Upcoming Global Samagams
+                      </h3>
+                      <Link
+                        href="/news#samagam-board"
+                        onClick={() => setIsOpen(false)}
+                        style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                        className="text-[11px] font-bold hover:underline inline-flex items-center gap-1"
+                      >
+                        View All Flyers <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                    <div className="space-y-2">
+                      {upcomingSamagams.map((flyer) => (
+                        <Link
+                          key={flyer.id}
+                          href={`/news?flyer=${encodeURIComponent(flyer.id)}`}
+                          onClick={() => setIsOpen(false)}
+                          className="theme-card theme-card-hover block rounded-2xl border p-3.5 space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              style={{
+                                backgroundColor: "var(--bg-tertiary)",
+                                borderColor: "var(--card-border)",
+                                color: "var(--accent-text, var(--accent-primary))",
+                              }}
+                              className="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                            >
+                              {flyer.country} • {flyer.category}
+                            </span>
+                            <span
+                              style={{ color: "var(--theme-text-muted)" }}
+                              className="inline-flex items-center gap-1 text-[10px] font-medium shrink-0"
+                            >
+                              <CalendarDays className="h-3 w-3" />
+                              {formatEventDateLabel(flyer.event_date)}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm font-bold leading-snug line-clamp-1">
+                            {flyer.title}
+                          </p>
+                          <p
+                            style={{ color: "var(--theme-text-muted)" }}
+                            className="inline-flex items-center gap-1 text-[11px] truncate max-w-full"
+                          >
+                            <MapPin className="h-3 w-3 shrink-0 text-[var(--accent-primary)]" />
+                            <span className="truncate">
+                              {flyer.venue}
+                              {flyer.city ? `, ${flyer.city}` : ""}
+                            </span>
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+
+                  {/* 4. Live + Curated Sikhi Headlines */}
+                  <section className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h3
+                        style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em]"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Live &amp; Curated Headlines
+                      </h3>
+                      <Link
+                        href="/news#global-news"
+                        onClick={() => setIsOpen(false)}
+                        style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                        className="text-[11px] font-bold hover:underline inline-flex items-center gap-1"
+                      >
+                        Open Briefing <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                    <div className="space-y-2.5">
+                      {visibleNewsItems.map((story) => {
+                        const isInternal =
+                          Boolean(story.internalSlug) ||
+                          (story.sourceUrl || "").startsWith("/articles/");
+                        const targetHref = story.internalSlug
+                          ? `/articles/${encodeURIComponent(story.internalSlug)}`
+                          : story.sourceUrl || story.url || "/news";
+
+                        const cardContent = (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2 text-[10px]">
+                              <span
+                                style={{
+                                  color: "var(--accent-text, var(--accent-primary))",
+                                }}
+                                className="font-extrabold uppercase tracking-wider"
+                              >
+                                {story.category}
+                              </span>
+                              <span style={{ color: "var(--theme-text-muted)" }}>
+                                {story.sourceName}
+                              </span>
+                            </div>
+                            <p className="text-xs sm:text-sm font-bold leading-snug line-clamp-2">
+                              {story.title}
+                            </p>
+                            <p
+                              style={{ color: "var(--theme-text-muted)" }}
+                              className="text-[11px] leading-relaxed line-clamp-2"
+                            >
+                              {story.summary}
+                            </p>
+                            <span
+                              style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                              className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-bold"
+                            >
+                              {isInternal ? "Read Article" : "Visit Source"}
+                              <ArrowUpRight className="h-3 w-3" />
+                            </span>
+                          </div>
+                        );
+
+                        return isInternal ? (
+                          <Link
+                            key={story.id}
+                            href={targetHref}
+                            onClick={() => setIsOpen(false)}
+                            className="theme-card theme-card-hover block rounded-2xl border p-3.5"
+                          >
+                            {cardContent}
+                          </Link>
+                        ) : (
+                          <a
+                            key={story.id}
+                            href={targetHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="theme-card theme-card-hover block rounded-2xl border p-3.5"
+                          >
+                            {cardContent}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  </section>
                 </div>
               )}
 
               {/* Tab 2: Site & Topic Map */}
               {activeTab === "map" && (
                 <div className="flex-1 flex flex-col min-h-0">
-                  <div className="p-3 border-b border-white/12">
+                  <div
+                    style={{ borderColor: "var(--card-border)" }}
+                    className="p-3 border-b"
+                  >
                     <input
                       type="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Jump to any Bani, Granth, Matriarch, or essay…"
-                      className="dark-input w-full rounded-xl border border-amber-400/40 bg-black/55 px-3.5 py-2 text-xs text-white placeholder:text-zinc-400 focus:border-amber-300"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="w-full rounded-xl border px-3.5 py-2 text-xs focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                   </div>
 
@@ -989,21 +999,30 @@ export function GlobalExplorerSidebar({
                       return (
                         <div
                           key={group.key}
-                          className="rounded-xl border border-white/15 bg-white/[0.04] overflow-hidden"
+                          className="theme-card rounded-xl border overflow-hidden"
                         >
-                          <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-white/[0.05]">
+                          <div
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--card-border)",
+                            }}
+                            className="flex items-center justify-between gap-2 px-3 py-2.5 border-b"
+                          >
                             <button
                               type="button"
                               onClick={() => {
                                 setIsOpen(false);
                                 router.push(group.href);
                               }}
-                              className="text-left min-w-0 flex-1 text-white hover:text-amber-300 transition"
+                              className="text-left min-w-0 flex-1 hover:text-[var(--accent-primary)] transition"
                             >
                               <span className="block font-bold text-xs truncate">
                                 {group.label}
                               </span>
-                              <span className="block text-[11px] text-zinc-300">
+                              <span
+                                style={{ color: "var(--theme-text-muted)" }}
+                                className="block text-[11px]"
+                              >
                                 {group.badge} • {group.topics.length} items
                               </span>
                             </button>
@@ -1016,42 +1035,64 @@ export function GlobalExplorerSidebar({
                                 }))
                               }
                               aria-label={`Toggle ${group.label}`}
-                              className="px-2 py-1 rounded border border-white/20 text-[10px] font-bold text-amber-200 hover:border-amber-400"
+                              style={{
+                                backgroundColor: "var(--card-bg)",
+                                borderColor: "var(--card-border)",
+                                color: "var(--accent-text, var(--accent-primary))",
+                              }}
+                              className="px-2 py-1 rounded border text-[10px] font-bold hover:border-[var(--accent-primary)]"
                             >
                               {expanded ? "▲" : "▼"}
                             </button>
                           </div>
 
                           {expanded && (
-                            <ul className="divide-y divide-white/10">
+                            <ul
+                              className="divide-y"
+                              style={{ borderColor: "var(--card-border)" }}
+                            >
                               {group.topics.map((topic) => {
                                 const isHidden = archivedSet.has(topic.id);
                                 return (
-                                  <li key={`${group.key}-${topic.id}`}>
+                                  <li
+                                    key={`${group.key}-${topic.id}`}
+                                    style={{ borderColor: "var(--card-border)" }}
+                                  >
                                     <button
                                       type="button"
                                       onClick={() =>
                                         handleJumpToTopic(group, topic)
                                       }
-                                      className="w-full text-left px-3 py-2.5 hover:bg-amber-400/15 transition flex items-center justify-between gap-2 group"
+                                      className="theme-card-hover w-full text-left px-3 py-2.5 transition flex items-center justify-between gap-2 group"
                                     >
                                       <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-white group-hover:text-amber-200 truncate">
+                                        <p className="text-xs font-semibold group-hover:text-[var(--accent-primary)] truncate">
                                           {topic.title}
                                         </p>
                                         {topic.subtitle && (
-                                          <p className="text-[11px] text-zinc-300 truncate">
+                                          <p
+                                            style={{
+                                              color: "var(--theme-text-muted)",
+                                            }}
+                                            className="text-[11px] truncate"
+                                          >
                                             {topic.subtitle}
                                           </p>
                                         )}
                                       </div>
                                       <div className="flex items-center gap-1 shrink-0">
                                         {isHidden && isVerifiedLiveEdit && (
-                                          <span className="px-1.5 py-0.5 rounded bg-amber-400/25 text-amber-200 text-[9px] font-bold">
+                                          <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-[var(--accent-text)] text-[9px] font-bold">
                                             Hidden
                                           </span>
                                         )}
-                                        <span className="text-xs text-amber-300">
+                                        <span
+                                          style={{
+                                            color:
+                                              "var(--accent-text, var(--accent-primary))",
+                                          }}
+                                          className="text-xs"
+                                        >
                                           →
                                         </span>
                                       </div>

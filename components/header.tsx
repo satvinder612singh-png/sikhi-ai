@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import {
@@ -35,7 +36,14 @@ import {
   clampFloatingWidgetPos,
   getRegisteredCanvasNodesSnapshot,
 } from "@/components/inline-cms-editor";
-import { GlobalExplorerSidebar } from "@/components/global-explorer-sidebar";
+
+const GlobalExplorerSidebar = dynamic(
+  () =>
+    import("@/components/global-explorer-sidebar").then(
+      (m) => m.GlobalExplorerSidebar
+    ),
+  { ssr: false }
+);
 
 const VISITOR_THEME_KEY = "learn_sikhi_theme_v2";
 
