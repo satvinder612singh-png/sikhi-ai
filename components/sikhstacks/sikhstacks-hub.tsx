@@ -12,7 +12,9 @@ import {
   Code2,
   Eye,
   ImagePlus,
+  Languages,
   Link2,
+  Loader2,
   LogIn,
   MessageSquare,
   PenLine,
@@ -23,6 +25,8 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { useLanguage } from "@/components/language-provider";
+import { translateCategory } from "@/lib/i18n/punjabi";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
@@ -116,9 +120,50 @@ function formatShortDate(iso: string): string {
 
 const UPVOTES_STORAGE_KEY = "learnsikhi_sikhstacks_upvotes_v1";
 const BOOKMARKS_STORAGE_KEY = "learnsikhi_sikhstacks_bookmarks_v1";
+const ARTICLE_PA_CACHE_KEY = "learnsikhi_article_pa_cache_v1";
+
+type TranslatedArticlePayload = {
+  title: string;
+  summary: string;
+  takeaways: string[];
+  contentMarkdown: string;
+  cachedAt: number;
+};
+
+function readPaTranslationCache(): Record<string, TranslatedArticlePayload> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(ARTICLE_PA_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object"
+      ? (parsed as Record<string, TranslatedArticlePayload>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePaTranslationCache(
+  next: Record<string, TranslatedArticlePayload>
+) {
+  if (typeof window === "undefined") return;
+  try {
+    const entries = Object.entries(next)
+      .sort((a, b) => (b[1]?.cachedAt || 0) - (a[1]?.cachedAt || 0))
+      .slice(0, 40);
+    window.localStorage.setItem(
+      ARTICLE_PA_CACHE_KEY,
+      JSON.stringify(Object.fromEntries(entries))
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export function SikhStacksHub() {
   const { user } = useAuth();
+  const { lang, dict } = useLanguage();
   const { openProfileCard } = useSangatSocial();
   const [dbPosts, setDbPosts] = useState<ArticleRecord[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -135,6 +180,92 @@ export function SikhStacksHub() {
   const [expandedCardSummaries, setExpandedCardSummaries] = useState<
     Record<string, boolean>
   >({});
+
+  // On-demand Punjabi article translation state (cached in localStorage by article ID)
+  const [paCache, setPaCache] = useState<Record<string, TranslatedArticlePayload>>({});
+  const [articleViewLang, setArticleViewLang] = useState<"en" | "pa">("en");
+  const [translatingId, setTranslatingId] = useState<string | null>(null);
+  const [translationError, setTranslationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPaCache(readPaTranslationCache());
+  }, []);
+
+  const requestArticleTranslation = useCallback(
+    async (post: ArticleRecord) => {
+      const existing = readPaTranslationCache()[post.id];
+      if (existing) {
+        setPaCache((prev) => ({ ...prev, [post.id]: existing }));
+        setTranslationError(null);
+        return;
+      }
+
+      setTranslatingId(post.id);
+      setTranslationError(null);
+      try {
+        const res = await fetch("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            articleId: post.id,
+            title: post.title,
+            summary: post.summary_short || "",
+            takeaways: extractQuickTakeaways(post),
+            contentMarkdown: post.content_markdown || "",
+            targetLang: "pa",
+          }),
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          title?: string;
+          summary?: string;
+          takeaways?: string[];
+          contentMarkdown?: string;
+          error?: string;
+        } | null;
+
+        if (!res.ok || !data?.ok) {
+          setTranslationError(data?.error || dict.sikhstacks.translationError);
+          return;
+        }
+
+        const payload: TranslatedArticlePayload = {
+          title: data.title || post.title,
+          summary: data.summary || post.summary_short || "",
+          takeaways:
+            Array.isArray(data.takeaways) && data.takeaways.length > 0
+              ? data.takeaways
+              : extractQuickTakeaways(post),
+          contentMarkdown: data.contentMarkdown || post.content_markdown,
+          cachedAt: Date.now(),
+        };
+
+        setPaCache((prev) => {
+          const next = { ...prev, [post.id]: payload };
+          writePaTranslationCache(next);
+          return next;
+        });
+      } catch {
+        setTranslationError(dict.sikhstacks.translationError);
+      } finally {
+        setTranslatingId((curr) => (curr === post.id ? null : curr));
+      }
+    },
+    [dict.sikhstacks.translationError]
+  );
+
+  // Sync article reader language with global switcher and trigger cached/on-demand translation
+  useEffect(() => {
+    setArticleViewLang(lang);
+    setTranslationError(null);
+  }, [lang, selectedPost?.id]);
+
+  useEffect(() => {
+    if (!selectedPost || articleViewLang !== "pa") return;
+    if (paCache[selectedPost.id]) return;
+    if (translatingId === selectedPost.id) return;
+    void requestArticleTranslation(selectedPost);
+  }, [selectedPost, articleViewLang, paCache, translatingId, requestArticleTranslation]);
 
   useEffect(() => {
     setReadMode("full");
@@ -492,6 +623,22 @@ export function SikhStacksHub() {
 
   // In-page full post reader view (generous editorial margins, zero off-site redirects)
   if (selectedPost) {
+    const cachedTranslation = paCache[selectedPost.id];
+    const showingPunjabi = articleViewLang === "pa" && Boolean(cachedTranslation);
+    const isTranslating = translatingId === selectedPost.id;
+    const displayTitle = showingPunjabi
+      ? cachedTranslation!.title
+      : selectedPost.title;
+    const displaySummary = showingPunjabi
+      ? cachedTranslation!.summary
+      : selectedPost.summary_short;
+    const displayTakeaways = showingPunjabi
+      ? cachedTranslation!.takeaways
+      : extractQuickTakeaways(selectedPost);
+    const displayMarkdown = showingPunjabi
+      ? cachedTranslation!.contentMarkdown
+      : selectedPost.content_markdown;
+
     return (
       <motion.div
         initial={{ opacity: 0, y: 6 }}
@@ -510,7 +657,7 @@ export function SikhStacksHub() {
             className="inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-xs sm:text-sm font-medium hover:border-[var(--accent-primary)] transition-colors duration-150"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to SikhStacks
+            {dict.sikhstacks.backToList}
           </button>
 
           <div className="flex items-center gap-2">
@@ -522,7 +669,7 @@ export function SikhStacksHub() {
               }}
               className="rounded-md border px-2.5 py-1 text-xs font-semibold"
             >
-              {selectedPost.category}
+              {translateCategory(lang, selectedPost.category)}
             </span>
             {canDeletePost(selectedPost) && (
               <button
@@ -532,13 +679,14 @@ export function SikhStacksHub() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 px-3 py-1 text-xs font-semibold text-red-500 hover:bg-red-500/10 disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                {deletingId === selectedPost.id ? "Deleting…" : "Delete Post"}
+                {deletingId === selectedPost.id ? "Deleting…" : dict.sikhstacks.delete}
               </button>
             )}
           </div>
         </div>
 
         <article
+          lang={showingPunjabi ? "pa" : undefined}
           style={{
             backgroundColor: "var(--bg-surface)",
             borderColor: "var(--border-subtle)",
@@ -553,16 +701,16 @@ export function SikhStacksHub() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedPost.cover_image_url}
-                alt={selectedPost.title}
+                alt={displayTitle}
                 className="w-full h-full object-cover"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
               <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
                 <span className="rounded-full border border-amber-300/45 bg-black/55 px-3 py-1 font-bold uppercase tracking-wider text-amber-200 backdrop-blur-md">
-                  {selectedPost.category}
+                  {translateCategory(lang, selectedPost.category)}
                 </span>
                 <span className="rounded-full border border-white/25 bg-black/55 px-3 py-1 font-semibold backdrop-blur-md">
-                  {estimateReadMinutes(selectedPost.content_markdown)} min read
+                  {estimateReadMinutes(selectedPost.content_markdown)} {dict.sikhstacks.minRead}
                 </span>
               </div>
             </div>
@@ -582,7 +730,7 @@ export function SikhStacksHub() {
                   }}
                   className="rounded-md border px-2.5 py-0.5 font-semibold"
                 >
-                  {selectedPost.category}
+                  {translateCategory(lang, selectedPost.category)}
                 </span>
                 {selectedPost.source_name && (
                   <span
@@ -591,21 +739,21 @@ export function SikhStacksHub() {
                     }}
                     className="font-medium"
                   >
-                    · Source: {selectedPost.source_name}
+                    · {selectedPost.source_name}
                   </span>
                 )}
               </div>
 
               <h2 className="font-serif text-3xl sm:text-4xl font-bold leading-tight tracking-tight">
-                {selectedPost.title}
+                {displayTitle}
               </h2>
 
-              {selectedPost.summary_short && (
+              {displaySummary && (
                 <p
                   style={{ color: "var(--theme-text-muted)" }}
                   className="text-base sm:text-lg leading-relaxed"
                 >
-                  {selectedPost.summary_short}
+                  {displaySummary}
                 </p>
               )}
 
@@ -702,7 +850,11 @@ export function SikhStacksHub() {
                         bookmarkedIds[selectedPost.id] ? "fill-current" : ""
                       }`}
                     />
-                    <span>{bookmarkedIds[selectedPost.id] ? "Saved" : "Save"}</span>
+                    <span>
+                      {bookmarkedIds[selectedPost.id]
+                        ? dict.sikhstacks.saved
+                        : dict.sikhstacks.save}
+                    </span>
                   </button>
 
                   <button
@@ -727,7 +879,7 @@ export function SikhStacksHub() {
                     className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors duration-150"
                   >
                     <Repeat2 className="w-3.5 h-3.5" />
-                    Reshare
+                    {dict.sikhstacks.reshare}
                   </button>
                 </div>
               </div>
@@ -758,9 +910,9 @@ export function SikhStacksHub() {
               )}
             </header>
 
-            {/* Interactive Controls: Voice Helper + Quick Summary / Full Read Toggle */}
+            {/* Interactive Controls: Voice Helper + Quick Summary / Full Read + On-Demand ਪੰਜਾਬੀ Translation */}
             <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div
                   role="tablist"
                   aria-label="Reading view mode"
@@ -772,10 +924,10 @@ export function SikhStacksHub() {
                 >
                   {(
                     [
-                      { id: "summary", label: "Quick Summary (~30s)" },
+                      { id: "summary", label: `${dict.sikhstacks.quickSummary} (~30s)` },
                       {
                         id: "full",
-                        label: `Full Read (${estimateReadMinutes(
+                        label: `${dict.sikhstacks.fullRead} (${estimateReadMinutes(
                           selectedPost.content_markdown
                         )} min)`,
                       },
@@ -809,21 +961,128 @@ export function SikhStacksHub() {
                     );
                   })}
                 </div>
+
+                {/* On-Demand ਪੰਜਾਬੀ Translation & Original English Toggle */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {isTranslating ? (
+                    <span
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--accent-primary)",
+                        color: "var(--accent-text, var(--accent-primary))",
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold animate-pulse"
+                    >
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {dict.sikhstacks.translatingToPunjabi}
+                    </span>
+                  ) : showingPunjabi ? (
+                    <>
+                      <span
+                        style={{
+                          backgroundColor: "rgba(197, 155, 39, 0.14)",
+                          borderColor: "rgba(197, 155, 39, 0.4)",
+                          color: "var(--accent-text, var(--accent-primary))",
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold font-gurmukhi"
+                      >
+                        <Languages className="h-3.5 w-3.5" />
+                        {dict.sikhstacks.translatedBadge}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setArticleViewLang("en")}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold hover:border-[var(--accent-primary)] transition-colors"
+                      >
+                        {dict.sikhstacks.viewOriginalEnglish}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setArticleViewLang("pa");
+                        if (!cachedTranslation) {
+                          void requestArticleTranslation(selectedPost);
+                        }
+                      }}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                        color: "var(--accent-text, var(--accent-primary))",
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold hover:border-[var(--accent-primary)] transition-colors"
+                    >
+                      <Languages className="h-3.5 w-3.5" />
+                      {cachedTranslation
+                        ? dict.sikhstacks.viewPunjabiTranslation
+                        : dict.sikhstacks.translateToPunjabi}
+                    </button>
+                  )}
+                </div>
               </div>
 
+              {translationError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs">
+                  <span style={{ color: "var(--text-primary)" }}>
+                    {translationError}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setArticleViewLang("pa");
+                      void requestArticleTranslation(selectedPost);
+                    }}
+                    className="font-bold text-[#C59B27] hover:underline"
+                  >
+                    {dict.sikhstacks.retryTranslation}
+                  </button>
+                </div>
+              )}
+
               <VoiceReaderBar
-                title={selectedPost.title}
-                text={`${selectedPost.title}. ${selectedPost.summary_short || ""}. ${
+                title={displayTitle}
+                text={`${displayTitle}. ${displaySummary || ""}. ${
                   readMode === "summary"
-                    ? extractQuickTakeaways(selectedPost).join(". ")
-                    : selectedPost.content_markdown
+                    ? displayTakeaways.join(". ")
+                    : displayMarkdown
                 }`}
-                sourceKey={`${selectedPost.id}-${readMode}`}
-                label="Listen to Article"
+                sourceKey={`${selectedPost.id}-${readMode}-${showingPunjabi ? "pa" : "en"}`}
+                label={dict.sikhstacks.listenToArticle}
               />
             </div>
 
-            {readMode === "summary" ? (
+            {isTranslating ? (
+              <div
+                aria-live="polite"
+                aria-busy="true"
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                }}
+                className="rounded-2xl border p-6 sm:p-8 space-y-4 overflow-hidden relative"
+              >
+                <div className="flex items-center gap-2 text-xs font-bold text-[#C59B27]">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span lang="pa" className="font-gurmukhi">
+                    {dict.sikhstacks.translatingToPunjabi}
+                  </span>
+                </div>
+                <div className="space-y-3 animate-pulse">
+                  <div className="h-5 w-3/4 rounded-lg bg-[#C59B27]/15" />
+                  <div className="h-4 w-full rounded-lg bg-black/10 dark:bg-white/10" />
+                  <div className="h-4 w-11/12 rounded-lg bg-black/10 dark:bg-white/10" />
+                  <div className="h-4 w-5/6 rounded-lg bg-black/10 dark:bg-white/10" />
+                  <div className="h-4 w-full rounded-lg bg-black/10 dark:bg-white/10" />
+                  <div className="h-4 w-2/3 rounded-lg bg-black/10 dark:bg-white/10" />
+                </div>
+              </div>
+            ) : readMode === "summary" ? (
               <div
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
@@ -834,18 +1093,18 @@ export function SikhStacksHub() {
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
                     <Sparkles className="h-3.5 w-3.5" />
-                    Key Takeaways
+                    {dict.sikhstacks.keyTakeaways}
                   </span>
                   <button
                     type="button"
                     onClick={() => setReadMode("full")}
                     className="text-xs font-bold text-[#C59B27] hover:underline"
                   >
-                    Switch to Full Read →
+                    {dict.sikhstacks.switchToFullRead}
                   </button>
                 </div>
                 <ul className="space-y-2.5 text-sm sm:text-base leading-relaxed">
-                  {extractQuickTakeaways(selectedPost).map((point, idx) => (
+                  {displayTakeaways.map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
                       <span className="mt-1.5 h-2 w-2 rounded-full bg-[#C59B27] shrink-0" />
                       <span>{point}</span>
@@ -855,9 +1114,7 @@ export function SikhStacksHub() {
               </div>
             ) : (
               <div className="max-w-none">
-                <ArticleMarkdownRenderer
-                  content={selectedPost.content_markdown}
-                />
+                <ArticleMarkdownRenderer content={displayMarkdown} />
               </div>
             )}
 
@@ -872,10 +1129,10 @@ export function SikhStacksHub() {
                 style={{ color: "var(--theme-text-muted)" }}
                 className="text-[11px] font-semibold uppercase tracking-[0.16em]"
               >
-                Source &amp; Attribution
+                {dict.sikhstacks.sourceAttribution}
               </p>
               <p>
-                <strong>Cited Reference:</strong>{" "}
+                <strong>{dict.sikhstacks.citedReference}</strong>{" "}
                 {selectedPost.source_name || "SikhStacks Original"}
               </p>
               {selectedPost.source_url && (
@@ -932,14 +1189,13 @@ export function SikhStacksHub() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight">
-              SikhStacks Community Publishing
+              {dict.sikhstacks.heading}
             </h2>
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs sm:text-sm"
             >
-              Open to all learners, scholars, authors, and builders—share essays,
-              research, books, Sikh businesses, or open-source resources.
+              {dict.sikhstacks.subheading}
             </p>
           </div>
 
@@ -963,12 +1219,12 @@ export function SikhStacksHub() {
             {isComposerOpen ? (
               <>
                 <X className="w-4 h-4" />
-                Close Studio
+                {dict.sikhstacks.closeStudio}
               </>
             ) : (
               <>
                 <PenLine className="w-4 h-4" />
-                + Contribute / Write on SikhStacks
+                {dict.sikhstacks.contributeCta}
               </>
             )}
           </button>
@@ -990,15 +1246,13 @@ export function SikhStacksHub() {
             >
               <div className="space-y-0.5">
                 <p className="text-sm font-semibold">
-                  Sign in to publish on SikhStacks
+                  {dict.sikhstacks.signInToPublishTitle}
                 </p>
                 <p
                   style={{ color: "var(--theme-text-muted)" }}
                   className="text-xs"
                 >
-                  Anyone can contribute essays, book notes, Sikh businesses, or
-                  open-source links. Sign in once and we&apos;ll open the writer
-                  studio right away.
+                  {dict.sikhstacks.signInToPublishDesc}
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -1011,7 +1265,7 @@ export function SikhStacksHub() {
                   className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold hover:opacity-95"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  Sign In to Write
+                  {dict.sikhstacks.signInToWrite}
                 </Link>
                 <button
                   type="button"
@@ -1019,7 +1273,7 @@ export function SikhStacksHub() {
                   style={{ borderColor: "var(--border-subtle)" }}
                   className="rounded-lg border px-3 py-2 text-xs font-medium"
                 >
-                  Dismiss
+                  {dict.sikhstacks.dismiss}
                 </button>
               </div>
             </motion.div>
@@ -1031,7 +1285,9 @@ export function SikhStacksHub() {
             {["All", ...SIKHSTACKS_POST_TYPES, "Saved"].map((type) => {
               const active = activeType === type;
               const label =
-                type === "Saved" ? `Saved (${bookmarkedCount})` : type;
+                type === "Saved"
+                  ? `${dict.sikhstacks.filterSaved} (${bookmarkedCount})`
+                  : translateCategory(lang, type);
               return (
                 <button
                   key={type}
@@ -1068,7 +1324,7 @@ export function SikhStacksHub() {
               className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
             >
               <Sparkles className="h-3 w-3" />
-              Curated Starter Library
+              {dict.sikhstacks.curatedStarterBadge}
             </span>
           )}
         </div>
@@ -1486,7 +1742,7 @@ export function SikhStacksHub() {
                         }}
                         className="rounded-md border px-2 py-0.5 font-medium"
                       >
-                        {post.category}
+                        {translateCategory(lang, post.category)}
                       </span>
                       <button
                         type="button"
@@ -1570,8 +1826,8 @@ export function SikhStacksHub() {
                     >
                       <Sparkles className="h-3 w-3" />
                       {expandedCardSummaries[post.id]
-                        ? "Show Preview"
-                        : `Quick Summary (${readMins}m read)`}
+                        ? dict.sikhstacks.showPreview
+                        : `${dict.sikhstacks.quickSummary} (${readMins}m)`}
                     </button>
                   </div>
 
@@ -1652,7 +1908,7 @@ export function SikhStacksHub() {
                         className="inline-flex items-center gap-1 hover:text-[var(--accent-text)] font-medium transition-colors"
                       >
                         <Repeat2 className="w-3.5 h-3.5" />
-                        Reshare
+                        {dict.sikhstacks.reshare}
                       </button>
                       {canDeletePost(post) && (
                         <button
@@ -1662,14 +1918,14 @@ export function SikhStacksHub() {
                           className="inline-flex items-center gap-1 text-red-500 hover:underline font-medium disabled:opacity-50"
                         >
                           <Trash2 className="w-3 h-3" />
-                          Delete
+                          {dict.sikhstacks.delete}
                         </button>
                       )}
                       <span
                         style={{ color: "var(--text-primary)" }}
                         className="font-semibold group-hover:underline"
                       >
-                        Read →
+                        {dict.sikhstacks.readMore}
                       </span>
                     </div>
                   </div>
@@ -1692,9 +1948,9 @@ export function SikhStacksHub() {
           <Code2 className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} />
           <span>
             <strong style={{ color: "var(--text-primary)" }} className="font-semibold">
-              Open-Source Community Platform
+              {dict.sikhstacks.openSourceTitle}
             </strong>{" "}
-            — Built in the open for Sikhs, scholars, writers, and developers to share knowledge together.
+            {dict.sikhstacks.openSourceDesc}
           </span>
         </span>
         <a
@@ -1704,7 +1960,7 @@ export function SikhStacksHub() {
           style={{ color: "var(--accent-text)" }}
           className="inline-flex items-center gap-1 font-medium hover:underline shrink-0"
         >
-          Contribute on GitHub
+          {dict.sikhstacks.contributeGithub}
           <ArrowUpRight className="w-3.5 h-3.5" />
         </a>
       </div>

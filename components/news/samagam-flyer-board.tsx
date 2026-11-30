@@ -33,6 +33,11 @@ import {
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
+import { useLanguage } from "@/components/language-provider";
+import {
+  translateCountry,
+  translateFlyerCategory,
+} from "@/lib/i18n/punjabi";
 import {
   ALLOWED_FLYER_TYPES,
   createSamagamFlyerDoc,
@@ -83,6 +88,7 @@ function docToFlyer(
 
 export function SamagamFlyerBoard() {
   const { user } = useAuth();
+  const { lang } = useLanguage();
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
   const isAdmin = isOfficialAdminEmail(user?.email);
@@ -566,7 +572,9 @@ export function SamagamFlyerBoard() {
                       className="absolute inset-0 rounded-full bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
                     />
                   )}
-                  <span className="relative z-10">{c.name}</span>
+                  <span className="relative z-10">
+                    {translateCountry(lang, c.name)}
+                  </span>
                   <span
                     className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] leading-none ${
                       active ? "bg-black/15" : "bg-black/10 dark:bg-white/10"
@@ -624,7 +632,7 @@ export function SamagamFlyerBoard() {
                 }
                 className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition hover:text-[var(--text-primary)]"
               >
-                {cat}
+                {translateFlyerCategory(lang, cat)}
               </button>
             );
           })}

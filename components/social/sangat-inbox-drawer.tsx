@@ -25,6 +25,7 @@ import {
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
+import { useLanguage } from "@/components/language-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
   useSangatSocial,
@@ -62,6 +63,7 @@ export function SangatInboxDrawer({
   pendingChatTarget: SocialUserSnapshot | null;
 }) {
   const { user } = useAuth();
+  const { dict } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const {
     friends,
@@ -248,9 +250,9 @@ export function SangatInboxDrawer({
   };
 
   const tabs: { id: InboxTab; label: string; count?: number }[] = [
-    { id: "messages", label: "Messages", count: totalUnreadDms },
-    { id: "friends", label: "Friends", count: friends.length },
-    { id: "requests", label: "Requests", count: incomingRequests.length },
+    { id: "messages", label: dict.inbox.tabMessages, count: totalUnreadDms },
+    { id: "friends", label: dict.inbox.tabFriends, count: friends.length },
+    { id: "requests", label: dict.inbox.tabRequests, count: incomingRequests.length },
   ];
 
   return (
@@ -305,13 +307,13 @@ export function SangatInboxDrawer({
                   </span>
                   <div>
                     <h2 className="font-serif text-xl font-bold leading-tight">
-                      Sangat Inbox
+                      {dict.inbox.title}
                     </h2>
                     <p
                       style={{ color: "var(--theme-text-muted)" }}
                       className="text-[11px]"
                     >
-                      Friends-only encrypted-feeling real-time DMs
+                      {dict.inbox.subtitle}
                     </p>
                   </div>
                 </div>
@@ -448,7 +450,7 @@ export function SangatInboxDrawer({
 
                         <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-500">
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Friends
+                          {dict.inbox.friendsBadge}
                         </span>
                       </div>
 
@@ -458,20 +460,19 @@ export function SangatInboxDrawer({
                           <div className="mx-auto my-10 max-w-xs rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-center space-y-2">
                             <Lock className="mx-auto h-6 w-6 text-[#C59B27]" />
                             <p className="text-sm font-bold">
-                              Direct Messages Locked
+                              {dict.inbox.lockedTitle}
                             </p>
                             <p
                               style={{ color: "var(--theme-text-muted)" }}
                               className="text-xs leading-relaxed"
                             >
-                              Both members must be accepted Sangat friends before
-                              exchanging messages.
+                              {dict.inbox.lockedDesc}
                             </p>
                           </div>
                         ) : messagesLoading ? (
                           <div className="flex items-center justify-center py-12 text-xs gap-2 opacity-75">
                             <Loader2 className="h-4 w-4 animate-spin text-[#C59B27]" />
-                            Loading conversation…
+                            {dict.inbox.loadingConversation}
                           </div>
                         ) : messages.length === 0 ? (
                           <div className="py-12 text-center space-y-2">
@@ -482,8 +483,8 @@ export function SangatInboxDrawer({
                               style={{ color: "var(--theme-text-muted)" }}
                               className="text-xs max-w-xs mx-auto"
                             >
-                              Start your conversation with {activePeer.display_name}.
-                              Messages sync in real time.
+                              {dict.inbox.startConversation} {activePeer.display_name}.{" "}
+                              {dict.inbox.messagesSyncRealtime}
                             </p>
                           </div>
                         ) : (
@@ -570,8 +571,8 @@ export function SangatInboxDrawer({
                           }}
                           placeholder={
                             isPeerStillFriend
-                              ? `Message ${activePeer.display_name}…`
-                              : "Friendship required to send messages"
+                              ? `${dict.inbox.messagePlaceholder} ${activePeer.display_name}…`
+                              : dict.inbox.friendshipRequiredPlaceholder
                           }
                           style={{
                             backgroundColor: "var(--bg-surface)",
@@ -617,14 +618,13 @@ export function SangatInboxDrawer({
                           <MessageCircle className="mx-auto h-8 w-8 text-[#C59B27] opacity-80" />
                           <div className="space-y-1">
                             <p className="font-serif text-lg font-bold">
-                              No direct messages yet
+                              {dict.inbox.noMessagesTitle}
                             </p>
                             <p
                               style={{ color: "var(--theme-text-muted)" }}
                               className="text-xs leading-relaxed"
                             >
-                              Connect with Sangat members first. Once a friend
-                              request is accepted, you can message in real time.
+                              {dict.inbox.noMessagesDesc}
                             </p>
                           </div>
                           <button
@@ -633,7 +633,7 @@ export function SangatInboxDrawer({
                             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 text-xs font-bold text-[#18181B]"
                           >
                             <Users className="h-3.5 w-3.5" />
-                            Browse Friends &amp; Sangat
+                            {dict.inbox.browseFriendsCta}
                           </button>
                         </div>
                       ) : (
@@ -686,10 +686,10 @@ export function SangatInboxDrawer({
                                     {thread.last_message
                                       ? `${
                                           thread.last_sender_uid === user.id
-                                            ? "You: "
+                                            ? dict.inbox.youPrefix
                                             : ""
                                         }${thread.last_message}`
-                                      : "Conversation opened — say hello!"}
+                                      : dict.inbox.conversationOpened}
                                   </p>
                                   {unread > 0 && (
                                     <span className="shrink-0 rounded-full bg-[#C59B27] px-2 py-0.5 text-[10px] font-extrabold text-[#18181B]">
@@ -716,7 +716,7 @@ export function SangatInboxDrawer({
                   <section className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-                        Connected Friends ({friends.length})
+                        {dict.inbox.connectedFriends} ({friends.length})
                       </h3>
                     </div>
 
@@ -729,8 +729,7 @@ export function SangatInboxDrawer({
                         }}
                         className="rounded-2xl border p-5 text-center text-xs"
                       >
-                        No connected friends yet. Click any author&apos;s name across
-                        LearnSikhi or search Sangat members below to connect!
+                        {dict.inbox.noFriendsDesc}
                       </div>
                     ) : (
                       friends.map((req) => {
@@ -797,7 +796,7 @@ export function SangatInboxDrawer({
                                 className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold shadow-sm hover:brightness-105 disabled:opacity-60"
                               >
                                 <MessageCircle className="h-3.5 w-3.5" />
-                                Message
+                                {dict.inbox.messageBtn}
                               </button>
                               <button
                                 type="button"
@@ -829,7 +828,7 @@ export function SangatInboxDrawer({
                     className="space-y-3 border-t pt-4"
                   >
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-                      Find Sangat Members
+                      {dict.inbox.findMembersHeading}
                     </h3>
 
                     <div className="relative">
@@ -841,7 +840,7 @@ export function SangatInboxDrawer({
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search by name, @handle, or role…"
+                        placeholder={dict.inbox.searchPlaceholder}
                         style={{
                           backgroundColor: "var(--bg-tertiary)",
                           borderColor: "var(--border-subtle)",
@@ -854,14 +853,14 @@ export function SangatInboxDrawer({
                     {directoryLoading ? (
                       <div className="flex items-center justify-center py-6 text-xs gap-2 opacity-75">
                         <Loader2 className="h-4 w-4 animate-spin text-[#C59B27]" />
-                        Searching Sangat directory…
+                        {dict.inbox.searchingDirectory}
                       </div>
                     ) : directoryResults.length === 0 ? (
                       <p
                         style={{ color: "var(--theme-text-muted)" }}
                         className="py-4 text-center text-xs"
                       >
-                        No matching Sangat profiles found yet.
+                        {dict.inbox.noProfilesFound}
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -916,7 +915,7 @@ export function SangatInboxDrawer({
                                     className="inline-flex items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-bold text-emerald-500 hover:bg-emerald-500/20"
                                   >
                                     <MessageCircle className="h-3 w-3" />
-                                    Message
+                                    {dict.inbox.messageBtn}
                                   </button>
                                 ) : rel.status === "outgoing_pending" ? (
                                   <span
@@ -924,7 +923,7 @@ export function SangatInboxDrawer({
                                     className="inline-flex items-center gap-1 text-[11px] font-semibold"
                                   >
                                     <Clock className="h-3 w-3 text-[#C59B27]" />
-                                    Pending
+                                    {dict.inbox.pending}
                                   </span>
                                 ) : rel.status === "incoming_pending" ? (
                                   <button
@@ -938,7 +937,7 @@ export function SangatInboxDrawer({
                                     className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white"
                                   >
                                     <Check className="h-3 w-3" />
-                                    Accept
+                                    {dict.inbox.accept}
                                   </button>
                                 ) : (
                                   <button
@@ -956,7 +955,7 @@ export function SangatInboxDrawer({
                                     className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold hover:border-[#C59B27]"
                                   >
                                     <UserPlus className="h-3 w-3 text-[#C59B27]" />
-                                    Add
+                                    {dict.inbox.add}
                                   </button>
                                 )}
                               </div>
@@ -977,7 +976,7 @@ export function SangatInboxDrawer({
                   {/* Incoming Requests */}
                   <section className="space-y-2.5">
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-                      Incoming Requests ({incomingRequests.length})
+                      {dict.inbox.incomingRequests} ({incomingRequests.length})
                     </h3>
                     {incomingRequests.length === 0 ? (
                       <div
@@ -988,7 +987,7 @@ export function SangatInboxDrawer({
                         }}
                         className="rounded-2xl border p-5 text-center text-xs"
                       >
-                        No incoming friend requests right now.
+                        {dict.inbox.noIncomingRequests}
                       </div>
                     ) : (
                       incomingRequests.map((req) => {
@@ -1048,7 +1047,7 @@ export function SangatInboxDrawer({
                                 className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-60"
                               >
                                 <Check className="h-3.5 w-3.5" />
-                                Accept
+                                {dict.inbox.accept}
                               </button>
                               <button
                                 type="button"
@@ -1077,7 +1076,7 @@ export function SangatInboxDrawer({
                   {/* Outgoing Pending Requests */}
                   <section className="space-y-2.5">
                     <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-                      Sent Requests ({outgoingRequests.length})
+                      {dict.inbox.sentRequests} ({outgoingRequests.length})
                     </h3>
                     {outgoingRequests.length === 0 ? (
                       <div
@@ -1088,7 +1087,7 @@ export function SangatInboxDrawer({
                         }}
                         className="rounded-2xl border p-5 text-center text-xs"
                       >
-                        No outgoing pending requests.
+                        {dict.inbox.noOutgoingRequests}
                       </div>
                     ) : (
                       outgoingRequests.map((req) => {
@@ -1130,7 +1129,7 @@ export function SangatInboxDrawer({
                                   style={{ color: "var(--theme-text-muted)" }}
                                   className="text-[11px] truncate"
                                 >
-                                  Pending • @{target.handle}
+                                  {dict.inbox.pending} • @{target.handle}
                                 </p>
                               </div>
                             </button>
@@ -1146,7 +1145,7 @@ export function SangatInboxDrawer({
                               className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/20 disabled:opacity-60"
                             >
                               <X className="h-3.5 w-3.5" />
-                              Cancel
+                              {dict.inbox.cancel}
                             </button>
                           </div>
                         );

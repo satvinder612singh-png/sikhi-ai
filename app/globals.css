@@ -272,9 +272,29 @@ html[data-theme="obsidian"] {
   /* Generous Gurmukhi line-height so Sihari/Bihari/Lavan/Dulavan vowel marks never clip */
   [lang="pa"],
   .font-gurmukhi {
-    font-family: var(--font-gurmukhi), "Noto Serif Gurmukhi", "Noto Sans Gurmukhi", serif;
-    line-height: 1.85;
+    font-family: var(--font-gurmukhi), "Noto Sans Gurmukhi", "Noto Serif Gurmukhi", sans-serif;
+    line-height: 1.75;
     letter-spacing: 0.01em;
+  }
+
+  /* Global Punjabi mode: crisp Noto Sans Gurmukhi stack across UI, headings & prose */
+  html[data-lang="pa"],
+  html[data-lang="pa"] body {
+    font-family: var(--font-gurmukhi), var(--font-sans), "Noto Sans Gurmukhi", sans-serif;
+  }
+
+  html[data-lang="pa"] .font-serif {
+    font-family: var(--font-gurmukhi), var(--font-serif), "Noto Sans Gurmukhi", serif;
+    line-height: 1.45;
+  }
+
+  html[data-lang="pa"] button,
+  html[data-lang="pa"] a,
+  html[data-lang="pa"] input,
+  html[data-lang="pa"] select,
+  html[data-lang="pa"] textarea {
+    font-family: var(--font-gurmukhi), var(--font-sans), "Noto Sans Gurmukhi", sans-serif;
+    line-height: 1.45;
   }
 
   ::selection {

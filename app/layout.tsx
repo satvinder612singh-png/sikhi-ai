@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter, Noto_Sans_Gurmukhi } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
+import { LanguageProvider } from "@/components/language-provider";
 import { AmbientBackground } from "@/components/ambient-background";
 import { CinematicBrandIntro } from "@/components/cinematic-brand-intro";
 import { SikhiIconDefs } from "@/components/sikhi-icons";
@@ -53,6 +54,10 @@ const THEME_INIT_SCRIPT = `
     var isDark = theme === "indigo" || theme === "obsidian";
     root.classList.toggle("dark", isDark);
     root.style.colorScheme = isDark ? "dark" : "light";
+    var savedLang = window.localStorage.getItem("learnsikhi_lang_v1");
+    var lang = savedLang === "pa" ? "pa" : "en";
+    root.setAttribute("lang", lang);
+    root.setAttribute("data-lang", lang);
   } catch (e) {}
 })();
 `;
@@ -85,21 +90,23 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
-          <SangatSocialProvider>
-            <CinematicBrandIntro />
-            <AmbientBackground />
-            <SikhiIconDefs />
-            <KirtanAudioProvider>
-              <KirtanPlayerProvider>
-                <div id="main-content" tabIndex={-1} className="outline-none">
-                  <PageTransitionShell>{children}</PageTransitionShell>
-                </div>
-                <SevaConcierge />
-              </KirtanPlayerProvider>
-            </KirtanAudioProvider>
-          </SangatSocialProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
+            <SangatSocialProvider>
+              <CinematicBrandIntro />
+              <AmbientBackground />
+              <SikhiIconDefs />
+              <KirtanAudioProvider>
+                <KirtanPlayerProvider>
+                  <div id="main-content" tabIndex={-1} className="outline-none">
+                    <PageTransitionShell>{children}</PageTransitionShell>
+                  </div>
+                  <SevaConcierge />
+                </KirtanPlayerProvider>
+              </KirtanAudioProvider>
+            </SangatSocialProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

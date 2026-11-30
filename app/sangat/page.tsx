@@ -9,6 +9,7 @@ import { BookOpen, Heart, Image as ImageIcon, Repeat2, Upload } from "lucide-rea
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
+import { useLanguage } from "@/components/language-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
@@ -384,6 +385,7 @@ const STORAGE_KEYS = {
 
 function SangatHubContent() {
   const { user } = useAuth();
+  const { dict, isPunjabi } = useLanguage();
   const { myProfile } = useSangatSocial();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1949,7 +1951,11 @@ function SangatHubContent() {
                   id="sangat-hero-badge"
                   pageKey="sangat"
                   tag="p"
-                  defaultText={heroInline?.badge || "LEARN SIKHI • EDITORIAL & VISUAL COMMONS"}
+                  defaultText={
+                    isPunjabi
+                      ? dict.hero.badge
+                      : heroInline?.badge || dict.hero.badge
+                  }
                   style={{ color: "var(--accent-text)" }}
                   className="text-[11px] font-semibold uppercase tracking-[0.18em]"
                 />
@@ -1968,7 +1974,11 @@ function SangatHubContent() {
                 id="sangat-hero-title"
                 pageKey="sangat"
                 tag="h1"
-                defaultText={heroInline?.title || heroSec?.customTitle || "SikhStacks & SikhInterest"}
+                defaultText={
+                  isPunjabi
+                    ? dict.hero.title
+                    : heroInline?.title || heroSec?.customTitle || dict.hero.title
+                }
                 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight"
               />
               <GodModeText
@@ -1976,9 +1986,11 @@ function SangatHubContent() {
                 pageKey="sangat"
                 tag="p"
                 defaultText={
-                  heroInline?.description ||
-                  heroSec?.customSubtitle ||
-                  "A safe space for Sikhs and scholars to share knowledge, sources, books, and work together."
+                  isPunjabi
+                    ? dict.hero.description
+                    : heroInline?.description ||
+                      heroSec?.customSubtitle ||
+                      dict.hero.description
                 }
                 style={{
                   color: "var(--theme-text-muted)",
@@ -2013,7 +2025,7 @@ function SangatHubContent() {
                     style={{ color: "var(--theme-text-muted)" }}
                     className="block text-[10px] font-medium truncate"
                   >
-                    View Profile →
+                    {dict.hero.viewProfile}
                   </span>
                 </span>
               </Link>
@@ -2043,12 +2055,12 @@ function SangatHubContent() {
               [
                 {
                   id: "sikhstacks",
-                  label: "SikhStacks",
+                  label: dict.hero.sikhStacksTab,
                   icon: <BookOpen className="w-4 h-4" />,
                 },
                 {
                   id: "sikhinterest",
-                  label: "SikhInterest",
+                  label: dict.hero.sikhInterestTab,
                   icon: <ImageIcon className="w-4 h-4" />,
                 },
               ] as const
@@ -2139,16 +2151,16 @@ function SangatHubContent() {
                     style={{ color: "var(--accent-text)" }}
                     className="text-[11px] font-semibold uppercase tracking-[0.18em]"
                   >
-                    SikhInterest • Visual Heritage Gallery
+                    {dict.hero.sikhInterestBadge}
                   </p>
                   <h2 className="font-serif text-xl sm:text-2xl font-bold">
-                    Paintings, Gurmukhi Calligraphy &amp; Visual Graphics
+                    {dict.hero.sikhInterestTitle}
                   </h2>
                 </div>
 
                 {isMaintenancePaused ? (
                   <span className="px-3.5 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs font-semibold">
-                    Community Submissions Paused
+                    {dict.hero.submissionsPaused}
                   </span>
                 ) : (
                   <button
@@ -2170,7 +2182,7 @@ function SangatHubContent() {
                     className="inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold hover:opacity-95 transition-opacity shrink-0"
                   >
                     <Upload className="w-4 h-4" />
-                    + Upload Art
+                    {dict.hero.uploadArt}
                   </button>
                 )}
               </section>

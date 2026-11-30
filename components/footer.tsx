@@ -1,18 +1,21 @@
+"use client";
+
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
-
-const COPYRIGHT_YEAR = 2026;
-
-const CORE_PAGES = [
-  { href: "/", label: "Home — SikhStacks & SikhInterest" },
-  { href: "/foundations", label: "Foundations of Sikhi" },
-  { href: "/granths", label: "Granths & Kirtan" },
-  { href: "/matriarchs", label: "Sikh Women" },
-  { href: "/games", label: "Sikhi Games" },
-  { href: "/news", label: "Explore & News" },
-];
+import { useLanguage } from "@/components/language-provider";
 
 export function Footer() {
+  const { dict } = useLanguage();
+
+  const corePages = [
+    { href: "/", label: dict.footer.homeLabel },
+    { href: "/foundations", label: dict.nav.foundations },
+    { href: "/granths", label: dict.nav.granths },
+    { href: "/matriarchs", label: dict.nav.matriarchs },
+    { href: "/games", label: dict.nav.games },
+    { href: "/news", label: dict.nav.news },
+  ];
+
   return (
     <footer
       style={{
@@ -38,7 +41,7 @@ export function Footer() {
                   style={{ color: "var(--accent-text, var(--accent-primary))" }}
                   className="text-xs font-semibold uppercase tracking-[0.2em]"
                 >
-                  Knowledge • Scholarship • Community
+                  {dict.footer.tagline}
                 </p>
               </div>
             </div>
@@ -47,20 +50,19 @@ export function Footer() {
               style={{ color: "var(--theme-text-muted)" }}
               className="max-w-lg text-sm sm:text-base leading-relaxed"
             >
-              A safe space for Sikhs and scholars to share knowledge, sources,
-              books, and work together.
+              {dict.footer.description}
             </p>
           </div>
 
-          <nav aria-label="Core Pages">
+          <nav aria-label={dict.footer.exploreHeading}>
             <h2
               style={{ color: "var(--accent-text, var(--accent-primary))" }}
               className="text-xs font-bold uppercase tracking-[0.2em]"
             >
-              Explore Learn Sikhi
+              {dict.footer.exploreHeading}
             </h2>
             <ul className="mt-4 space-y-2.5">
-              {CORE_PAGES.map((l) => (
+              {corePages.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}
@@ -82,7 +84,7 @@ export function Footer() {
           }}
           className="border-t pt-6 text-center text-xs"
         >
-          <p>© {COPYRIGHT_YEAR} Learn Sikhi. Built for lifelong learning and Sangat collaboration.</p>
+          <p>{dict.footer.copyright}</p>
         </div>
       </div>
     </footer>

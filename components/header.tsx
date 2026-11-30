@@ -12,6 +12,7 @@ import {
 import { MessageCircle } from "lucide-react";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { useLanguage } from "@/components/language-provider";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
@@ -73,8 +74,18 @@ const focusRing =
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
+  const { lang, setLang, dict } = useLanguage();
   const { myProfile, openInbox, totalBadgeCount, incomingRequests } =
     useSangatSocial();
+
+  const navLinks: { href: string; title: string; sub?: string }[] = [
+    { href: "/", title: dict.nav.home, sub: dict.nav.homeSub },
+    { href: "/foundations", title: dict.nav.foundations },
+    { href: "/granths", title: dict.nav.granths },
+    { href: "/matriarchs", title: dict.nav.matriarchs },
+    { href: "/games", title: dict.nav.games },
+    { href: "/news", title: dict.nav.news },
+  ];
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
@@ -359,7 +370,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           />
 
         <ul className="hidden items-center gap-1 xl:gap-2 lg:flex">
-          {LINKS.map((l) => {
+          {navLinks.map((l) => {
             const active = isActive(l.href);
             return (
               <li key={l.href} className="shrink-0">
@@ -386,7 +397,45 @@ export function Header({ solid = false }: { solid?: boolean }) {
             );
           })}
 
-          <li className="shrink-0 pl-2">
+          <li className="shrink-0 pl-1.5">
+            <div
+              role="group"
+              aria-label="Language switcher"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="inline-flex items-center rounded-full border p-0.5 text-[11px] font-bold"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                aria-pressed={lang === "en"}
+                className={`rounded-full px-2 py-1 transition-colors ${focusRing} ${
+                  lang === "en"
+                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] shadow-sm"
+                    : "opacity-75 hover:opacity-100"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                lang="pa"
+                onClick={() => setLang("pa")}
+                aria-pressed={lang === "pa"}
+                className={`font-gurmukhi rounded-full px-2 py-1 transition-colors leading-none ${focusRing} ${
+                  lang === "pa"
+                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] shadow-sm"
+                    : "opacity-75 hover:opacity-100"
+                }`}
+              >
+                ਪੰਜਾਬੀ
+              </button>
+            </div>
+          </li>
+
+          <li className="shrink-0 pl-1">
             <ThemeSwitcher />
           </li>
 
@@ -410,7 +459,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
                 <MessageCircle className="h-3.5 w-3.5 text-[#C59B27]" />
-                <span>Inbox</span>
+                <span>{dict.nav.inbox}</span>
                 {totalBadgeCount > 0 && (
                   <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[10px] font-extrabold text-[#18181B]">
                     {totalBadgeCount > 99 ? "99+" : totalBadgeCount}
@@ -432,7 +481,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   size="sm"
                   className="!h-6 !w-6 !rounded-full !border"
                 />
-                <span>Profile</span>
+                <span>{dict.nav.profile}</span>
               </Link>
               <button
                 type="button"
@@ -440,7 +489,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 title={user.email ?? undefined}
                 className={`whitespace-nowrap px-2 py-1.5 text-xs font-medium opacity-75 hover:opacity-100 ${focusRing}`}
               >
-                Sign out
+                {dict.nav.signOut}
               </button>
             </li>
           ) : (
@@ -450,7 +499,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 style={{ backgroundColor: "var(--accent-primary)", color: "#FFFFFF" }}
                 className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold shadow-sm transition hover:brightness-105 ${focusRing}`}
               >
-                Sign in
+                {dict.nav.signIn}
               </Link>
             </li>
           )}
@@ -523,6 +572,41 @@ export function Header({ solid = false }: { solid?: boolean }) {
               )}
             </button>
           )}
+          <div
+            role="group"
+            aria-label="Language switcher"
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              borderColor: "var(--border-subtle)",
+            }}
+            className="inline-flex items-center rounded-full border p-0.5 text-[10px] font-bold"
+          >
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              aria-pressed={lang === "en"}
+              className={`rounded-full px-1.5 py-0.5 transition-colors ${focusRing} ${
+                lang === "en"
+                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
+                  : "opacity-75"
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              lang="pa"
+              onClick={() => setLang("pa")}
+              aria-pressed={lang === "pa"}
+              className={`font-gurmukhi rounded-full px-1.5 py-0.5 transition-colors leading-none ${focusRing} ${
+                lang === "pa"
+                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
+                  : "opacity-75"
+              }`}
+            >
+              ਪੰ
+            </button>
+          </div>
           <ThemeSwitcher />
           <button
             type="button"
@@ -530,10 +614,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
             className={`whitespace-nowrap rounded-md border px-3 py-1.5 text-xs uppercase tracking-[0.2em] font-semibold ${focusRing}`}
             aria-expanded={open}
             aria-controls={menuId}
-            aria-label={open ? "Close menu" : "Open menu"}
+            aria-label={open ? dict.nav.close : dict.nav.menu}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? "Close" : "Menu"}
+            {open ? dict.nav.close : dict.nav.menu}
           </button>
         </div>
       </nav>
@@ -566,7 +650,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         className="mx-4 mt-2 mb-3 rounded-2xl border p-2 shadow-xl backdrop-blur-xl lg:hidden"
       >
         <ul className="flex flex-col">
-          {LINKS.map((l) => (
+          {navLinks.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
@@ -599,7 +683,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       size="sm"
                       className="!h-6 !w-6 !rounded-full !border"
                     />
-                    <span>Profile</span>
+                    <span>{dict.nav.profile}</span>
                   </Link>
                   <button
                     type="button"
@@ -610,7 +694,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C59B27]"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
-                    <span>Inbox</span>
+                    <span>{dict.nav.inbox}</span>
                     {totalBadgeCount > 0 && (
                       <span className="rounded-full bg-[#C59B27] px-1.5 py-0.5 text-[10px] font-extrabold text-[#18181B]">
                         {totalBadgeCount}
@@ -626,7 +710,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   }}
                   className="text-sm font-medium opacity-75"
                 >
-                  Sign out
+                  {dict.nav.signOut}
                 </button>
               </div>
             ) : (
@@ -636,7 +720,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 style={{ color: "var(--accent-primary)" }}
                 className="block px-3 py-2.5 text-sm font-bold"
               >
-                Sign in
+                {dict.nav.signIn}
               </Link>
             )}
           </li>
