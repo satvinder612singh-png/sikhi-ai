@@ -109,6 +109,7 @@ export function AdaptiveBrandPill({
       className={`relative shrink-0 origin-left ${className}`}
     >
       <Link
+        id="learnsikhi-header-brand-pill"
         href="/"
         onClick={handleBrandClick}
         aria-label={

@@ -36,6 +36,26 @@ service firebase.storage {
         );
     }
 
+    match /sikhstacks/{userId}/{fileName} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if request.auth != null
+        && (
+          request.auth.uid == userId
+          || (
+            request.auth.token.email_verified == true
+            && request.auth.token.email in [
+              'satvinder612singh@gmail.com',
+              'student1313@learnsikhi.com'
+            ]
+          )
+        );
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

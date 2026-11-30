@@ -33,6 +33,11 @@ import {
   STARTER_SIKHSTACKS_ARTICLES,
   STARTER_UPVOTE_COUNTS,
 } from "@/lib/starter-community-content";
+import {
+  compressSikhStacksCover,
+  uploadSikhStacksCoverImage,
+} from "@/lib/sikhstacks-media";
+import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { isStealthAdminEmail } from "@/components/editable-heritage-image";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
@@ -54,6 +59,49 @@ export type SikhStacksPostType = (typeof SIKHSTACKS_POST_TYPES)[number];
 function estimateReadMinutes(markdown: string): number {
   const words = markdown.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 220));
+}
+
+function extractQuickTakeaways(post: ArticleRecord): string[] {
+  const lines = (post.content_markdown || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const takeaways: string[] = [];
+  if (post.summary_short) {
+    takeaways.push(post.summary_short);
+  }
+
+  for (const line of lines) {
+    if (takeaways.length >= 4) break;
+    if (/^[-*•]\s+/.test(line) || /^\d+\.\s+/.test(line) || /^>\s+/.test(line)) {
+      const cleaned = line
+        .replace(/^[-*•>\d.]+\s*/, "")
+        .replace(/[*_`~]/g, "")
+        .trim();
+      if (cleaned.length > 16 && !takeaways.includes(cleaned)) {
+        takeaways.push(cleaned);
+      }
+    }
+  }
+
+  if (takeaways.length < 2) {
+    const bodyText = (post.content_markdown || "")
+      .replace(/^#{1,6}\s+.*$/gm, "")
+      .replace(/[*_`~>#]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const sentences = bodyText
+      .split(/(?<=[.!?।॥])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 24);
+    for (const s of sentences) {
+      if (takeaways.length >= 3) break;
+      if (!takeaways.includes(s)) takeaways.push(s);
+    }
+  }
+
+  return takeaways.slice(0, 4);
 }
 
 function formatShortDate(iso: string): string {
@@ -83,6 +131,25 @@ export function SikhStacksHub() {
   const [reshareTarget, setReshareTarget] = useState<ReshareTarget | null>(null);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [showSignInPrompt, setShowSignInPrompt] = useState(false);
+  const [readMode, setReadMode] = useState<"full" | "summary">("full");
+  const [expandedCardSummaries, setExpandedCardSummaries] = useState<
+    Record<string, boolean>
+  >({});
+
+  useEffect(() => {
+    setReadMode("full");
+  }, [selectedPost?.id]);
+
+  const toggleCardSummary = useCallback(
+    (postId: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setExpandedCardSummaries((prev) => ({
+        ...prev,
+        [postId]: !prev[postId],
+      }));
+    },
+    []
+  );
 
   // Hydrate persisted upvotes & bookmarks
   useEffect(() => {
@@ -333,23 +400,35 @@ export function SikhStacksHub() {
   const handleUploadCover = async (file: File) => {
     setUploadingCover(true);
     setStatusMessage(null);
+    let tempPreview: string | null = null;
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/upload-image", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.url) {
-        throw new Error(data?.error || "Cover upload failed.");
+      const compressed = await compressSikhStacksCover(file);
+      tempPreview = compressed.previewUrl;
+      setCoverImageUrl(compressed.previewUrl);
+
+      if (user?.id) {
+        const { url } = await uploadSikhStacksCoverImage(user.id, file);
+        setCoverImageUrl(url);
+      } else {
+        const formData = new FormData();
+        formData.append("file", compressed.blob, compressed.safeName);
+        const res = await fetch("/api/upload-image", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || "Cover upload failed.");
+        }
+        setCoverImageUrl(data.url);
       }
-      setCoverImageUrl(data.url);
     } catch (err) {
+      setCoverImageUrl("");
       setStatusMessage(
         err instanceof Error ? err.message : "Could not upload cover image."
       );
     } finally {
+      if (tempPreview) URL.revokeObjectURL(tempPreview);
       setUploadingCover(false);
     }
   };
@@ -468,15 +547,24 @@ export function SikhStacksHub() {
         >
           {selectedPost.cover_image_url && (
             <div
-              className="w-full max-h-[24rem] overflow-hidden border-b"
+              className="relative w-full h-64 sm:h-80 overflow-hidden border-b bg-zinc-950"
               style={{ borderColor: "var(--border-subtle)" }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedPost.cover_image_url}
                 alt={selectedPost.title}
-                className="w-full h-full max-h-[24rem] object-cover"
+                className="w-full h-full object-cover"
               />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
+              <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+                <span className="rounded-full border border-amber-300/45 bg-black/55 px-3 py-1 font-bold uppercase tracking-wider text-amber-200 backdrop-blur-md">
+                  {selectedPost.category}
+                </span>
+                <span className="rounded-full border border-white/25 bg-black/55 px-3 py-1 font-semibold backdrop-blur-md">
+                  {estimateReadMinutes(selectedPost.content_markdown)} min read
+                </span>
+              </div>
             </div>
           )}
 
@@ -670,11 +758,108 @@ export function SikhStacksHub() {
               )}
             </header>
 
-            <div className="max-w-none">
-              <ArticleMarkdownRenderer
-                content={selectedPost.content_markdown}
+            {/* Interactive Controls: Voice Helper + Quick Summary / Full Read Toggle */}
+            <div className="space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div
+                  role="tablist"
+                  aria-label="Reading view mode"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex rounded-full border p-1 self-start"
+                >
+                  {(
+                    [
+                      { id: "summary", label: "Quick Summary (~30s)" },
+                      {
+                        id: "full",
+                        label: `Full Read (${estimateReadMinutes(
+                          selectedPost.content_markdown
+                        )} min)`,
+                      },
+                    ] as const
+                  ).map((m) => {
+                    const active = readMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setReadMode(m.id)}
+                        className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                          active ? "text-[#18181B]" : "opacity-80 hover:opacity-100"
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="sikhstacks-read-mode-pill"
+                            transition={{
+                              type: "spring",
+                              stiffness: 380,
+                              damping: 32,
+                            }}
+                            className="absolute inset-0 rounded-full bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                          />
+                        )}
+                        <span className="relative z-10">{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <VoiceReaderBar
+                title={selectedPost.title}
+                text={`${selectedPost.title}. ${selectedPost.summary_short || ""}. ${
+                  readMode === "summary"
+                    ? extractQuickTakeaways(selectedPost).join(". ")
+                    : selectedPost.content_markdown
+                }`}
+                sourceKey={`${selectedPost.id}-${readMode}`}
+                label="Listen to Article"
               />
             </div>
+
+            {readMode === "summary" ? (
+              <div
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                }}
+                className="rounded-2xl border p-5 sm:p-6 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Key Takeaways
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setReadMode("full")}
+                    className="text-xs font-bold text-[#C59B27] hover:underline"
+                  >
+                    Switch to Full Read →
+                  </button>
+                </div>
+                <ul className="space-y-2.5 text-sm sm:text-base leading-relaxed">
+                  {extractQuickTakeaways(selectedPost).map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <span className="mt-1.5 h-2 w-2 rounded-full bg-[#C59B27] shrink-0" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="max-w-none">
+                <ArticleMarkdownRenderer
+                  content={selectedPost.content_markdown}
+                />
+              </div>
+            )}
 
             <footer
               style={{
@@ -1099,10 +1284,11 @@ export function SikhStacksHub() {
                     <input
                       ref={coverInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => {
                         const file = e.target.files?.[0];
+                        e.target.value = "";
                         if (file) void handleUploadCover(file);
                       }}
                     />
@@ -1110,6 +1296,7 @@ export function SikhStacksHub() {
                       type="button"
                       onClick={() => coverInputRef.current?.click()}
                       disabled={uploadingCover}
+                      title="JPG, PNG, or WebP (max 3MB)"
                       style={{
                         borderColor: "var(--border-subtle)",
                         backgroundColor: "var(--bg-tertiary)",
@@ -1120,8 +1307,8 @@ export function SikhStacksHub() {
                       {uploadingCover
                         ? "Uploading…"
                         : coverImageUrl
-                        ? "Change Cover"
-                        : "Cover Image"}
+                        ? "Change Cover (max 3MB)"
+                        : "Upload Cover Image (JPG/PNG/WebP · max 3MB)"}
                     </button>
                   </div>
                 </div>
@@ -1344,12 +1531,48 @@ export function SikhStacksHub() {
                       {post.title}
                     </h3>
 
-                    <p
-                      style={{ color: "var(--theme-text-muted)" }}
-                      className="text-sm leading-relaxed line-clamp-3"
+                    {expandedCardSummaries[post.id] ? (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                        className="rounded-xl border p-3 space-y-1.5 text-xs"
+                      >
+                        <p className="font-bold uppercase tracking-wider text-[10px] text-[#C59B27]">
+                          Quick Summary • {readMins} min full read
+                        </p>
+                        <ul className="space-y-1 leading-relaxed">
+                          {extractQuickTakeaways(post)
+                            .slice(0, 3)
+                            .map((pt, i) => (
+                              <li key={i} className="flex items-start gap-1.5">
+                                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C59B27] shrink-0" />
+                                <span>{pt}</span>
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-sm leading-relaxed line-clamp-3"
+                      >
+                        {post.summary_short}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => toggleCardSummary(post.id, e)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C59B27] hover:underline"
                     >
-                      {post.summary_short}
-                    </p>
+                      <Sparkles className="h-3 w-3" />
+                      {expandedCardSummaries[post.id]
+                        ? "Show Preview"
+                        : `Quick Summary (${readMins}m read)`}
+                    </button>
                   </div>
 
                   <div

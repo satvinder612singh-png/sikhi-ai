@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSlideVariants } from "@/lib/motion-presets";
+import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import {
   COMMONS_ART,
   ChitrakariCardHeader,
@@ -2332,6 +2333,27 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
     }
   })();
 
+  const slideSpeechText = (() => {
+    switch (SLIDES[index].id) {
+      case "who":
+        return "Who is a Sikh? Rooted in the Gurmukhi word meaning seeker and lifelong student. Sikhs follow One Universal Creator, Ik Onkar, the teachings of the Ten Guru Sahibs, and the eternal Guru, Sri Guru Granth Sahib Ji. The three foundational pillars are Naam Japo, Kirat Karo, and Vand Chhako.";
+      case "fiveks":
+        return `The 5 Ks or Panj Kakaar gifted by Guru Gobind Singh Ji on Vaisakhi 1699: ${FIVE_KS.map((k) => `${k.name}, ${k.meaning}. ${k.symbolism}`).join(" ")}`;
+      case "gurus":
+        return `The 10 Guru Sahibs & Eternal Guru: ${GURUS.map((g) => `${g.name}: ${g.contribution}`).join(" ")}`;
+      case "pyare":
+        return `The Panj Pyare, the Five Beloved Ones of 1699: ${PANJ_PYARE.map((p) => `${p.name} from ${p.from}. ${p.note}`).join(" ")}`;
+      case "sahibzaade":
+        return `The Chaar Sahibzaade and Mata Gujri Ji: ${SAHIBZAADE.map((s) => `${s.name}, ${s.age}, ${s.place}. ${s.note}`).join(" ")} And ${MATA_GUJRI.name}: ${MATA_GUJRI.note}`;
+      case "shaheeds":
+        return `Iconic Shaheeds of the Panth: ${SHAHEEDS.map((s) => `${s.name}, ${s.year}. ${s.note}`).join(" ")}`;
+      default: {
+        const ns = getNanakshahiDate(new Date());
+        return `Today in the Nanakshahi calendar is ${ns.month.name} ${ns.day}, Nanakshahi year ${ns.nsYear}, during the season of ${ns.month.season}.`;
+      }
+    }
+  })();
+
   const layoutCfg = cms.layoutConfig || {};
   const deckSec = (
     cms as unknown as {
@@ -2479,6 +2501,13 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           );
         })}
       </div>
+
+      <VoiceReaderBar
+        title={SLIDES[index].title}
+        text={slideSpeechText}
+        sourceKey={`foundations-${SLIDES[index].id}`}
+        label={`Listen · ${SLIDES[index].short}`}
+      />
 
       <div
         className="touch-pan-y"
