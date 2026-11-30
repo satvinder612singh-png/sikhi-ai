@@ -4,8 +4,6 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const VERIFIED_TRACK_URLS: Record<string, string> = {
-  // Sri Harmandir Sahib (Darbar Sahib), Amritsar Live 24/7 SGPC Stream
-  sgpc_live: "https://live.sgpc.net:8443/;nocache=1",
   // Puratan Kirtan Masters (Archive.org verified masters)
   vol1a: "https://archive.org/download/a-volume-1/A%20-%20volume%201.mp3",
   vol2a: "https://archive.org/download/a-volume-1/A%20-%20volume%202.mp3",
@@ -26,8 +24,6 @@ function isAllowedAudioHost(hostname: string): boolean {
     host.endsWith(".gurmatveechar.com") ||
     host === "archive.org" ||
     host.endsWith(".archive.org") ||
-    host === "live.sgpc.net" ||
-    host.endsWith(".sgpc.net") ||
     host === "upload.wikimedia.org" ||
     host === "sikhnet.com" ||
     host.endsWith(".sikhnet.com")
@@ -40,7 +36,7 @@ function resolveTargetUrl(req: NextRequest): { url: string; isLive: boolean } | 
   if (trackKey && VERIFIED_TRACK_URLS[trackKey]) {
     return {
       url: VERIFIED_TRACK_URLS[trackKey],
-      isLive: trackKey === "sgpc_live",
+      isLive: false,
     };
   }
 
@@ -62,7 +58,7 @@ function resolveTargetUrl(req: NextRequest): { url: string; isLive: boolean } | 
       ) {
         return {
           url: parsed.toString(),
-          isLive: parsed.hostname.toLowerCase().includes("live.sgpc.net"),
+          isLive: false,
         };
       }
     } catch {

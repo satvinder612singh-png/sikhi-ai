@@ -349,13 +349,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
     id: "khalsa-dharam-shastar",
     numeral: "੬",
     category: "Gurmat Musicology & Rehit",
-    title: "Khalsa Dharam Shastar (Sikh Sanskar & Rehit Maryada)",
+    title: "Khalsa Dharam Shastar (Puratan Khalsa Sanskars & Rehitnamas)",
     gurmukhiTitle: "ਖ਼ਾਲਸਾ ਧਰਮ ਸ਼ਾਸਤ੍ਰ",
     author: "Bhai Avtar Singh Vahiria",
     period: "Published 1914 CE • Lahore",
     volumesCount: "Complete Treatise on Khalsa Sanskars & Code of Conduct",
     summary:
-      "Comprehensive pre-SGPC compilation of traditional Khalsa ceremonies (Sanskars), Amrit Sanchar injunctions, and historical Rehitnamas.",
+      "Early 20th-century historical compilation of traditional Khalsa ceremonies (Sanskars), Amrit Sanchar injunctions, and Puratan Rehitnamas.",
     significance:
       "Documents late-19th and early-20th century Panthic liturgical practices and classical Rehitnama traditions.",
     editions: [

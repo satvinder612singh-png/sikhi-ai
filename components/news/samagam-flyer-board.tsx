@@ -13,6 +13,7 @@ import {
   ImagePlus,
   Loader2,
   MapPin,
+  Pencil,
   Plus,
   Search,
   Share2,
@@ -53,6 +54,7 @@ import {
   STARTER_SAMAGAM_FLYERS,
   SUGGESTED_FLYER_TAGS,
   toggleFlyerVerifiedDoc,
+  updateSamagamFlyerDoc,
   type FlyerCategory,
   type SamagamFlyerRecord,
 } from "@/lib/samagam-flyers";
@@ -83,6 +85,7 @@ function docToFlyer(
     is_verified_organizer: Boolean(data.is_verified_organizer),
     notes: String(data.notes || ""),
     created_at: normalizeFlyerTimestamp(data.created_at),
+    edited_at: data.edited_at ? normalizeFlyerTimestamp(data.edited_at) : null,
     isCuratedSample: false,
   };
 }
@@ -110,6 +113,22 @@ export function SamagamFlyerBoard() {
   const [zoomLevel, setZoomLevel] = useState<1 | 1.75 | 2.5>(1);
   const [shareCopied, setShareCopied] = useState(false);
   const [lightboxBusy, setLightboxBusy] = useState(false);
+
+  // Lightbox inline edit state
+  const [editingFlyer, setEditingFlyer] = useState(false);
+  const [editTitle, setEditTitle] = useState("");
+  const [editVenue, setEditVenue] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editTime, setEditTime] = useState("");
+  const [editCountry, setEditCountry] = useState("");
+  const [editCity, setEditCity] = useState("");
+  const [editCategory, setEditCategory] =
+    useState<FlyerCategory>("Kirtan Samagam");
+  const [editOrganizer, setEditOrganizer] = useState("");
+  const [editTags, setEditTags] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Upload modal state
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -193,12 +212,18 @@ export function SamagamFlyerBoard() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setLightboxFlyer(null);
+        setEditingFlyer(false);
         setUploadOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [lightboxFlyer, uploadOpen]);
+
+  useEffect(() => {
+    setEditingFlyer(false);
+    setEditError(null);
+  }, [lightboxFlyer?.id]);
 
   // Dynamic countries & counts
   const { countryPills, popularTags } = useMemo(() => {
@@ -443,6 +468,86 @@ export function SamagamFlyerBoard() {
       // Ignore error
     } finally {
       setLightboxBusy(false);
+    }
+  };
+
+  const startEditingFlyer = (flyer: SamagamFlyerRecord) => {
+    if (flyer.isCuratedSample || !user?.id || flyer.created_by_uid !== user.id) {
+      return;
+    }
+    setEditTitle(flyer.title);
+    setEditVenue(flyer.venue);
+    setEditDate(flyer.event_date);
+    setEditTime(flyer.event_time);
+    setEditCountry(flyer.country);
+    setEditCity(flyer.city);
+    const matchedCat = FLYER_CATEGORIES.includes(
+      flyer.category as FlyerCategory
+    )
+      ? (flyer.category as FlyerCategory)
+      : "Kirtan Samagam";
+    setEditCategory(matchedCat);
+    setEditOrganizer(flyer.organizer_name);
+    setEditTags(flyer.tags.join(", "));
+    setEditNotes(flyer.notes || "");
+    setEditError(null);
+    setEditingFlyer(true);
+  };
+
+  const handleSaveFlyerEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lightboxFlyer || !user?.id || lightboxFlyer.created_by_uid !== user.id) {
+      return;
+    }
+    if (
+      !editTitle.trim() ||
+      !editVenue.trim() ||
+      !editDate.trim() ||
+      !editCountry.trim()
+    ) {
+      setEditError(
+        "Program Title, Gurdwara / Venue, Date, and Country are required."
+      );
+      return;
+    }
+
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const parsedTags = editTags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 12);
+
+      const patch = {
+        title: editTitle.trim(),
+        venue: editVenue.trim(),
+        event_date: editDate.trim(),
+        event_time: editTime.trim() || "Evening Program",
+        country: editCountry.trim(),
+        city: editCity.trim() || editCountry.trim(),
+        category: editCategory,
+        organizer_name:
+          editOrganizer.trim() || lightboxFlyer.organizer_name || "Sangat Organizer",
+        tags: parsedTags,
+        notes: editNotes.trim(),
+      };
+
+      await updateSamagamFlyerDoc(lightboxFlyer.id, patch);
+
+      setLightboxFlyer({
+        ...lightboxFlyer,
+        ...patch,
+        edited_at: new Date().toISOString(),
+      });
+      setEditingFlyer(false);
+    } catch (err) {
+      setEditError(
+        err instanceof Error ? err.message : "Could not save flyer changes."
+      );
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -872,6 +977,7 @@ export function SamagamFlyerBoard() {
                         className="truncate font-medium"
                       >
                         By {flyer.organizer_name}
+                        {flyer.edited_at ? " · Edited" : ""}
                       </span>
                       <span className="font-bold text-[#C59B27] shrink-0">
                         Open Flyer →
@@ -986,6 +1092,19 @@ export function SamagamFlyerBoard() {
                           Verified Official Organizer
                         </span>
                       )}
+                      {lightboxFlyer.edited_at && (
+                        <span
+                          title={new Date(lightboxFlyer.edited_at).toLocaleString()}
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--theme-text-muted)",
+                          }}
+                          className="rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                        >
+                          Edited
+                        </span>
+                      )}
                     </div>
                     <h3 className="font-serif text-2xl font-bold leading-snug">
                       {lightboxFlyer.title}
@@ -1006,6 +1125,291 @@ export function SamagamFlyerBoard() {
                   </button>
                 </div>
 
+                {editingFlyer ? (
+                  <form
+                    onSubmit={(e) => void handleSaveFlyerEdit(e)}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="rounded-2xl border p-4 space-y-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+                        Edit Samagam Flyer Details
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEditingFlyer(false)}
+                        className="text-[11px] font-semibold hover:underline"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="block text-[11px] font-semibold"
+                      >
+                        Program Title
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={140}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Gurdwara / Venue
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={160}
+                          value={editVenue}
+                          onChange={(e) => setEditVenue(e.target.value)}
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Category
+                        </label>
+                        <select
+                          value={editCategory}
+                          onChange={(e) =>
+                            setEditCategory(e.target.value as FlyerCategory)
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        >
+                          {FLYER_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Date
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={editDate}
+                          onChange={(e) => setEditDate(e.target.value)}
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Time
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={60}
+                          value={editTime}
+                          onChange={(e) => setEditTime(e.target.value)}
+                          placeholder="e.g., 6:00 PM – 9:00 PM"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Country
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          maxLength={60}
+                          value={editCountry}
+                          onChange={(e) => setEditCountry(e.target.value)}
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          City
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={80}
+                          value={editCity}
+                          onChange={(e) => setEditCity(e.target.value)}
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Organizer Name
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={editOrganizer}
+                          onChange={(e) => setEditOrganizer(e.target.value)}
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <label
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="block text-[11px] font-semibold"
+                        >
+                          Tags (comma-separated)
+                        </label>
+                        <input
+                          type="text"
+                          value={editTags}
+                          onChange={(e) => setEditTags(e.target.value)}
+                          placeholder="Akhand Kirtan, Langar"
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="block text-[11px] font-semibold"
+                      >
+                        Notes / Program Details
+                      </label>
+                      <textarea
+                        rows={3}
+                        maxLength={800}
+                        value={editNotes}
+                        onChange={(e) => setEditNotes(e.target.value)}
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                      />
+                    </div>
+
+                    {editError && (
+                      <p className="text-xs font-semibold text-red-400">
+                        {editError}
+                      </p>
+                    )}
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        disabled={savingEdit}
+                        onClick={() => setEditingFlyer(false)}
+                        style={{ borderColor: "var(--border-subtle)" }}
+                        className="rounded-xl border px-3.5 py-2 text-xs font-semibold"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={savingEdit}
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                          color: "var(--cta-text)",
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
+                      >
+                        {savingEdit ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Saving…
+                          </>
+                        ) : (
+                          "Save Flyer Changes"
+                        )}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
                 <div
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
@@ -1114,8 +1518,10 @@ export function SamagamFlyerBoard() {
                     targetAuthorName={lightboxFlyer.organizer_name}
                   />
                 </div>
+                  </>
+                )}
 
-                {/* Admin Verify & Owner/Admin Delete */}
+                {/* Owner Edit, Admin Verify & Owner/Admin Delete */}
                 {!lightboxFlyer.isCuratedSample &&
                   (isAdmin ||
                     (user?.id &&
@@ -1124,6 +1530,24 @@ export function SamagamFlyerBoard() {
                       style={{ borderColor: "var(--border-subtle)" }}
                       className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
                     >
+                      {user?.id &&
+                        lightboxFlyer.created_by_uid === user.id &&
+                        !editingFlyer && (
+                          <button
+                            type="button"
+                            disabled={lightboxBusy}
+                            onClick={() => startEditingFlyer(lightboxFlyer)}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                              color: "var(--accent-text, var(--accent-primary))",
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27] disabled:opacity-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit Flyer
+                          </button>
+                        )}
                       {isAdmin && (
                         <button
                           type="button"

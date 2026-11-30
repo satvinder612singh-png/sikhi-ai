@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import {
   listArticles,
   slugifyArticleTitle,
+  updateArticleFieldsByAuthor,
   upsertArticleRecord,
   verifyFounderAdminHeader,
   wipeAllArticlesAndFeeds,
@@ -164,9 +165,10 @@ export async function POST(req: Request) {
         ? body.cover_image_url.trim()
         : null,
     author_id:
-      typeof body.author_id === "string" && body.author_id.trim()
+      currentUser?.id ||
+      (typeof body.author_id === "string" && body.author_id.trim()
         ? body.author_id.trim()
-        : null,
+        : null),
     author_name:
       String(body.author_name || "").trim() || "Learn Sikhi Contributor",
     source_name:
@@ -209,6 +211,156 @@ export async function POST(req: Request) {
       status: 201,
       headers: { "Cache-Control": "no-store, max-age=0" },
     }
+  );
+}
+
+export async function PATCH(req: Request) {
+  const { user: currentUser, isAdmin: isSessionAdmin } =
+    await getVerifiedSessionUser(req);
+  const isHeaderAdmin = verifyFounderAdminHeader(req);
+  const isAdmin = isSessionAdmin || isHeaderAdmin;
+
+  if (!currentUser && !isHeaderAdmin) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized: Sign in required to edit this article." },
+      { status: 401 }
+    );
+  }
+
+  if (currentUser && !isAdmin) {
+    const sanction = await checkUserPostingAllowed(currentUser.id);
+    if (!sanction.allowed) {
+      return NextResponse.json(
+        { ok: false, error: sanction.reason || "Account restricted from editing." },
+        { status: 403 }
+      );
+    }
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Invalid JSON body." },
+      { status: 400 }
+    );
+  }
+
+  const id = String(body.id || "").trim();
+  const title = String(body.title || "").trim();
+  const contentMarkdown = String(body.content_markdown || "").trim();
+  const rawSummary = String(body.summary_short || "").trim();
+  const summaryShort = (
+    rawSummary ||
+    contentMarkdown.replace(/[#>*_`[\]()]/g, "").trim().slice(0, 200)
+  ).slice(0, 500);
+
+  if (!id) {
+    return NextResponse.json(
+      { ok: false, error: "Article ID is required." },
+      { status: 400 }
+    );
+  }
+  if (title.length < 3 || title.length > 180) {
+    return NextResponse.json(
+      { ok: false, error: "Title must be between 3 and 180 characters." },
+      { status: 400 }
+    );
+  }
+  if (contentMarkdown.length < 20) {
+    return NextResponse.json(
+      { ok: false, error: "Article body must be at least 20 characters." },
+      { status: 400 }
+    );
+  }
+
+  let coverImageUrl: string | null = null;
+  if (typeof body.cover_image_url === "string" && body.cover_image_url.trim()) {
+    const candidate = body.cover_image_url.trim();
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        coverImageUrl = parsed.toString().slice(0, 1000);
+      }
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "Cover image must be a valid URL." },
+        { status: 400 }
+      );
+    }
+  }
+
+  const rawSourceUrl = String(body.source_url || "").trim();
+  let validatedSourceUrl: string | null = null;
+  if (rawSourceUrl) {
+    try {
+      const parsed = new URL(
+        /^https?:\/\//i.test(rawSourceUrl)
+          ? rawSourceUrl
+          : `https://${rawSourceUrl}`
+      );
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        validatedSourceUrl = parsed.toString();
+      }
+    } catch {
+      validatedSourceUrl = null;
+    }
+  }
+
+  const tags = Array.isArray(body.tags)
+    ? body.tags
+        .map((t) => String(t || "").trim())
+        .filter(Boolean)
+        .slice(0, 8)
+    : typeof body.tags === "string"
+      ? body.tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+
+  const category = String(body.category || "").trim() || "Research & Essay";
+  const sourceName =
+    String(body.source_name || "").trim() || "SikhStacks Original";
+
+  const result = await updateArticleFieldsByAuthor({
+    id,
+    requesterUid: currentUser?.id ?? null,
+    isAdmin,
+    patch: {
+      title,
+      summary_short: summaryShort,
+      content_markdown: contentMarkdown,
+      cover_image_url: coverImageUrl,
+      source_name: sourceName,
+      source_url: validatedSourceUrl,
+      category,
+      tags: tags.length > 0 ? tags : [category],
+    },
+  });
+
+  if (!result.ok || !result.article) {
+    return NextResponse.json(
+      { ok: false, error: result.error || "Could not update article." },
+      { status: result.status || 500 }
+    );
+  }
+
+  try {
+    revalidatePath("/articles");
+    revalidatePath(`/articles/${result.article.slug}`);
+    revalidatePath("/sangat");
+    revalidatePath("/studio");
+    revalidatePath("/");
+  } catch {
+    // ignore outside request context
+  }
+
+  return NextResponse.json(
+    { ok: true, article: result.article },
+    { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
 }
 

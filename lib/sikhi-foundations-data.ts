@@ -78,7 +78,7 @@ export const FIXED_EVENTS: SikhiEvent[] = [
 
 /** Lunar (Bikrami) observances — date changes yearly. */
 export const MOVEABLE_NOTES: { title: string; detail: string }[] = [
-  { title: "Parkash Purab — Guru Nanak Dev Ji (Katak Puranmashi)", detail: "Falls on the full moon of Katak, usually in November. Confirm the day with SGPC or your Gurdwara." },
+  { title: "Parkash Purab — Guru Nanak Dev Ji (Katak Puranmashi)", detail: "Falls on the full moon of Katak, usually in November. Confirm the observance date with your local Gurdwara Sangat." },
   { title: "Bandi Chhor Divas (Diwali)", detail: "Guru Hargobind Sahib Ji's release with 52 princes from Gwalior; follows the lunar calendar." },
   { title: "Hola Mahalla", detail: "Day after Holi at Anandpur Sahib — martial arts, kirtan and gatka." },
 ];

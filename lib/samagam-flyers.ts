@@ -74,6 +74,7 @@ export interface SamagamFlyerRecord {
   is_verified_organizer: boolean;
   notes: string;
   created_at: string;
+  edited_at?: string | null;
   isCuratedSample?: boolean;
 }
 
@@ -228,6 +229,44 @@ export async function toggleFlyerVerifiedDoc(
   if (!db) throw new Error("Firestore is not configured.");
   await updateDoc(doc(db, "samagam_flyers", flyerId), {
     is_verified_organizer: Boolean(verified),
+  });
+}
+
+export async function updateSamagamFlyerDoc(
+  flyerId: string,
+  patch: {
+    title: string;
+    venue: string;
+    event_date: string;
+    event_time: string;
+    country: string;
+    city: string;
+    category: FlyerCategory;
+    organizer_name: string;
+    tags: string[];
+    notes: string;
+  }
+): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) throw new Error("Firestore is not configured.");
+
+  const cleanTags = patch.tags
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
+  await updateDoc(doc(db, "samagam_flyers", flyerId), {
+    title: patch.title.trim().slice(0, 140),
+    venue: patch.venue.trim().slice(0, 160),
+    event_date: patch.event_date.trim().slice(0, 40),
+    event_time: (patch.event_time.trim() || "Evening Program").slice(0, 60),
+    country: patch.country.trim().slice(0, 60),
+    city: patch.city.trim().slice(0, 80),
+    category: patch.category,
+    organizer_name: patch.organizer_name.trim().slice(0, 120),
+    tags: cleanTags,
+    notes: patch.notes.trim().slice(0, 800),
+    edited_at: serverTimestamp(),
   });
 }
 

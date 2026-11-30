@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowBigUp, MessageSquare, CornerDownRight, Send } from "lucide-react";
+import { ArrowBigUp, MessageSquare, CornerDownRight, Pencil, Send } from "lucide-react";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
@@ -70,6 +71,9 @@ export function ThreadedComments({
   const [submitting, setSubmitting] = useState(false);
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyBody, setReplyBody] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [avatarMap, setAvatarMap] = useState<Record<string, ResolvedAvatarInfo>>({});
@@ -129,9 +133,19 @@ export function ThreadedComments({
     setSubmitting(true);
     setErrorMsg(null);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      try {
+        const idToken = await getFirebaseAuth()?.currentUser?.getIdToken();
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      } catch {
+        // Fallback to HTTP-only session cookie
+      }
+
       const res = await fetch("/api/post-comments", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           postId,
           parentCommentId: parentId,
@@ -194,13 +208,64 @@ export function ThreadedComments({
     }
 
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      try {
+        const idToken = await getFirebaseAuth()?.currentUser?.getIdToken();
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      } catch {
+        // Fallback to cookie
+      }
       await fetch("/api/post-comments", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ commentId, delta }),
+        headers,
+        body: JSON.stringify({ commentId, postId, delta }),
       });
     } catch {
       // optimistic UI already applied
+    }
+  };
+
+  const handleSaveEdit = async (commentId: string) => {
+    const trimmed = editBody.trim();
+    if (trimmed.length < 2) return;
+
+    setSavingEdit(true);
+    setErrorMsg(null);
+    try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      try {
+        const idToken = await getFirebaseAuth()?.currentUser?.getIdToken();
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      } catch {
+        // Fallback to session cookie
+      }
+
+      const res = await fetch("/api/post-comments", {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ commentId, postId, body: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok || !data.comment) {
+        throw new Error(data?.error || "Could not update comment.");
+      }
+
+      const updated = data.comment as PostCommentRecord;
+      setComments((prev) =>
+        prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c))
+      );
+      setEditingId(null);
+      setEditBody("");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not update comment."
+      );
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -276,12 +341,64 @@ export function ThreadedComments({
               >
                 · {formatRelativeTime(node.created_at)}
               </span>
+              {node.edited_at && (
+                <span
+                  title={new Date(node.edited_at).toLocaleString()}
+                  style={{ color: "var(--theme-text-muted)" }}
+                  className="text-[10px] font-medium shrink-0"
+                >
+                  · Edited
+                </span>
+              )}
             </div>
           </div>
 
-          <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap">
-            {node.body}
-          </p>
+          {editingId === node.id ? (
+            <div className="space-y-2.5 pt-1">
+              <textarea
+                rows={3}
+                value={editBody}
+                onChange={(e) => setEditBody(e.target.value)}
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+                className="w-full rounded-lg border px-3 py-2 text-sm leading-[1.65] focus:outline-none"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => {
+                    setEditingId(null);
+                    setEditBody("");
+                  }}
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={savingEdit || editBody.trim().length < 2}
+                  onClick={() => void handleSaveEdit(node.id)}
+                  style={{
+                    backgroundColor: "var(--accent-primary)",
+                    color: "var(--cta-text)",
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {savingEdit ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm sm:text-[15px] leading-[1.65] whitespace-pre-wrap">
+              {node.body}
+            </p>
+          )}
 
           <div className="flex items-center gap-4 pt-1">
             <button
@@ -317,6 +434,26 @@ export function ThreadedComments({
               >
                 <CornerDownRight className="w-3.5 h-3.5" />
                 {isReplying ? "Cancel" : "Reply"}
+              </button>
+            )}
+
+            {user?.id && node.author_id && user.id === node.author_id && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (editingId === node.id) {
+                    setEditingId(null);
+                    setEditBody("");
+                  } else {
+                    setEditingId(node.id);
+                    setEditBody(node.body);
+                  }
+                }}
+                style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                className="inline-flex items-center gap-1 text-xs font-medium hover:underline transition-colors duration-150"
+              >
+                <Pencil className="w-3 h-3" />
+                {editingId === node.id ? "Cancel Edit" : "Edit"}
               </button>
             )}
 

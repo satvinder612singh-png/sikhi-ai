@@ -20,6 +20,7 @@ export interface PostCommentRecord {
   body: string;
   upvotes: number;
   created_at: string;
+  edited_at?: string | null;
 }
 
 function docToComment(
@@ -38,6 +39,7 @@ function docToComment(
     body: String(data.body || ""),
     upvotes: Number(data.upvotes || 0),
     created_at: serializeTimestamp(data.created_at),
+    edited_at: data.edited_at ? serializeTimestamp(data.edited_at) : null,
   };
 }
 
@@ -245,7 +247,7 @@ export async function PATCH(req: NextRequest) {
   const { user: currentUser } = await getVerifiedSessionUser(req);
   if (!currentUser) {
     return NextResponse.json(
-      { ok: false, error: "Unauthorized: Sign in required to vote." },
+      { ok: false, error: "Unauthorized: Sign in required." },
       { status: 401 }
     );
   }
@@ -259,8 +261,7 @@ export async function PATCH(req: NextRequest) {
     const payload = await req.json();
     const commentId = String(payload?.commentId || "").trim();
     const postId = String(payload?.postId || "").trim();
-    const delta = Number(payload?.delta ?? 1);
-    const step = delta < 0 ? -1 : 1;
+    const isBodyEdit = typeof payload?.body === "string";
 
     if (!commentId) {
       return NextResponse.json(
@@ -309,6 +310,57 @@ export async function PATCH(req: NextRequest) {
     }
 
     const currentData = (targetSnap.data() || {}) as Record<string, unknown>;
+
+    if (isBodyEdit) {
+      const sanction = await checkUserPostingAllowed(currentUser.id);
+      if (!sanction.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: sanction.reason || "Account restricted from editing comments.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const ownerId =
+        typeof currentData.author_id === "string" ? currentData.author_id : null;
+      if (!ownerId || ownerId !== currentUser.id) {
+        return NextResponse.json(
+          { ok: false, error: "You can only edit your own comments." },
+          { status: 403 }
+        );
+      }
+
+      const trimmedBody = String(payload.body).trim().slice(0, 4000);
+      if (trimmedBody.length < 2) {
+        return NextResponse.json(
+          { ok: false, error: "Comment must be at least 2 characters." },
+          { status: 400 }
+        );
+      }
+
+      const nowDate = new Date();
+      const nowIso = nowDate.toISOString();
+      await targetSnap.ref.set(
+        {
+          body: trimmedBody,
+          edited_at: Timestamp.fromDate(nowDate),
+        },
+        { merge: true }
+      );
+
+      const updated = docToComment(targetSnap.id, {
+        ...currentData,
+        body: trimmedBody,
+        edited_at: nowIso,
+      });
+
+      return NextResponse.json({ ok: true, comment: updated });
+    }
+
+    const delta = Number(payload?.delta ?? 1);
+    const step = delta < 0 ? -1 : 1;
     const nextVotes = Math.max(0, Number(currentData.upvotes || 0) + step);
     await targetSnap.ref.set({ upvotes: nextVotes }, { merge: true });
 
@@ -322,7 +374,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json(
       {
         ok: false,
-        error: err instanceof Error ? err.message : "Failed to update vote.",
+        error: err instanceof Error ? err.message : "Failed to update comment.",
       },
       { status: 500 }
     );

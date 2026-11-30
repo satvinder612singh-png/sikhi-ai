@@ -152,10 +152,10 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
                 lang={lineIsGurmukhi ? "pa" : undefined}
                 className={
                   lineIsGurmukhi
-                    ? "font-gurmukhi text-xl sm:text-2xl font-bold leading-relaxed"
+                    ? "font-gurmukhi text-xl sm:text-2xl font-bold leading-[1.7] text-[var(--theme-text-primary)]"
                     : hasGurmukhi
-                      ? "text-sm sm:text-base italic leading-relaxed"
-                      : "font-serif text-lg sm:text-xl italic leading-relaxed"
+                      ? "text-sm sm:text-base italic leading-[1.65] text-[var(--theme-text-primary)]"
+                      : "font-serif text-lg sm:text-xl italic leading-[1.65] text-[var(--theme-text-primary)]"
                 }
               >
                 {renderInlineMarkdown(qLine)}
@@ -182,7 +182,7 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
               <li
                 key={idx}
                 lang={hasPa ? "pa" : undefined}
-                className={`flex items-start gap-3 text-base sm:text-lg leading-relaxed ${
+                className={`flex items-start gap-3 text-base sm:text-lg leading-[1.65] text-[var(--theme-text-primary)] ${
                   hasPa ? "font-gurmukhi" : ""
                 }`}
               >
@@ -218,7 +218,7 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
       <p
         key={`p-${blockKey++}`}
         lang={isGurmukhi ? "pa" : undefined}
-        className={`text-base sm:text-[1.08rem] leading-[1.85] ${
+        className={`text-base sm:text-[1.08rem] leading-[1.65] text-[var(--theme-text-primary)] ${
           isGurmukhi ? "font-gurmukhi text-lg sm:text-xl" : ""
         }`}
       >
@@ -227,5 +227,5 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
     );
   }
 
-  return <div className="space-y-4">{blocks}</div>;
+  return <div className="space-y-4 prose-reading">{blocks}</div>;
 }

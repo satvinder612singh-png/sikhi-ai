@@ -74,9 +74,8 @@ export type KirtanSubmission = {
 
 /**
  * Strictly verified working streams:
- * Only the official SGPC 24/7 Sri Harmandir Sahib (Darbar Sahib), Amritsar stream
- * is included by default alongside any local files in `public/audio/` and
- * tracks explicitly verified and approved in the Admin Review Queue.
+ * Verified local audio files in `public/audio/` and tracks explicitly
+ * verified and approved in the Admin Review Queue.
  */
 export const LIVE_GURDWARA_STREAMS: KirtanTrack[] = [];
 
@@ -143,9 +142,7 @@ function buildProxiedAudioUrl(sourceUrl: string): string {
       host === "gurmatveechar.com" ||
       host.endsWith(".gurmatveechar.com") ||
       host === "archive.org" ||
-      host.endsWith(".archive.org") ||
-      host === "live.sgpc.net" ||
-      host.endsWith(".sgpc.net")
+      host.endsWith(".archive.org")
     ) {
       return `/api/audio-proxy?url=${encodeURIComponent(trimmed)}`;
     }
@@ -482,7 +479,7 @@ export function KirtanAudioProvider({
       setIsLoadingAudio(false);
       setIsPlaying(false);
       setAudioError(
-        "Direct stream could not be reached. Use the SGPC Live Theater view or verify the audio URL."
+        "Direct stream could not be reached. Please verify the audio URL or choose another Kirtan track."
       );
     };
 
@@ -559,14 +556,14 @@ export function KirtanAudioProvider({
               setIsPlaying(false);
               setIsLoadingAudio(false);
               setAudioError(
-                "Stream blocked by browser or unreachable. Try opening the official SGPC stream link."
+                "Stream blocked by browser or unreachable. Please try another approved Kirtan source."
               );
             });
         } else {
           setIsPlaying(false);
           setIsLoadingAudio(false);
           setAudioError(
-            "Stream blocked by browser or unreachable. Try opening the official SGPC stream link."
+            "Stream blocked by browser or unreachable. Please try another approved Kirtan source."
           );
         }
       });
@@ -1116,8 +1113,8 @@ function SuggestKirtanModal() {
 }
 
 /**
- * Persistent Bottom Mini-Player so users can listen to the verified SGPC live
- * Darbar Sahib stream (or admin-approved/local tracks) while browsing any route.
+ * Persistent Bottom Mini-Player so users can listen to verified local
+ * and admin-approved Puratan Kirtan tracks while browsing any route.
  */
 export function GlobalKirtanMiniPlayer() {
   const {
@@ -1229,7 +1226,7 @@ export function GlobalKirtanMiniPlayer() {
 
           {currentTrack.isLiveStream ? (
             <div className="flex-1 text-center py-1 px-3 rounded-lg bg-[#C59B27]/10 border border-[#C59B27]/30 text-[11px] font-bold text-[#C59B27]">
-              Official SGPC Live Broadcast • Sri Harmandir Sahib, Amritsar
+              Live Gurbani Kirtan Broadcast • Sri Harmandir Sahib, Amritsar
             </div>
           ) : (
             <>

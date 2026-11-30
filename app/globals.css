@@ -23,12 +23,12 @@ html[data-theme="terracotta"] {
   --text-primary: #141413;
   --text-on-surface: #141413;
   --theme-text-primary: #141413;
-  --theme-text-muted: #57534E;
+  --theme-text-muted: #524E49;
 
   --border-subtle: #E4E2DD;
 
   --accent-primary: #B45309;
-  --accent-text: #854D0E;
+  --accent-text: #8A4608;
   --theme-accent-gold: #B45309;
   --theme-accent-bright: #92400E;
   --theme-accent-highlight: #9A3412;
@@ -64,7 +64,7 @@ html[data-theme="terracotta"] {
   --bg-parchment: #FFFFFF;
   --accent-olive: #141413;
   --text-charcoal: #141413;
-  --text-muted-olive: #57534E;
+  --text-muted-olive: #524E49;
   --highlight-saffron: #B45309;
   --border-gold: #E4E2DD;
   --border-gold-light: #D6D3CD;
@@ -80,7 +80,7 @@ html[data-theme="terracotta"] {
   --watermark-text: #141413;
 }
 
-/* 2. Dark — Deep Neutral Charcoal (#0F1115 canvas, #161920 surfaces, #262A34 borders) */
+/* 2. Dark — Deep Neutral Charcoal (#0F1115 canvas, #161920 surfaces) */
 html[data-theme="indigo"] {
   color-scheme: dark;
   --bg-primary: #0F1115;
@@ -88,15 +88,15 @@ html[data-theme="indigo"] {
   --bg-secondary: #161920;
   --bg-tertiary: #1D212A;
   --card-bg: #161920;
-  --card-border: #262A34;
+  --card-border: rgba(230, 228, 223, 0.14);
   --card-hover: #1E232E;
 
-  --text-primary: #F3F4F6;
-  --text-on-surface: #F3F4F6;
-  --theme-text-primary: #F3F4F6;
-  --theme-text-muted: #9CA3AF;
+  --text-primary: #E6E4DF;
+  --text-on-surface: #E6E4DF;
+  --theme-text-primary: #E6E4DF;
+  --theme-text-muted: #AEABA3;
 
-  --border-subtle: #262A34;
+  --border-subtle: rgba(230, 228, 223, 0.14);
 
   --accent-primary: #E5A93C;
   --accent-text: #F3C465;
@@ -134,11 +134,11 @@ html[data-theme="indigo"] {
   --bg-ivory: #0F1115;
   --bg-parchment: #161920;
   --accent-olive: #161920;
-  --text-charcoal: #F3F4F6;
-  --text-muted-olive: #9CA3AF;
+  --text-charcoal: #E6E4DF;
+  --text-muted-olive: #AEABA3;
   --highlight-saffron: #E5A93C;
-  --border-gold: #262A34;
-  --border-gold-light: #353B49;
+  --border-gold: rgba(230, 228, 223, 0.16);
+  --border-gold-light: rgba(230, 228, 223, 0.24);
 
   --vivid-blue: #60A5FA;
   --vivid-crimson: #FB7185;
@@ -151,7 +151,7 @@ html[data-theme="indigo"] {
   --watermark-text: #E2E8F0;
 }
 
-/* 3. OLED — True #000000 Black (#000000 canvas, #0A0A0A / #111111 surfaces, #1F1F1F borders) */
+/* 3. OLED — True #000000 Black (#000000 canvas, #0A0A0A / #111111 surfaces) */
 html[data-theme="obsidian"] {
   color-scheme: dark;
   --bg-primary: #000000;
@@ -159,15 +159,15 @@ html[data-theme="obsidian"] {
   --bg-secondary: #0A0A0A;
   --bg-tertiary: #111111;
   --card-bg: #0A0A0A;
-  --card-border: #1F1F1F;
+  --card-border: rgba(230, 228, 223, 0.16);
   --card-hover: #141416;
 
-  --text-primary: #F5F5F5;
-  --text-on-surface: #F5F5F5;
-  --theme-text-primary: #F5F5F5;
-  --theme-text-muted: #A1A1AA;
+  --text-primary: #E6E4DF;
+  --text-on-surface: #E6E4DF;
+  --theme-text-primary: #E6E4DF;
+  --theme-text-muted: #B0ADA5;
 
-  --border-subtle: #1F1F1F;
+  --border-subtle: rgba(230, 228, 223, 0.15);
 
   --accent-primary: #E5B84B;
   --accent-text: #F5C451;
@@ -205,11 +205,11 @@ html[data-theme="obsidian"] {
   --bg-ivory: #000000;
   --bg-parchment: #0A0A0A;
   --accent-olive: #0A0A0A;
-  --text-charcoal: #F5F5F5;
-  --text-muted-olive: #A1A1AA;
+  --text-charcoal: #E6E4DF;
+  --text-muted-olive: #B0ADA5;
   --highlight-saffron: #E5B84B;
-  --border-gold: #1F1F1F;
-  --border-gold-light: #27272A;
+  --border-gold: rgba(230, 228, 223, 0.18);
+  --border-gold-light: rgba(230, 228, 223, 0.26);
 
   --vivid-blue: #60A5FA;
   --vivid-crimson: #F43F5E;
@@ -272,10 +272,25 @@ html[data-theme="obsidian"] {
       transform 180ms var(--ease-out-expo);
   }
 
+  input,
+  textarea,
+  select {
+    color: var(--theme-text-primary);
+    border-color: var(--card-border);
+  }
+
   input::placeholder,
   textarea::placeholder {
     color: var(--theme-text-muted);
-    opacity: 0.75;
+    opacity: 0.92;
+  }
+
+  article p,
+  article li,
+  .prose-reading,
+  .prose-reading p,
+  .prose-reading li {
+    line-height: 1.65;
   }
 
   /* Generous Gurmukhi line-height so Sihari/Bihari/Lavan/Dulavan vowel marks never clip */
@@ -1117,6 +1132,20 @@ body.god-mode-unlock-all .god-mode-text-editable {
 .theme-card-hover:hover {
   background-color: var(--card-hover);
   border-color: var(--accent-primary);
+}
+
+/* Crisp 1px luminous border on dark cards & dark images so nothing blends into black */
+html[data-theme="indigo"] .theme-card,
+html[data-theme="obsidian"] .theme-card {
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html[data-theme="indigo"] article img,
+html[data-theme="obsidian"] article img,
+html[data-theme="indigo"] .dark-img-frame,
+html[data-theme="obsidian"] .dark-img-frame {
+  border: 1px solid var(--card-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 /* Live Admin Appearance Controls (`site_settings/appearance`) */

@@ -25,6 +25,7 @@ export interface ArticleRecord {
   status: ArticleStatus;
   created_at: string;
   updated_at: string;
+  edited_at?: string | null;
 }
 
 export interface ApprovedSourceRecord {
@@ -162,6 +163,7 @@ function docToArticle(
     status: (data.status as ArticleStatus) || "published",
     created_at: serializeTimestamp(data.created_at),
     updated_at: serializeTimestamp(data.updated_at || data.created_at),
+    edited_at: data.edited_at ? serializeTimestamp(data.edited_at) : null,
   };
 }
 
@@ -388,6 +390,96 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       article,
       backend: "firestore",
       error: err instanceof Error ? err.message : "Failed to save article.",
+    };
+  }
+}
+
+export async function updateArticleFieldsByAuthor(params: {
+  id: string;
+  requesterUid: string | null;
+  isAdmin: boolean;
+  patch: {
+    title: string;
+    summary_short: string;
+    content_markdown: string;
+    cover_image_url: string | null;
+    source_name: string;
+    source_url: string | null;
+    category: string;
+    tags: string[];
+  };
+}): Promise<{
+  ok: boolean;
+  status?: number;
+  article?: ArticleRecord;
+  error?: string;
+}> {
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return {
+      ok: false,
+      status: 500,
+      error: error || "Firestore is not configured.",
+    };
+  }
+
+  try {
+    const docRef = db.collection("articles").doc(params.id);
+    const snap = await docRef.get();
+    if (!snap.exists) {
+      return { ok: false, status: 404, error: "Article not found." };
+    }
+
+    const existing = docToArticle(
+      snap.id,
+      snap.data() as Record<string, unknown>
+    );
+    const matchesAuthor =
+      Boolean(params.requesterUid) &&
+      Boolean(existing.author_id) &&
+      existing.author_id === params.requesterUid;
+
+    if (!matchesAuthor && !params.isAdmin) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Only the original author can edit this article.",
+      };
+    }
+
+    const nowDate = new Date();
+    const nowIso = nowDate.toISOString();
+    const nowTs = Timestamp.fromDate(nowDate);
+
+    await docRef.set(
+      {
+        title: params.patch.title,
+        summary_short: params.patch.summary_short,
+        content_markdown: params.patch.content_markdown,
+        cover_image_url: params.patch.cover_image_url,
+        source_name: params.patch.source_name,
+        source_url: params.patch.source_url,
+        category: params.patch.category,
+        tags: params.patch.tags,
+        updated_at: nowTs,
+        edited_at: nowTs,
+      },
+      { merge: true }
+    );
+
+    const updatedArticle: ArticleRecord = {
+      ...existing,
+      ...params.patch,
+      updated_at: nowIso,
+      edited_at: nowIso,
+    };
+
+    return { ok: true, status: 200, article: updatedArticle };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 500,
+      error: err instanceof Error ? err.message : "Could not update article.",
     };
   }
 }

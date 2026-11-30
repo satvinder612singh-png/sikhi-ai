@@ -109,7 +109,7 @@ const STATIC_GRANTH_TOPICS: DirectoryTopicItem[] = [
   {
     id: "khalsa-dharam-shastar",
     anchorId: "topic-khalsa-dharam-shastar",
-    title: "Khalsa Dharam Shastar (Rehit Maryada)",
+    title: "Khalsa Dharam Shastar (Puratan Sanskars)",
     subtitle: "Rehit & Sanskar",
   },
 ];

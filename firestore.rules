@@ -500,9 +500,61 @@ service cloud.firestore {
           || isModerator()
         );
 
-      allow update: if isModerator()
+      allow update: if (
+        isModerator()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_verified_organizer'])
-        && request.resource.data.is_verified_organizer is bool;
+        && request.resource.data.is_verified_organizer is bool
+      ) || (
+        isSignedIn()
+        && isNotMutedOrBanned()
+        && resource.data.created_by_uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title',
+          'venue',
+          'event_date',
+          'event_time',
+          'country',
+          'city',
+          'category',
+          'organizer_name',
+          'tags',
+          'notes',
+          'edited_at'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 140
+        && request.resource.data.venue is string
+        && request.resource.data.venue.size() >= 1
+        && request.resource.data.venue.size() <= 160
+        && request.resource.data.event_date is string
+        && request.resource.data.event_date.size() >= 4
+        && request.resource.data.event_date.size() <= 40
+        && request.resource.data.event_time is string
+        && request.resource.data.event_time.size() >= 1
+        && request.resource.data.event_time.size() <= 60
+        && request.resource.data.country is string
+        && request.resource.data.country.size() >= 1
+        && request.resource.data.country.size() <= 60
+        && request.resource.data.city is string
+        && request.resource.data.city.size() >= 1
+        && request.resource.data.city.size() <= 80
+        && request.resource.data.category in [
+          'Kirtan Samagam',
+          'Rainsabai',
+          'Youth Camp',
+          'Nagar Kirtan',
+          'Katha',
+          'Seva'
+        ]
+        && request.resource.data.organizer_name is string
+        && request.resource.data.organizer_name.size() >= 1
+        && request.resource.data.organizer_name.size() <= 120
+        && request.resource.data.tags is list
+        && request.resource.data.tags.size() <= 12
+        && request.resource.data.notes is string
+        && request.resource.data.notes.size() <= 800
+      );
 
       allow delete: if isSignedIn()
         && (

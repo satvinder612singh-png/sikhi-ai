@@ -18,6 +18,7 @@ import {
   Loader2,
   LogIn,
   MessageSquare,
+  Pencil,
   PenLine,
   Repeat2,
   Send,
@@ -25,6 +26,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useLanguage } from "@/components/language-provider";
 import { translateCategory } from "@/lib/i18n/punjabi";
@@ -349,20 +351,8 @@ export function SikhStacksHub() {
     }
   }, [user]);
 
-  const handleOpenComposer = () => {
-    if (isComposerOpen) {
-      setIsComposerOpen(false);
-      return;
-    }
-    if (!user) {
-      setShowSignInPrompt((prev) => !prev);
-      return;
-    }
-    setShowSignInPrompt(false);
-    setIsComposerOpen(true);
-  };
-
   // Composer state
+  const [editingArticleId, setEditingArticleId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [postType, setPostType] = useState<SikhStacksPostType>("Research & Essay");
@@ -377,6 +367,34 @@ export function SikhStacksHub() {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
+
+  const resetComposerFields = useCallback(() => {
+    setEditingArticleId(null);
+    setTitle("");
+    setSummary("");
+    setPostType("Research & Essay");
+    setSourceName("");
+    setSourceUrl("");
+    setCoverImageUrl("");
+    setContentMarkdown("");
+    setPreviewMode(false);
+    setStatusMessage(null);
+  }, []);
+
+  const handleOpenComposer = () => {
+    if (isComposerOpen) {
+      setIsComposerOpen(false);
+      resetComposerFields();
+      return;
+    }
+    if (!user) {
+      setShowSignInPrompt((prev) => !prev);
+      return;
+    }
+    setShowSignInPrompt(false);
+    resetComposerFields();
+    setIsComposerOpen(true);
+  };
 
   const loadPostsAndCounts = useCallback(async () => {
     setLoading(true);
@@ -443,6 +461,46 @@ export function SikhStacksHub() {
   }, [allPosts, user?.id]);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const canEditPost = useCallback(
+    (post: ArticleRecord) => {
+      if (post.id.startsWith("starter-")) return false;
+      return Boolean(user?.id && post.author_id && user.id === post.author_id);
+    },
+    [user?.id]
+  );
+
+  const handleStartEditPost = useCallback(
+    (post: ArticleRecord, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      if (!canEditPost(post)) return;
+      setEditingArticleId(post.id);
+      setTitle(post.title || "");
+      setSummary(post.summary_short || "");
+      const validType = SIKHSTACKS_POST_TYPES.includes(
+        post.category as SikhStacksPostType
+      )
+        ? (post.category as SikhStacksPostType)
+        : "Research & Essay";
+      setPostType(validType);
+      setSourceName(
+        post.source_name === "SikhStacks Original" ? "" : post.source_name || ""
+      );
+      setSourceUrl(post.source_url || "");
+      setCoverImageUrl(post.cover_image_url || "");
+      setContentMarkdown(post.content_markdown || "");
+      setPreviewMode(false);
+      setStatusMessage(null);
+      setSelectedPost(null);
+      setIsComposerOpen(true);
+      if (typeof window !== "undefined") {
+        document
+          .getElementById("sikhstacks-hub")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+    [canEditPost]
+  );
 
   const canDeletePost = useCallback(
     (post: ArticleRecord) => {
@@ -586,12 +644,56 @@ export function SikhStacksHub() {
     setPublishing(true);
     setStatusMessage(null);
     try {
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      try {
+        const idToken = await getFirebaseAuth()?.currentUser?.getIdToken();
+        if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      } catch {
+        // Fallback to HTTP-only session cookie
+      }
+
+      if (editingArticleId) {
+        const res = await fetch("/api/articles", {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({
+            id: editingArticleId,
+            title: title.trim(),
+            summary_short:
+              summary.trim() ||
+              contentMarkdown.replace(/[#>*_`[\]()]/g, "").trim().slice(0, 200),
+            content_markdown: contentMarkdown.trim(),
+            cover_image_url: coverImageUrl.trim() || null,
+            source_name: sourceName.trim() || "SikhStacks Original",
+            source_url: sourceUrl.trim() || null,
+            category: postType,
+            tags: [postType],
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data?.ok || !data.article) {
+          throw new Error(data?.error || "Could not update article.");
+        }
+
+        const updated = data.article as ArticleRecord;
+        setDbPosts((prev) =>
+          prev.map((p) => (p.id === updated.id ? updated : p))
+        );
+        resetComposerFields();
+        setIsComposerOpen(false);
+        setSelectedPost(updated);
+        return;
+      }
+
       const authorName =
         user?.email?.split("@")[0] || "Sangat Contributor";
 
       const res = await fetch("/api/articles", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           title: title.trim(),
           summary_short:
@@ -628,18 +730,16 @@ export function SikhStacksHub() {
         autoQueue: true,
       });
 
-      setTitle("");
-      setSummary("");
-      setSourceName("");
-      setSourceUrl("");
-      setCoverImageUrl("");
-      setContentMarkdown("");
-      setPreviewMode(false);
+      resetComposerFields();
       setIsComposerOpen(false);
       setSelectedPost(created);
     } catch (err) {
       setStatusMessage(
-        err instanceof Error ? err.message : "Could not publish post."
+        err instanceof Error
+          ? err.message
+          : editingArticleId
+            ? "Could not update article."
+            : "Could not publish post."
       );
     } finally {
       setPublishing(false);
@@ -696,6 +796,21 @@ export function SikhStacksHub() {
             >
               {translateCategory(lang, selectedPost.category)}
             </span>
+            {canEditPost(selectedPost) && (
+              <button
+                type="button"
+                onClick={(e) => handleStartEditPost(selectedPost, e)}
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                  color: "var(--accent-text, var(--accent-primary))",
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                Edit
+              </button>
+            )}
             {canDeletePost(selectedPost) && (
               <button
                 type="button"
@@ -826,6 +941,22 @@ export function SikhStacksHub() {
                   </button>
                   <span>·</span>
                   <span>{formatShortDate(selectedPost.created_at)}</span>
+                  {selectedPost.edited_at && (
+                    <>
+                      <span>·</span>
+                      <span
+                        title={new Date(selectedPost.edited_at).toLocaleString()}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--theme-text-muted)",
+                        }}
+                        className="rounded-md border px-2 py-0.5 text-[10px] font-semibold"
+                      >
+                        Edited {formatShortDate(selectedPost.edited_at)}
+                      </span>
+                    </>
+                  )}
                   <span>·</span>
                   <span>
                     {estimateReadMinutes(selectedPost.content_markdown)} min read
@@ -1397,7 +1528,9 @@ export function SikhStacksHub() {
                   SikhStacks Writer Studio
                 </p>
                 <h3 className="font-serif text-xl font-bold">
-                  Publish an Essay, Book Note, or Showcase
+                  {editingArticleId
+                    ? "Edit Your SikhStacks Essay"
+                    : "Publish an Essay, Book Note, or Showcase"}
                 </h3>
               </div>
               <button
@@ -1661,7 +1794,10 @@ export function SikhStacksHub() {
             <div className="flex items-center justify-end gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => setIsComposerOpen(false)}
+                onClick={() => {
+                  setIsComposerOpen(false);
+                  resetComposerFields();
+                }}
                 style={{ borderColor: "var(--border-subtle)" }}
                 className="rounded-lg border px-4 py-2 text-xs font-medium"
               >
@@ -1678,7 +1814,13 @@ export function SikhStacksHub() {
                 className="inline-flex items-center gap-2 rounded-lg px-5 py-2 text-xs sm:text-sm font-semibold disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
-                {publishing ? "Publishing…" : "Publish Post"}
+                {publishing
+                  ? editingArticleId
+                    ? "Saving…"
+                    : "Publishing…"
+                  : editingArticleId
+                    ? "Save Changes"
+                    : "Publish Post"}
               </button>
             </div>
           </motion.div>
@@ -1829,6 +1971,19 @@ export function SikhStacksHub() {
                       <span style={{ color: "var(--theme-text-muted)" }}>
                         {formatShortDate(post.created_at)}
                       </span>
+                      {post.edited_at && (
+                        <span
+                          title={new Date(post.edited_at).toLocaleString()}
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--theme-text-muted)",
+                          }}
+                          className="rounded border px-1.5 py-0.5 text-[10px] font-medium"
+                        >
+                          Edited
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="font-serif text-xl sm:text-2xl font-bold leading-snug group-hover:text-[var(--accent-text)] transition-colors duration-150">
@@ -1958,6 +2113,17 @@ export function SikhStacksHub() {
                         <Repeat2 className="w-3.5 h-3.5" />
                         {dict.sikhstacks.reshare}
                       </button>
+                      {canEditPost(post) && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleStartEditPost(post, e)}
+                          style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                          className="inline-flex items-center gap-1 hover:underline font-medium"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Edit
+                        </button>
+                      )}
                       {canDeletePost(post) && (
                         <button
                           type="button"

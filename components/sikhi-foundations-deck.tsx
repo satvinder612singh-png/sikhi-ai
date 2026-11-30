@@ -634,7 +634,7 @@ function SlideWho() {
               id="foundations-who-sub"
               pageKey="foundations"
               tag="p"
-              defaultText="Classical 17th–19th century Puratan Granths and the Sikh Rehat Maryada define Sikhi both spiritually and practically: a learner who places faith in One Akal Purakh, the Ten Guru Sahibs (from Guru Nanak Dev Ji to Guru Gobind Singh Ji), and the eternal living Word of Sri Guru Granth Sahib Ji—rejecting caste hierarchies, empty ritualism, and tyranny while walking the householder's path of Sant-Sipahi (Saint-Soldier)."
+              defaultText="Sri Guru Granth Sahib Ji, Bhai Gurdas Ji's Vaaran, and classical 17th–19th century Puratan historical chronicles define Sikhi both spiritually and practically: a learner who places faith in One Akal Purakh, the Ten Guru Sahibs (from Guru Nanak Dev Ji to Guru Gobind Singh Ji), and the eternal living Word of Sri Guru Granth Sahib Ji—rejecting caste hierarchies, empty ritualism, and tyranny while walking the householder's path of Sant-Sipahi (Saint-Soldier)."
               className="text-sm leading-relaxed"
               style={muted}
             />
