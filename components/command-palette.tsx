@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { collection, getDocs, limit, orderBy, query } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SGGS_31_RAAGS } from "@/lib/raags-data";
 import { VICHAAR_CHANNELS } from "@/lib/sangat-lounge";
@@ -371,121 +372,122 @@ export function CommandPalette({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          key="command-palette-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Universal LearnSikhi Search"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.08 : 0.16 }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-          className="fixed inset-0 z-[110] flex items-start justify-center bg-black/75 p-4 pt-[10vh] backdrop-blur-md"
-        >
+    <ModalPortal lockScroll={isOpen}>
+      <AnimatePresence>
+        {isOpen && (
           <motion.div
-            initial={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -12, scale: 0.98 }
-            }
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -8, scale: 0.98 }
-            }
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              backgroundColor: "var(--card-bg)",
-              borderColor: "var(--brand-pill-border, var(--card-border))",
-              color: "var(--theme-text-primary)",
+            key="command-palette-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Universal LearnSikhi Search"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.08 : 0.16 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onClose();
             }}
-            className="w-full max-w-2xl overflow-hidden rounded-2xl border shadow-2xl"
+            className="fixed inset-0 z-[110] h-[100dvh] w-full flex items-stretch md:items-start justify-center bg-black/75 p-0 md:p-4 md:pt-[10vh] backdrop-blur-md"
           >
-            {/* Search Bar */}
-            <div
-              style={{ borderColor: "var(--card-border)" }}
-              className="flex items-center gap-3 border-b px-4 py-3.5"
-            >
-              <Search className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <input
-                ref={inputRef}
-                type="text"
-                value={queryText}
-                onChange={(e) => setQueryText(e.target.value)}
-                placeholder="Search SikhStacks articles, 31 Raags & Kirtan, Samagam flyers, or Sangat members…"
-                style={{ color: "var(--theme-text-primary)" }}
-                className="w-full bg-transparent text-sm sm:text-base focus:outline-none border-0"
-              />
-              {loading && (
-                <Loader2 className="h-4 w-4 animate-spin text-[#C59B27] shrink-0" />
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close search"
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--card-border)",
-                }}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border hover:border-[#C59B27]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {/* Category Filter Pills */}
-            <div
+            <motion.div
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -12, scale: 0.98 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: -8, scale: 0.98 }
+              }
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               style={{
-                borderColor: "var(--card-border)",
-                backgroundColor: "var(--bg-tertiary)",
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--brand-pill-border, var(--card-border))",
+                color: "var(--theme-text-primary)",
               }}
-              className="flex flex-wrap items-center gap-1.5 border-b px-4 py-2"
+              className="w-full h-[100dvh] md:h-auto md:max-h-[80vh] md:max-w-2xl overflow-hidden rounded-none md:rounded-2xl border-0 md:border shadow-2xl flex flex-col pb-[env(safe-area-inset-bottom)]"
             >
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "articles", label: "Articles" },
-                  { id: "kirtan", label: "Kirtan & Raags" },
-                  { id: "samagams", label: "Samagams" },
-                  { id: "sangat", label: "Sangat" },
-                  { id: "lounge", label: "Lounge" },
-                ] as { id: SearchFilterTab; label: string }[]
-              ).map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: "var(--accent-primary)",
-                            color: "var(--cta-text)",
-                            borderColor: "transparent",
-                          }
-                        : {
-                            backgroundColor: "var(--bg-surface)",
-                            borderColor: "var(--card-border)",
-                            color: "var(--theme-text-muted)",
-                          }
-                    }
-                    className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors hover:text-[var(--theme-text-primary)]"
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+              {/* Search Bar */}
+              <div
+                style={{ borderColor: "var(--card-border)" }}
+                className="flex items-center gap-3 border-b px-4 py-3 shrink-0"
+              >
+                <Search className="h-4 w-4 text-[#C59B27] shrink-0" />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={queryText}
+                  onChange={(e) => setQueryText(e.target.value)}
+                  placeholder="Search articles, Raags & Kirtan, Samagams, or Sangat…"
+                  style={{ color: "var(--theme-text-primary)" }}
+                  className="w-full min-w-0 bg-transparent text-sm sm:text-base focus:outline-none border-0"
+                />
+                {loading && (
+                  <Loader2 className="h-4 w-4 animate-spin text-[#C59B27] shrink-0" />
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close search"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--card-border)",
+                  }}
+                  className="inline-flex h-11 w-11 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                >
+                  <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                </button>
+              </div>
 
-            {/* Results */}
-            <div className="max-h-[55vh] overflow-y-auto p-2 space-y-1">
+              {/* Category Filter Pills (horizontal scroll on mobile) */}
+              <div
+                style={{
+                  borderColor: "var(--card-border)",
+                  backgroundColor: "var(--bg-tertiary)",
+                }}
+                className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 border-b px-4 py-2 shrink-0"
+              >
+                {(
+                  [
+                    { id: "all", label: "All" },
+                    { id: "articles", label: "Articles" },
+                    { id: "kirtan", label: "Kirtan & Raags" },
+                    { id: "samagams", label: "Samagams" },
+                    { id: "sangat", label: "Sangat" },
+                    { id: "lounge", label: "Lounge" },
+                  ] as { id: SearchFilterTab; label: string }[]
+                ).map((tab) => {
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      style={
+                        active
+                          ? {
+                              backgroundColor: "var(--accent-primary)",
+                              color: "var(--cta-text)",
+                              borderColor: "transparent",
+                            }
+                          : {
+                              backgroundColor: "var(--bg-surface)",
+                              borderColor: "var(--card-border)",
+                              color: "var(--theme-text-muted)",
+                            }
+                      }
+                      className="shrink-0 min-h-[38px] sm:min-h-0 rounded-full border px-3 py-1 text-[11px] font-bold transition-colors hover:text-[var(--theme-text-primary)]"
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Results */}
+              <div className="flex-1 md:max-h-[55vh] overflow-y-auto overscroll-contain p-2.5 sm:p-2 space-y-1">
               {results.length === 0 ? (
                 <div className="py-10 text-center space-y-1.5">
                   <p className="text-sm font-semibold">No matching results</p>
@@ -562,9 +564,10 @@ export function CommandPalette({
               <span>↑↓ navigate · ↵ open · Esc close</span>
               <span className="font-semibold text-[#C59B27]">Ctrl + K</span>
             </div>
+            </motion.div>
           </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

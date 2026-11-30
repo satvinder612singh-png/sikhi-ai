@@ -10,7 +10,7 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
-import { MessageCircle, PanelRightClose, PanelRightOpen, Search, Users } from "lucide-react";
+import { Compass, MessageCircle, PanelRightClose, PanelRightOpen, Search, Sparkles, Users } from "lucide-react";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLanguage } from "@/components/language-provider";
@@ -377,7 +377,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 py-2 sm:px-6 lg:px-8"
         >
           <AdaptiveBrandPill
             compact={isScrolled}
@@ -612,12 +612,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
           )}
         </ul>
 
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
           {isStealthAdmin && (
             <button
               type="button"
               onClick={() => setLiveEditMode(!liveEditMode)}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-extrabold border transition ${
+              className={`hidden sm:inline-flex whitespace-nowrap rounded-full min-h-[44px] items-center px-2.5 py-1 text-[10px] font-extrabold border transition ${
                 liveEditMode
                   ? "bg-emerald-600 text-white border-emerald-500"
                   : "border-[#C59B27]/55 bg-[#C59B27]/15 text-[#9A7418] dark:text-[#E5C158]"
@@ -640,51 +640,16 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     ? "var(--accent-primary)"
                     : "var(--border-subtle)",
               }}
-              className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg border ${focusRing}`}
+              className={`relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
             >
               <MessageCircle className="h-4 w-4 text-[#C59B27]" />
               {totalBadgeCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[9px] font-extrabold text-[#18181B]">
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[9px] font-extrabold text-[#18181B]">
                   {totalBadgeCount > 9 ? "9+" : totalBadgeCount}
                 </span>
               )}
             </button>
           )}
-          <div
-            role="group"
-            aria-label="Language switcher"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-            }}
-            className="inline-flex items-center rounded-full border p-0.5 text-[10px] font-bold"
-          >
-            <button
-              type="button"
-              onClick={() => setLang("en")}
-              aria-pressed={lang === "en"}
-              className={`rounded-full px-1.5 py-0.5 transition-colors ${focusRing} ${
-                lang === "en"
-                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                  : "opacity-75"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              lang="pa"
-              onClick={() => setLang("pa")}
-              aria-pressed={lang === "pa"}
-              className={`font-gurmukhi rounded-full px-1.5 py-0.5 transition-colors leading-none ${focusRing} ${
-                lang === "pa"
-                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                  : "opacity-75"
-              }`}
-            >
-              ਪੰ
-            </button>
-          </div>
           <button
             type="button"
             onClick={openCommandPalette}
@@ -693,7 +658,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               backgroundColor: "var(--bg-tertiary)",
               borderColor: "var(--card-border)",
             }}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${focusRing}`}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
             <Search className="h-4 w-4 text-[#C59B27]" />
           </button>
@@ -710,21 +675,26 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 ? "var(--accent-primary)"
                 : "var(--card-border)",
             }}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${focusRing}`}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
             <Users className="h-4 w-4 text-[#C59B27]" />
           </button>
-          <ThemeSwitcher />
           <button
             type="button"
             style={{ borderColor: "var(--border-subtle)" }}
-            className={`whitespace-nowrap rounded-md border px-3 py-1.5 text-xs uppercase tracking-[0.2em] font-semibold ${focusRing}`}
+            className={`relative inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border px-3 py-2 text-xs uppercase tracking-[0.16em] font-semibold ${focusRing}`}
             aria-expanded={open}
             aria-controls={menuId}
             aria-label={open ? dict.nav.close : dict.nav.menu}
             onClick={() => setOpen((v) => !v)}
           >
             {open ? dict.nav.close : dict.nav.menu}
+            {user && totalBadgeCount > 0 && !open && (
+              <span
+                aria-hidden="true"
+                className="sm:hidden absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-[#C59B27]"
+              />
+            )}
           </button>
         </div>
       </nav>
@@ -754,35 +724,120 @@ export function Header({ solid = false }: { solid?: boolean }) {
           borderColor: "var(--brand-pill-border, var(--border-subtle))",
           color: "var(--text-primary)",
         }}
-        className="mx-4 mt-2 mb-3 rounded-2xl border p-2 shadow-xl backdrop-blur-xl lg:hidden"
+        className="mx-3 sm:mx-4 mt-2 mb-3 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2.5 shadow-xl backdrop-blur-xl lg:hidden"
       >
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-0.5">
           {navLinks.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
                 onClick={() => setOpen(false)}
-                className="flex items-baseline justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-black/5"
+                className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-black/5"
               >
                 <span className={`text-sm ${isActive(l.href) ? "font-bold" : "font-medium"}`}>
                   {l.title}
                 </span>
                 {l.sub && (
-                  <span className="text-xs" style={{ color: "var(--theme-text-muted)" }}>
+                  <span className="text-xs text-right" style={{ color: "var(--theme-text-muted)" }}>
                     {l.sub}
                   </span>
                 )}
               </Link>
             </li>
           ))}
-          <li className="mt-1 border-t pt-1" style={{ borderColor: "var(--border-subtle)" }}>
+
+          {/* Quick Sanctuary Tools (Explore & News Drawer + Khoj AI) */}
+          <li
+            className="mt-1.5 border-t pt-2 px-1 grid grid-cols-2 gap-2"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new CustomEvent("learnsikhi-open-explorer"));
+                }
+              }}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+              }}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${focusRing}`}
+            >
+              <Compass className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span className="truncate">Explore &amp; News</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new CustomEvent("learnsikhi-open-khoj"));
+                }
+              }}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+              }}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${focusRing}`}
+            >
+              <Sparkles className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span className="truncate">Khoj AI</span>
+            </button>
+          </li>
+
+          {/* Language & Theme Preferences */}
+          <li
+            className="mt-1.5 border-t pt-2 px-2 flex flex-wrap items-center justify-between gap-2"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
+            <div
+              role="group"
+              aria-label="Language switcher"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="inline-flex items-center rounded-full border p-0.5 text-xs font-bold"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                aria-pressed={lang === "en"}
+                className={`min-h-[38px] rounded-full px-3 py-1 transition-colors ${focusRing} ${
+                  lang === "en"
+                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
+                    : "opacity-75"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                lang="pa"
+                onClick={() => setLang("pa")}
+                aria-pressed={lang === "pa"}
+                className={`font-gurmukhi min-h-[38px] rounded-full px-3 py-1 transition-colors leading-none ${focusRing} ${
+                  lang === "pa"
+                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
+                    : "opacity-75"
+                }`}
+              >
+                ਪੰਜਾਬੀ
+              </button>
+            </div>
+            <ThemeSwitcher />
+          </li>
+
+          <li className="mt-1.5 border-t pt-1.5" style={{ borderColor: "var(--border-subtle)" }}>
             {user ? (
-              <div className="flex items-center justify-between gap-2 px-3 py-2">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1">
+                <div className="flex flex-wrap items-center gap-3">
                   <Link
                     href="/profile"
                     onClick={() => setOpen(false)}
-                    className="inline-flex items-center gap-2 text-sm font-medium"
+                    className="inline-flex min-h-[44px] items-center gap-2 px-1 text-sm font-medium"
                   >
                     <SikhHeritageAvatar
                       preset={myProfile?.avatar_preset || "khanda-crest"}
@@ -798,9 +853,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       setOpen(false);
                       openInbox(incomingRequests.length > 0 ? "requests" : "messages");
                     }}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#C59B27]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-[#C59B27]"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
+                    <MessageCircle className="h-4 w-4" />
                     <span>{dict.nav.inbox}</span>
                     {totalBadgeCount > 0 && (
                       <span className="rounded-full bg-[#C59B27] px-1.5 py-0.5 text-[10px] font-extrabold text-[#18181B]">
@@ -815,7 +870,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     setOpen(false);
                     void handleSignOut();
                   }}
-                  className="text-sm font-medium opacity-75"
+                  className="inline-flex min-h-[44px] items-center px-2 text-sm font-medium opacity-75"
                 >
                   {dict.nav.signOut}
                 </button>
@@ -825,21 +880,31 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 href="/login"
                 onClick={() => setOpen(false)}
                 style={{ color: "var(--accent-primary)" }}
-                className="block px-3 py-2.5 text-sm font-bold"
+                className="flex min-h-[44px] items-center px-3 py-2 text-sm font-bold"
               >
                 {dict.nav.signIn}
               </Link>
             )}
           </li>
           {isStealthAdmin && (
-            <li>
+            <li className="space-y-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setLiveEditMode(!liveEditMode);
+                }}
+                className="sm:hidden w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
+              >
+                ✏️ Live Edit Mode {liveEditMode ? "(ON)" : "(OFF)"}
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false);
                   setIsAdminBarOpen((v) => !v);
                 }}
-                className="w-full text-left block px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
+                className="w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
               >
                 Admin Studio Bar {isAdminBarOpen ? "▲" : "▼"}
               </button>

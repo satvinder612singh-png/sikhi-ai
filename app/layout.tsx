@@ -84,7 +84,7 @@ export default function RootLayout({
           backgroundColor: "var(--bg-primary)",
           color: "var(--text-primary)",
         }}
-        className="min-h-screen antialiased selection:bg-[#C59B27]/20"
+        className="min-h-screen antialiased selection:bg-[#C59B27]/20 overflow-x-clip"
       >
         <a
           href="#main-content"
@@ -101,7 +101,7 @@ export default function RootLayout({
               <SikhiIconDefs />
               <KirtanAudioProvider>
                 <KirtanPlayerProvider>
-                  <div id="main-content" tabIndex={-1} className="outline-none">
+                  <div id="main-content" tabIndex={-1} className="outline-none overflow-x-clip max-w-full">
                     <PageTransitionShell>{children}</PageTransitionShell>
                   </div>
                   <SangatMemberRail />

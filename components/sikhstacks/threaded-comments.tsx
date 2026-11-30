@@ -309,7 +309,7 @@ export function ThreadedComments({
             backgroundColor: depth === 0 ? "var(--bg-surface)" : "var(--bg-tertiary)",
             borderColor: "var(--border-subtle)",
           }}
-          className="rounded-xl border p-4 space-y-2.5 transition-colors duration-150"
+          className="rounded-xl border p-3.5 sm:p-4 space-y-2.5 transition-colors duration-150 min-w-0 max-w-full"
         >
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
@@ -395,12 +395,12 @@ export function ThreadedComments({
               </div>
             </div>
           ) : (
-            <p className="text-sm sm:text-[15px] leading-[1.65] whitespace-pre-wrap">
+            <p className="text-sm sm:text-[15px] leading-[1.65] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               {node.body}
             </p>
           )}
 
-          <div className="flex items-center gap-4 pt-1">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1">
             <button
               type="button"
               onClick={() => void handleToggleUpvote(node.id)}

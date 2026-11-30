@@ -26,6 +26,7 @@ import {
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useLanguage } from "@/components/language-provider";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
   useSangatSocial,
@@ -256,39 +257,40 @@ export function SangatInboxDrawer({
   ];
 
   return (
-    <AnimatePresence>
-      {isOpen && user && (
-        <motion.div
-          key="sangat-inbox-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-          className="fixed inset-0 z-[92] flex justify-end bg-black/60 backdrop-blur-sm"
-        >
-          <motion.aside
-            key="sangat-inbox-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Sangat Social Inbox & Direct Messages"
-            initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
-            animate={prefersReducedMotion ? { opacity: 1 } : { x: 0 }}
-            exit={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
-            transition={
-              prefersReducedMotion
-                ? { duration: 0.12 }
-                : { ...FUTURISTIC_SPRING, damping: 34 }
-            }
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--brand-pill-border, var(--border-subtle))",
-              color: "var(--text-primary)",
+    <ModalPortal lockScroll={Boolean(isOpen && user)}>
+      <AnimatePresence>
+        {isOpen && user && (
+          <motion.div
+            key="sangat-inbox-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onClose();
             }}
-            className="relative flex h-full w-full max-w-xl flex-col border-l shadow-2xl"
+            className="fixed inset-0 z-[102] h-[100dvh] w-full flex justify-end bg-black/60 backdrop-blur-sm overscroll-contain"
           >
+            <motion.aside
+              key="sangat-inbox-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Sangat Social Inbox & Direct Messages"
+              initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
+              animate={prefersReducedMotion ? { opacity: 1 } : { x: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.12 }
+                  : { ...FUTURISTIC_SPRING, damping: 34 }
+              }
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                color: "var(--text-primary)",
+              }}
+              className="relative flex h-[100dvh] w-full max-w-xl flex-col border-l shadow-2xl pb-[env(safe-area-inset-bottom)] overscroll-contain"
+            >
             {/* Top Drawer Header */}
             <div
               style={{ borderColor: "var(--border-subtle)" }}
@@ -1158,6 +1160,7 @@ export function SangatInboxDrawer({
           </motion.aside>
         </motion.div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

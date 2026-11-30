@@ -36,7 +36,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
             backgroundColor: "var(--theme-card-darker)",
             borderColor: "var(--border-subtle)",
           }}
-          className="rounded px-1.5 py-0.5 text-[0.9em] font-mono border"
+          className="rounded px-1.5 py-0.5 text-[0.9em] font-mono border break-all"
         >
           {token.slice(1, -1)}
         </code>
@@ -76,6 +76,99 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
         />
       );
       i += 1;
+      continue;
+    }
+
+    // Fenced code block (``` ... ```)
+    if (trimmed.startsWith("```")) {
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length && lines[i].trim().startsWith("```")) {
+        i += 1;
+      }
+      blocks.push(
+        <div
+          key={`pre-${blockKey++}`}
+          style={{
+            backgroundColor: "var(--theme-card-darker)",
+            borderColor: "var(--card-border)",
+          }}
+          className="my-4 w-full max-w-full overflow-x-auto rounded-xl border"
+        >
+          <pre className="p-4 text-xs sm:text-sm font-mono leading-relaxed">
+            <code>{codeLines.join("\n")}</code>
+          </pre>
+        </div>
+      );
+      continue;
+    }
+
+    // Pipe Markdown table (| col | col |)
+    if (
+      trimmed.startsWith("|") &&
+      trimmed.includes("|", 1) &&
+      i + 1 < lines.length &&
+      /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?$/.test(lines[i + 1].trim())
+    ) {
+      const splitRow = (line: string) =>
+        line
+          .trim()
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((cell) => cell.trim());
+
+      const headers = splitRow(trimmed);
+      i += 2; // skip header + separator
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        rows.push(splitRow(lines[i]));
+        i += 1;
+      }
+
+      blocks.push(
+        <div
+          key={`tbl-${blockKey++}`}
+          style={{
+            borderColor: "var(--card-border)",
+            backgroundColor: "var(--bg-surface)",
+          }}
+          className="my-5 w-full max-w-full overflow-x-auto rounded-xl border"
+        >
+          <table className="w-full text-left text-xs sm:text-sm border-collapse">
+            <thead
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+              }}
+              className="border-b"
+            >
+              <tr>
+                {headers.map((h, hIdx) => (
+                  <th key={hIdx} className="px-3.5 py-2.5 font-bold whitespace-nowrap">
+                    {renderInlineMarkdown(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/10 dark:divide-white/10">
+              {rows.map((row, rIdx) => (
+                <tr key={rIdx}>
+                  {headers.map((_, cIdx) => (
+                    <td key={cIdx} className="px-3.5 py-2.5 align-top">
+                      {renderInlineMarkdown(row[cIdx] || "")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
       continue;
     }
 
@@ -207,7 +300,7 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
     while (
       i < lines.length &&
       lines[i].trim() !== "" &&
-      !/^(#{1,3}\s+|>|[-*•]\s+|-{3,}|\*{3,})/.test(lines[i].trim())
+      !/^(#{1,3}\s+|>|[-*•]\s+|-{3,}|\*{3,}|```|\|)/.test(lines[i].trim())
     ) {
       paraLines.push(lines[i].trim());
       i += 1;
@@ -218,7 +311,7 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
       <p
         key={`p-${blockKey++}`}
         lang={isGurmukhi ? "pa" : undefined}
-        className={`text-base sm:text-[1.08rem] leading-[1.65] text-[var(--theme-text-primary)] ${
+        className={`text-base sm:text-[1.08rem] leading-[1.65] text-[var(--theme-text-primary)] break-words [overflow-wrap:anywhere] ${
           isGurmukhi ? "font-gurmukhi text-lg sm:text-xl" : ""
         }`}
       >
@@ -227,5 +320,5 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
     );
   }
 
-  return <div className="space-y-4 prose-reading">{blocks}</div>;
+  return <div className="space-y-4 prose-reading min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{blocks}</div>;
 }

@@ -1928,7 +1928,7 @@ function SangatHubContent() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 pb-28">
+      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="sangat-hero"
           pageKey="sangat"
@@ -1981,12 +1981,12 @@ function SangatHubContent() {
               ? resolveCmsFontFamily(heroInline.fontFamily)
               : undefined,
           }}
-          className={`relative ${
+          className={`relative min-w-0 max-w-full ${
             liveEditMode ? "overflow-visible" : "overflow-hidden"
-          } rounded-2xl border p-6 sm:p-8 space-y-5 ${widthCls}`}
+          } rounded-2xl border p-4 sm:p-8 space-y-5 ${widthCls}`}
         >
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-            <div className={`space-y-2 max-w-2xl ${alignCls}`}>
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 min-w-0">
+            <div className={`space-y-2 max-w-2xl min-w-0 break-words [overflow-wrap:anywhere] ${alignCls}`}>
               <div className="flex flex-wrap items-center gap-2">
                 <GodModeText
                   id="sangat-hero-badge"
@@ -2082,7 +2082,7 @@ function SangatHubContent() {
         <DailySikhiFlipCard />
 
         {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest) */}
-        <div className="flex justify-center">
+        <div className="flex justify-center min-w-0 max-w-full">
           <div
             role="tablist"
             aria-label="Home feed view"
@@ -2090,7 +2090,7 @@ function SangatHubContent() {
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
-            className="inline-flex flex-wrap justify-center items-center p-1 rounded-full border"
+            className="inline-flex max-w-full flex-nowrap overflow-x-auto no-scrollbar justify-start sm:justify-center items-center p-1 rounded-full border gap-1"
           >
             {(
               [
@@ -2129,7 +2129,7 @@ function SangatHubContent() {
                       ? "var(--bg-primary)"
                       : "var(--theme-text-muted)",
                   }}
-                  className="relative px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center gap-2"
+                  className="relative shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center gap-2"
                 >
                   {active && (
                     <motion.span

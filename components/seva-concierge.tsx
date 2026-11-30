@@ -717,6 +717,13 @@ export function SevaConcierge() {
     }
   }, [supportCfg.defaultOpen, hasAppliedDefaultOpen]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOpenKhoj = () => setOpen(true);
+    window.addEventListener("learnsikhi-open-khoj", onOpenKhoj);
+    return () => window.removeEventListener("learnsikhi-open-khoj", onOpenKhoj);
+  }, []);
+
   const greeting =
     supportCfg.greetingText ||
     "Sat Sri Akal! Ask Khoj AI anything about Gurbani, Sikh History, or classical Granths.";
@@ -802,11 +809,10 @@ export function SevaConcierge() {
     <div
       style={{
         position: "fixed",
-        right: "24px",
-        bottom: anyMiniPlayerVisible ? "92px" : "24px",
+        bottom: anyMiniPlayerVisible ? "96px" : "20px",
         zIndex: 55,
       }}
-      className="dark-surface transition-[bottom] duration-300 ease-out"
+      className="dark-surface right-3 sm:right-6 transition-[bottom] duration-300 ease-out"
     >
       <AnimatePresence mode="wait">
         {open ? (
@@ -820,7 +826,7 @@ export function SevaConcierge() {
             role="dialog"
             aria-label="Khoj AI Assistant"
             style={panelColor ? { backgroundColor: panelColor } : undefined}
-            className="sanctuary-glass w-[90vw] max-w-sm rounded-2xl border border-amber-400/50 bg-[#090d16]/95 text-[#f8fafc] shadow-2xl overflow-hidden flex flex-col"
+            className="sanctuary-glass w-[calc(100vw-24px)] max-w-sm max-h-[min(76dvh,560px)] rounded-2xl border border-amber-400/50 bg-[#090d16]/95 text-[#f8fafc] shadow-2xl overflow-hidden flex flex-col"
           >
             <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-white/10">
               <div className="flex items-center gap-2 min-w-0">
@@ -838,7 +844,7 @@ export function SevaConcierge() {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Minimize Khoj AI"
-                className="h-7 w-7 rounded-full border border-white/20 text-xs font-bold hover:border-amber-400 flex items-center justify-center"
+                className="h-11 w-11 sm:h-7 sm:w-7 rounded-full border border-white/20 text-xs font-bold hover:border-amber-400 flex items-center justify-center shrink-0"
               >
                 ✕
               </button>
@@ -921,7 +927,7 @@ export function SevaConcierge() {
             aria-label="Open Khoj AI"
             title="Open Khoj AI Assistant"
             style={panelColor ? { backgroundColor: panelColor } : undefined}
-            className="sanctuary-glass sanctuary-interactive inline-flex items-center gap-2 rounded-full border border-amber-400/60 bg-[#090d16]/90 pl-1.5 pr-3.5 py-1.5 text-white hover:border-amber-300"
+            className="sanctuary-glass sanctuary-interactive hidden md:inline-flex items-center gap-2 rounded-full border border-amber-400/60 bg-[#090d16]/90 pl-1.5 pr-3.5 py-1.5 text-white hover:border-amber-300"
           >
             <span
               lang="pa"

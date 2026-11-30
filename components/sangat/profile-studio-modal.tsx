@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import { PROFILE_ACCENT_PRESETS } from "@/lib/sangat-social";
@@ -10,6 +10,7 @@ import {
   uploadProfileAvatar,
 } from "@/lib/avatar-upload";
 import { DiscordProfilePopoutModal } from "@/components/social/discord-profile-popout";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { useLanguage } from "@/components/language-provider";
 
 export type AvatarPresetId =
@@ -322,6 +323,13 @@ export function ProfileStudioModal({
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const studioScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen && studioScrollRef.current) {
+      studioScrollRef.current.scrollTop = 0;
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -481,22 +489,27 @@ export function ProfileStudioModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Researcher & Sangat Profile Studio"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-sm overflow-y-auto"
-    >
+    <ModalPortal lockScroll>
       <div
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderColor: "var(--accent-primary)",
-          color: "var(--text-primary)",
-        }}
-        className="w-full max-w-4xl rounded-3xl border-2 p-6 sm:p-8 shadow-2xl space-y-6 my-6 max-h-[92vh] overflow-y-auto"
+        ref={studioScrollRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Researcher & Sangat Profile Studio"
+        className="fixed inset-0 z-[100] h-[100dvh] w-full flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-5 backdrop-blur-sm overflow-y-auto overscroll-contain"
       >
-        {/* Modal Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#C59B27]/25 pb-4">
+        <div
+          style={{
+            backgroundColor: "var(--bg-surface)",
+            borderColor: "var(--accent-primary)",
+            color: "var(--text-primary)",
+          }}
+          className="w-full min-h-[100dvh] md:min-h-0 md:max-w-4xl rounded-none md:rounded-3xl border-0 md:border-2 p-4 sm:p-8 shadow-2xl space-y-6 md:my-6 md:max-h-[92vh] overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
+        >
+          {/* Modal Header (Sticky on Mobile) */}
+          <div
+            style={{ backgroundColor: "var(--bg-surface)" }}
+            className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-4 sm:static sm:mx-0 sm:px-0 sm:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#C59B27]/25 backdrop-blur-md"
+          >
           <div className="flex items-center gap-4">
             <SikhHeritageAvatar
               preset={avatarPreset}
@@ -549,7 +562,7 @@ export function ProfileStudioModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-2 rounded-xl border border-[#C59B27]/45 text-xs font-bold hover:border-[#C59B27]"
+              className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl border border-[#C59B27]/45 text-xs font-bold hover:border-[#C59B27]"
             >
               {dict.profileStudio.close}
             </button>
@@ -942,6 +955,7 @@ export function ProfileStudioModal({
         )}
       </div>
     </div>
+    </ModalPortal>
   );
 }
 

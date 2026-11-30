@@ -15,6 +15,7 @@ import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import type { PublicSangatMember } from "@/app/api/profiles/route";
 
 type RoleGroupKey = "founder" | "sevadar" | "scholar" | "member";
@@ -156,6 +157,16 @@ export function SangatMemberRail() {
   const [members, setMembers] = useState<PublicSangatMember[]>([]);
   const [filterText, setFilterText] = useState("");
   const [loading, setLoading] = useState(true);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(max-width: 1279px)");
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -325,7 +336,7 @@ export function SangatMemberRail() {
             borderColor: "var(--card-border)",
             color: "var(--theme-text-muted)",
           }}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border hover:border-[#C59B27] hover:text-[var(--text-primary)] transition-colors"
+          className="inline-flex h-11 w-11 xl:h-7 xl:w-7 items-center justify-center rounded-lg border hover:border-[#C59B27] hover:text-[var(--text-primary)] transition-colors shrink-0"
         >
           <PanelRightClose className="h-3.5 w-3.5 hidden xl:block" />
           <X className="h-3.5 w-3.5 xl:hidden" />
@@ -504,37 +515,39 @@ export function SangatMemberRail() {
       </AnimatePresence>
 
       {/* Mobile / Tablet Slide-Over Drawer (< 1280px) */}
-      <AnimatePresence>
-        {memberRailOpen && (
-          <motion.div
-            key="mobile-sangat-rail-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setMemberRailOpen(false);
-            }}
-            className="xl:hidden fixed inset-0 z-[85] bg-black/60 backdrop-blur-sm flex justify-end"
-          >
-            <motion.aside
-              aria-label="Sangat Members Drawer"
-              initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
-              animate={{ x: 0 }}
-              exit={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--card-border)",
-                color: "var(--theme-text-primary)",
+      {memberRailOpen && isMobileViewport && (
+        <ModalPortal lockScroll>
+          <AnimatePresence>
+            <motion.div
+              key="mobile-sangat-rail-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setMemberRailOpen(false);
               }}
-              className="h-full w-[280px] max-w-[85vw] border-l shadow-2xl flex flex-col"
+              className="xl:hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex justify-end overscroll-contain"
             >
-              {renderRailBody()}
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <motion.aside
+                aria-label="Sangat Members Drawer"
+                initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
+                animate={{ x: 0 }}
+                exit={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--card-border)",
+                  color: "var(--theme-text-primary)",
+                }}
+                className="h-[100dvh] w-[min(300px,88vw)] border-l shadow-2xl flex flex-col pb-[env(safe-area-inset-bottom)] overscroll-contain"
+              >
+                {renderRailBody()}
+              </motion.aside>
+            </motion.div>
+          </AnimatePresence>
+        </ModalPortal>
+      )}
     </>
   );
 }

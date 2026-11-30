@@ -566,7 +566,7 @@ export function GlobalExplorerSidebar({
             color: "var(--text-primary)",
             boxShadow: "var(--brand-pill-glow)",
           }}
-          className="fixed left-0 top-1/3 -translate-y-1/2 z-[80] flex items-center gap-1.5 rounded-r-2xl border border-l-0 px-3 py-2.5 text-[11px] font-extrabold backdrop-blur-md hover:pl-4 hover:border-[var(--accent-primary)] transition-all"
+          className="fixed left-0 top-1/3 -translate-y-1/2 z-[80] hidden md:flex items-center gap-1.5 rounded-r-2xl border border-l-0 px-3 py-2.5 text-[11px] font-extrabold backdrop-blur-md hover:pl-4 hover:border-[var(--accent-primary)] transition-all"
         >
           <Compass className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" />
           <span className="hidden sm:inline tracking-wide">
@@ -611,7 +611,7 @@ export function GlobalExplorerSidebar({
                 borderColor: "var(--card-border)",
                 color: "var(--text-primary)",
               }}
-              className="h-full w-[94vw] max-w-md border-r shadow-2xl flex flex-col overflow-hidden"
+              className="h-[100dvh] w-[94vw] max-w-md border-r shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)] overscroll-contain"
             >
               {/* Drawer Header */}
               <div
@@ -661,7 +661,7 @@ export function GlobalExplorerSidebar({
                         borderColor: "var(--card-border)",
                         color: "var(--text-primary)",
                       }}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-[var(--accent-primary)] transition"
+                      className="inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-xl border hover:border-[var(--accent-primary)] transition"
                     >
                       <X className="h-4 w-4" />
                     </button>

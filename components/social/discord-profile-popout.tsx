@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   ArrowUpRight,
   Award,
@@ -49,11 +50,15 @@ export function DiscordProfilePopoutModal({
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const sheetScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setActionError(null);
     setBusyAction(null);
-  }, [profile?.uid, profile?.handle]);
+    if (profile && sheetScrollRef.current) {
+      sheetScrollRef.current.scrollTop = 0;
+    }
+  }, [profile?.uid, profile?.handle, profile]);
 
   useEffect(() => {
     if (!profile) return;
@@ -97,63 +102,65 @@ export function DiscordProfilePopoutModal({
   const isFriend = rel.status === "accepted";
 
   return (
-    <AnimatePresence>
-      {profile && (
-        <motion.div
-          key="discord-profile-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Sangat Profile: ${profile.displayName}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
-        >
+    <ModalPortal lockScroll={Boolean(profile)}>
+      <AnimatePresence>
+        {profile && (
           <motion.div
-            key={`discord-profile-card-${profile.uid || profile.handle}`}
-            initial={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 18, scale: 0.96, filter: "blur(6px)" }
-            }
-            animate={
-              prefersReducedMotion
-                ? { opacity: 1 }
-                : {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    filter: "blur(0px)",
-                    transitionEnd: { filter: "none" },
-                  }
-            }
-            exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: 12, scale: 0.97, filter: "blur(4px)" }
-            }
-            transition={
-              prefersReducedMotion
-                ? { duration: 0.12 }
-                : {
-                    y: FUTURISTIC_SPRING,
-                    scale: FUTURISTIC_SPRING,
-                    opacity: { duration: 0.22, ease: FUTURISTIC_EASE },
-                    filter: { duration: 0.24, ease: FUTURISTIC_EASE },
-                  }
-            }
-            style={{
-              backgroundColor: "var(--header-glass-bg-scrolled, var(--bg-surface))",
-              borderColor: `${accent.hex}66`,
-              color: "var(--text-primary)",
-              boxShadow: `0 28px 64px -20px rgba(0,0,0,0.65), 0 0 0 1px ${accent.hex}33`,
+            ref={sheetScrollRef}
+            key="discord-profile-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Sangat Profile: ${profile.displayName}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onClose();
             }}
-            className="relative w-full max-w-[440px] overflow-hidden rounded-3xl border backdrop-blur-2xl"
+            className="fixed inset-0 z-[105] h-[100dvh] w-full overflow-y-auto overscroll-contain flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-4 backdrop-blur-md"
           >
+            <motion.div
+              key={`discord-profile-card-${profile.uid || profile.handle}`}
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 18, scale: 0.96, filter: "blur(6px)" }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : {
+                      opacity: 1,
+                      y: 0,
+                      scale: 1,
+                      filter: "blur(0px)",
+                      transitionEnd: { filter: "none" },
+                    }
+              }
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 12, scale: 0.97, filter: "blur(4px)" }
+              }
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.12 }
+                  : {
+                      y: FUTURISTIC_SPRING,
+                      scale: FUTURISTIC_SPRING,
+                      opacity: { duration: 0.22, ease: FUTURISTIC_EASE },
+                      filter: { duration: 0.24, ease: FUTURISTIC_EASE },
+                    }
+              }
+              style={{
+                backgroundColor: "var(--header-glass-bg-scrolled, var(--bg-surface))",
+                borderColor: `${accent.hex}66`,
+                color: "var(--text-primary)",
+                boxShadow: `0 28px 64px -20px rgba(0,0,0,0.65), 0 0 0 1px ${accent.hex}33`,
+              }}
+              className="relative w-full min-h-[100dvh] md:min-h-0 md:max-h-[90vh] md:max-w-[440px] overflow-y-auto overscroll-contain rounded-none md:rounded-3xl border-0 md:border backdrop-blur-2xl pb-[env(safe-area-inset-bottom)]"
+            >
             {/* Custom Discord-Style Accent Banner */}
             <div
               style={{ background: accent.bannerGradient }}
@@ -209,9 +216,9 @@ export function DiscordProfilePopoutModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Close profile card"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/40 text-white backdrop-blur-md hover:bg-black/65 transition"
+                    className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md hover:bg-black/65 transition"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
                   </button>
                 </div>
               </div>
@@ -613,6 +620,7 @@ export function DiscordProfilePopoutModal({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

@@ -510,6 +510,17 @@ export function KirtanPlayerProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startTrackInternal]);
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.setAttribute(
+      "data-kirtan-player",
+      activeTrack ? "open" : "closed"
+    );
+    return () => {
+      document.documentElement.setAttribute("data-kirtan-player", "closed");
+    };
+  }, [Boolean(activeTrack)]);
+
   const value = useMemo<KirtanPlayerContextValue>(
     () => ({
       tracks,
@@ -640,7 +651,7 @@ function StickyDriveMiniPlayer() {
           seekTo(Math.max(0, currentTime - 10));
         }
       }}
-      className="fixed bottom-0 inset-x-0 z-40 border-t text-[#F5F3EE] backdrop-blur-xl"
+      className="fixed bottom-0 inset-x-0 z-40 border-t text-[#F5F3EE] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
       {/* Atmospheric Raag-colored top progress filament */}
       <div className="h-[3px] w-full bg-white/10 overflow-hidden">
@@ -654,7 +665,7 @@ function StickyDriveMiniPlayer() {
         />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
         {/* Track Info & Play/Pause */}
         <div className="flex items-center gap-3.5 min-w-0 w-full md:w-auto md:max-w-sm lg:max-w-md">
           <button
@@ -725,9 +736,9 @@ function StickyDriveMiniPlayer() {
             type="button"
             onClick={closePlayer}
             aria-label="Close Kirtan mini-player"
-            className="md:hidden h-8 w-8 rounded-full border border-white/25 text-xs text-zinc-200 hover:text-white flex items-center justify-center shrink-0"
+            className="md:hidden h-11 w-11 rounded-full border border-white/25 text-xs text-zinc-200 hover:text-white flex items-center justify-center shrink-0"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
@@ -738,7 +749,7 @@ function StickyDriveMiniPlayer() {
             onClick={prevTrack}
             aria-label="Previous track"
             style={{ borderColor: theme.badgeBorder, color: theme.badgeText }}
-            className="sanctuary-interactive h-8 w-8 rounded-full border bg-white/5 text-xs hover:bg-white/10 flex items-center justify-center shrink-0"
+            className="sanctuary-interactive h-11 w-11 md:h-8 md:w-8 rounded-full border bg-white/5 text-xs hover:bg-white/10 flex items-center justify-center shrink-0"
           >
             ⏮
           </button>
@@ -780,7 +791,7 @@ function StickyDriveMiniPlayer() {
             onClick={nextTrack}
             aria-label="Next track"
             style={{ borderColor: theme.badgeBorder, color: theme.badgeText }}
-            className="sanctuary-interactive h-8 w-8 rounded-full border bg-white/5 text-xs hover:bg-white/10 flex items-center justify-center shrink-0"
+            className="sanctuary-interactive h-11 w-11 md:h-8 md:w-8 rounded-full border bg-white/5 text-xs hover:bg-white/10 flex items-center justify-center shrink-0"
           >
             ⏭
           </button>
@@ -1514,7 +1525,7 @@ export function GoogleDriveKirtanTracklist() {
                             color: rowTheme.badgeText,
                           }
                     }
-                    className="sanctuary-interactive h-10 w-10 rounded-full border flex items-center justify-center shrink-0 text-xs font-extrabold transition"
+                    className="sanctuary-interactive h-11 w-11 sm:h-10 sm:w-10 rounded-full border flex items-center justify-center shrink-0 text-xs font-extrabold transition"
                   >
                     {isCurrent && isBuffering ? (
                       "•••"
@@ -1594,7 +1605,7 @@ export function GoogleDriveKirtanTracklist() {
                             color: rowTheme.badgeText,
                           }
                     }
-                    className={`sanctuary-interactive rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                    className={`sanctuary-interactive min-h-[44px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                       isActivePlaying ? "" : "border hover:bg-white/10"
                     }`}
                   >

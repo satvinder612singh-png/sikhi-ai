@@ -115,7 +115,7 @@ export default function ExploreNewsPage() {
       >
         <Header solid />
 
-        <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 pb-28 space-y-12">
+        <main className="relative z-10 flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-14 pb-28 space-y-10 sm:space-y-12">
           {/* ================================================================
               1. GLOBAL SIKH HUB HERO
           ================================================================ */}

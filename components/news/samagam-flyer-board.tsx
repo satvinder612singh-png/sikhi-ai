@@ -33,6 +33,7 @@ import {
   query,
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { useAuth } from "@/components/auth-provider";
 import { useLanguage } from "@/components/language-provider";
 import { ReportContentButton } from "@/components/social/report-content-button";
@@ -150,6 +151,20 @@ export function SamagamFlyerBoard() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lightboxScrollRef = useRef<HTMLDivElement | null>(null);
+  const uploadScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (lightboxFlyer && lightboxScrollRef.current) {
+      lightboxScrollRef.current.scrollTop = 0;
+    }
+  }, [lightboxFlyer?.id]);
+
+  useEffect(() => {
+    if (uploadOpen && uploadScrollRef.current) {
+      uploadScrollRef.current.scrollTop = 0;
+    }
+  }, [uploadOpen]);
 
   // Real-time Firestore listener on `samagam_flyers`
   useEffect(() => {
@@ -641,11 +656,11 @@ export function SamagamFlyerBoard() {
         className="rounded-2xl border p-4 space-y-3.5"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Country Pills */}
+          {/* Country Pills (single-row swipe strip on mobile) */}
           <div
             role="tablist"
             aria-label="Filter flyers by country"
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5"
           >
             {countryPills.map((c) => {
               const active = selectedCountry === c.name;
@@ -665,7 +680,7 @@ export function SamagamFlyerBoard() {
                           color: "var(--text-primary)",
                         }
                   }
-                  className={`relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`relative shrink-0 min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? "border-transparent text-[#18181B]"
                       : "hover:border-[#C59B27]"
@@ -714,8 +729,8 @@ export function SamagamFlyerBoard() {
           </div>
         </div>
 
-        {/* Category Filter Row */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+        {/* Category Filter Row (single-row swipe strip on mobile) */}
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5 pt-1">
           {["All", ...FLYER_CATEGORIES].map((cat) => {
             const active = selectedCategory === cat;
             return (
@@ -736,7 +751,7 @@ export function SamagamFlyerBoard() {
                         color: "var(--theme-text-muted)",
                       }
                 }
-                className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition hover:text-[var(--text-primary)]"
+                className="shrink-0 min-h-[44px] sm:min-h-0 rounded-lg border px-3 py-1.5 sm:px-2.5 sm:py-1 text-[11px] font-semibold transition hover:text-[var(--text-primary)]"
               >
                 {translateFlyerCategory(lang, cat)}
               </button>
@@ -746,10 +761,10 @@ export function SamagamFlyerBoard() {
 
         {/* Keyword / Tag Chips */}
         {popularTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-black/10 dark:border-white/10">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5 pt-2 border-t border-black/10 dark:border-white/10">
             <span
               style={{ color: "var(--theme-text-muted)" }}
-              className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mr-1"
+              className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mr-1"
             >
               <Tag className="h-3 w-3 text-[#C59B27]" />
               Tags:
@@ -762,7 +777,7 @@ export function SamagamFlyerBoard() {
                   key={tag}
                   type="button"
                   onClick={() => setSelectedTag(active ? null : tag)}
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 sm:py-0.5 text-[11px] font-medium transition ${
                     active
                       ? "border-[#C59B27] bg-[#C59B27]/20 text-[#C59B27] font-bold"
                       : "border-transparent bg-black/5 dark:bg-white/5 hover:border-[#C59B27]/50"
@@ -841,7 +856,7 @@ export function SamagamFlyerBoard() {
       ) : (
         <motion.div
           layout={!prefersReducedMotion}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 min-w-0 max-w-full"
         >
           <AnimatePresence mode="popLayout">
             {filteredFlyers.map((flyer) => (
@@ -877,7 +892,7 @@ export function SamagamFlyerBoard() {
                   backgroundColor: "var(--card-bg)",
                   borderColor: "var(--card-border)",
                 }}
-                className="theme-card theme-card-hover group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
               >
                 {/* Flyer Image Preview */}
                 <div
@@ -924,9 +939,9 @@ export function SamagamFlyerBoard() {
                 </div>
 
                 {/* Flyer Metadata Body */}
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
-                    <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-[#C59B27] transition-colors line-clamp-2">
+                <div className="p-4 sm:p-5 flex-1 min-w-0 flex flex-col justify-between gap-3">
+                  <div className="space-y-2 min-w-0">
+                    <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-[#C59B27] transition-colors line-clamp-2 break-words [overflow-wrap:anywhere]">
                       {flyer.title}
                     </h3>
 
@@ -994,43 +1009,45 @@ export function SamagamFlyerBoard() {
       {/* ====================================================================
           HIGH-CONTRAST FLYER LIGHTBOX MODAL WITH ZOOM, SHARE & .ICS EXPORT
       ==================================================================== */}
-      <AnimatePresence>
-        {lightboxFlyer && (
-          <motion.div
-            key="flyer-lightbox-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-label={lightboxFlyer.title}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setLightboxFlyer(null);
-            }}
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
-          >
+      <ModalPortal lockScroll={Boolean(lightboxFlyer)}>
+        <AnimatePresence>
+          {lightboxFlyer && (
             <motion.div
-              key={`flyer-lightbox-card-${lightboxFlyer.id}`}
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: 16, scale: 0.96 }
-              }
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: 12, scale: 0.97 }
-              }
-              transition={FUTURISTIC_SPRING}
-              style={{
-                backgroundColor: "var(--card-bg)",
-                borderColor: "var(--card-border)",
-                color: "var(--text-primary)",
+              ref={lightboxScrollRef}
+              key="flyer-lightbox-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-label={lightboxFlyer.title}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0.1 : 0.2 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setLightboxFlyer(null);
               }}
-              className="w-full max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl border shadow-2xl grid grid-cols-1 lg:grid-cols-12"
+              className="fixed inset-0 z-[100] h-[100dvh] w-full overflow-y-auto overscroll-contain flex items-stretch md:items-center justify-center bg-black/80 p-0 md:p-6 backdrop-blur-md"
             >
+              <motion.div
+                key={`flyer-lightbox-card-${lightboxFlyer.id}`}
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 16, scale: 0.96 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, y: 12, scale: 0.97 }
+                }
+                transition={FUTURISTIC_SPRING}
+                style={{
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
+                  color: "var(--text-primary)",
+                }}
+                className="w-full min-h-[100dvh] md:min-h-0 md:max-w-5xl md:max-h-[90vh] overflow-y-auto md:overflow-hidden rounded-none md:rounded-3xl border-0 md:border shadow-2xl grid grid-cols-1 lg:grid-cols-12 pb-[env(safe-area-inset-bottom)]"
+              >
               {/* Left: Zoomable Flyer Image Viewport */}
               <div
                 style={{ backgroundColor: "var(--bg-tertiary)" }}
@@ -1079,8 +1096,11 @@ export function SamagamFlyerBoard() {
               </div>
 
               {/* Right: Full Event Details & Actions */}
-              <div className="lg:col-span-5 flex flex-col max-h-[42vh] lg:max-h-[90vh] overflow-y-auto p-6 space-y-5 border-t lg:border-t-0 lg:border-l border-white/10">
-                <div className="flex items-start justify-between gap-3">
+              <div className="lg:col-span-5 flex flex-col lg:max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-5 border-t lg:border-t-0 lg:border-l border-white/10 min-w-0">
+                <div
+                  style={{ backgroundColor: "var(--card-bg)" }}
+                  className="sticky top-0 z-20 -mx-4 px-4 py-2 sm:static sm:mx-0 sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10 backdrop-blur-md"
+                >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="rounded-full border border-[#C59B27]/40 bg-[#C59B27]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
@@ -1119,7 +1139,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27]"
+                    className="inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27]"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1577,13 +1597,16 @@ export function SamagamFlyerBoard() {
           </motion.div>
         )}
       </AnimatePresence>
+      </ModalPortal>
 
       {/* ====================================================================
           UPLOAD SAMAGAM FLYER MODAL
       ==================================================================== */}
+      <ModalPortal lockScroll={Boolean(uploadOpen && user)}>
       <AnimatePresence>
         {uploadOpen && user && (
           <motion.div
+            ref={uploadScrollRef}
             key="flyer-upload-backdrop"
             role="dialog"
             aria-modal="true"
@@ -1597,7 +1620,7 @@ export function SamagamFlyerBoard() {
                 setUploadOpen(false);
               }
             }}
-            className="fixed inset-0 z-[95] flex items-center justify-center bg-black/75 p-3 sm:p-5 backdrop-blur-md overflow-y-auto"
+            className="fixed inset-0 z-[100] h-[100dvh] w-full flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-5 backdrop-blur-md overflow-y-auto overscroll-contain"
           >
             <motion.form
               key="flyer-upload-form"
@@ -1619,9 +1642,12 @@ export function SamagamFlyerBoard() {
                 borderColor: "var(--brand-pill-border, var(--border-subtle))",
                 color: "var(--text-primary)",
               }}
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border p-6 sm:p-7 shadow-2xl space-y-5 my-auto"
+              className="w-full min-h-[100dvh] md:min-h-0 md:max-w-2xl md:max-h-[90vh] overflow-y-auto overscroll-contain rounded-none md:rounded-3xl border-0 md:border p-4 sm:p-7 shadow-2xl space-y-5 md:my-auto pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"
             >
-              <div className="flex items-start justify-between gap-3">
+              <div
+                style={{ backgroundColor: "var(--bg-surface)" }}
+                className="sticky top-0 z-20 -mx-4 px-4 py-2 sm:static sm:mx-0 sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10 backdrop-blur-md"
+              >
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
                     Global Samagam Board • Firebase Storage Upload
@@ -1642,11 +1668,12 @@ export function SamagamFlyerBoard() {
                   type="button"
                   disabled={submitting}
                   onClick={() => setUploadOpen(false)}
+                  aria-label="Close flyer upload modal"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-[#C59B27]"
+                  className="inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1997,6 +2024,7 @@ export function SamagamFlyerBoard() {
           </motion.div>
         )}
       </AnimatePresence>
+      </ModalPortal>
     </section>
   );
 }
