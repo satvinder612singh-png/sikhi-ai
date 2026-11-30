@@ -25,6 +25,11 @@ import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import { summaryToSnapshot } from "@/lib/sangat-social";
+import {
+  clearProfileAvatar,
+  resizeAvatarFile,
+  uploadProfileAvatar,
+} from "@/lib/avatar-upload";
 import type { UserProfileRecord } from "@/app/api/profiles/route";
 import type { ReshareRecord } from "@/app/api/reshares/route";
 import type { ArticleRecord } from "@/lib/articles-store";
@@ -76,6 +81,9 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
   const [xUrl, setXUrl] = useState("");
   const [substackUrl, setSubstackUrl] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const avatarInputRef = React.useRef<HTMLInputElement | null>(null);
 
   const isOwnProfile = Boolean(
     user && (!profileId || profileId === user.id || profile?.id === user.id)
@@ -107,6 +115,11 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
         setXUrl(loadedProf.x_url || "");
         setSubstackUrl(loadedProf.substack_url || "");
         setWebsiteUrl(loadedProf.website_url || "");
+        setAvatarUrl(
+          loadedProf.avatar_url ||
+            loadedProf.sangat_profile?.custom_avatar_data_url ||
+            null
+        );
       }
 
       const resolvedId = loadedProf?.id || effectiveLookup;
@@ -216,6 +229,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
           display_name: displayName,
           username,
           bio,
+          avatar_url: avatarUrl,
           instagram_url: instagramUrl,
           linkedin_url: linkedinUrl,
           x_url: xUrl,
@@ -297,7 +311,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
   return (
     <div
       style={{
-        backgroundColor: "var(--bg-primary)",
+        backgroundColor: "transparent",
         color: "var(--text-primary)",
       }}
       className="min-h-screen flex flex-col"
@@ -374,7 +388,12 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   >
                     <SikhHeritageAvatar
                       preset={profile?.sangat_profile?.avatar_preset || "khanda-crest"}
-                      customDataUrl={profile?.sangat_profile?.custom_avatar_data_url || null}
+                      customDataUrl={
+                        avatarUrl ||
+                        profile?.avatar_url ||
+                        profile?.sangat_profile?.custom_avatar_data_url ||
+                        null
+                      }
                       size="lg"
                     />
                   </button>
@@ -628,6 +647,115 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   className="pt-4 border-t space-y-4"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
+                  {/* Profile Photo Upload (Firebase Storage: avatars/{uid}/profile) */}
+                  <div
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <SikhHeritageAvatar
+                        preset={profile?.sangat_profile?.avatar_preset || "khanda-crest"}
+                        customDataUrl={avatarUrl}
+                        size="md"
+                      />
+                      <div>
+                        <p className="text-xs font-bold">Profile Photo</p>
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-[11px]"
+                        >
+                          JPG, PNG, or WebP • max 2MB
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        ref={avatarInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file || !user?.id) return;
+                          setAvatarUploading(true);
+                          setSaveMessage(null);
+                          try {
+                            const preview = await resizeAvatarFile(file);
+                            setAvatarUrl(preview.previewUrl);
+                            const url = await uploadProfileAvatar({
+                              uid: user.id,
+                              file,
+                              displayName: displayName || profile?.display_name || "Sangat Member",
+                              bio: bio || profile?.bio || "",
+                            });
+                            URL.revokeObjectURL(preview.previewUrl);
+                            setAvatarUrl(url);
+                            setProfile((prev) =>
+                              prev ? { ...prev, avatar_url: url } : prev
+                            );
+                            setSaveMessage("Profile photo uploaded and saved.");
+                            window.setTimeout(() => setSaveMessage(null), 2500);
+                          } catch (err) {
+                            setSaveMessage(
+                              err instanceof Error
+                                ? err.message
+                                : "Failed to upload photo."
+                            );
+                          } finally {
+                            setAvatarUploading(false);
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        disabled={avatarUploading}
+                        onClick={() => avatarInputRef.current?.click()}
+                        style={{
+                          background:
+                            "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                          color: "var(--cta-text)",
+                        }}
+                        className="rounded-lg px-3 py-1.5 text-xs font-bold disabled:opacity-60"
+                      >
+                        {avatarUploading ? "Uploading…" : "Upload Profile Photo"}
+                      </button>
+                      {avatarUrl && (
+                        <button
+                          type="button"
+                          disabled={avatarUploading}
+                          onClick={async () => {
+                            if (!user?.id) return;
+                            setAvatarUploading(true);
+                            try {
+                              await clearProfileAvatar({
+                                uid: user.id,
+                                displayName: displayName || profile?.display_name || "Sangat Member",
+                                bio: bio || profile?.bio || "",
+                              });
+                              setAvatarUrl(null);
+                              setProfile((prev) =>
+                                prev ? { ...prev, avatar_url: null } : prev
+                              );
+                            } finally {
+                              setAvatarUploading(false);
+                            }
+                          }}
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                          }}
+                          className="rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-red-500/50 hover:text-red-400"
+                        >
+                          Remove Photo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="text-xs font-medium opacity-80">

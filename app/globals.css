@@ -69,6 +69,12 @@ html[data-theme="terracotta"] {
   --vivid-blue: #1D4ED8;
   --vivid-crimson: #BE123C;
   --vivid-emerald: #047857;
+
+  --watermark-opacity: 0.085;
+  --watermark-glow: rgba(180, 83, 9, 0.16);
+  --watermark-gold-glow: rgba(180, 83, 9, 0.18);
+  --watermark-accent: #B45309;
+  --watermark-text: #141413;
 }
 
 /* 2. Dark — Deep Neutral Charcoal (#0F1115 canvas, #161920 surfaces, #262A34 borders) */
@@ -131,6 +137,12 @@ html[data-theme="indigo"] {
   --vivid-blue: #60A5FA;
   --vivid-crimson: #FB7185;
   --vivid-emerald: #34D399;
+
+  --watermark-opacity: 0.115;
+  --watermark-glow: rgba(99, 102, 241, 0.22);
+  --watermark-gold-glow: rgba(229, 169, 60, 0.24);
+  --watermark-accent: #F3C465;
+  --watermark-text: #E2E8F0;
 }
 
 /* 3. OLED — True #000000 Black (#000000 canvas, #0A0A0A / #111111 surfaces, #1F1F1F borders) */
@@ -193,6 +205,12 @@ html[data-theme="obsidian"] {
   --vivid-blue: #60A5FA;
   --vivid-crimson: #F43F5E;
   --vivid-emerald: #10B981;
+
+  --watermark-opacity: 0.13;
+  --watermark-glow: rgba(245, 196, 81, 0.28);
+  --watermark-gold-glow: rgba(245, 196, 81, 0.30);
+  --watermark-accent: #F5C451;
+  --watermark-text: #F5F5F5;
 }
 
 /* ============================================================================
@@ -1015,6 +1033,49 @@ body.god-mode-unlock-all .god-mode-text-editable {
   box-shadow: var(--header-glass-shadow);
 }
 
+#main-content {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes ambientWatermarkDrift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-0.35deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) rotate(0.35deg) scale(1.025);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-0.35deg) scale(1);
+  }
+}
+
+.ambient-watermark-float {
+  animation: ambientWatermarkDrift 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes sikhiMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.sikhi-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: sikhiMarquee 42s linear infinite;
+  will-change: transform;
+}
+
+.sikhi-marquee-container:hover .sikhi-marquee-track,
+.sikhi-marquee-container:focus-within .sikhi-marquee-track {
+  animation-play-state: paused;
+}
+
 @keyframes pageEnter { from { opacity: 0; } to { opacity: 1; } }
 .page-enter { animation: pageEnter 200ms var(--ease-out-expo) both; }
 
@@ -1025,7 +1086,13 @@ body.god-mode-unlock-all .god-mode-text-editable {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
-  .page-enter, .slide-from-right, .slide-from-left, .kirtan-eq-bar { animation: none !important; }
+  .ambient-watermark-float, .sikhi-marquee-track, .page-enter, .slide-from-right, .slide-from-left, .kirtan-eq-bar {
+    animation: none !important;
+    transform: none !important;
+  }
+  .sikhi-marquee-container {
+    overflow-x: auto !important;
+  }
   .brand-glass-pill,
   .header-glass-shell,
   .modal-anim-root,

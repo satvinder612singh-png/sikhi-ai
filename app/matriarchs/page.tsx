@@ -383,7 +383,7 @@ export default function MatriarchsPage() {
   return (
     <div
       style={{
-        backgroundColor: "var(--bg-primary)",
+        backgroundColor: "transparent",
         color: "var(--text-primary)",
         fontFamily: pageFont,
       }}

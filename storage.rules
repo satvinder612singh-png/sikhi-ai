@@ -1,9 +1,21 @@
 rules_version = '2';
 
-// All uploads use server-side Firebase Admin SDK (/api/upload-image & /api/kirtan-upload)
-// and are served via Firebase Storage download tokens. Deny all direct browser access.
+// User profile avatars (`avatars/{uid}/profile`) are publicly readable while
+// strictly writable/deletable by the authenticated owner (images <= 2MB).
+// All other site media & kirtan uploads use server-side Firebase Admin SDK.
 service firebase.storage {
   match /b/{bucket}/o {
+    match /avatars/{userId}/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource != null
+        && request.resource.size <= 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

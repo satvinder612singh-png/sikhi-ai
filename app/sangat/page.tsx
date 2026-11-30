@@ -9,9 +9,13 @@ import { BookOpen, Heart, Image as ImageIcon, Repeat2, Upload } from "lucide-rea
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
+import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
+import { SikhiHeadlinesMarquee } from "@/components/interactive/sikhi-headlines-marquee";
+import { DailySikhiFlipCard } from "@/components/interactive/daily-sikhi-flip-card";
+import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import {
   ReshareModal,
   type ReshareTarget,
@@ -361,7 +365,7 @@ const UPLIFTING_SHABADS_LIBRARY = [
 
 const INITIAL_BLOGS: SangatBlogArticle[] = [];
 
-const INITIAL_PINS: SangatVisualPin[] = [];
+const INITIAL_PINS: SangatVisualPin[] = STARTER_SIKHINTEREST_PINS;
 
 const INITIAL_DIL_POSTS: DilDiBaatPost[] = [];
 
@@ -380,6 +384,7 @@ const STORAGE_KEYS = {
 
 function SangatHubContent() {
   const { user } = useAuth();
+  const { myProfile } = useSangatSocial();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -611,14 +616,18 @@ function SangatHubContent() {
       // Ignore storage read errors
     }
 
-    // Fetch shared global posts from /api/sikhinterest and /api/site-frames
+    // Fetch shared global posts from /api/sikhinterest and /api/site-frames (with 6s timeout)
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     void Promise.all([
-      fetch(`/api/sikhinterest?t=${Date.now()}`, { cache: "no-store" }).then((r) =>
-        r.ok ? r.json() : null
-      ),
-      fetch(`/api/site-frames?t=${Date.now()}`, { cache: "no-store" }).then((r) =>
-        r.ok ? r.json() : null
-      ),
+      fetch(`/api/sikhinterest?t=${Date.now()}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/site-frames?t=${Date.now()}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      }).then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([sikhInterestData, data]) => {
         const dbPins: SangatVisualPin[] = Array.isArray(sikhInterestData?.posts)
@@ -699,17 +708,19 @@ function SangatHubContent() {
             ? cp.pins.filter((p) => Boolean(p?.id))
             : [];
           const seenPinIds = new Set(dbPins.map((p) => p?.id).filter(Boolean));
-          setPins([
+          const mergedPins = [
             ...dbPins,
             ...legacyPins.filter((p) => Boolean(p?.id) && !seenPinIds.has(p.id)),
-          ]);
+          ];
+          setPins(mergedPins.length > 0 ? mergedPins : STARTER_SIKHINTEREST_PINS);
         } else {
-          setPins(dbPins);
+          setPins(dbPins.length > 0 ? dbPins : STARTER_SIKHINTEREST_PINS);
         }
       })
       .catch(() => {
-        // ignore offline errors
-      });
+        // Starter pins remain visible if offline or aborted
+      })
+      .finally(() => window.clearTimeout(timeoutId));
   }, []);
 
   const pushSiteSync = async (payload: Record<string, unknown>): Promise<boolean> => {
@@ -1866,7 +1877,7 @@ function SangatHubContent() {
   return (
     <div
       style={{
-        backgroundColor: layoutCfg.pageBgColor || "var(--bg-primary)",
+        backgroundColor: layoutCfg.pageBgColor || "transparent",
         color: layoutCfg.bodyTextColor || "var(--text-primary)",
         fontFamily: pageFont,
       }}
@@ -1986,13 +1997,17 @@ function SangatHubContent() {
                 className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg border hover:border-[var(--accent-primary)] transition-colors duration-150 text-left"
               >
                 <SikhHeritageAvatar
-                  preset={profile.avatarPreset}
-                  customDataUrl={profile.customAvatarDataUrl}
+                  preset={myProfile?.avatar_preset || profile.avatarPreset}
+                  customDataUrl={
+                    myProfile?.custom_avatar_data_url || profile.customAvatarDataUrl
+                  }
                   size="sm"
                 />
                 <span className="min-w-0">
                   <span className="block text-xs font-serif font-bold truncate max-w-[140px]">
-                    {user?.email?.split("@")[0] || profile.displayName}
+                    {myProfile?.display_name ||
+                      user?.email?.split("@")[0] ||
+                      profile.displayName}
                   </span>
                   <span
                     style={{ color: "var(--theme-text-muted)" }}
@@ -2006,6 +2021,12 @@ function SangatHubContent() {
           </div>
         </section>
         </GodModeBox>
+
+        {/* Smooth Moving Sikhi Headlines & Highlights Marquee (Pauses on Hover) */}
+        <SikhiHeadlinesMarquee />
+
+        {/* Interactive Daily Gurbani Word Flip-Card & Quick Sikhi Trivia */}
+        <DailySikhiFlipCard />
 
         {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ SikhInterest) */}
         <div className="flex justify-center">

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function FoundationsPage() {
   return (
-    <div style={{ backgroundColor: "var(--bg-primary)", color: "var(--text-primary)" }} className="flex min-h-screen flex-col">
+    <div style={{ backgroundColor: "transparent", color: "var(--text-primary)" }} className="flex min-h-screen flex-col">
       <Header solid />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 pb-28 sm:px-6 lg:px-8">
         <SikhiFoundationsDeck headingLevel={1} />

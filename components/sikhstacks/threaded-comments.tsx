@@ -4,6 +4,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowBigUp, MessageSquare, CornerDownRight, Send } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
+import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import {
+  resolveUserAvatarMap,
+  type ResolvedAvatarInfo,
+} from "@/lib/sangat-social";
 import type { PostCommentRecord } from "@/app/api/post-comments/route";
 
 interface ThreadedCommentsProps {
@@ -65,6 +70,7 @@ export function ThreadedComments({
   const [replyBody, setReplyBody] = useState("");
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [avatarMap, setAvatarMap] = useState<Record<string, ResolvedAvatarInfo>>({});
 
   const defaultAuthorName = useMemo(() => {
     if (user?.email) return user.email.split("@")[0];
@@ -186,9 +192,24 @@ export function ThreadedComments({
 
   const tree = useMemo(() => buildCommentTree(comments), [comments]);
 
+  useEffect(() => {
+    const uids = comments.map((c) => c.author_id).filter(Boolean);
+    if (uids.length === 0) return;
+    let active = true;
+    void resolveUserAvatarMap(uids, Boolean(user?.id)).then((map) => {
+      if (active && Object.keys(map).length > 0) {
+        setAvatarMap((prev) => ({ ...prev, ...map }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [comments, user?.id]);
+
   const renderNode = (node: CommentNode, depth = 0) => {
     const isVoted = Boolean(votedIds[node.id]);
     const isReplying = replyingTo === node.id;
+    const avatarInfo = node.author_id ? avatarMap[node.author_id] : undefined;
 
     return (
       <div
@@ -219,20 +240,18 @@ export function ThreadedComments({
                   openProfileCard({
                     uid: node.author_id || null,
                     displayName: node.author_name,
+                    avatarPreset: avatarInfo?.avatarPreset || "khanda-crest",
+                    customAvatarUrl: avatarInfo?.avatarUrl || null,
                   })
                 }
                 className="flex items-center gap-2 min-w-0 text-left group"
               >
-                <span
-                  style={{
-                    backgroundColor: "var(--bg-tertiary)",
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-primary)",
-                  }}
-                  className="w-6 h-6 rounded-full border inline-flex items-center justify-center font-semibold text-[11px] shrink-0 group-hover:border-[#C59B27] transition-colors"
-                >
-                  {node.author_name.slice(0, 1).toUpperCase()}
-                </span>
+                <SikhHeritageAvatar
+                  preset={avatarInfo?.avatarPreset || "khanda-crest"}
+                  customDataUrl={avatarInfo?.avatarUrl || null}
+                  size="sm"
+                  className="!w-6 !h-6 !rounded-full !border"
+                />
                 <span className="font-semibold truncate group-hover:text-[#C59B27] group-hover:underline transition-colors">
                   {node.author_name}
                 </span>

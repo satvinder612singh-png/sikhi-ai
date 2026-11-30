@@ -275,9 +275,12 @@ export function normalizeFirestoreProfile(
     roleBadge: String(sp.role_badge || "Sangat Member"),
     avatarPreset: String(sp.avatar_preset || "khanda-crest"),
     customAvatarUrl:
-      typeof sp.custom_avatar_data_url === "string" && sp.custom_avatar_data_url.trim()
-        ? sp.custom_avatar_data_url
-        : null,
+      typeof data.avatar_url === "string" && data.avatar_url.trim()
+        ? data.avatar_url
+        : typeof sp.custom_avatar_data_url === "string" &&
+            sp.custom_avatar_data_url.trim()
+          ? sp.custom_avatar_data_url
+          : null,
     accentColor: String(sp.accent_color || "darbar-gold"),
     interests,
     instagramUrl:
@@ -354,6 +357,55 @@ export async function fetchPublicProfile(
   } catch {
     return null;
   }
+}
+
+export interface ResolvedAvatarInfo {
+  avatarUrl: string | null;
+  avatarPreset: string;
+}
+
+const avatarCache = new Map<string, ResolvedAvatarInfo>();
+
+/**
+ * Batch-resolves `avatar_url` and `avatar_preset` for a list of UIDs with in-memory caching,
+ * allowing SikhStacks cards, comments, and profile badges to render real uploaded avatars smoothly.
+ */
+export async function resolveUserAvatarMap(
+  uids: Array<string | null | undefined>,
+  isSignedIn: boolean
+): Promise<Record<string, ResolvedAvatarInfo>> {
+  const unique = Array.from(
+    new Set(uids.map((u) => (u || "").trim()).filter(Boolean))
+  );
+  const out: Record<string, ResolvedAvatarInfo> = {};
+  const missing: string[] = [];
+
+  for (const uid of unique) {
+    const cached = avatarCache.get(uid);
+    if (cached) {
+      out[uid] = cached;
+    } else {
+      missing.push(uid);
+    }
+  }
+
+  await Promise.all(
+    missing.slice(0, 16).map(async (uid) => {
+      try {
+        const fetched = await fetchPublicProfile(uid, isSignedIn);
+        const info: ResolvedAvatarInfo = {
+          avatarUrl: fetched?.customAvatarUrl || null,
+          avatarPreset: fetched?.avatarPreset || "khanda-crest",
+        };
+        avatarCache.set(uid, info);
+        out[uid] = info;
+      } catch {
+        // Ignore transient lookup failure
+      }
+    })
+  );
+
+  return out;
 }
 
 /**

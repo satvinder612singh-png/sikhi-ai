@@ -134,6 +134,7 @@ service cloud.firestore {
           'username',
           'display_name',
           'bio',
+          'avatar_url',
           'sangat_profile',
           'updated_at'
         ])
@@ -141,6 +142,11 @@ service cloud.firestore {
         && (
           !('username' in request.resource.data)
           || (request.resource.data.username is string && request.resource.data.username.size() <= 40)
+        )
+        && (
+          !('avatar_url' in request.resource.data)
+          || request.resource.data.avatar_url == null
+          || (request.resource.data.avatar_url is string && request.resource.data.avatar_url.size() <= 1000)
         )
         && request.resource.data.display_name is string
         && request.resource.data.display_name.size() <= 100
@@ -153,6 +159,7 @@ service cloud.firestore {
           'username',
           'display_name',
           'bio',
+          'avatar_url',
           'sangat_profile',
           'updated_at'
         ])
@@ -160,6 +167,11 @@ service cloud.firestore {
         && (
           !('username' in request.resource.data)
           || (request.resource.data.username is string && request.resource.data.username.size() <= 40)
+        )
+        && (
+          !('avatar_url' in request.resource.data)
+          || request.resource.data.avatar_url == null
+          || (request.resource.data.avatar_url is string && request.resource.data.avatar_url.size() <= 1000)
         )
         && request.resource.data.display_name is string
         && request.resource.data.display_name.size() <= 100

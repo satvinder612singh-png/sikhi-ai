@@ -14,6 +14,7 @@ import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
+import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
   useCmsSiteState,
   useAdminEditMode,
@@ -72,7 +73,8 @@ const focusRing =
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
-  const { openInbox, totalBadgeCount, incomingRequests } = useSangatSocial();
+  const { myProfile, openInbox, totalBadgeCount, incomingRequests } =
+    useSangatSocial();
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
@@ -422,9 +424,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   borderColor: "var(--border-subtle)",
                   color: "var(--text-primary)",
                 }}
-                className={`whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
-                Profile
+                <SikhHeritageAvatar
+                  preset={myProfile?.avatar_preset || "khanda-crest"}
+                  customDataUrl={myProfile?.custom_avatar_data_url || null}
+                  size="sm"
+                  className="!h-6 !w-6 !rounded-full !border"
+                />
+                <span>Profile</span>
               </Link>
               <button
                 type="button"
@@ -580,8 +588,18 @@ export function Header({ solid = false }: { solid?: boolean }) {
             {user ? (
               <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <div className="flex items-center gap-3">
-                  <Link href="/profile" onClick={() => setOpen(false)} className="text-sm font-medium">
-                    Profile
+                  <Link
+                    href="/profile"
+                    onClick={() => setOpen(false)}
+                    className="inline-flex items-center gap-2 text-sm font-medium"
+                  >
+                    <SikhHeritageAvatar
+                      preset={myProfile?.avatar_preset || "khanda-crest"}
+                      customDataUrl={myProfile?.custom_avatar_data_url || null}
+                      size="sm"
+                      className="!h-6 !w-6 !rounded-full !border"
+                    />
+                    <span>Profile</span>
                   </Link>
                   <button
                     type="button"

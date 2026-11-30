@@ -82,7 +82,10 @@ export default function SourcesPage() {
       : SIKHI_SOURCES.filter((s) => s.category === filter);
 
   return (
-    <div className="min-h-screen bg-[#FAF6EE] text-[#171917] flex flex-col">
+    <div
+      style={{ backgroundColor: "transparent", color: "var(--text-primary)" }}
+      className="min-h-screen flex flex-col"
+    >
       <Header solid />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">

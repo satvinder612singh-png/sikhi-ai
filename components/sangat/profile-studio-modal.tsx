@@ -4,6 +4,11 @@ import React, { useState, useRef } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import { PROFILE_ACCENT_PRESETS } from "@/lib/sangat-social";
+import {
+  clearProfileAvatar,
+  resizeAvatarFile,
+  uploadProfileAvatar,
+} from "@/lib/avatar-upload";
 import { DiscordProfilePopoutModal } from "@/components/social/discord-profile-popout";
 
 export type AvatarPresetId =
@@ -308,21 +313,87 @@ export function ProfileStudioModal({
   const [interests, setInterests] = useState<string[]>(profile.interests);
   const [customTagInput, setCustomTagInput] = useState("");
   const [saveBanner, setSaveBanner] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!isOpen) return null;
 
-  const handleUploadAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadAvatarFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setCustomAvatarDataUrl(reader.result);
+
+    setAvatarError(null);
+    setAvatarUploading(true);
+    try {
+      const auth = getFirebaseAuth();
+      const uid = auth?.currentUser?.uid;
+
+      if (uid) {
+        // Show instant resized preview, then upload to Firebase Storage (`avatars/{uid}/profile`)
+        const resized = await resizeAvatarFile(file);
+        setCustomAvatarDataUrl(resized.previewUrl);
+
+        const uploadedUrl = await uploadProfileAvatar({
+          uid,
+          file,
+          displayName: displayName.trim() || "Sangat Researcher",
+          bio: bio.trim(),
+        });
+        URL.revokeObjectURL(resized.previewUrl);
+        setCustomAvatarDataUrl(uploadedUrl);
+        onSaveProfile({
+          displayName: displayName.trim() || "Sangat Researcher",
+          handle:
+            handle.trim().replace(/^@+/, "").replace(/\s+/g, "_").toLowerCase() ||
+            "khalsa_seeker",
+          roleBadge,
+          bio: bio.trim(),
+          avatarPreset,
+          customAvatarDataUrl: uploadedUrl,
+          accentColor,
+          interests,
+        });
+        setSaveBanner("Profile photo uploaded to Firebase Storage and synced!");
+        window.setTimeout(() => setSaveBanner(null), 3500);
+      } else {
+        // Preview mode when signed out
+        const resized = await resizeAvatarFile(file);
+        const reader = new FileReader();
+        reader.onload = () => {
+          URL.revokeObjectURL(resized.previewUrl);
+          if (typeof reader.result === "string") {
+            setCustomAvatarDataUrl(reader.result);
+          }
+        };
+        reader.readAsDataURL(resized.blob);
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      setAvatarError(
+        err instanceof Error ? err.message : "Could not upload profile photo."
+      );
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const handleRemoveCustomAvatar = async () => {
+    setAvatarError(null);
+    setCustomAvatarDataUrl(null);
+    const uid = getFirebaseAuth()?.currentUser?.uid;
+    if (uid) {
+      try {
+        await clearProfileAvatar({
+          uid,
+          displayName: displayName.trim() || "Sangat Researcher",
+          bio: bio.trim(),
+        });
+      } catch {
+        // Ignore transient cleanup failure
+      }
+    }
   };
 
   const toggleInterestTag = (tag: string) => {
@@ -376,6 +447,10 @@ export function ProfileStudioModal({
             username: updated.handle,
             display_name: updated.displayName,
             bio: updated.bio,
+            ...(updated.customAvatarDataUrl === null ||
+            /^https?:\/\//i.test(updated.customAvatarDataUrl)
+              ? { avatar_url: updated.customAvatarDataUrl }
+              : {}),
             sangat_profile: {
               display_name: updated.displayName,
               handle: updated.handle,
@@ -506,25 +581,33 @@ export function ProfileStudioModal({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
-                    onChange={handleUploadAvatarFile}
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => void handleUploadAvatarFile(e)}
                     className="hidden"
                   />
                   <button
                     type="button"
+                    disabled={avatarUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold disabled:opacity-60"
                   >
-                    📷 Upload Custom Image
+                    {avatarUploading ? "Uploading Photo…" : "📷 Upload Profile Photo"}
                   </button>
+                  <span
+                    style={{ color: "var(--theme-text-muted)" }}
+                    className="text-[11px]"
+                  >
+                    JPG, PNG or WebP (max 2MB)
+                  </span>
                   {customAvatarDataUrl && (
                     <button
                       type="button"
-                      onClick={() => setCustomAvatarDataUrl(null)}
+                      disabled={avatarUploading}
+                      onClick={() => void handleRemoveCustomAvatar()}
                       className="px-3 py-2 rounded-xl border border-[#C59B27]/40 text-xs font-bold text-[#C59B27]"
                     >
                       Use Heritage Emblem Instead
@@ -532,6 +615,11 @@ export function ProfileStudioModal({
                   )}
                 </div>
               </div>
+              {avatarError && (
+                <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-medium text-red-400">
+                  {avatarError}
+                </div>
+              )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {SIKH_HERITAGE_AVATARS.map((av) => {

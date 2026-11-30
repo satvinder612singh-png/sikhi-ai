@@ -1067,7 +1067,7 @@ export default function GranthsAndKirtanPage() {
   return (
     <div
       style={{
-        backgroundColor: "var(--bg-primary)",
+        backgroundColor: "transparent",
         color: "var(--text-primary)",
         fontFamily: pageFont,
       }}

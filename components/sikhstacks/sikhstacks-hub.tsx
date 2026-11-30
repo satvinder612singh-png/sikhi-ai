@@ -4,8 +4,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowBigUp,
   ArrowLeft,
   ArrowUpRight,
+  Bookmark,
   BookOpen,
   Code2,
   Eye,
@@ -16,11 +18,21 @@ import {
   PenLine,
   Repeat2,
   Send,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
+import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import {
+  resolveUserAvatarMap,
+  type ResolvedAvatarInfo,
+} from "@/lib/sangat-social";
+import {
+  STARTER_SIKHSTACKS_ARTICLES,
+  STARTER_UPVOTE_COUNTS,
+} from "@/lib/starter-community-content";
 import { isStealthAdminEmail } from "@/components/editable-heritage-image";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
@@ -54,17 +66,67 @@ function formatShortDate(iso: string): string {
   });
 }
 
+const UPVOTES_STORAGE_KEY = "learnsikhi_sikhstacks_upvotes_v1";
+const BOOKMARKS_STORAGE_KEY = "learnsikhi_sikhstacks_bookmarks_v1";
+
 export function SikhStacksHub() {
   const { user } = useAuth();
   const { openProfileCard } = useSangatSocial();
   const [dbPosts, setDbPosts] = useState<ArticleRecord[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [avatarMap, setAvatarMap] = useState<Record<string, ResolvedAvatarInfo>>({});
+  const [upvotedIds, setUpvotedIds] = useState<Record<string, boolean>>({});
+  const [bookmarkedIds, setBookmarkedIds] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [activeType, setActiveType] = useState<string>("All");
   const [selectedPost, setSelectedPost] = useState<ArticleRecord | null>(null);
   const [reshareTarget, setReshareTarget] = useState<ReshareTarget | null>(null);
   const [isComposerOpen, setIsComposerOpen] = useState(false);
   const [showSignInPrompt, setShowSignInPrompt] = useState(false);
+
+  // Hydrate persisted upvotes & bookmarks
+  useEffect(() => {
+    try {
+      const upRaw = window.localStorage.getItem(UPVOTES_STORAGE_KEY);
+      if (upRaw) setUpvotedIds(JSON.parse(upRaw) as Record<string, boolean>);
+      const bmRaw = window.localStorage.getItem(BOOKMARKS_STORAGE_KEY);
+      if (bmRaw) setBookmarkedIds(JSON.parse(bmRaw) as Record<string, boolean>);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleUpvote = useCallback((postId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setUpvotedIds((prev) => {
+      const next = { ...prev, [postId]: !prev[postId] };
+      try {
+        window.localStorage.setItem(UPVOTES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleBookmark = useCallback((postId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setBookmarkedIds((prev) => {
+      const next = { ...prev, [postId]: !prev[postId] };
+      try {
+        window.localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const getUpvoteCount = useCallback(
+    (postId: string) =>
+      (STARTER_UPVOTE_COUNTS[postId] || 1) + (upvotedIds[postId] ? 1 : 0),
+    [upvotedIds]
+  );
 
   // Auto-open composer when returning from sign-in with ?compose=1
   useEffect(() => {
@@ -107,10 +169,15 @@ export function SikhStacksHub() {
 
   const loadPostsAndCounts = useCallback(async () => {
     setLoading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     try {
       const [articlesRes, countsRes] = await Promise.all([
-        fetch("/api/articles", { cache: "no-store" }),
-        fetch("/api/post-comments?counts=true", { cache: "no-store" }),
+        fetch("/api/articles", { cache: "no-store", signal: controller.signal }),
+        fetch("/api/post-comments?counts=true", {
+          cache: "no-store",
+          signal: controller.signal,
+        }),
       ]);
       const articlesData = await articlesRes.json().catch(() => null);
       const countsData = await countsRes.json().catch(() => null);
@@ -126,8 +193,9 @@ export function SikhStacksHub() {
         setCommentCounts(countsData.counts as Record<string, number>);
       }
     } catch {
-      // ignore transient error
+      // ignore transient or aborted error — curated starters remain displayed
     } finally {
+      window.clearTimeout(timeoutId);
       setLoading(false);
     }
   }, []);
@@ -142,11 +210,32 @@ export function SikhStacksHub() {
     );
   }, []);
 
-  const allPosts = useMemo(() => dbPosts, [dbPosts]);
+  const showingStarters = dbPosts.length === 0;
+  const allPosts = useMemo(
+    () => (dbPosts.length > 0 ? dbPosts : STARTER_SIKHSTACKS_ARTICLES),
+    [dbPosts]
+  );
+
+  // Resolve real Firebase Storage author avatars for published posts
+  useEffect(() => {
+    const uids = allPosts.map((p) => p.author_id).filter(Boolean);
+    if (uids.length === 0) return;
+    let active = true;
+    void resolveUserAvatarMap(uids, Boolean(user?.id)).then((map) => {
+      if (active && Object.keys(map).length > 0) {
+        setAvatarMap((prev) => ({ ...prev, ...map }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [allPosts, user?.id]);
+
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const canDeletePost = useCallback(
     (post: ArticleRecord) => {
+      if (post.id.startsWith("starter-")) return false;
       if (isStealthAdminEmail(user?.email)) return true;
       if (typeof window !== "undefined") {
         const hasAdminToken = Boolean(
@@ -201,15 +290,23 @@ export function SikhStacksHub() {
     }
   };
 
+  const bookmarkedCount = useMemo(
+    () => allPosts.filter((p) => Boolean(p?.id && bookmarkedIds[p.id])).length,
+    [allPosts, bookmarkedIds]
+  );
+
   const filteredPosts = useMemo(() => {
     const valid = allPosts.filter((p) => Boolean(p?.id));
     if (activeType === "All") return valid;
+    if (activeType === "Saved") {
+      return valid.filter((p) => Boolean(bookmarkedIds[p.id]));
+    }
     return valid.filter(
       (p) =>
         p?.category === activeType ||
         (Array.isArray(p?.tags) && p.tags.includes(activeType))
     );
-  }, [allPosts, activeType]);
+  }, [allPosts, activeType, bookmarkedIds]);
 
   const insertFormatting = (before: string, after = "") => {
     const el = textareaRef.current;
@@ -431,16 +528,35 @@ export function SikhStacksHub() {
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const av = selectedPost.author_id
+                        ? avatarMap[selectedPost.author_id]
+                        : undefined;
                       openProfileCard({
                         uid: selectedPost.author_id || null,
                         displayName: selectedPost.author_name,
-                      })
-                    }
+                        avatarPreset: av?.avatarPreset || "khanda-crest",
+                        customAvatarUrl: av?.avatarUrl || null,
+                      });
+                    }}
                     style={{ color: "var(--text-primary)" }}
-                    className="font-semibold hover:underline hover:text-[#C59B27] transition-colors"
+                    className="inline-flex items-center gap-2 font-semibold hover:underline hover:text-[#C59B27] transition-colors"
                   >
-                    {selectedPost.author_name}
+                    <SikhHeritageAvatar
+                      preset={
+                        (selectedPost.author_id &&
+                          avatarMap[selectedPost.author_id]?.avatarPreset) ||
+                        "khanda-crest"
+                      }
+                      customDataUrl={
+                        (selectedPost.author_id &&
+                          avatarMap[selectedPost.author_id]?.avatarUrl) ||
+                        null
+                      }
+                      size="sm"
+                      className="!h-6 !w-6 !rounded-full !border"
+                    />
+                    <span>{selectedPost.author_name}</span>
                   </button>
                   <span>·</span>
                   <span>{formatShortDate(selectedPost.created_at)}</span>
@@ -450,30 +566,82 @@ export function SikhStacksHub() {
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    setReshareTarget({
-                      target_type: "sikhstacks",
-                      target_id: selectedPost.id,
-                      target_title: selectedPost.title,
-                      target_summary: selectedPost.summary_short,
-                      target_image_url: selectedPost.cover_image_url,
-                      target_author_name: selectedPost.author_name,
-                      target_author_id: selectedPost.author_id,
-                      target_category: selectedPost.category,
-                    })
-                  }
-                  style={{
-                    backgroundColor: "var(--bg-tertiary)",
-                    borderColor: "var(--border-subtle)",
-                    color: "var(--text-primary)",
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors duration-150"
-                >
-                  <Repeat2 className="w-3.5 h-3.5" />
-                  Reshare
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleUpvote(selectedPost.id)}
+                    aria-pressed={Boolean(upvotedIds[selectedPost.id])}
+                    style={{
+                      backgroundColor: upvotedIds[selectedPost.id]
+                        ? "rgba(197, 155, 39, 0.16)"
+                        : "var(--bg-tertiary)",
+                      borderColor: upvotedIds[selectedPost.id]
+                        ? "var(--accent-primary)"
+                        : "var(--border-subtle)",
+                      color: upvotedIds[selectedPost.id]
+                        ? "var(--accent-text, var(--accent-primary))"
+                        : "var(--text-primary)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                  >
+                    <ArrowBigUp
+                      className={`w-3.5 h-3.5 ${
+                        upvotedIds[selectedPost.id] ? "fill-current" : ""
+                      }`}
+                    />
+                    <span>{getUpvoteCount(selectedPost.id)}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleBookmark(selectedPost.id)}
+                    aria-pressed={Boolean(bookmarkedIds[selectedPost.id])}
+                    style={{
+                      backgroundColor: bookmarkedIds[selectedPost.id]
+                        ? "rgba(197, 155, 39, 0.16)"
+                        : "var(--bg-tertiary)",
+                      borderColor: bookmarkedIds[selectedPost.id]
+                        ? "var(--accent-primary)"
+                        : "var(--border-subtle)",
+                      color: bookmarkedIds[selectedPost.id]
+                        ? "var(--accent-text, var(--accent-primary))"
+                        : "var(--text-primary)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                  >
+                    <Bookmark
+                      className={`w-3.5 h-3.5 ${
+                        bookmarkedIds[selectedPost.id] ? "fill-current" : ""
+                      }`}
+                    />
+                    <span>{bookmarkedIds[selectedPost.id] ? "Saved" : "Save"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setReshareTarget({
+                        target_type: "sikhstacks",
+                        target_id: selectedPost.id,
+                        target_title: selectedPost.title,
+                        target_summary: selectedPost.summary_short,
+                        target_image_url: selectedPost.cover_image_url,
+                        target_author_name: selectedPost.author_name,
+                        target_author_id: selectedPost.author_id,
+                        target_category: selectedPost.category,
+                      })
+                    }
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors duration-150"
+                  >
+                    <Repeat2 className="w-3.5 h-3.5" />
+                    Reshare
+                  </button>
+                </div>
               </div>
 
               {selectedPost.source_url && (
@@ -673,33 +841,51 @@ export function SikhStacksHub() {
           )}
         </AnimatePresence>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {["All", ...SIKHSTACKS_POST_TYPES].map((type) => {
-            const active = activeType === type;
-            return (
-              <button
-                key={type}
-                type="button"
-                onClick={() => setActiveType(type)}
-                style={
-                  active
-                    ? {
-                        backgroundColor: "var(--text-primary)",
-                        color: "var(--bg-primary)",
-                        borderColor: "var(--text-primary)",
-                      }
-                    : {
-                        backgroundColor: "transparent",
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--theme-text-muted)",
-                      }
-                }
-                className="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 hover:text-[var(--text-primary)]"
-              >
-                {type}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {["All", ...SIKHSTACKS_POST_TYPES, "Saved"].map((type) => {
+              const active = activeType === type;
+              const label =
+                type === "Saved" ? `Saved (${bookmarkedCount})` : type;
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => setActiveType(type)}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: "var(--text-primary)",
+                          color: "var(--bg-primary)",
+                          borderColor: "var(--text-primary)",
+                        }
+                      : {
+                          backgroundColor: "transparent",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--theme-text-muted)",
+                        }
+                  }
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors duration-150 hover:text-[var(--text-primary)]"
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {showingStarters && !loading && (
+            <span
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                color: "var(--accent-text, var(--accent-primary))",
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
+            >
+              <Sparkles className="h-3 w-3" />
+              Curated Starter Library
+            </span>
+          )}
         </div>
       </div>
 
@@ -1119,15 +1305,34 @@ export function SikhStacksHub() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
+                          const av = post.author_id
+                            ? avatarMap[post.author_id]
+                            : undefined;
                           openProfileCard({
                             uid: post.author_id || null,
                             displayName: post.author_name,
+                            avatarPreset: av?.avatarPreset || "khanda-crest",
+                            customAvatarUrl: av?.avatarUrl || null,
                           });
                         }}
                         style={{ color: "var(--theme-text-muted)" }}
-                        className="truncate hover:underline hover:text-[var(--text-primary)]"
+                        className="inline-flex items-center gap-1.5 truncate hover:underline hover:text-[var(--text-primary)]"
                       >
-                        {post.author_name}
+                        <SikhHeritageAvatar
+                          preset={
+                            (post.author_id &&
+                              avatarMap[post.author_id]?.avatarPreset) ||
+                            "khanda-crest"
+                          }
+                          customDataUrl={
+                            (post.author_id &&
+                              avatarMap[post.author_id]?.avatarUrl) ||
+                            null
+                          }
+                          size="sm"
+                          className="!h-5 !w-5 !rounded-full !border shrink-0"
+                        />
+                        <span className="truncate">{post.author_name}</span>
                       </button>
                       <span style={{ color: "var(--theme-text-muted)" }}>·</span>
                       <span style={{ color: "var(--theme-text-muted)" }}>
@@ -1154,14 +1359,55 @@ export function SikhStacksHub() {
                     }}
                     className="flex items-center justify-between text-xs pt-3 border-t"
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={(e) => toggleUpvote(post.id, e)}
+                        aria-pressed={Boolean(upvotedIds[post.id])}
+                        title="Upvote article"
+                        style={
+                          upvotedIds[post.id]
+                            ? { color: "var(--accent-text, var(--accent-primary))" }
+                            : undefined
+                        }
+                        className="inline-flex items-center gap-1 font-semibold hover:text-[var(--accent-text)] transition-colors"
+                      >
+                        <ArrowBigUp
+                          className={`w-4 h-4 ${
+                            upvotedIds[post.id] ? "fill-current" : ""
+                          }`}
+                        />
+                        <span>{getUpvoteCount(post.id)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => toggleBookmark(post.id, e)}
+                        aria-pressed={Boolean(bookmarkedIds[post.id])}
+                        title={
+                          bookmarkedIds[post.id]
+                            ? "Remove bookmark"
+                            : "Save for later"
+                        }
+                        style={
+                          bookmarkedIds[post.id]
+                            ? { color: "var(--accent-text, var(--accent-primary))" }
+                            : undefined
+                        }
+                        className="inline-flex items-center gap-1 hover:text-[var(--accent-text)] transition-colors"
+                      >
+                        <Bookmark
+                          className={`w-3.5 h-3.5 ${
+                            bookmarkedIds[post.id] ? "fill-current" : ""
+                          }`}
+                        />
+                      </button>
                       <span className="inline-flex items-center gap-1">
                         <BookOpen className="w-3.5 h-3.5" />
-                        {readMins} min read
+                        {readMins}m
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <MessageSquare className="w-3.5 h-3.5" />
-                        {count} {count === 1 ? "comment" : "comments"}
+                        {count}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">

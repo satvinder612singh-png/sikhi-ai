@@ -14,6 +14,7 @@ export interface UserProfileRecord {
   username: string;
   display_name: string;
   bio: string;
+  avatar_url: string | null;
   instagram_url: string | null;
   linkedin_url: string | null;
   x_url: string | null;
@@ -70,6 +71,13 @@ function docToProfile(
     username: String(data.username || sp.handle || sanitizeUsername("", id)),
     display_name: String(data.display_name || sp.display_name || "Sangat Member"),
     bio: String(data.bio || sp.bio || ""),
+    avatar_url:
+      typeof data.avatar_url === "string" && data.avatar_url.trim()
+        ? data.avatar_url
+        : typeof sp.custom_avatar_data_url === "string" &&
+            sp.custom_avatar_data_url.trim()
+          ? sp.custom_avatar_data_url
+          : null,
     instagram_url:
       typeof data.instagram_url === "string"
         ? data.instagram_url
@@ -107,9 +115,11 @@ function docToProfile(
       bio: typeof sp.bio === "string" ? sp.bio : undefined,
       avatar_preset: typeof sp.avatar_preset === "string" ? sp.avatar_preset : undefined,
       custom_avatar_data_url:
-        typeof sp.custom_avatar_data_url === "string"
-          ? sp.custom_avatar_data_url
-          : null,
+        typeof data.avatar_url === "string" && data.avatar_url.trim()
+          ? data.avatar_url
+          : typeof sp.custom_avatar_data_url === "string"
+            ? sp.custom_avatar_data_url
+            : null,
       accent_color: typeof sp.accent_color === "string" ? sp.accent_color : undefined,
       interests: Array.isArray(sp.interests)
         ? sp.interests.map((x) => String(x || "")).filter(Boolean)
@@ -207,6 +217,7 @@ export async function GET(req: NextRequest) {
     username: sanitizeUsername(defaultName, targetKey),
     display_name: defaultName || "Sangat Member",
     bio: "",
+    avatar_url: null,
     instagram_url: null,
     linkedin_url: null,
     x_url: null,
@@ -248,6 +259,17 @@ export async function POST(req: NextRequest) {
       currentUser.id
     );
 
+    const profileRef = db.collection("profiles").doc(currentUser.id);
+    const existingSnap = await profileRef.get();
+    const prevUsername = existingSnap.exists
+      ? String(existingSnap.data()?.username || "").toLowerCase()
+      : "";
+    const existingAvatar = existingSnap.exists
+      ? typeof existingSnap.data()?.avatar_url === "string"
+        ? (existingSnap.data()?.avatar_url as string)
+        : null
+      : null;
+
     const record: UserProfileRecord = {
       id: currentUser.id,
       username,
@@ -256,6 +278,12 @@ export async function POST(req: NextRequest) {
         currentUser.email?.split("@")[0] ||
         "Sangat Member",
       bio: String(body.bio || "").trim().slice(0, 500),
+      avatar_url:
+        body.avatar_url === null
+          ? null
+          : typeof body.avatar_url === "string" && body.avatar_url.trim()
+            ? body.avatar_url.trim().slice(0, 1000)
+            : existingAvatar,
       instagram_url: sanitizeUrl(body.instagram_url),
       linkedin_url: sanitizeUrl(body.linkedin_url),
       x_url: sanitizeUrl(body.x_url),
@@ -264,12 +292,6 @@ export async function POST(req: NextRequest) {
       created_at: nowIso,
       updated_at: nowIso,
     };
-
-    const profileRef = db.collection("profiles").doc(currentUser.id);
-    const existingSnap = await profileRef.get();
-    const prevUsername = existingSnap.exists
-      ? String(existingSnap.data()?.username || "").toLowerCase()
-      : "";
 
     const batch = db.batch();
     batch.set(
