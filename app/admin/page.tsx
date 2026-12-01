@@ -665,7 +665,7 @@ export default function AdminCommandCenterPage() {
     >
       <Header solid />
 
-      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+      <main className="relative z-10 flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 pb-24">
         {!accessChecked ? (
           <div className="flex items-center justify-center py-24 gap-2 text-sm opacity-75">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-primary)]" />
@@ -708,12 +708,12 @@ export default function AdminCommandCenterPage() {
             </div>
           </section>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0 max-w-full">
             {/* ==============================================================
-                GLASSMORPHIC SIDEBAR NAVIGATION
+                SIDEBAR NAVIGATION
             ============================================================== */}
-            <aside className="lg:col-span-3 lg:sticky lg:top-24 space-y-4">
-              <div className="theme-card rounded-3xl border p-4 sm:p-5 space-y-4 backdrop-blur-xl shadow-sm">
+            <aside className="lg:col-span-3 lg:sticky lg:top-24 space-y-4 min-w-0 max-w-full">
+              <div className="theme-card rounded-3xl border p-4 sm:p-5 space-y-4 shadow-sm min-w-0 max-w-full">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
                   <div className="min-w-0">
                     <p
@@ -736,7 +736,7 @@ export default function AdminCommandCenterPage() {
                 {/* Desktop vertical nav / Mobile scrollable pills */}
                 <nav
                   aria-label="Admin sections"
-                  className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0"
+                  className="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar lg:overflow-visible pb-1 lg:pb-0 max-w-full"
                 >
                   {NAV_ITEMS.map((item) => {
                     const active = section === item.id;
@@ -1594,7 +1594,7 @@ export default function AdminCommandCenterPage() {
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
                                 <button
                                   type="button"
                                   disabled={busy}
@@ -1687,7 +1687,7 @@ export default function AdminCommandCenterPage() {
                                 </p>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0">
+                              <div className="flex flex-wrap items-center gap-2 shrink-0">
                                 <button
                                   type="button"
                                   disabled={busy}

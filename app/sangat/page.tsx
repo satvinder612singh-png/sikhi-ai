@@ -1924,7 +1924,7 @@ function SangatHubContent() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full min-w-0 mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
+      <main className="flex-1 max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="sangat-hero"
           pageKey="sangat"
@@ -2150,11 +2150,7 @@ function SangatHubContent() {
               initial="enter"
               animate="center"
               exit="exit"
-              style={
-                prefersReducedMotion
-                  ? undefined
-                  : { willChange: "transform, opacity, filter" }
-              }
+              className="min-w-0 max-w-full"
             >
               <SikhStacksHub />
             </motion.div>
@@ -2166,11 +2162,7 @@ function SangatHubContent() {
               initial="enter"
               animate="center"
               exit="exit"
-              style={
-                prefersReducedMotion
-                  ? undefined
-                  : { willChange: "transform, opacity, filter" }
-              }
+              className="min-w-0 max-w-full"
             >
               <SangatLounge initialChannel={loungeChannel} />
             </motion.div>
@@ -2182,12 +2174,7 @@ function SangatHubContent() {
               initial="enter"
               animate="center"
               exit="exit"
-              style={
-                prefersReducedMotion
-                  ? undefined
-                  : { willChange: "transform, opacity, filter" }
-              }
-              className="space-y-6"
+              className="space-y-6 min-w-0 max-w-full"
             >
               <section
                 style={{
@@ -2546,7 +2533,7 @@ function SangatHubContent() {
                     </p>
                   </div>
                 ) : (
-                  <div className={resolveCmsGridClass(layoutCfg.feedLayout)}>
+                  <div className={`${resolveCmsGridClass(layoutCfg.feedLayout)} min-w-0 max-w-full`}>
                     {feedItems.map((item) => {
                       if (!item?.id) return null;
                       const feedItemIds = feedItems
@@ -2591,7 +2578,7 @@ function SangatHubContent() {
                               ? resolveCmsFontFamily(ov.fontFamily)
                               : undefined,
                           }}
-                          className={`group relative flex flex-col justify-between rounded-2xl border p-5 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 hover:border-[#d4af37]/70 transition-all duration-300 ease-out scroll-mt-28 ${
+                          className={`group relative min-w-0 max-w-full flex flex-col justify-between rounded-2xl border p-4 sm:p-5 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 hover:border-[#d4af37]/70 transition-colors duration-200 scroll-mt-28 ${
                             liveEditMode ? "overflow-visible" : ""
                           } ${
                             (cms.archivedIds || []).includes(item.id)

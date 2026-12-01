@@ -349,7 +349,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         }
         transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.8 }}
         style={prefersReducedMotion ? undefined : { willChange: "transform" }}
-        className={`header-glass-shell relative backdrop-blur-xl transition-[max-width,border-radius,margin] duration-300 ${
+        className={`header-glass-shell relative backdrop-blur-sm transition-colors duration-200 ${
           isFloatingGlass
             ? "mx-auto max-w-[82rem] rounded-2xl border shadow-lg sm:mx-4 xl:mx-auto"
             : "w-full border-b"
@@ -357,14 +357,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 py-2 sm:px-6 lg:px-8"
+          className="mx-auto flex max-w-7xl min-w-0 items-center justify-between gap-2 sm:gap-4 px-3 py-2 sm:px-6 lg:px-8"
         >
           <AdaptiveBrandPill
             compact={isScrolled}
             scrollProgress={scrollYProgress}
           />
 
-        <ul className="hidden items-center gap-1 xl:gap-2 lg:flex">
+        <ul className="hidden items-center gap-0.5 2xl:gap-2 xl:flex min-w-0">
           {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
@@ -373,7 +373,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   href={l.href}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
-                  className={`relative block whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-black/5 ${
+                  className={`relative block whitespace-nowrap rounded-lg px-2 2xl:px-2.5 py-1.5 text-[13px] 2xl:text-sm transition hover:bg-black/5 ${
                     active ? "font-bold" : "font-medium opacity-85 hover:opacity-100"
                   } ${focusRing}`}
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
@@ -406,7 +406,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
             >
               <Search className="h-3.5 w-3.5 text-[#C59B27]" />
-              <span>Search</span>
+              <span className="hidden 2xl:inline">Search</span>
               <kbd
                 style={{
                   backgroundColor: "var(--bg-surface)",
@@ -451,7 +451,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               ) : (
                 <PanelRightOpen className="h-3.5 w-3.5 text-[#C59B27]" />
               )}
-              <span>Sangat</span>
+              <span className="hidden 2xl:inline">Sangat</span>
             </button>
           </li>
 
@@ -554,7 +554,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           )}
         </ul>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 xl:hidden">
           {isStealthAdmin && (
             <button
               type="button"
@@ -666,7 +666,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           borderColor: "var(--brand-pill-border, var(--border-subtle))",
           color: "var(--text-primary)",
         }}
-        className="mx-3 sm:mx-4 mt-2 mb-3 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2.5 shadow-xl backdrop-blur-xl lg:hidden"
+        className="mx-3 sm:mx-4 mt-2 mb-3 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2.5 shadow-xl backdrop-blur-sm xl:hidden"
       >
         <ul className="flex flex-col gap-0.5">
           {LINKS.map((l) => (

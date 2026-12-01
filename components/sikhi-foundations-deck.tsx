@@ -2411,7 +2411,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           ? resolveCmsFontFamily(deckInline.fontFamily)
           : resolveCmsFontFamily(layoutCfg.fontFamily),
       }}
-      className={`space-y-6 outline-none rounded-2xl ${getPageTransitionClass(layoutCfg.pageTransition)} ${deckWidthCls}`}
+      className={`space-y-6 outline-none rounded-2xl min-w-0 max-w-full ${getPageTransitionClass(layoutCfg.pageTransition)} ${deckWidthCls}`}
     >
       <InlineSectionBanner
         sectionId="foundations-deck"
@@ -2471,7 +2471,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
       </div>
       </GodModeBox>
 
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Foundations slides">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full min-w-0" role="tablist" aria-label="Foundations slides">
         {SLIDES.map((s, i) => {
           const active = i === index;
           return (
@@ -2527,27 +2527,31 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             initial="enter"
             animate="center"
             exit="exit"
-            style={
-              prefersReducedMotion
-                ? undefined
-                : { willChange: "transform, opacity, filter" }
-            }
+            className="min-w-0 max-w-full"
           >
             {body}
           </motion.div>
         </AnimatePresence>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <button type="button" disabled={index === 0} onClick={() => go(index - 1)} className="rounded-xl border px-5 py-2.5 text-sm font-bold disabled:opacity-40" style={card}>
+      <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 min-w-0">
+        <button type="button" disabled={index === 0} onClick={() => go(index - 1)} className="rounded-xl border px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold disabled:opacity-40 shrink-0" style={card}>
           <GodModeText id="foundations-prev-btn" pageKey="foundations" tag="span" defaultText="← Previous" />
         </button>
-        <div className="flex items-center gap-2" aria-hidden="true">
+        <div className="flex items-center gap-1.5 sm:gap-2" aria-hidden="true">
           {SLIDES.map((s, i) => (
-            <span key={s.id} className="h-2 rounded-full" style={{ width: i === index ? 28 : 8, background: i === index ? "var(--accent-primary)" : "var(--border-subtle)", transition: "width 300ms cubic-bezier(0.22,1,0.36,1)" }} />
+            <span
+              key={s.id}
+              className={`h-2 w-2 rounded-full transition-transform duration-200 ${
+                i === index ? "scale-125" : "opacity-65"
+              }`}
+              style={{
+                background: i === index ? "var(--accent-primary)" : "var(--border-subtle)",
+              }}
+            />
           ))}
         </div>
-        <button type="button" disabled={index === SLIDES.length - 1} onClick={() => go(index + 1)} className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] px-5 py-2.5 text-sm font-bold disabled:opacity-40">
+        <button type="button" disabled={index === SLIDES.length - 1} onClick={() => go(index + 1)} className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold disabled:opacity-40 shrink-0">
           <GodModeText id="foundations-next-btn" pageKey="foundations" tag="span" defaultText="Next →" />
         </button>
       </div>

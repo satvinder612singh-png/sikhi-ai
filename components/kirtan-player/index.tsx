@@ -48,7 +48,7 @@ export interface DriveKirtanTrack {
   peharTimeWindow?: string | null;
 }
 
-interface KirtanPlayerContextValue {
+interface KirtanLibraryContextValue {
   tracks: DriveKirtanTrack[];
   loadingTracks: boolean;
   missingConfig: boolean;
@@ -59,13 +59,10 @@ interface KirtanPlayerContextValue {
   isPlaying: boolean;
   isBuffering: boolean;
   playbackError: string | null;
-  currentTime: number;
-  duration: number;
   volume: number;
   playTrack: (track: DriveKirtanTrack) => void;
   playQueue: (queueTracks: DriveKirtanTrack[], startIndex?: number) => void;
   togglePlayPause: () => void;
-  seekTo: (seconds: number) => void;
   setVolume: (vol: number) => void;
   nextTrack: () => void;
   prevTrack: () => void;
@@ -73,7 +70,21 @@ interface KirtanPlayerContextValue {
   refreshTracks: () => Promise<void>;
 }
 
-const KirtanPlayerContext = createContext<KirtanPlayerContextValue | null>(null);
+interface KirtanProgressContextValue {
+  currentTime: number;
+  duration: number;
+  seekTo: (seconds: number) => void;
+}
+
+type KirtanPlayerContextValue = KirtanLibraryContextValue &
+  KirtanProgressContextValue;
+
+const KirtanLibraryContext = createContext<KirtanLibraryContextValue | null>(
+  null
+);
+const KirtanProgressContext = createContext<KirtanProgressContextValue | null>(
+  null
+);
 
 export const AUDIO_FOCUS_EVENT = "learnsikhi-audio-focus";
 
@@ -521,7 +532,7 @@ export function KirtanPlayerProvider({
     };
   }, [Boolean(activeTrack)]);
 
-  const value = useMemo<KirtanPlayerContextValue>(
+  const libraryValue = useMemo<KirtanLibraryContextValue>(
     () => ({
       tracks,
       loadingTracks,
@@ -533,13 +544,10 @@ export function KirtanPlayerProvider({
       isPlaying,
       isBuffering,
       playbackError,
-      currentTime,
-      duration,
       volume,
       playTrack,
       playQueue,
       togglePlayPause,
-      seekTo,
       setVolume,
       nextTrack,
       prevTrack,
@@ -556,13 +564,10 @@ export function KirtanPlayerProvider({
       isPlaying,
       isBuffering,
       playbackError,
-      currentTime,
-      duration,
       volume,
       playTrack,
       playQueue,
       togglePlayPause,
-      seekTo,
       setVolume,
       nextTrack,
       prevTrack,
@@ -571,33 +576,63 @@ export function KirtanPlayerProvider({
     ]
   );
 
+  const progressValue = useMemo<KirtanProgressContextValue>(
+    () => ({
+      currentTime,
+      duration,
+      seekTo,
+    }),
+    [currentTime, duration, seekTo]
+  );
+
   return (
     <MotionConfig reducedMotion="user">
-      <KirtanPlayerContext.Provider value={value}>
-        {children}
-        <span className="sr-only" aria-live="polite">
-          {activeTrack
-            ? `${isPlaying ? "Playing" : "Paused"}: ${activeTrack.title} by ${activeTrack.ragi}`
-            : ""}
-        </span>
-        <AnimatePresence>
-          {activeTrack && <StickyDriveMiniPlayer key="drive-mini-player" />}
-        </AnimatePresence>
-      </KirtanPlayerContext.Provider>
+      <KirtanLibraryContext.Provider value={libraryValue}>
+        <KirtanProgressContext.Provider value={progressValue}>
+          {children}
+          <span className="sr-only" aria-live="polite">
+            {activeTrack
+              ? `${isPlaying ? "Playing" : "Paused"}: ${activeTrack.title} by ${activeTrack.ragi}`
+              : ""}
+          </span>
+          <AnimatePresence>
+            {activeTrack && <StickyDriveMiniPlayer key="drive-mini-player" />}
+          </AnimatePresence>
+        </KirtanProgressContext.Provider>
+      </KirtanLibraryContext.Provider>
     </MotionConfig>
   );
 }
 
-export function useKirtanPlayer(): KirtanPlayerContextValue {
-  const ctx = useContext(KirtanPlayerContext);
+function useKirtanLibrary(): KirtanLibraryContextValue {
+  const ctx = useContext(KirtanLibraryContext);
   if (!ctx) {
     throw new Error("useKirtanPlayer must be used within a KirtanPlayerProvider");
   }
   return ctx;
 }
 
+function useKirtanProgress(): KirtanProgressContextValue {
+  const ctx = useContext(KirtanProgressContext);
+  if (!ctx) {
+    throw new Error("useKirtanPlayer must be used within a KirtanPlayerProvider");
+  }
+  return ctx;
+}
+
+export function useKirtanPlayer(): KirtanPlayerContextValue {
+  const lib = useKirtanLibrary();
+  const prog = useKirtanProgress();
+  return useMemo(() => ({ ...lib, ...prog }), [lib, prog]);
+}
+
 export function useKirtanPlayerOptional(): KirtanPlayerContextValue | null {
-  return useContext(KirtanPlayerContext);
+  const lib = useContext(KirtanLibraryContext);
+  const prog = useContext(KirtanProgressContext);
+  return useMemo(
+    () => (lib && prog ? { ...lib, ...prog } : null),
+    [lib, prog]
+  );
 }
 
 function StickyDriveMiniPlayer() {
@@ -651,7 +686,7 @@ function StickyDriveMiniPlayer() {
           seekTo(Math.max(0, currentTime - 10));
         }
       }}
-      className="fixed bottom-0 inset-x-0 z-40 border-t text-[#F5F3EE] backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 inset-x-0 z-40 border-t text-[#F5F3EE] backdrop-blur-md pb-[env(safe-area-inset-bottom)] max-w-full overflow-x-clip"
     >
       {/* Atmospheric Raag-colored top progress filament */}
       <div className="h-[3px] w-full bg-white/10 overflow-hidden">
@@ -665,7 +700,7 @@ function StickyDriveMiniPlayer() {
         />
       </div>
 
-      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row items-center justify-between gap-3 min-w-0">
         {/* Track Info & Play/Pause */}
         <div className="flex items-center gap-3.5 min-w-0 w-full md:w-auto md:max-w-sm lg:max-w-md">
           <button
@@ -743,7 +778,7 @@ function StickyDriveMiniPlayer() {
         </div>
 
         {/* Transport & Scrubbable Progress Bar */}
-        <div className="flex items-center gap-2.5 w-full md:max-w-md lg:max-w-lg">
+        <div className="flex items-center gap-2.5 w-full md:max-w-md lg:max-w-lg min-w-0">
           <button
             type="button"
             onClick={prevTrack}
@@ -758,14 +793,15 @@ function StickyDriveMiniPlayer() {
             {formatPlayerTime(currentTime)}
           </span>
 
-          <div className="relative flex-1 flex items-center">
+          <div className="relative flex-1 min-w-0 flex items-center">
             <div className="pointer-events-none absolute inset-x-0 h-1.5 rounded-full bg-white/15 overflow-hidden">
               <div
                 style={{
-                  width: `${progressPct}%`,
+                  transform: `scaleX(${progressPct / 100})`,
+                  transformOrigin: "left center",
                   background: theme.barGradient,
                 }}
-                className="h-full rounded-full"
+                className="h-full w-full rounded-full"
               />
             </div>
             <input
@@ -830,6 +866,160 @@ function StickyDriveMiniPlayer() {
   );
 }
 
+interface KirtanTrackRowProps {
+  track: DriveKirtanTrack;
+  index: number;
+  isCurrent: boolean;
+  isActivePlaying: boolean;
+  isBuffering: boolean;
+  fallbackTheme: PeharDefinition["theme"];
+  onPlay: (track: DriveKirtanTrack) => void;
+}
+
+const KirtanTrackRow = React.memo(function KirtanTrackRow({
+  track,
+  index,
+  isCurrent,
+  isActivePlaying,
+  isBuffering,
+  fallbackTheme,
+  onPlay,
+}: KirtanTrackRowProps) {
+  const displayTitle = cleanDisplayTitle(track.title);
+  const trackPehar = track.peharId ? getPeharById(track.peharId) : null;
+  const rowTheme = trackPehar?.theme || fallbackTheme;
+
+  return (
+    <div
+      style={
+        isCurrent
+          ? {
+              background: `linear-gradient(90deg, ${rowTheme.badgeBg}, rgba(0,0,0,0.22) 70%, transparent)`,
+              borderLeft: `4px solid ${rowTheme.accentHex}`,
+            }
+          : undefined
+      }
+      className={`tracklist-row group px-3 sm:px-5 py-3 flex items-center justify-between gap-2.5 sm:gap-4 min-w-0 max-w-full transition-colors duration-150 ${
+        isCurrent ? "" : "hover:bg-white/[0.06]"
+      }`}
+    >
+      <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={() => onPlay(track)}
+          aria-pressed={isActivePlaying}
+          aria-label={
+            isActivePlaying
+              ? `Pause ${displayTitle} by ${track.ragi}`
+              : `Play ${displayTitle} by ${track.ragi}`
+          }
+          style={
+            isActivePlaying
+              ? {
+                  background: `linear-gradient(135deg, ${rowTheme.secondaryHex}, ${rowTheme.accentHex})`,
+                  borderColor: rowTheme.secondaryHex,
+                  color: "#0F1115",
+                  boxShadow: `0 4px 14px -2px ${rowTheme.glowRgba}`,
+                }
+              : {
+                  backgroundColor: "rgba(0, 0, 0, 0.45)",
+                  borderColor: rowTheme.badgeBorder,
+                  color: rowTheme.badgeText,
+                }
+          }
+          className="sanctuary-interactive h-10 w-10 rounded-full border flex items-center justify-center shrink-0 text-xs font-extrabold transition"
+        >
+          {isCurrent && isBuffering ? (
+            "•••"
+          ) : isActivePlaying ? (
+            <Pause className="h-3.5 w-3.5 fill-current" />
+          ) : (
+            <Play className="h-3.5 w-3.5 fill-current translate-x-0.5" />
+          )}
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            {isCurrent ? (
+              <WaveformBars
+                active={isActivePlaying && !isBuffering}
+                accentHex={rowTheme.accentHex}
+                secondaryHex={rowTheme.secondaryHex}
+              />
+            ) : (
+              <span className="hidden sm:inline-block text-[11px] font-mono tabular-nums text-[#AEABA3] shrink-0 w-5">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => onPlay(track)}
+              style={isCurrent ? { color: rowTheme.badgeText } : undefined}
+              className={`text-left font-serif text-sm sm:text-base font-bold truncate min-w-0 flex-1 hover:underline ${
+                isCurrent ? "" : "text-[#F5F3EE]"
+              }`}
+            >
+              {displayTitle}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-1 sm:pl-7 min-w-0">
+            <span className="text-xs text-[#E6E4DF]/85 truncate max-w-full">
+              {track.ragi}
+            </span>
+            {track.raagName && (
+              <span
+                style={{
+                  backgroundColor: rowTheme.badgeBg,
+                  borderColor: rowTheme.badgeBorder,
+                  color: rowTheme.badgeText,
+                }}
+                className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
+              >
+                Raag {track.raagName}
+                {track.raagGurmukhi ? ` · ${track.raagGurmukhi}` : ""}
+              </span>
+            )}
+            {trackPehar && (
+              <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-[#AEABA3] max-w-full truncate">
+                {trackPehar.shortLabel} · {trackPehar.timeWindow}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => onPlay(track)}
+          style={
+            isActivePlaying
+              ? {
+                  background: `linear-gradient(90deg, ${rowTheme.secondaryHex}, ${rowTheme.accentHex})`,
+                  color: "#0F1115",
+                }
+              : {
+                  backgroundColor: "rgba(0,0,0,0.38)",
+                  borderColor: rowTheme.badgeBorder,
+                  color: rowTheme.badgeText,
+                }
+          }
+          className={`sanctuary-interactive min-h-[40px] sm:min-h-0 rounded-full px-3 sm:px-3.5 py-1.5 text-xs font-extrabold transition shrink-0 ${
+            isActivePlaying ? "" : "border hover:bg-white/10"
+          }`}
+        >
+          {isActivePlaying
+            ? "Playing"
+            : isCurrent
+              ? "Resume"
+              : "Play"}
+        </button>
+      </div>
+    </div>
+  );
+});
+
 export function GoogleDriveKirtanTracklist() {
   const {
     tracks,
@@ -843,7 +1033,7 @@ export function GoogleDriveKirtanTracklist() {
     playTrack,
     playQueue,
     refreshTracks,
-  } = useKirtanPlayer();
+  } = useKirtanLibrary();
 
   const [query, setQuery] = useState("");
   const [selectedRagi, setSelectedRagi] = useState<string>("All");
@@ -971,16 +1161,16 @@ export function GoogleDriveKirtanTracklist() {
         borderColor: theme.badgeBorder,
         boxShadow: `0 22px 50px -18px ${theme.glowRgba}, inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
       }}
-      className="rounded-3xl border text-[#F5F3EE] overflow-hidden transition-all duration-300"
+      className="w-full min-w-0 max-w-full rounded-3xl border text-[#F5F3EE] overflow-hidden transition-colors duration-200"
     >
       {/* Top Pehar Gradient Header & Live Suggestion Banner */}
       <div
         style={{ borderColor: "rgba(255, 255, 255, 0.1)" }}
-        className="p-5 sm:p-6 border-b space-y-5"
+        className="p-4 sm:p-6 border-b space-y-4 sm:space-y-5 min-w-0"
       >
         {/* Top Row: Radio Title + Live Clock + Sync Button */}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
+        <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+          <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span
                 style={{
@@ -1049,9 +1239,9 @@ export function GoogleDriveKirtanTracklist() {
             borderColor: livePehar.theme.badgeBorder,
             boxShadow: `inset 0 1px 0 rgba(255,255,255,0.07), 0 8px 24px -12px ${livePehar.theme.glowRgba}`,
           }}
-          className="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          className="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0 max-w-full"
         >
-          <div className="space-y-2 min-w-0">
+          <div className="space-y-2 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span
                 style={{
@@ -1150,7 +1340,7 @@ export function GoogleDriveKirtanTracklist() {
           <div
             role="tablist"
             aria-label="Browse Kirtan by 8 Pehars"
-            className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 pb-1 md:grid md:grid-cols-4 2xl:grid-cols-8 md:overflow-visible md:pb-0 min-w-0 max-w-full"
           >
             {PEHAR_SCHEDULE.map((pehar) => {
               const isSelected = selectedPehar === pehar.id;
@@ -1181,7 +1371,7 @@ export function GoogleDriveKirtanTracklist() {
                             borderColor: "rgba(255,255,255,0.12)",
                           }
                   }
-                  className="group rounded-xl border p-2.5 text-left transition-all hover:border-white/40 flex flex-col justify-between gap-1.5"
+                  className="group shrink-0 w-[144px] sm:w-[156px] md:w-auto snap-start min-w-0 rounded-xl border p-2.5 text-left transition-colors hover:border-white/40 flex flex-col justify-between gap-1.5"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span
@@ -1239,8 +1429,8 @@ export function GoogleDriveKirtanTracklist() {
 
           {/* Raag Chips for Selected Pehar */}
           {selectedPeharDef && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-semibold text-[#AEABA3] mr-1">
+            <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 pt-1 min-w-0 max-w-full">
+              <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-[#AEABA3] mr-1">
                 {selectedPeharDef.shortLabel} Raags:
               </span>
               <button
@@ -1259,7 +1449,7 @@ export function GoogleDriveKirtanTracklist() {
                         color: "#E6E4DF",
                       }
                 }
-                className="rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold"
               >
                 All ({filteredTracks.length})
               </button>
@@ -1288,7 +1478,7 @@ export function GoogleDriveKirtanTracklist() {
                             color: selectedPeharDef.theme.badgeText,
                           }
                     }
-                    className="rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
+                    className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
                   >
                     Raag {r} {rCount > 0 ? `(${rCount})` : ""}
                   </button>
@@ -1299,8 +1489,8 @@ export function GoogleDriveKirtanTracklist() {
         </div>
 
         {/* Search Input + Ragi Filter */}
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
+        <div className="flex flex-col sm:flex-row gap-2.5 min-w-0">
+          <div className="relative flex-1 min-w-0">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#AEABA3]" />
             <input
               type="search"
@@ -1309,7 +1499,7 @@ export function GoogleDriveKirtanTracklist() {
               placeholder="Search Shabad title, Ragi, Raag (e.g. Asa, Bilawal), or Pehar…"
               aria-label="Search Kirtan tracks by Ragi, Raag, or Shabad title"
               style={{ borderColor: "rgba(255,255,255,0.18)" }}
-              className="w-full rounded-2xl border bg-black/45 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#F5F3EE] placeholder:text-[#AEABA3] focus:border-white/50 focus:outline-none"
+              className="w-full min-w-0 rounded-2xl border bg-black/45 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#F5F3EE] placeholder:text-[#AEABA3] focus:border-white/50 focus:outline-none"
             />
           </div>
           {ragiOptions.length > 6 && (
@@ -1318,7 +1508,7 @@ export function GoogleDriveKirtanTracklist() {
               onChange={(e) => setSelectedRagi(e.target.value)}
               aria-label="Filter by Ragi"
               style={{ borderColor: "rgba(255,255,255,0.18)" }}
-              className="rounded-2xl border bg-black/45 px-3.5 py-2.5 text-xs font-semibold text-[#F5F3EE] focus:border-white/50 focus:outline-none"
+              className="w-full sm:w-auto min-w-0 rounded-2xl border bg-black/45 px-3.5 py-2.5 text-xs font-semibold text-[#F5F3EE] focus:border-white/50 focus:outline-none"
             >
               {ragiOptions.map((r) => (
                 <option key={r} value={r}>
@@ -1332,7 +1522,7 @@ export function GoogleDriveKirtanTracklist() {
         {/* Shared-element sliding Ragi filter pills (when 2–6 Ragis) */}
         {ragiOptions.length > 2 && ragiOptions.length <= 6 && (
           <div
-            className="flex flex-wrap items-center gap-1.5"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 min-w-0 max-w-full"
             role="tablist"
             aria-label="Filter Kirtan by Ragi"
           >
@@ -1345,7 +1535,7 @@ export function GoogleDriveKirtanTracklist() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setSelectedRagi(ragi)}
-                  className={`relative rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? "text-[#0F1115]"
                       : "text-[#E6E4DF] hover:text-white"
@@ -1480,143 +1670,17 @@ export function GoogleDriveKirtanTracklist() {
           filteredTracks.map((track, idx) => {
             const isCurrent = activeTrack?.id === track.id;
             const isActivePlaying = isCurrent && isPlaying;
-            const displayTitle = cleanDisplayTitle(track.title);
-            const trackPehar = track.peharId
-              ? getPeharById(track.peharId)
-              : null;
-            const rowTheme = trackPehar?.theme || theme;
-
             return (
-              <div
+              <KirtanTrackRow
                 key={track.id}
-                style={
-                  isCurrent
-                    ? {
-                        background: `linear-gradient(90deg, ${rowTheme.badgeBg}, rgba(0,0,0,0.22) 70%, transparent)`,
-                        borderLeft: `4px solid ${rowTheme.accentHex}`,
-                      }
-                    : undefined
-                }
-                className={`tracklist-row group px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 transition-all duration-150 ${
-                  isCurrent ? "" : "hover:bg-white/[0.06]"
-                }`}
-              >
-                <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => playTrack(track)}
-                    aria-pressed={isActivePlaying}
-                    aria-label={
-                      isActivePlaying
-                        ? `Pause ${displayTitle} by ${track.ragi}`
-                        : `Play ${displayTitle} by ${track.ragi}`
-                    }
-                    style={
-                      isActivePlaying
-                        ? {
-                            background: `linear-gradient(135deg, ${rowTheme.secondaryHex}, ${rowTheme.accentHex})`,
-                            borderColor: rowTheme.secondaryHex,
-                            color: "#0F1115",
-                            boxShadow: `0 4px 14px -2px ${rowTheme.glowRgba}`,
-                          }
-                        : {
-                            backgroundColor: "rgba(0, 0, 0, 0.45)",
-                            borderColor: rowTheme.badgeBorder,
-                            color: rowTheme.badgeText,
-                          }
-                    }
-                    className="sanctuary-interactive h-11 w-11 sm:h-10 sm:w-10 rounded-full border flex items-center justify-center shrink-0 text-xs font-extrabold transition"
-                  >
-                    {isCurrent && isBuffering ? (
-                      "•••"
-                    ) : isActivePlaying ? (
-                      <Pause className="h-3.5 w-3.5 fill-current" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5 fill-current translate-x-0.5" />
-                    )}
-                  </button>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5">
-                      {isCurrent ? (
-                        <WaveformBars
-                          active={isActivePlaying && !isBuffering}
-                          accentHex={rowTheme.accentHex}
-                          secondaryHex={rowTheme.secondaryHex}
-                        />
-                      ) : (
-                        <span className="text-[11px] font-mono tabular-nums text-[#AEABA3] shrink-0 w-5">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => playTrack(track)}
-                        style={
-                          isCurrent ? { color: rowTheme.badgeText } : undefined
-                        }
-                        className={`text-left font-serif text-sm sm:text-base font-bold truncate hover:underline ${
-                          isCurrent ? "" : "text-[#F5F3EE]"
-                        }`}
-                      >
-                        {displayTitle}
-                      </button>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 mt-1 pl-7">
-                      <span className="text-xs text-[#E6E4DF]/85 truncate">
-                        {track.ragi}
-                      </span>
-                      {track.raagName && (
-                        <span
-                          style={{
-                            backgroundColor: rowTheme.badgeBg,
-                            borderColor: rowTheme.badgeBorder,
-                            color: rowTheme.badgeText,
-                          }}
-                          className="rounded-full border px-2 py-0.5 text-[10px] font-bold"
-                        >
-                          Raag {track.raagName}
-                          {track.raagGurmukhi ? ` · ${track.raagGurmukhi}` : ""}
-                        </span>
-                      )}
-                      {trackPehar && (
-                        <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-[#AEABA3]">
-                          {trackPehar.shortLabel} · {trackPehar.timeWindow}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => playTrack(track)}
-                    style={
-                      isActivePlaying
-                        ? {
-                            background: `linear-gradient(90deg, ${rowTheme.secondaryHex}, ${rowTheme.accentHex})`,
-                            color: "#0F1115",
-                          }
-                        : {
-                            backgroundColor: "rgba(0,0,0,0.38)",
-                            borderColor: rowTheme.badgeBorder,
-                            color: rowTheme.badgeText,
-                          }
-                    }
-                    className={`sanctuary-interactive min-h-[44px] sm:min-h-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
-                      isActivePlaying ? "" : "border hover:bg-white/10"
-                    }`}
-                  >
-                    {isActivePlaying
-                      ? "Playing"
-                      : isCurrent
-                        ? "Resume"
-                        : "Play"}
-                  </button>
-                </div>
-              </div>
+                track={track}
+                index={idx}
+                isCurrent={isCurrent}
+                isActivePlaying={isActivePlaying}
+                isBuffering={isCurrent && isBuffering}
+                fallbackTheme={theme}
+                onPlay={playTrack}
+              />
             );
           })
         )}

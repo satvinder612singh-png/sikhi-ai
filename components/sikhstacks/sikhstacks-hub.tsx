@@ -133,6 +133,296 @@ function formatShortDate(iso: string): string {
 const UPVOTES_STORAGE_KEY = "learnsikhi_sikhstacks_upvotes_v1";
 const BOOKMARKS_STORAGE_KEY = "learnsikhi_sikhstacks_bookmarks_v1";
 
+interface SikhStackPostCardProps {
+  post: ArticleRecord;
+  avatarInfo?: ResolvedAvatarInfo;
+  commentCount: number;
+  isExpandedSummary: boolean;
+  isUpvoted: boolean;
+  upvoteCount: number;
+  isBookmarked: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  isDeleting: boolean;
+  onSelectPost: (post: ArticleRecord) => void;
+  onOpenProfile: (profile: {
+    uid: string | null;
+    displayName: string;
+    avatarPreset: string;
+    customAvatarUrl: string | null;
+  }) => void;
+  onToggleSummary: (postId: string, e: React.MouseEvent) => void;
+  onToggleUpvote: (postId: string, e: React.MouseEvent) => void;
+  onToggleBookmark: (postId: string, e: React.MouseEvent) => void;
+  onReshare: (target: ReshareTarget) => void;
+  onStartEdit: (post: ArticleRecord, e: React.MouseEvent) => void;
+  onDelete: (post: ArticleRecord, e: React.MouseEvent) => void;
+}
+
+const SikhStackPostCard = React.memo(function SikhStackPostCard({
+  post,
+  avatarInfo,
+  commentCount,
+  isExpandedSummary,
+  isUpvoted,
+  upvoteCount,
+  isBookmarked,
+  canEdit,
+  canDelete,
+  isDeleting,
+  onSelectPost,
+  onOpenProfile,
+  onToggleSummary,
+  onToggleUpvote,
+  onToggleBookmark,
+  onReshare,
+  onStartEdit,
+  onDelete,
+}: SikhStackPostCardProps) {
+  const readMins = estimateReadMinutes(post.content_markdown || "");
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelectPost(post)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelectPost(post);
+        }
+      }}
+      style={{
+        backgroundColor: "var(--card-bg)",
+        borderColor: "var(--card-border)",
+      }}
+      className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer text-left rounded-xl border overflow-hidden transition-colors duration-150 flex flex-col justify-between"
+    >
+      {post.cover_image_url && (
+        <div
+          className="w-full aspect-[16/9] overflow-hidden border-b"
+          style={{
+            backgroundColor: "var(--bg-tertiary)",
+            borderColor: "var(--card-border)",
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={post.cover_image_url}
+            alt={post.title}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+          />
+        </div>
+      )}
+
+      <div className="p-4 sm:p-6 flex-1 min-w-0 flex flex-col justify-between gap-4 sm:gap-5">
+        <div className="space-y-2.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--accent-text)",
+              }}
+              className="rounded-md border px-2 py-0.5 font-medium"
+            >
+              {post.category}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenProfile({
+                  uid: post.author_id || null,
+                  displayName: post.author_name,
+                  avatarPreset: avatarInfo?.avatarPreset || "khanda-crest",
+                  customAvatarUrl: avatarInfo?.avatarUrl || null,
+                });
+              }}
+              style={{ color: "var(--theme-text-muted)" }}
+              className="inline-flex items-center gap-1.5 truncate hover:underline hover:text-[var(--text-primary)]"
+            >
+              <SikhHeritageAvatar
+                preset={avatarInfo?.avatarPreset || "khanda-crest"}
+                customDataUrl={avatarInfo?.avatarUrl || null}
+                size="sm"
+                className="!h-5 !w-5 !rounded-full !border shrink-0"
+              />
+              <span className="truncate">{post.author_name}</span>
+            </button>
+            <span style={{ color: "var(--theme-text-muted)" }}>·</span>
+            <span style={{ color: "var(--theme-text-muted)" }}>
+              {formatShortDate(post.created_at)}
+            </span>
+            {post.edited_at && (
+              <span
+                title={new Date(post.edited_at).toLocaleString()}
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--theme-text-muted)",
+                }}
+                className="rounded border px-1.5 py-0.5 text-[10px] font-medium"
+              >
+                Edited
+              </span>
+            )}
+          </div>
+
+          <h3 className="font-serif text-lg sm:text-2xl font-bold leading-snug group-hover:text-[var(--accent-text)] transition-colors duration-150 break-words [overflow-wrap:anywhere]">
+            {post.title}
+          </h3>
+
+          {isExpandedSummary ? (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="rounded-xl border p-3 space-y-1.5 text-xs min-w-0"
+            >
+              <p className="font-bold uppercase tracking-wider text-[10px] text-[#C59B27]">
+                Quick Summary • {readMins} min full read
+              </p>
+              <ul className="space-y-1 leading-relaxed">
+                {extractQuickTakeaways(post)
+                  .slice(0, 3)
+                  .map((pt, i) => (
+                    <li key={i} className="flex items-start gap-1.5 min-w-0">
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C59B27] shrink-0" />
+                      <span className="break-words [overflow-wrap:anywhere]">{pt}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ) : (
+            <p
+              style={{ color: "var(--theme-text-muted)" }}
+              className="text-sm leading-relaxed line-clamp-3 break-words [overflow-wrap:anywhere]"
+            >
+              {post.summary_short}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={(e) => onToggleSummary(post.id, e)}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C59B27] hover:underline"
+          >
+            <Sparkles className="h-3 w-3" />
+            {isExpandedSummary ? "Show Preview" : `Quick Summary (${readMins}m)`}
+          </button>
+        </div>
+
+        <div
+          style={{
+            borderColor: "var(--border-subtle)",
+            color: "var(--theme-text-muted)",
+          }}
+          className="flex flex-wrap items-center justify-between gap-2 text-xs pt-3 border-t"
+        >
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={(e) => onToggleUpvote(post.id, e)}
+              aria-pressed={isUpvoted}
+              title="Upvote article"
+              style={
+                isUpvoted
+                  ? { color: "var(--accent-text, var(--accent-primary))" }
+                  : undefined
+              }
+              className="inline-flex items-center gap-1 font-semibold hover:text-[var(--accent-text)] transition-colors"
+            >
+              <ArrowBigUp
+                className={`w-4 h-4 ${isUpvoted ? "fill-current" : ""}`}
+              />
+              <span>{upvoteCount}</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => onToggleBookmark(post.id, e)}
+              aria-pressed={isBookmarked}
+              title={isBookmarked ? "Remove bookmark" : "Save for later"}
+              style={
+                isBookmarked
+                  ? { color: "var(--accent-text, var(--accent-primary))" }
+                  : undefined
+              }
+              className="inline-flex items-center gap-1 hover:text-[var(--accent-text)] transition-colors"
+            >
+              <Bookmark
+                className={`w-3.5 h-3.5 ${isBookmarked ? "fill-current" : ""}`}
+              />
+            </button>
+            <span className="inline-flex items-center gap-1">
+              <BookOpen className="w-3.5 h-3.5" />
+              {readMins}m
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MessageSquare className="w-3.5 h-3.5" />
+              {commentCount}
+            </span>
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReshare({
+                  target_type: "sikhstacks",
+                  target_id: post.id,
+                  target_title: post.title,
+                  target_summary: post.summary_short,
+                  target_image_url: post.cover_image_url,
+                  target_author_name: post.author_name,
+                  target_author_id: post.author_id,
+                  target_category: post.category,
+                });
+              }}
+              className="inline-flex items-center gap-1 hover:text-[var(--accent-text)] font-medium transition-colors"
+            >
+              <Repeat2 className="w-3.5 h-3.5" />
+              Reshare
+            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={(e) => onStartEdit(post, e)}
+                style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                className="inline-flex items-center gap-1 hover:underline font-medium"
+              >
+                <Pencil className="w-3 h-3" />
+                Edit
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={(e) => onDelete(post, e)}
+                className="inline-flex items-center gap-1 text-red-500 hover:underline font-medium disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" />
+                Delete
+              </button>
+            )}
+            <span
+              style={{ color: "var(--text-primary)" }}
+              className="font-semibold group-hover:underline"
+            >
+              Read →
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
 export function SikhStacksHub() {
   const { user } = useAuth();
   const { openProfileCard } = useSangatSocial();
@@ -428,7 +718,7 @@ export function SikhStacksHub() {
     [user]
   );
 
-  const handleDeletePost = async (post: ArticleRecord, e?: React.MouseEvent) => {
+  const handleDeletePost = useCallback(async (post: ArticleRecord, e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!window.confirm(`Permanently delete "${post.title}" for all visitors?`)) {
       return;
@@ -457,9 +747,7 @@ export function SikhStacksHub() {
         throw new Error(data?.error || "Could not delete post.");
       }
       setDbPosts((prev) => prev.filter((p) => p.id !== post.id));
-      if (selectedPost?.id === post.id) {
-        setSelectedPost(null);
-      }
+      setSelectedPost((curr) => (curr?.id === post.id ? null : curr));
     } catch (err) {
       setStatusMessage(
         err instanceof Error ? err.message : "Could not delete post."
@@ -467,7 +755,7 @@ export function SikhStacksHub() {
     } finally {
       setDeletingId(null);
     }
-  };
+  }, []);
 
   const bookmarkedCount = useMemo(
     () => allPosts.filter((p) => Boolean(p?.id && bookmarkedIds[p.id])).length,
@@ -677,7 +965,7 @@ export function SikhStacksHub() {
             backgroundColor: isMobileViewport ? "var(--bg-primary)" : undefined,
             borderColor: "var(--border-subtle)",
           }}
-          className="sticky top-0 z-20 -mx-3.5 px-3.5 py-2.5 backdrop-blur-xl border-b md:static md:mx-0 md:px-0 md:py-0 md:border-b-0 md:backdrop-blur-none flex flex-wrap items-center justify-between gap-2.5"
+          className="sticky top-0 z-20 px-3.5 py-2.5 border-b md:static md:px-0 md:py-0 md:border-b-0 flex flex-wrap items-center justify-between gap-2.5"
         >
           <button
             type="button"
@@ -757,10 +1045,10 @@ export function SikhStacksHub() {
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
               <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
-                <span className="rounded-full border border-amber-300/45 bg-black/55 px-3 py-1 font-bold uppercase tracking-wider text-amber-200 backdrop-blur-md">
+                <span className="rounded-full border border-amber-300/45 bg-black/70 px-3 py-1 font-bold uppercase tracking-wider text-amber-200">
                   {selectedPost.category}
                 </span>
-                <span className="rounded-full border border-white/25 bg-black/55 px-3 py-1 font-semibold backdrop-blur-md">
+                <span className="rounded-full border border-white/25 bg-black/70 px-3 py-1 font-semibold">
                   {estimateReadMinutes(selectedPost.content_markdown)} min read
                 </span>
               </div>
@@ -1576,8 +1864,8 @@ export function SikhStacksHub() {
         </AnimatePresence>
 
         {/* Horizontal single-row swipeable category pills on mobile */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
-          <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 max-w-full">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 min-w-0">
             {["All", ...SIKHSTACKS_POST_TYPES, "Saved"].map((type) => {
               const active = activeType === type;
               const label =
@@ -1707,269 +1995,28 @@ export function SikhStacksHub() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0 max-w-full">
           {filteredPosts.map((post) => {
             if (!post?.id) return null;
-            const count = commentCounts[post.id] || 0;
-            const readMins = estimateReadMinutes(post.content_markdown || "");
             return (
-              <div
+              <SikhStackPostCard
                 key={post.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setSelectedPost(post)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedPost(post);
-                  }
-                }}
-                style={{
-                  backgroundColor: "var(--card-bg)",
-                  borderColor: "var(--card-border)",
-                }}
-                className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer text-left rounded-xl border overflow-hidden transition-colors duration-150 flex flex-col justify-between"
-              >
-                {post.cover_image_url && (
-                  <div
-                    className="w-full aspect-[16/9] overflow-hidden border-b"
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--card-border)",
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={post.cover_image_url}
-                      alt={post.title}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
-                    />
-                  </div>
-                )}
-
-                <div className="p-4 sm:p-6 flex-1 min-w-0 flex flex-col justify-between gap-4 sm:gap-5">
-                  <div className="space-y-2.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span
-                        style={{
-                          backgroundColor: "var(--bg-tertiary)",
-                          borderColor: "var(--border-subtle)",
-                          color: "var(--accent-text)",
-                        }}
-                        className="rounded-md border px-2 py-0.5 font-medium"
-                      >
-                        {post.category}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          const av = post.author_id
-                            ? avatarMap[post.author_id]
-                            : undefined;
-                          openProfileCard({
-                            uid: post.author_id || null,
-                            displayName: post.author_name,
-                            avatarPreset: av?.avatarPreset || "khanda-crest",
-                            customAvatarUrl: av?.avatarUrl || null,
-                          });
-                        }}
-                        style={{ color: "var(--theme-text-muted)" }}
-                        className="inline-flex items-center gap-1.5 truncate hover:underline hover:text-[var(--text-primary)]"
-                      >
-                        <SikhHeritageAvatar
-                          preset={
-                            (post.author_id &&
-                              avatarMap[post.author_id]?.avatarPreset) ||
-                            "khanda-crest"
-                          }
-                          customDataUrl={
-                            (post.author_id &&
-                              avatarMap[post.author_id]?.avatarUrl) ||
-                            null
-                          }
-                          size="sm"
-                          className="!h-5 !w-5 !rounded-full !border shrink-0"
-                        />
-                        <span className="truncate">{post.author_name}</span>
-                      </button>
-                      <span style={{ color: "var(--theme-text-muted)" }}>·</span>
-                      <span style={{ color: "var(--theme-text-muted)" }}>
-                        {formatShortDate(post.created_at)}
-                      </span>
-                      {post.edited_at && (
-                        <span
-                          title={new Date(post.edited_at).toLocaleString()}
-                          style={{
-                            backgroundColor: "var(--bg-tertiary)",
-                            borderColor: "var(--border-subtle)",
-                            color: "var(--theme-text-muted)",
-                          }}
-                          className="rounded border px-1.5 py-0.5 text-[10px] font-medium"
-                        >
-                          Edited
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="font-serif text-lg sm:text-2xl font-bold leading-snug group-hover:text-[var(--accent-text)] transition-colors duration-150 break-words [overflow-wrap:anywhere]">
-                      {post.title}
-                    </h3>
-
-                    {expandedCardSummaries[post.id] ? (
-                      <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                          backgroundColor: "var(--bg-tertiary)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                        className="rounded-xl border p-3 space-y-1.5 text-xs min-w-0"
-                      >
-                        <p className="font-bold uppercase tracking-wider text-[10px] text-[#C59B27]">
-                          Quick Summary • {readMins} min full read
-                        </p>
-                        <ul className="space-y-1 leading-relaxed">
-                          {extractQuickTakeaways(post)
-                            .slice(0, 3)
-                            .map((pt, i) => (
-                              <li key={i} className="flex items-start gap-1.5 min-w-0">
-                                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C59B27] shrink-0" />
-                                <span className="break-words [overflow-wrap:anywhere]">{pt}</span>
-                              </li>
-                            ))}
-                        </ul>
-                      </div>
-                    ) : (
-                      <p
-                        style={{ color: "var(--theme-text-muted)" }}
-                        className="text-sm leading-relaxed line-clamp-3 break-words [overflow-wrap:anywhere]"
-                      >
-                        {post.summary_short}
-                      </p>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={(e) => toggleCardSummary(post.id, e)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C59B27] hover:underline"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      {expandedCardSummaries[post.id]
-                        ? "Show Preview"
-                        : `Quick Summary (${readMins}m)`}
-                    </button>
-                  </div>
-
-                  <div
-                    style={{
-                      borderColor: "var(--border-subtle)",
-                      color: "var(--theme-text-muted)",
-                    }}
-                    className="flex items-center justify-between text-xs pt-3 border-t"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={(e) => toggleUpvote(post.id, e)}
-                        aria-pressed={Boolean(upvotedIds[post.id])}
-                        title="Upvote article"
-                        style={
-                          upvotedIds[post.id]
-                            ? { color: "var(--accent-text, var(--accent-primary))" }
-                            : undefined
-                        }
-                        className="inline-flex items-center gap-1 font-semibold hover:text-[var(--accent-text)] transition-colors"
-                      >
-                        <ArrowBigUp
-                          className={`w-4 h-4 ${
-                            upvotedIds[post.id] ? "fill-current" : ""
-                          }`}
-                        />
-                        <span>{getUpvoteCount(post.id)}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => toggleBookmark(post.id, e)}
-                        aria-pressed={Boolean(bookmarkedIds[post.id])}
-                        title={
-                          bookmarkedIds[post.id]
-                            ? "Remove bookmark"
-                            : "Save for later"
-                        }
-                        style={
-                          bookmarkedIds[post.id]
-                            ? { color: "var(--accent-text, var(--accent-primary))" }
-                            : undefined
-                        }
-                        className="inline-flex items-center gap-1 hover:text-[var(--accent-text)] transition-colors"
-                      >
-                        <Bookmark
-                          className={`w-3.5 h-3.5 ${
-                            bookmarkedIds[post.id] ? "fill-current" : ""
-                          }`}
-                        />
-                      </button>
-                      <span className="inline-flex items-center gap-1">
-                        <BookOpen className="w-3.5 h-3.5" />
-                        {readMins}m
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        {count}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setReshareTarget({
-                            target_type: "sikhstacks",
-                            target_id: post.id,
-                            target_title: post.title,
-                            target_summary: post.summary_short,
-                            target_image_url: post.cover_image_url,
-                            target_author_name: post.author_name,
-                            target_author_id: post.author_id,
-                            target_category: post.category,
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 hover:text-[var(--accent-text)] font-medium transition-colors"
-                      >
-                        <Repeat2 className="w-3.5 h-3.5" />
-                        Reshare
-                      </button>
-                      {canEditPost(post) && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleStartEditPost(post, e)}
-                          style={{ color: "var(--accent-text, var(--accent-primary))" }}
-                          className="inline-flex items-center gap-1 hover:underline font-medium"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          Edit
-                        </button>
-                      )}
-                      {canDeletePost(post) && (
-                        <button
-                          type="button"
-                          disabled={deletingId === post.id}
-                          onClick={(e) => void handleDeletePost(post, e)}
-                          className="inline-flex items-center gap-1 text-red-500 hover:underline font-medium disabled:opacity-50"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          Delete
-                        </button>
-                      )}
-                      <span
-                        style={{ color: "var(--text-primary)" }}
-                        className="font-semibold group-hover:underline"
-                      >
-                        Read →
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+                post={post}
+                avatarInfo={post.author_id ? avatarMap[post.author_id] : undefined}
+                commentCount={commentCounts[post.id] || 0}
+                isExpandedSummary={Boolean(expandedCardSummaries[post.id])}
+                isUpvoted={Boolean(upvotedIds[post.id])}
+                upvoteCount={getUpvoteCount(post.id)}
+                isBookmarked={Boolean(bookmarkedIds[post.id])}
+                canEdit={canEditPost(post)}
+                canDelete={canDeletePost(post)}
+                isDeleting={deletingId === post.id}
+                onSelectPost={setSelectedPost}
+                onOpenProfile={openProfileCard}
+                onToggleSummary={toggleCardSummary}
+                onToggleUpvote={toggleUpvote}
+                onToggleBookmark={toggleBookmark}
+                onReshare={setReshareTarget}
+                onStartEdit={handleStartEditPost}
+                onDelete={handleDeletePost}
+              />
             );
           })}
         </div>

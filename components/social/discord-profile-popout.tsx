@@ -118,14 +118,14 @@ export function DiscordProfilePopoutModal({
             onClick={(e) => {
               if (e.target === e.currentTarget) onClose();
             }}
-            className="fixed inset-0 z-[105] h-[100dvh] w-full overflow-y-auto overscroll-contain flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-4 backdrop-blur-md"
+            className="fixed inset-0 z-[105] h-[100dvh] w-full overflow-y-auto overscroll-contain flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-4 backdrop-blur-sm"
           >
             <motion.div
               key={`discord-profile-card-${profile.uid || profile.handle}`}
               initial={
                 prefersReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, y: 18, scale: 0.96, filter: "blur(6px)" }
+                  : { opacity: 0, y: 12, scale: 0.97 }
               }
               animate={
                 prefersReducedMotion
@@ -134,32 +134,29 @@ export function DiscordProfilePopoutModal({
                       opacity: 1,
                       y: 0,
                       scale: 1,
-                      filter: "blur(0px)",
-                      transitionEnd: { filter: "none" },
+                      transitionEnd: { transform: "none" },
                     }
               }
               exit={
                 prefersReducedMotion
                   ? { opacity: 0 }
-                  : { opacity: 0, y: 12, scale: 0.97, filter: "blur(4px)" }
+                  : { opacity: 0, y: 8, scale: 0.98 }
               }
               transition={
                 prefersReducedMotion
                   ? { duration: 0.12 }
                   : {
-                      y: FUTURISTIC_SPRING,
-                      scale: FUTURISTIC_SPRING,
-                      opacity: { duration: 0.22, ease: FUTURISTIC_EASE },
-                      filter: { duration: 0.24, ease: FUTURISTIC_EASE },
+                      duration: 0.24,
+                      ease: FUTURISTIC_EASE,
                     }
               }
               style={{
-                backgroundColor: "var(--header-glass-bg-scrolled, var(--bg-surface))",
+                backgroundColor: "var(--bg-surface)",
                 borderColor: `${accent.hex}66`,
                 color: "var(--text-primary)",
                 boxShadow: `0 28px 64px -20px rgba(0,0,0,0.65), 0 0 0 1px ${accent.hex}33`,
               }}
-              className="relative w-full min-h-[100dvh] md:min-h-0 md:max-h-[90vh] md:max-w-[440px] overflow-y-auto overscroll-contain rounded-none md:rounded-3xl border-0 md:border backdrop-blur-2xl pb-[env(safe-area-inset-bottom)]"
+              className="relative w-full min-h-[100dvh] md:min-h-0 md:max-h-[90vh] md:max-w-[440px] overflow-y-auto overscroll-contain rounded-none md:rounded-3xl border-0 md:border pb-[env(safe-area-inset-bottom)]"
             >
             {/* Custom Discord-Style Accent Banner */}
             <div
@@ -195,7 +192,7 @@ export function DiscordProfilePopoutModal({
 
               {/* Top Banner Controls */}
               <div className="relative z-10 flex items-center justify-between px-4 pt-3.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white backdrop-blur-md">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white">
                   <Sparkles className="h-3 w-3 text-amber-300" />
                   Sangat Profile
                 </span>
@@ -206,7 +203,7 @@ export function DiscordProfilePopoutModal({
                       href={`/u/${encodeURIComponent(profile.uid)}`}
                       onClick={onClose}
                       title="Open full profile page"
-                      className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-black/60 transition"
+                      className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-black/75 transition"
                     >
                       Profile
                       <ArrowUpRight className="h-3 w-3" />
@@ -216,7 +213,7 @@ export function DiscordProfilePopoutModal({
                     type="button"
                     onClick={onClose}
                     aria-label="Close profile card"
-                    className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md hover:bg-black/65 transition"
+                    className="inline-flex h-10 w-10 md:h-8 md:w-8 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white hover:bg-black/75 transition"
                   >
                     <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
                   </button>

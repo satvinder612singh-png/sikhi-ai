@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -85,6 +85,155 @@ function docToFlyer(
     isCuratedSample: false,
   };
 }
+
+interface SamagamFlyerCardProps {
+  flyer: SamagamFlyerRecord;
+  prefersReducedMotion: boolean;
+  onOpen: (flyer: SamagamFlyerRecord) => void;
+}
+
+const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
+  flyer,
+  prefersReducedMotion,
+  onOpen,
+}: SamagamFlyerCardProps) {
+  return (
+    <motion.article
+      initial={
+        prefersReducedMotion
+          ? { opacity: 0 }
+          : { opacity: 0, y: 10, scale: 0.99 }
+      }
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={
+        prefersReducedMotion
+          ? { opacity: 0 }
+          : { opacity: 0, scale: 0.98 }
+      }
+      transition={{ duration: 0.22, ease: FUTURISTIC_EASE }}
+      onClick={() => onOpen(flyer)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(flyer);
+        }
+      }}
+      style={{
+        backgroundColor: "var(--card-bg)",
+        borderColor: "var(--card-border)",
+      }}
+      className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+    >
+      {/* Flyer Image Preview */}
+      <div
+        style={{ backgroundColor: "var(--bg-tertiary)" }}
+        className="relative aspect-[4/3] w-full overflow-hidden"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={flyer.image_url}
+          alt={flyer.title}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/35" />
+
+        {/* Top Badges */}
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+          <span className="rounded-full border border-amber-300/45 bg-black/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">
+            {flyer.category}
+          </span>
+          <span className="rounded-full border border-white/25 bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white">
+            {flyer.country}
+          </span>
+        </div>
+
+        {/* Bottom Verified & Zoom Prompt */}
+        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+          {flyer.is_verified_organizer ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-950/90 px-2.5 py-1 text-[10px] font-bold text-emerald-200">
+              <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+              Verified Organizer
+            </span>
+          ) : (
+            <span className="rounded-full border border-white/20 bg-black/70 px-2.5 py-1 text-[10px] font-semibold text-zinc-200">
+              Sangat Event
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold text-amber-200 opacity-0 group-hover:opacity-100 transition-opacity">
+            <ZoomIn className="h-3 w-3" />
+            Inspect
+          </span>
+        </div>
+      </div>
+
+      {/* Flyer Metadata Body */}
+      <div className="p-4 sm:p-5 flex-1 min-w-0 flex flex-col justify-between gap-3">
+        <div className="space-y-2 min-w-0">
+          <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-[#C59B27] transition-colors line-clamp-2 break-words [overflow-wrap:anywhere]">
+            {flyer.title}
+          </h3>
+
+          <div
+            style={{ color: "var(--theme-text-muted)" }}
+            className="space-y-1 text-xs"
+          >
+            <p className="flex items-start gap-1.5">
+              <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#C59B27]" />
+              <span className="line-clamp-1">
+                {flyer.venue} · {flyer.city}
+              </span>
+            </p>
+            <p className="flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 shrink-0 text-[#C59B27]" />
+              <span className="truncate">
+                {formatEventDateLabel(flyer.event_date)} • {flyer.event_time}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        {/* Tags & Organizer Footer */}
+        <div
+          style={{ borderColor: "var(--border-subtle)" }}
+          className="pt-3 border-t space-y-2"
+        >
+          {flyer.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {flyer.tags.slice(0, 3).map((tag) => (
+                <span
+                  key={tag}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                >
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span
+              style={{ color: "var(--theme-text-muted)" }}
+              className="truncate font-medium"
+            >
+              By {flyer.organizer_name}
+              {flyer.edited_at ? " · Edited" : ""}
+            </span>
+            <span className="font-bold text-[#C59B27] shrink-0">
+              Open Flyer →
+            </span>
+          </div>
+        </div>
+      </div>
+    </motion.article>
+  );
+});
 
 export function SamagamFlyerBoard() {
   const { user } = useAuth();
@@ -560,6 +709,11 @@ export function SamagamFlyerBoard() {
     }
   };
 
+  const handleOpenFlyer = useCallback((flyer: SamagamFlyerRecord) => {
+    setLightboxFlyer(flyer);
+    setZoomLevel(1);
+  }, []);
+
   const cycleZoom = () => {
     setZoomLevel((prev) =>
       prev === 1 ? 1.75 : prev === 1.75 ? 2.5 : 1
@@ -573,7 +727,7 @@ export function SamagamFlyerBoard() {
         backgroundColor: "var(--card-bg)",
         borderColor: "var(--card-border)",
       }}
-      className="rounded-3xl border p-5 sm:p-8 backdrop-blur-xl shadow-sm space-y-6"
+      className="rounded-3xl border p-4 sm:p-8 shadow-sm space-y-6 min-w-0 max-w-full"
     >
       {/* Header Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -654,7 +808,7 @@ export function SamagamFlyerBoard() {
           <div
             role="tablist"
             aria-label="Filter flyers by country"
-            className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 min-w-0"
           >
             {countryPills.map((c) => {
               const active = selectedCountry === c.name;
@@ -724,7 +878,7 @@ export function SamagamFlyerBoard() {
         </div>
 
         {/* Category Filter Row (single-row swipe strip on mobile) */}
-        <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5 pt-1">
+        <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 pt-1 min-w-0">
           {["All", ...FLYER_CATEGORIES].map((cat) => {
             const active = selectedCategory === cat;
             return (
@@ -755,7 +909,7 @@ export function SamagamFlyerBoard() {
 
         {/* Keyword / Tag Chips */}
         {popularTags.length > 0 && (
-          <div className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0 sm:flex-wrap items-center gap-1.5 pt-2 border-t border-black/10 dark:border-white/10">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 pt-2 border-t border-black/10 dark:border-white/10 min-w-0">
             <span
               style={{ color: "var(--theme-text-muted)" }}
               className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mr-1"
@@ -848,156 +1002,18 @@ export function SamagamFlyerBoard() {
           </button>
         </div>
       ) : (
-        <motion.div
-          layout={!prefersReducedMotion}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 min-w-0 max-w-full"
-        >
-          <AnimatePresence mode="popLayout">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 min-w-0 max-w-full">
+          <AnimatePresence>
             {filteredFlyers.map((flyer) => (
-              <motion.article
+              <SamagamFlyerCard
                 key={flyer.id}
-                layout={!prefersReducedMotion}
-                initial={
-                  prefersReducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, y: 12, scale: 0.98 }
-                }
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={
-                  prefersReducedMotion
-                    ? { opacity: 0 }
-                    : { opacity: 0, scale: 0.96 }
-                }
-                transition={{ duration: 0.22, ease: FUTURISTIC_EASE }}
-                onClick={() => {
-                  setLightboxFlyer(flyer);
-                  setZoomLevel(1);
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setLightboxFlyer(flyer);
-                    setZoomLevel(1);
-                  }
-                }}
-                style={{
-                  backgroundColor: "var(--card-bg)",
-                  borderColor: "var(--card-border)",
-                }}
-                className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
-              >
-                {/* Flyer Image Preview */}
-                <div
-                  style={{ backgroundColor: "var(--bg-tertiary)" }}
-                  className="relative aspect-[4/3] w-full overflow-hidden"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={flyer.image_url}
-                    alt={flyer.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/35" />
-
-                  {/* Top Badges */}
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="rounded-full border border-amber-300/45 bg-black/60 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 backdrop-blur-md">
-                      {flyer.category}
-                    </span>
-                    <span className="rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-md">
-                      {flyer.country}
-                    </span>
-                  </div>
-
-                  {/* Bottom Verified & Zoom Prompt */}
-                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-                    {flyer.is_verified_organizer ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-950/80 px-2.5 py-1 text-[10px] font-bold text-emerald-200 backdrop-blur-md">
-                        <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
-                        Verified Organizer
-                      </span>
-                    ) : (
-                      <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 backdrop-blur-md">
-                        Sangat Event
-                      </span>
-                    )}
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[10px] font-semibold text-amber-200 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-md">
-                      <ZoomIn className="h-3 w-3" />
-                      Inspect
-                    </span>
-                  </div>
-                </div>
-
-                {/* Flyer Metadata Body */}
-                <div className="p-4 sm:p-5 flex-1 min-w-0 flex flex-col justify-between gap-3">
-                  <div className="space-y-2 min-w-0">
-                    <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-[#C59B27] transition-colors line-clamp-2 break-words [overflow-wrap:anywhere]">
-                      {flyer.title}
-                    </h3>
-
-                    <div
-                      style={{ color: "var(--theme-text-muted)" }}
-                      className="space-y-1 text-xs"
-                    >
-                      <p className="flex items-start gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#C59B27]" />
-                        <span className="line-clamp-1">
-                          {flyer.venue} · {flyer.city}
-                        </span>
-                      </p>
-                      <p className="flex items-center gap-1.5">
-                        <Clock className="h-3.5 w-3.5 shrink-0 text-[#C59B27]" />
-                        <span className="truncate">
-                          {formatEventDateLabel(flyer.event_date)} •{" "}
-                          {flyer.event_time}
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Tags & Organizer Footer */}
-                  <div
-                    style={{ borderColor: "var(--border-subtle)" }}
-                    className="pt-3 border-t space-y-2"
-                  >
-                    {flyer.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {flyer.tags.slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            style={{
-                              backgroundColor: "var(--bg-tertiary)",
-                              borderColor: "var(--border-subtle)",
-                            }}
-                            className="rounded-full border px-2 py-0.5 text-[10px] font-medium"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span
-                        style={{ color: "var(--theme-text-muted)" }}
-                        className="truncate font-medium"
-                      >
-                        By {flyer.organizer_name}
-                        {flyer.edited_at ? " · Edited" : ""}
-                      </span>
-                      <span className="font-bold text-[#C59B27] shrink-0">
-                        Open Flyer →
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </motion.article>
+                flyer={flyer}
+                prefersReducedMotion={Boolean(prefersReducedMotion)}
+                onOpen={handleOpenFlyer}
+              />
             ))}
           </AnimatePresence>
-        </motion.div>
+        </div>
       )}
 
       {/* ====================================================================
@@ -1019,7 +1035,7 @@ export function SamagamFlyerBoard() {
               onClick={(e) => {
                 if (e.target === e.currentTarget) setLightboxFlyer(null);
               }}
-              className="fixed inset-0 z-[100] h-[100dvh] w-full overflow-y-auto overscroll-contain flex items-stretch md:items-center justify-center bg-black/80 p-0 md:p-6 backdrop-blur-md"
+              className="fixed inset-0 z-[100] h-[100dvh] w-full overflow-y-auto overscroll-contain flex items-stretch md:items-center justify-center bg-black/80 p-0 md:p-6 backdrop-blur-sm"
             >
               <motion.div
                 key={`flyer-lightbox-card-${lightboxFlyer.id}`}
@@ -1048,13 +1064,13 @@ export function SamagamFlyerBoard() {
                 className="lg:col-span-7 relative flex flex-col min-h-[280px] max-h-[52vh] lg:max-h-[90vh]"
               >
                 <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
-                  <span className="pointer-events-auto rounded-full border border-white/20 bg-black/70 px-3 py-1 text-[11px] font-bold text-amber-200 backdrop-blur-md">
+                  <span className="pointer-events-auto rounded-full border border-white/20 bg-black/75 px-3 py-1 text-[11px] font-bold text-amber-200">
                     Zoom: {zoomLevel}×
                   </span>
                   <button
                     type="button"
                     onClick={cycleZoom}
-                    className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-3 py-1 text-xs font-bold text-white backdrop-blur-md hover:border-amber-400"
+                    className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3 py-1 text-xs font-bold text-white hover:border-amber-400"
                   >
                     {zoomLevel > 1 ? (
                       <>
@@ -1093,7 +1109,7 @@ export function SamagamFlyerBoard() {
               <div className="lg:col-span-5 flex flex-col lg:max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-5 border-t lg:border-t-0 lg:border-l border-white/10 min-w-0">
                 <div
                   style={{ backgroundColor: "var(--card-bg)" }}
-                  className="sticky top-0 z-20 -mx-4 px-4 py-2 sm:static sm:mx-0 sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10 backdrop-blur-md"
+                  className="sticky top-0 z-20 px-4 py-2 sm:static sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10"
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1614,7 +1630,7 @@ export function SamagamFlyerBoard() {
                 setUploadOpen(false);
               }
             }}
-            className="fixed inset-0 z-[100] h-[100dvh] w-full flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-5 backdrop-blur-md overflow-y-auto overscroll-contain"
+            className="fixed inset-0 z-[100] h-[100dvh] w-full flex items-stretch md:items-center justify-center bg-black/75 p-0 md:p-5 backdrop-blur-sm overflow-y-auto overscroll-contain"
           >
             <motion.form
               key="flyer-upload-form"
@@ -1640,7 +1656,7 @@ export function SamagamFlyerBoard() {
             >
               <div
                 style={{ backgroundColor: "var(--bg-surface)" }}
-                className="sticky top-0 z-20 -mx-4 px-4 py-2 sm:static sm:mx-0 sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10 backdrop-blur-md"
+                className="sticky top-0 z-20 px-4 py-2 sm:static sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10"
               >
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">

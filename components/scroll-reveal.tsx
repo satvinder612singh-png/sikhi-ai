@@ -14,8 +14,8 @@ export interface ScrollRevealProps extends HTMLMotionProps<"div"> {
 export function ScrollReveal({
   children,
   delay = 0,
-  duration = 0.6,
-  yOffset = 30,
+  duration = 0.26,
+  yOffset = 14,
   className = "",
   ...rest
 }: ScrollRevealProps) {

@@ -516,6 +516,91 @@ type RemoteSectionLayout = {
   hidden?: boolean;
 };
 
+interface RaagCardProps {
+  raag: RaagInfo;
+  isCurrentPehar: boolean;
+  isSpotlighted: boolean;
+  livePeharIcon: string;
+  onSelect: (raag: RaagInfo) => void;
+}
+
+const RaagCard = React.memo(function RaagCard({
+  raag,
+  isCurrentPehar,
+  isSpotlighted,
+  livePeharIcon,
+  onSelect,
+}: RaagCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(raag)}
+      style={{
+        backgroundColor: "var(--bg-tertiary)",
+        borderColor:
+          isSpotlighted || isCurrentPehar
+            ? "var(--accent-primary)"
+            : "var(--border-subtle)",
+        color: "var(--text-primary)",
+      }}
+      className="text-left h-full w-full min-w-0 max-w-full p-4 rounded-2xl border space-y-2 flex flex-col justify-between hover:border-[var(--accent-primary)] transition-colors duration-150"
+    >
+      <div className="space-y-1.5 w-full min-w-0">
+        <div className="flex items-baseline justify-between gap-2 min-w-0">
+          <h5 className="text-base font-serif font-bold truncate min-w-0">
+            Raag {raag.name}
+          </h5>
+          <span
+            lang="pa"
+            style={{ color: "var(--accent-text)" }}
+            className="font-gurmukhi text-sm font-semibold shrink-0"
+          >
+            {raag.gurmukhi}
+          </span>
+        </div>
+        <div
+          style={{ color: "var(--theme-text-muted)" }}
+          className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium min-w-0"
+        >
+          <span style={{ color: "var(--accent-text)" }} className="font-bold">
+            🎼 #{raag.order} • Ang {raag.angRange}
+          </span>
+          <span>•</span>
+          <span>
+            {isCurrentPehar ? `${livePeharIcon} Current Pehar · ` : "🕰️ "}
+            {raag.pehar} ({raag.timeWindow})
+          </span>
+        </div>
+        <p
+          style={{ color: "var(--theme-text-muted)" }}
+          className="text-xs leading-relaxed break-words"
+        >
+          <strong style={{ color: "var(--text-primary)" }}>Ras / Mood:</strong>{" "}
+          {raag.ras}
+        </p>
+      </div>
+      <div
+        style={{
+          borderColor: "var(--border-subtle)",
+          color: "var(--theme-text-muted)",
+        }}
+        className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t w-full min-w-0"
+      >
+        <span className="truncate min-w-0">
+          <strong style={{ color: "var(--text-primary)" }}>Voices:</strong>{" "}
+          {raag.gurus}
+        </span>
+        <span
+          style={{ color: "var(--accent-text)" }}
+          className="font-semibold shrink-0"
+        >
+          Read Article →
+        </span>
+      </div>
+    </button>
+  );
+});
+
 export default function GranthsAndKirtanPage() {
   const prefersReducedMotion = useReducedMotion();
   const tabVariants = useMemo(
@@ -992,6 +1077,27 @@ export default function GranthsAndKirtanPage() {
   const needsEmailVerificationForSub =
     !isAdmin && Boolean(secCfg.requireEmailVerification) && Boolean(user) && !emailVerified;
   const hideIdentity = Boolean(secCfg.hideSubmitterIdentity);
+  const hasLocalOrRemoteTracks =
+    tracks.length > 0 ||
+    remoteKirtanTracks.length > 0 ||
+    (Array.isArray(cms.kirtanTracks) && cms.kirtanTracks.length > 0);
+
+  const handleSelectRaagCard = useCallback((raag: RaagInfo) => {
+    setSelectedRaagOrItem({
+      title: `Raag ${raag.name}`,
+      gurmukhi: raag.gurmukhi,
+      badge: `Raag #${raag.order} of 31 • Ang ${raag.angRange}`,
+      subtitle: `Prescribed Pehar: ${raag.pehar} (${raag.timeWindow})`,
+      summary: `Emotional Atmosphere (Ras): ${raag.ras}`,
+      details: [
+        `Composing Voices in Sri Guru Granth Sahib Ji: ${raag.gurus}.`,
+        `Canonical Placement: Ang ${raag.angRange} (Raag #${raag.order} in the 31-Raag sequence).`,
+        `Time of Day (Pehar): Sung during ${raag.pehar} (${raag.timeWindow}) to attune the mind to ${raag.ras.toLowerCase()}.`,
+      ],
+      footer:
+        "Switch to the Granth BookReader tab above to read Gurbani Angs directly inside this Raag.",
+    });
+  }, []);
 
   const kirtanSearchPlaceholder = useGodModeTextValue(
     "granths-kirtan-search-placeholder",
@@ -1031,7 +1137,7 @@ export default function GranthsAndKirtanPage() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 pb-28">
+      <main className="flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="granths-kirtan-hub"
           pageKey="granths"
@@ -1078,7 +1184,7 @@ export default function GranthsAndKirtanPage() {
                   ? resolveCmsFontFamily(heroOv.fontFamily)
                   : undefined,
               }}
-              className={`rounded-2xl border p-8 md:p-10 ${widthCls}`}
+              className={`rounded-2xl border p-5 sm:p-8 min-w-0 max-w-full ${widthCls}`}
             >
               <div className="flex justify-end mb-2">
                 <InlineTopicEditor
@@ -1097,70 +1203,70 @@ export default function GranthsAndKirtanPage() {
                   }}
                 />
               </div>
-              {/* Balanced 2-Column Split Hero */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                <div className={`lg:col-span-7 flex flex-col justify-between space-y-5 ${alignCls}`}>
-                  <div className={`space-y-3 flex flex-col ${alignCls}`}>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <GodModeText
-                        id="granths-hero-badge"
-                        pageKey="granths"
-                        tag="span"
-                        defaultText={
-                          heroOv?.badge ||
-                          "SANCTUARY ARCHIVE • PURATAN KIRTAN & GRANTH BOOKREADER"
-                        }
-                        className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#E5C158] px-3 py-1 rounded-full border border-[#C59B27]/45 bg-[#121C15]"
-                      />
-                      <GodModeText
-                        id="granths-hero-gurmukhi"
-                        pageKey="granths"
-                        tag="span"
-                        lang="pa"
-                        defaultText={heroOv?.gurmukhi || "ਗੁਰਮਤਿ ਸੰਗੀਤ ਅਤੇ ਇਤਿਹਾਸਕ ਗ੍ਰੰਥ"}
-                        className="font-gurmukhi text-sm text-[#E5C158]"
-                      />
-                    </div>
+              {/* Full-Width Hero Header + Unified Tab & Quick-Action Toolbar */}
+              <div className={`flex flex-col justify-between space-y-5 min-w-0 max-w-full ${alignCls}`}>
+                <div className={`space-y-3 flex flex-col max-w-4xl min-w-0 ${alignCls}`}>
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <GodModeText
-                      id="granths-hero-title"
+                      id="granths-hero-badge"
                       pageKey="granths"
-                      tag="h1"
+                      tag="span"
                       defaultText={
-                        heroOv?.title ||
-                        hubSec.customTitle ||
-                        "Puratan Raag Darbar & Interactive Granths"
+                        heroOv?.badge ||
+                        "SANCTUARY ARCHIVE • PURATAN KIRTAN & GRANTH BOOKREADER"
                       }
-                      style={{
-                        color: heroOv?.textColor || layoutCfg.headingTextColor || undefined,
-                      }}
-                      className={`text-3xl sm:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight text-[#FAF6EE] leading-tight`}
+                      className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C158] px-3 py-1 rounded-full border border-[#C59B27]/45 bg-[#121C15] max-w-full"
                     />
                     <GodModeText
-                      id="granths-hero-subtitle"
+                      id="granths-hero-gurmukhi"
                       pageKey="granths"
-                      tag="p"
-                      defaultText={
-                        heroOv?.subtitle ||
-                        heroOv?.description ||
-                        hubSec.customSubtitle ||
-                        "Stream curated Puratan Kirtan tracks from our Kirtan Sanctuary or open the Dual-Mode Interactive Granth BookReader & Live Ang 1–1430 Darpan Viewer."
-                      }
-                      className={`${heroBodyCls} text-[#CBD5E1] leading-relaxed`}
+                      tag="span"
+                      lang="pa"
+                      defaultText={heroOv?.gurmukhi || "ਗੁਰਮਤਿ ਸੰਗੀਤ ਅਤੇ ਇਤਿਹਾਸਕ ਗ੍ਰੰਥ"}
+                      className="font-gurmukhi text-sm text-[#E5C158]"
                     />
                   </div>
+                  <GodModeText
+                    id="granths-hero-title"
+                    pageKey="granths"
+                    tag="h1"
+                    defaultText={
+                      heroOv?.title ||
+                      hubSec.customTitle ||
+                      "Puratan Raag Darbar & Interactive Granths"
+                    }
+                    style={{
+                      color: heroOv?.textColor || layoutCfg.headingTextColor || undefined,
+                    }}
+                    className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight text-[#FAF6EE] leading-tight`}
+                  />
+                  <GodModeText
+                    id="granths-hero-subtitle"
+                    pageKey="granths"
+                    tag="p"
+                    defaultText={
+                      heroOv?.subtitle ||
+                      heroOv?.description ||
+                      hubSec.customSubtitle ||
+                      "Stream curated Puratan Kirtan tracks from our Kirtan Sanctuary or open the Dual-Mode Interactive Granth BookReader & Live Ang 1–1430 Darpan Viewer."
+                    }
+                    className={`${heroBodyCls} text-[#CBD5E1] leading-relaxed`}
+                  />
+                </div>
 
-                  {/* Tab Switcher with Shared Sliding Indicator */}
+                {/* Unified Tab Switcher + Quick Pehar & Shuffle Controls */}
+                <div className="flex flex-wrap items-center justify-between gap-3 w-full min-w-0">
                   <div
                     role="tablist"
                     aria-label="Granths and Kirtan sections"
-                    className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl border border-[#C59B27]/40 bg-[#121C15] w-fit"
+                    className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-[#C59B27]/40 bg-[#121C15] w-full sm:w-fit max-w-full"
                   >
                     <button
                       type="button"
                       role="tab"
                       aria-selected={activeTab === "kirtan"}
                       onClick={() => setActiveTab("kirtan")}
-                      className={`relative px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                      className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                         activeTab === "kirtan"
                           ? "text-[#18181B]"
                           : "text-[#CBD5E1] hover:text-white"
@@ -1187,7 +1293,7 @@ export default function GranthsAndKirtanPage() {
                       role="tab"
                       aria-selected={activeTab === "granths"}
                       onClick={() => setActiveTab("granths")}
-                      className={`relative px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                      className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                         activeTab === "granths"
                           ? "text-[#18181B]"
                           : "text-[#CBD5E1] hover:text-white"
@@ -1210,54 +1316,12 @@ export default function GranthsAndKirtanPage() {
                       </span>
                     </button>
                   </div>
-                </div>
 
-                {/* Right Column: Live Pehar (Time of Day) Kirtan Badge & Random Shabad/Raag Shuffle */}
-                <div className="lg:col-span-5 rounded-2xl border border-[#C59B27]/45 bg-[#121C15] text-[#FAF6EE] p-5 shadow-lg flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-[#E5C158] text-[10px] font-extrabold uppercase tracking-wider">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        Live Pehar • {livePehar.icon} {livePehar.pehar}
-                      </span>
-                      <span className="text-[11px] font-mono text-[#CBD5E1]">
-                        {livePehar.windowLabel}
-                      </span>
-                    </div>
-                    <h2 className="font-serif text-xl font-bold text-[#FAF6EE]">
-                      Raags for This Hour
-                    </h2>
-                    <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                      {livePehar.description}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {livePehar.recommendedRaags.map((rName) => (
-                        <button
-                          key={rName}
-                          type="button"
-                          onClick={() => {
-                            setActiveTab("kirtan");
-                            setRaagFilterPehar(livePehar.pehar);
-                            setRaagSearch(rName);
-                            window.setTimeout(() => {
-                              document
-                                .getElementById("granths-31-raags-section")
-                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
-                            }, 80);
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-[#1B2A20] border border-[#C59B27]/45 text-[11px] font-bold text-[#E5C158] hover:border-[#E5C158] transition"
-                        >
-                          🎼 Raag {rName}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#C59B27]/20">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={handleRandomShabadOrRaag}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
+                      className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
                     >
                       🎲 Random Shabad / Raag
                     </button>
@@ -1273,9 +1337,9 @@ export default function GranthsAndKirtanPage() {
                             ?.scrollIntoView({ behavior: "smooth", block: "start" });
                         }, 80);
                       }}
-                      className="px-3 py-2.5 rounded-xl border border-[#C59B27]/50 text-[#E5C158] text-xs font-bold hover:bg-[#C59B27]/15 transition"
+                      className="px-3.5 py-2.5 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-[#E5C158] text-xs font-bold hover:border-[#C59B27] transition"
                     >
-                      View {livePehar.pehar} Raags
+                      🎼 {livePehar.icon} View {livePehar.pehar} Raags
                     </button>
                   </div>
                 </div>
@@ -1322,113 +1386,106 @@ export default function GranthsAndKirtanPage() {
             initial="enter"
             animate="center"
             exit="exit"
-            style={
-              prefersReducedMotion
-                ? undefined
-                : { willChange: "transform, opacity, filter" }
-            }
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full"
+            className="w-full min-w-0 max-w-full space-y-6"
           >
             {/* Full-Width Educational Kirtan & 31 Ragas Hub + Verified / Local Tracks */}
             <SlidePresentationCanvas
               id="granths-playlist-canvas"
               pageKey="granths"
               label="Kirtan & 31 Ragas Hub"
-              className="lg:col-span-12 w-full min-w-0"
+              className="w-full min-w-0 max-w-full"
             >
-            <div className="w-full min-w-0 space-y-6">
-              <div className="rounded-3xl border border-[#C59B27]/40 bg-[#1B2A20] p-6 space-y-4 w-full min-w-0">
-                <div className="space-y-1.5 w-full min-w-0">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
-                    PURATAN GURMAT SANGEET • LOCAL MP3 PLAYBACK • 31 CLASSICAL RAAGS
-                  </span>
-                  <h2 className="text-2xl font-serif font-bold">
-                    Puratan Raag Kirtan &amp; 31 Classical Raags Hub
-                  </h2>
-                  <p
-                    style={{ color: "var(--theme-text-muted)" }}
-                    className="text-xs sm:text-sm leading-relaxed"
-                  >
-                    Stream tracks from our Puratan Kirtan archive, play `.mp3` files
-                    directly from your device, or click any Raag or Tanti Saaj instrument
-                    below to open its detailed musicology and historical guide.
-                  </p>
-                </div>
+            <div className="w-full min-w-0 max-w-full space-y-6">
+              {/* Auto-Synced Google Drive Kirtan Tracklist (/api/kirtan-list + /api/kirtan-stream) */}
+              <GoogleDriveKirtanTracklist />
 
-                <div className="flex flex-wrap gap-2.5 pt-1">
-                  {isVerifiedLiveEdit && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUploadError(null);
-                        setIsAdminUploadOpen((v) => !v);
-                      }}
-                      className="px-4 py-2.5 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
-                    >
-                      {isAdminUploadOpen ? "✕ Close Upload Panel" : "+ Upload Kirtan (Firebase)"}
-                    </button>
-                  )}
-                  {allowGuestKirtan ? (
-                    <>
-                      <input
-                        ref={localFileInputRef}
-                        type="file"
-                        accept="audio/*,.mp3,.wav,.m4a,.ogg"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => {
-                          if (e.target.files && e.target.files.length > 0) {
-                            const added = addLocalAudioFiles(e.target.files);
-                            showRequestToast(
-                              `Loaded ${added.length} local track${added.length > 1 ? "s" : ""} — now playing "${added[0].title}".`
-                            );
-                            e.target.value = "";
-                          }
-                        }}
-                      />
+              {/* Compact Full-Width Kirtan Utility Bar */}
+              <div className="rounded-2xl border border-[#C59B27]/40 bg-[#1B2A20] p-4 sm:p-5 space-y-3.5 w-full min-w-0 max-w-full">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0">
+                  <div className="space-y-0.5 min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+                      PURATAN GURMAT SANGEET • LOCAL MP3 PLAYBACK • 31 CLASSICAL RAAGS
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-serif font-bold text-[#FAF6EE]">
+                      Kirtan Sanctuary Controls &amp; Local Preview
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
+                    {isVerifiedLiveEdit && (
                       <button
                         type="button"
-                        onClick={() => localFileInputRef.current?.click()}
-                        className="px-3.5 py-2.5 rounded-xl border border-[#C59B27]/55 bg-[#121C15] text-[#E5C158] text-xs font-bold hover:border-[#E5C158] transition"
+                        onClick={() => {
+                          setUploadError(null);
+                          setIsAdminUploadOpen((v) => !v);
+                        }}
+                        className="px-3.5 py-2 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
                       >
-                        📂 Quick Local MP3 Preview
+                        {isAdminUploadOpen ? "✕ Close Upload Panel" : "+ Upload Kirtan (Firebase)"}
                       </button>
-                    </>
-                  ) : (
-                    <span className="px-3.5 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300">
-                      🔒 Custom Audio Uploads Paused by Admin
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => startReadingInstrumental()}
-                    className="px-3.5 py-2.5 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-bold text-[#E5C158] hover:border-[#C59B27] transition"
-                  >
-                    🎻 25% Reading Mode
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRandomShabadOrRaag}
-                    className="px-3.5 py-2.5 rounded-xl border border-amber-400/50 bg-[#121C15] text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition"
-                  >
-                    🎲 Shuffle Shabad
-                  </button>
-                  {isMaintenancePaused ? (
-                    <span className="px-3.5 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300">
-                      🛡️ Submissions Paused (Read-Only)
-                    </span>
-                  ) : (
+                    )}
+                    {allowGuestKirtan ? (
+                      <>
+                        <input
+                          ref={localFileInputRef}
+                          type="file"
+                          accept="audio/*,.mp3,.wav,.m4a,.ogg"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files.length > 0) {
+                              const added = addLocalAudioFiles(e.target.files);
+                              showRequestToast(
+                                `Loaded ${added.length} local track${added.length > 1 ? "s" : ""} — now playing "${added[0].title}".`
+                              );
+                              e.target.value = "";
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => localFileInputRef.current?.click()}
+                          className="px-3 py-2 rounded-xl border border-[#C59B27]/55 bg-[#121C15] text-[#E5C158] text-xs font-bold hover:border-[#E5C158] transition"
+                        >
+                          📂 Quick Local MP3 Preview
+                        </button>
+                      </>
+                    ) : (
+                      <span className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300">
+                        🔒 Custom Audio Uploads Paused by Admin
+                      </span>
+                    )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setSubMsg(null);
-                        setIsSubmitApprovalOpen(true);
-                      }}
-                      className="px-3.5 py-2.5 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-bold text-[#E5C158] hover:border-[#C59B27] transition"
+                      onClick={() => startReadingInstrumental()}
+                      className="px-3 py-2 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-bold text-[#E5C158] hover:border-[#C59B27] transition"
                     >
-                      + Suggest Shabad
+                      🎻 25% Reading Mode
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={handleRandomShabadOrRaag}
+                      className="px-3 py-2 rounded-xl border border-amber-400/50 bg-[#121C15] text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition"
+                    >
+                      🎲 Shuffle Shabad
+                    </button>
+                    {isMaintenancePaused ? (
+                      <span className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300">
+                        🛡️ Submissions Paused (Read-Only)
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSubMsg(null);
+                          setIsSubmitApprovalOpen(true);
+                        }}
+                        className="px-3 py-2 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-bold text-[#E5C158] hover:border-[#C59B27] transition"
+                      >
+                        + Suggest Shabad
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Admin-Only "+ Upload Kirtan" Panel (Firebase Storage: kirtan-audio) */}
@@ -1590,10 +1647,9 @@ export default function GranthsAndKirtanPage() {
                 )}
               </div>
 
-              {/* Auto-Synced Google Drive Kirtan Tracklist (/api/kirtan-list + /api/kirtan-stream) */}
-              <GoogleDriveKirtanTracklist />
-
-              {/* Track Search & Playable Tracks (Live Darbar Sahib + Local / Approved) */}
+              {/* Track Search & Playable Tracks (Shown only when local/approved tracks exist or Admin is editing) */}
+              {(hasLocalOrRemoteTracks || isVerifiedLiveEdit) && (
+              <div className="space-y-4 w-full min-w-0">
               <GodModeBox id="granths-kirtan-search-box" pageKey="granths" label="Kirtan Search Box">
               <div className="p-4 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 space-y-3">
                 <div className="flex flex-wrap gap-2">
@@ -1869,6 +1925,8 @@ export default function GranthsAndKirtanPage() {
                   )}
                 </div>
               </div>
+              </div>
+              )}
 
               {/* ============================================================
                   FEATURED EDITORIAL SECTION: PURATAN RAAG KIRTAN & THE 31 RAAGS
@@ -2212,7 +2270,7 @@ export default function GranthsAndKirtanPage() {
                   </div>
                 </GodModeBox>
 
-                  <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter 31 Ragas by Pehar">
+                  <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 max-w-full" role="tablist" aria-label="Filter 31 Ragas by Pehar">
                     {(["All", "Amrit Vela", "Morning", "Afternoon", "Evening", "Night"] as const).map(
                       (pehar) => {
                         const active = raagFilterPehar === pehar;
@@ -2236,7 +2294,7 @@ export default function GranthsAndKirtanPage() {
                                     color: "var(--text-primary)",
                                   }
                             }
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors"
+                            className="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors"
                           >
                             {pehar === "All" ? "All 31 Ragas" : pehar}
                           </button>
@@ -2245,102 +2303,17 @@ export default function GranthsAndKirtanPage() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
-                    {filteredRaags.map((raag) => {
-                      const isCurrentPehar = raag.pehar === livePehar.pehar;
-                      const isSpotlighted = shuffledRaag?.order === raag.order;
-                      return (
-                        <button
-                          key={raag.order}
-                          type="button"
-                          onClick={() =>
-                            setSelectedRaagOrItem({
-                              title: `Raag ${raag.name}`,
-                              gurmukhi: raag.gurmukhi,
-                              badge: `Raag #${raag.order} of 31 • Ang ${raag.angRange}`,
-                              subtitle: `Prescribed Pehar: ${raag.pehar} (${raag.timeWindow})`,
-                              summary: `Emotional Atmosphere (Ras): ${raag.ras}`,
-                              details: [
-                                `Composing Voices in Sri Guru Granth Sahib Ji: ${raag.gurus}.`,
-                                `Canonical Placement: Ang ${raag.angRange} (Raag #${raag.order} in the 31-Raag sequence).`,
-                                `Time of Day (Pehar): Sung during ${raag.pehar} (${raag.timeWindow}) to attune the mind to ${raag.ras.toLowerCase()}.`,
-                              ],
-                              footer:
-                                "Switch to the Granth BookReader tab above to read Gurbani Angs directly inside this Raag.",
-                            })
-                          }
-                          style={{
-                            backgroundColor: "var(--bg-tertiary)",
-                            borderColor:
-                              isSpotlighted || isCurrentPehar
-                                ? "var(--accent-primary)"
-                                : "var(--border-subtle)",
-                            color: "var(--text-primary)",
-                          }}
-                          className="text-left h-full p-4 rounded-2xl border space-y-2 flex flex-col justify-between hover:border-[var(--accent-primary)] transition-colors duration-150"
-                        >
-                          <div className="space-y-1.5 w-full">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <h5 className="text-base font-serif font-bold">
-                                Raag {raag.name}
-                              </h5>
-                              <span
-                                lang="pa"
-                                style={{ color: "var(--accent-text)" }}
-                                className="font-gurmukhi text-sm font-semibold"
-                              >
-                                {raag.gurmukhi}
-                              </span>
-                            </div>
-                            <div
-                              style={{ color: "var(--theme-text-muted)" }}
-                              className="flex flex-wrap items-center gap-2 text-[11px] font-medium"
-                            >
-                              <span
-                                style={{ color: "var(--accent-text)" }}
-                                className="font-bold"
-                              >
-                                🎼 #{raag.order} • Ang {raag.angRange}
-                              </span>
-                              <span>•</span>
-                              <span>
-                                {isCurrentPehar ? `${livePehar.icon} Current Pehar · ` : "🕰️ "}
-                                {raag.pehar} ({raag.timeWindow})
-                              </span>
-                            </div>
-                            <p
-                              style={{ color: "var(--theme-text-muted)" }}
-                              className="text-xs leading-relaxed"
-                            >
-                              <strong style={{ color: "var(--text-primary)" }}>
-                                Ras / Mood:
-                              </strong>{" "}
-                              {raag.ras}
-                            </p>
-                          </div>
-                          <div
-                            style={{
-                              borderColor: "var(--border-subtle)",
-                              color: "var(--theme-text-muted)",
-                            }}
-                            className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t w-full"
-                          >
-                            <span className="truncate">
-                              <strong style={{ color: "var(--text-primary)" }}>
-                                Voices:
-                              </strong>{" "}
-                              {raag.gurus}
-                            </span>
-                            <span
-                              style={{ color: "var(--accent-text)" }}
-                              className="font-semibold shrink-0"
-                            >
-                              Read Article →
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-stretch min-w-0">
+                    {filteredRaags.map((raag) => (
+                      <RaagCard
+                        key={raag.order}
+                        raag={raag}
+                        isCurrentPehar={raag.pehar === livePehar.pehar}
+                        isSpotlighted={shuffledRaag?.order === raag.order}
+                        livePeharIcon={livePehar.icon}
+                        onSelect={handleSelectRaagCard}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
@@ -2360,17 +2333,12 @@ export default function GranthsAndKirtanPage() {
             initial="enter"
             animate="center"
             exit="exit"
-            style={
-              prefersReducedMotion
-                ? undefined
-                : { willChange: "transform, opacity, filter" }
-            }
-            className="space-y-8"
+            className="space-y-8 min-w-0 max-w-full"
           >
             {/* Search & Category Filter Bar */}
             <GodModeBox id="granths-books-search-box" pageKey="granths" label="Granths Search & Filter Bar">
-            <div className="p-6 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter Granths by category">
+            <div className="p-4 sm:p-6 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 flex flex-col md:flex-row md:items-center justify-between gap-4 min-w-0 max-w-full">
+              <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 min-w-0 max-w-full" role="tablist" aria-label="Filter Granths by category">
                 {[
                   "All",
                   "Scriptural Teeka & Manuscript",
@@ -2385,7 +2353,7 @@ export default function GranthsAndKirtanPage() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setGranthCategory(cat)}
-                      className={`relative px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                      className={`relative shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
                         active
                           ? "text-[#18181B] font-bold"
                           : "bg-[#121C15] border border-[#C59B27]/35 text-[#E2E8F0] hover:border-[#C59B27]"
@@ -2438,14 +2406,14 @@ export default function GranthsAndKirtanPage() {
               pageKey="granths"
               label="Granth BookReader Grid"
             >
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 items-stretch">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch min-w-0 max-w-full">
               {filteredGranths.map((granth) => {
                 const gOv = cms.topicEdits?.[granth.id];
                 return (
                 <article
                   key={granth.id}
                   id={`topic-${granth.id}`}
-                  className={`rounded-2xl border border-[#C59B27]/40 bg-[#1B2A20] p-6 shadow-sm hover:border-[#C59B27] transition flex flex-col justify-between gap-6 scroll-mt-28 ${
+                  className={`min-w-0 max-w-full rounded-2xl border border-[#C59B27]/40 bg-[#1B2A20] p-5 sm:p-6 shadow-sm hover:border-[#C59B27] transition flex flex-col justify-between gap-6 scroll-mt-28 ${
                     (cms.archivedIds || []).includes(granth.id)
                       ? "opacity-55 ring-2 ring-amber-400/70"
                       : ""

@@ -177,11 +177,11 @@ function HeritageFallbackArtwork({
 
       {/* Top Briefing Stamp */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-black/35 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200 backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-black/65 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200">
           <span>✦</span>
           <span>{story.category}</span>
         </span>
-        <span className="rounded-full border border-white/20 bg-black/35 px-2.5 py-1 text-[11px] font-mono font-bold text-amber-100 backdrop-blur-md">
+        <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-1 text-[11px] font-mono font-bold text-amber-100">
           {String(slideIndex + 1).padStart(2, "0")} /{" "}
           {String(totalSlides).padStart(2, "0")}
         </span>
@@ -257,11 +257,11 @@ function SlideVisualPanel({
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/30" />
       <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-black/60 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200 backdrop-blur-md">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-black/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200">
           <span>✦</span>
           <span>{story.category}</span>
         </span>
-        <span className="rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[11px] font-mono font-bold text-white backdrop-blur-md">
+        <span className="rounded-full border border-white/25 bg-black/70 px-2.5 py-1 text-[11px] font-mono font-bold text-white">
           {String(slideIndex + 1).padStart(2, "0")} /{" "}
           {String(totalSlides).padStart(2, "0")}
         </span>
@@ -479,7 +479,7 @@ export function SikhNewsBriefingDeck({
                           color: "var(--text-primary)",
                         }
                   }
-                  className={`sanctuary-interactive rounded-full border px-3 py-1.5 text-xs font-bold backdrop-blur-md transition ${
+                  className={`sanctuary-interactive rounded-full border px-3 py-1.5 text-xs font-bold transition ${
                     isDark
                       ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
                       : "hover:border-[var(--accent-primary)]"
@@ -519,7 +519,7 @@ export function SikhNewsBriefingDeck({
           <div
             role="tablist"
             aria-label="Filter Sikh news by topic"
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-2 max-w-full min-w-0"
           >
             {CATEGORIES.map((cat) => {
               const active = selectedCategory === cat;
@@ -539,7 +539,7 @@ export function SikhNewsBriefingDeck({
                           color: "var(--theme-text-muted)",
                         }
                   }
-                  className={`relative rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? "text-stone-950"
                       : isDark
@@ -596,16 +596,20 @@ export function SikhNewsBriefingDeck({
                     color: "var(--text-primary)",
                   }
             }
-            className={`relative rounded-[var(--radius-card)] border overflow-hidden shadow-2xl transition-colors ${
+            className={`relative rounded-[var(--radius-card)] border overflow-hidden shadow-2xl transition-colors min-w-0 max-w-full ${
               isDark
                 ? "border-amber-400/40 bg-gradient-to-br from-[#121928] via-[#0e1522] to-[#0a101b]"
                 : ""
             }`}
           >
-            {/* Subtle ambient golden radial accent behind slide */}
+            {/* Subtle ambient golden radial accent behind slide (pure gradient, no blur filter) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-400/15 blur-3xl"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(251,191,36,0.12) 0%, transparent 70%)",
+              }}
+              className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full"
             />
 
             {/* Auto-Play Progress Bar (GPU scaleX only) */}
@@ -646,12 +650,7 @@ export function SikhNewsBriefingDeck({
                 initial="enter"
                 animate="center"
                 exit="exit"
-                style={
-                  prefersReducedMotion
-                    ? undefined
-                    : { willChange: "transform, opacity, filter" }
-                }
-                className="grid grid-cols-1 lg:grid-cols-12 items-stretch"
+                className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-w-0"
               >
                 {/* Left Column: High-Craft Visual / Heritage Fallback */}
                 <div className="lg:col-span-5 relative">
@@ -918,8 +917,8 @@ export function SikhNewsBriefingDeck({
                         borderColor: "var(--card-border)",
                       }
                 }
-                className={`px-5 py-3.5 border-t backdrop-blur-md flex flex-wrap items-center justify-between gap-3 ${
-                  isDark ? "border-white/12 bg-black/35" : ""
+                className={`px-4 sm:px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3 ${
+                  isDark ? "border-white/12 bg-black/55" : ""
                 }`}
               >
                 <button
@@ -935,7 +934,7 @@ export function SikhNewsBriefingDeck({
                           color: "var(--text-primary)",
                         }
                   }
-                  className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold backdrop-blur-md transition ${
+                  className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
                     isDark
                       ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
                       : "hover:border-[var(--accent-primary)]"
@@ -947,7 +946,7 @@ export function SikhNewsBriefingDeck({
 
                 {/* Clickable Slide Indicator Pills */}
                 <div
-                  className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1"
+                  className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-1"
                   role="tablist"
                   aria-label="Choose briefing slide"
                 >
@@ -961,12 +960,12 @@ export function SikhNewsBriefingDeck({
                         aria-selected={active}
                         aria-label={`Slide ${idx + 1}: ${story.title}`}
                         onClick={() => goToSlide(idx)}
-                        className={`h-2.5 rounded-full transition-all duration-300 ${
+                        className={`h-2.5 w-2.5 rounded-full transition-transform duration-200 ${
                           active
-                            ? "w-8 bg-gradient-to-r from-amber-500 to-orange-500"
+                            ? "scale-125 bg-gradient-to-r from-amber-500 to-orange-500"
                             : isDark
-                              ? "w-2.5 bg-white/30 hover:bg-amber-300/70"
-                              : "w-2.5 bg-[var(--card-border)] hover:bg-[var(--accent-primary)]"
+                              ? "bg-white/30 hover:bg-amber-300/70"
+                              : "bg-[var(--card-border)] hover:bg-[var(--accent-primary)]"
                         }`}
                       />
                     );
@@ -986,7 +985,7 @@ export function SikhNewsBriefingDeck({
                           color: "var(--text-primary)",
                         }
                   }
-                  className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold backdrop-blur-md transition ${
+                  className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
                     isDark
                       ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
                       : "hover:border-[var(--accent-primary)]"

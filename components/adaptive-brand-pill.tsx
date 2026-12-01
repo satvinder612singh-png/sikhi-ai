@@ -95,7 +95,6 @@ export function AdaptiveBrandPill({
           : {
               x: magX,
               y: magY,
-              willChange: "transform",
             }
       }
       animate={
@@ -118,7 +117,7 @@ export function AdaptiveBrandPill({
             : "LearnSikhi — Home"
         }
         data-compact={compact ? "true" : "false"}
-        className="brand-glass-pill group relative inline-flex items-center gap-2.5 rounded-full px-2.5 py-1.5 pr-3.5 sm:px-3 sm:py-1.5 sm:pr-4 backdrop-blur-md whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+        className="brand-glass-pill group relative inline-flex items-center gap-2.5 rounded-full px-2.5 py-1.5 pr-3.5 sm:px-3 sm:py-1.5 sm:pr-4 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
       >
         {/* Top glass specular hairline */}
         <span

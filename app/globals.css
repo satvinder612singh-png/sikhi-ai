@@ -1064,7 +1064,6 @@ body.god-mode-unlock-all .god-mode-text-editable {
   z-index: 2;
   overflow-x: clip;
   max-width: 100%;
-  transition: padding-right 220ms var(--ease-out-expo);
 }
 
 html[data-kirtan-player="open"] #main-content {
@@ -1083,23 +1082,6 @@ html[data-kirtan-player="open"] #main-content {
   html[data-member-rail="open"] #main-content {
     padding-right: 260px;
   }
-}
-
-@keyframes ambientWatermarkDrift {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-0.35deg) scale(1);
-  }
-  50% {
-    transform: translate3d(0, -14px, 0) rotate(0.35deg) scale(1.025);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-0.35deg) scale(1);
-  }
-}
-
-.ambient-watermark-float {
-  animation: ambientWatermarkDrift 26s ease-in-out infinite;
-  will-change: transform;
 }
 
 @keyframes sikhiMarquee {
@@ -1153,8 +1135,8 @@ html[data-theme="obsidian"] .dark-img-frame {
 
 /* Live Admin Appearance Controls (`site_settings/appearance`) */
 html[data-card-surface="glass"] .theme-card {
-  background-color: color-mix(in srgb, var(--card-bg) 82%, transparent);
-  backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, var(--card-bg) 90%, transparent);
+  backdrop-filter: blur(6px);
 }
 html[data-card-surface="solid"] .theme-card {
   background-color: var(--card-bg);
@@ -1189,7 +1171,7 @@ html[data-featured-accent="crimson"] {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
-  .ambient-watermark-float, .sikhi-marquee-track, .page-enter, .slide-from-right, .slide-from-left, .kirtan-eq-bar {
+  .sikhi-marquee-track, .page-enter, .slide-from-right, .slide-from-left, .kirtan-eq-bar {
     animation: none !important;
     transform: none !important;
   }

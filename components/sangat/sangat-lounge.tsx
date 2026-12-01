@@ -568,7 +568,7 @@ export function SangatLounge({
       }}
       className="theme-card rounded-3xl border overflow-hidden shadow-sm min-w-0 max-w-full"
     >
-      <div className="grid grid-cols-1 md:grid-cols-12 min-h-[540px] min-w-0">
+      <div className="grid grid-cols-1 md:grid-cols-12 min-h-[540px] min-w-0 max-w-full">
         {/* Left Topic Channels Sidebar */}
         <aside
           aria-label="Sangat Lounge Channels"
@@ -576,7 +576,7 @@ export function SangatLounge({
             backgroundColor: "var(--bg-tertiary)",
             borderColor: "var(--card-border)",
           }}
-          className="md:col-span-4 lg:col-span-3 border-b md:border-b-0 md:border-r p-3.5 sm:p-4 space-y-4 min-w-0"
+          className="md:col-span-4 lg:col-span-3 border-b md:border-b-0 md:border-r p-3.5 sm:p-4 space-y-4 min-w-0 max-w-full"
         >
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C59B27]">
@@ -595,7 +595,7 @@ export function SangatLounge({
           <div
             role="tablist"
             aria-label="Topic channels"
-            className="flex flex-nowrap overflow-x-auto no-scrollbar -mx-3.5 px-3.5 md:mx-0 md:px-0 md:flex-col gap-1.5 pb-1 md:pb-0"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full md:flex-col gap-1.5 pb-1 md:pb-0 min-w-0"
           >
             {VICHAAR_CHANNELS.map((ch) => {
               const active = activeChannel === ch.id;
@@ -649,7 +649,7 @@ export function SangatLounge({
         </aside>
 
         {/* Right Channel Stream & Composer */}
-        <div className="md:col-span-8 lg:col-span-9 flex flex-col justify-between p-3.5 sm:p-6 space-y-5 min-w-0">
+        <div className="md:col-span-8 lg:col-span-9 flex flex-col justify-between p-3.5 sm:p-6 space-y-5 min-w-0 max-w-full">
           {/* Active Channel Banner */}
           <div
             style={{ borderColor: "var(--card-border)" }}

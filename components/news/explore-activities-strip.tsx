@@ -62,7 +62,7 @@ export function ExploreActivitiesStrip() {
   return (
     <section
       aria-label="Interactive Sikhi Countdowns and Historical Timeline"
-      className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch"
+      className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch min-w-0 max-w-full"
     >
       {/* Panel 1: Gurpurab Countdowns & Nanakshahi Today */}
       <div
@@ -70,7 +70,7 @@ export function ExploreActivitiesStrip() {
           backgroundColor: "var(--card-bg)",
           borderColor: "var(--card-border)",
         }}
-        className="lg:col-span-5 rounded-3xl border p-6 backdrop-blur-md shadow-sm flex flex-col justify-between gap-5"
+        className="lg:col-span-5 rounded-3xl border p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5 min-w-0 max-w-full"
       >
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -161,9 +161,9 @@ export function ExploreActivitiesStrip() {
           backgroundColor: "var(--card-bg)",
           borderColor: "var(--card-border)",
         }}
-        className="lg:col-span-7 rounded-3xl border p-6 backdrop-blur-md shadow-sm flex flex-col justify-between gap-5 overflow-hidden"
+        className="lg:col-span-7 rounded-3xl border p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5 overflow-hidden min-w-0 max-w-full"
       >
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
               <History className="h-3.5 w-3.5" />
@@ -181,7 +181,7 @@ export function ExploreActivitiesStrip() {
           <div
             role="tablist"
             aria-label="Historical Sikhi Milestones"
-            className="flex flex-wrap gap-2"
+            className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 max-w-full min-w-0"
           >
             {SIKH_TIMELINE_HIGHLIGHTS.map((item, idx) => {
               const active = idx === timelineIndex;
@@ -201,7 +201,7 @@ export function ExploreActivitiesStrip() {
                           color: "var(--text-primary)",
                         }
                   }
-                  className={`relative rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                     active ? "border-transparent text-[#18181B]" : "hover:border-[#C59B27]"
                   }`}
                 >
@@ -230,11 +230,8 @@ export function ExploreActivitiesStrip() {
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
-                ...(prefersReducedMotion
-                  ? {}
-                  : { willChange: "transform, opacity, filter" }),
               }}
-              className="rounded-2xl border p-5 sm:p-6 space-y-4"
+              className="rounded-2xl border p-4 sm:p-6 space-y-4 min-w-0 max-w-full"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">

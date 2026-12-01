@@ -22,10 +22,10 @@ export function Footer() {
       }}
       className="border-t px-4 py-14 sm:px-6 lg:px-8"
     >
-      <div className="mx-auto max-w-7xl space-y-10">
-        <div className="grid gap-10 md:grid-cols-[1.8fr_1fr]">
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-3.5 rounded-2xl px-3.5 py-2.5 brand-glass-pill backdrop-blur-md">
+      <div className="mx-auto max-w-7xl space-y-10 min-w-0">
+        <div className="grid gap-10 md:grid-cols-[1.8fr_1fr] min-w-0">
+          <div className="space-y-4 min-w-0">
+            <div className="inline-flex flex-wrap max-w-full items-center gap-3.5 rounded-2xl px-3.5 py-2.5 brand-glass-pill">
               <BrandLogo size="md" adaptiveBackdrop={true} />
               <div>
                 <p className="brand-wordmark font-serif text-2xl sm:text-3xl font-bold leading-tight">

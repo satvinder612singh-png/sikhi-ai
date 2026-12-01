@@ -391,7 +391,7 @@ export default function MatriarchsPage() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10 pb-28">
+      <main className="flex-1 max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="matriarchs-archive"
           pageKey="matriarchs"
@@ -446,7 +446,7 @@ export default function MatriarchsPage() {
               ? resolveCmsFontFamily(heroOv.fontFamily)
               : undefined,
           }}
-          className={`rounded-2xl border p-8 md:p-10 ${widthCls}`}
+          className={`rounded-2xl border p-5 sm:p-8 md:p-10 min-w-0 max-w-full ${widthCls}`}
         >
           <div className="flex justify-end mb-2">
             <InlineTopicEditor
@@ -464,8 +464,8 @@ export default function MatriarchsPage() {
               }}
             />
           </div>
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <div className={`space-y-3 max-w-3xl ${alignCls}`}>
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8 min-w-0">
+            <div className={`space-y-3 max-w-3xl min-w-0 ${alignCls}`}>
               <div className="flex flex-wrap items-center gap-2.5">
                 <GodModeText
                   id="matriarchs-hero-badge"
@@ -495,7 +495,7 @@ export default function MatriarchsPage() {
                 style={{
                   color: heroOv?.textColor || layoutCfg.headingTextColor || undefined,
                 }}
-                className={`text-3xl sm:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight`}
+                className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight`}
               />
               <GodModeText
                 id="matriarchs-hero-subtitle"
@@ -511,8 +511,8 @@ export default function MatriarchsPage() {
               />
             </div>
 
-            <GodModeBox id="matriarchs-quote-box" pageKey="matriarchs" label="Ang 473 Quote Box">
-            <div className="shrink-0 p-5 rounded-2xl bg-[#121C15] border border-[#C59B27]/40 text-center max-w-xs space-y-1.5">
+            <GodModeBox id="matriarchs-quote-box" pageKey="matriarchs" label="Ang 473 Quote Box" className="w-full lg:w-auto lg:max-w-xs shrink-0 min-w-0">
+            <div className="p-5 rounded-2xl bg-[#121C15] border border-[#C59B27]/40 text-center w-full lg:max-w-xs space-y-1.5 min-w-0">
               <GodModeText
                 id="matriarchs-quote-gurmukhi"
                 pageKey="matriarchs"
@@ -545,14 +545,14 @@ export default function MatriarchsPage() {
 
         {/* Category Filter Pills & Search Bar */}
         <GodModeBox id="matriarchs-filter-search-bar" pageKey="matriarchs" label="Filter & Search Bar">
-        <section className="p-6 rounded-2xl bg-[#1B2A20] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
+        <section className="p-4 sm:p-6 rounded-2xl bg-[#1B2A20] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0 max-w-full">
+          <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 max-w-full min-w-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition ${
                   selectedCategory === cat
                     ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] shadow-sm"
                     : "bg-[#121C15] border border-[#C59B27]/35 text-[#4A554E] hover:border-[#C59B27]"
@@ -590,7 +590,7 @@ export default function MatriarchsPage() {
         </GodModeBox>
 
         {/* 13 Matriarchs & Warriors Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch min-w-0 max-w-full">
           {filteredProfiles.map((profile) => {
             const matriarchIds = filteredProfiles.map((p) => p.id);
             const ov = cms.topicEdits?.[profile.id] as InlineTopicEditData | undefined;
@@ -613,7 +613,7 @@ export default function MatriarchsPage() {
                     ? resolveCmsFontFamily(ov.fontFamily)
                     : undefined,
                 }}
-                className={`h-full rounded-2xl border p-6 hover:border-[var(--accent-primary)] transition-colors duration-150 flex flex-col justify-between gap-5 scroll-mt-28 ${
+                className={`h-full min-w-0 max-w-full rounded-2xl border p-5 sm:p-6 hover:border-[var(--accent-primary)] transition-colors duration-150 flex flex-col justify-between gap-5 scroll-mt-28 ${
                   liveEditMode ? "overflow-visible" : ""
                 } ${
                   (cms.archivedIds || []).includes(profile.id)

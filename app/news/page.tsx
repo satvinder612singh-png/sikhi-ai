@@ -123,18 +123,18 @@ export default function ExploreNewsPage() {
             initial={
               prefersReducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, y: 14, scale: 0.99 }
+                : { opacity: 0, y: 10, scale: 0.994 }
             }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.3, ease: FUTURISTIC_EASE }}
+            transition={{ duration: 0.24, ease: FUTURISTIC_EASE }}
             style={{
               backgroundColor: "var(--card-bg)",
               borderColor: "var(--card-border)",
             }}
-            className="relative overflow-hidden rounded-3xl border p-6 sm:p-10 backdrop-blur-xl shadow-sm space-y-6"
+            className="relative overflow-hidden rounded-3xl border p-5 sm:p-10 shadow-sm space-y-6 min-w-0 max-w-full"
           >
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-              <div className="space-y-3 max-w-3xl">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 min-w-0">
+              <div className="space-y-3 max-w-3xl min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     style={{ color: "var(--accent-text, var(--accent-primary))" }}

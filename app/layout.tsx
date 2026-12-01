@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter, Noto_Sans_Gurmukhi } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
 import { AmbientBackground } from "@/components/ambient-background";
-import { CinematicBrandIntro } from "@/components/cinematic-brand-intro";
 import { SiteAppearanceProvider } from "@/components/site-appearance-provider";
 import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
@@ -90,7 +89,6 @@ export default function RootLayout({
         <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
           <SangatSocialProvider>
             <SiteAppearanceProvider />
-            <CinematicBrandIntro />
             <AmbientBackground />
             <SikhiIconDefs />
             <KirtanAudioProvider>
