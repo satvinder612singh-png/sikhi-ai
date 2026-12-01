@@ -9,7 +9,23 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
-import { LogOut, Mail, Search, Sparkles, Users } from "lucide-react";
+import {
+  LogOut,
+  Mail,
+  RotateCcw,
+  Rows3,
+  Search,
+  Shield,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import {
+  ADD_ROW_EVENT,
+  applyRestoreAllHiddenCards,
+  applyRestoreHiddenCard,
+  normalizePageSlug,
+  usePageLayout,
+} from "@/lib/page-layout-store";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
@@ -84,6 +100,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
+  const activePageSlug = normalizePageSlug(pathname);
+  const { layout: pageLayout, mutateLayout } = usePageLayout(activePageSlug);
+  const hiddenLayoutCards = Object.entries(pageLayout.cardOverrides || {})
+    .filter(([, ov]) => ov?.hidden === true)
+    .map(([id, ov]) => ({
+      id,
+      title: ov?.title || cms.topicEdits?.[id]?.title || id,
+    }));
   const prefersReducedMotion = useReducedMotion();
   const { scrollY, scrollYProgress } = useScroll();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -338,6 +362,95 @@ export function Header({ solid = false }: { solid?: boolean }) {
           : "sticky top-0 z-30"
       }
     >
+      {isStealthAdmin && (
+        <div className="border-b border-amber-400/35 bg-[#090D16]/95 text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
+          <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2 py-0.5 font-extrabold uppercase tracking-wider text-amber-300">
+                <Shield className="h-3 w-3" />
+                Admin
+              </span>
+              <button
+                type="button"
+                onClick={() => setLiveEditMode(!liveEditMode)}
+                title="Toggle Live Visual Card & Grid Edit Mode"
+                className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-extrabold border transition ${
+                  liveEditMode
+                    ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
+                    : "border-[#C59B27]/55 bg-[#C59B27]/15 text-amber-200 hover:border-amber-400"
+                } ${focusRing}`}
+              >
+                ✏️ Edit Mode: {liveEditMode ? "ON" : "OFF"}
+              </button>
+              {liveEditMode && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (typeof window !== "undefined") {
+                        window.dispatchEvent(
+                          new CustomEvent(ADD_ROW_EVENT, {
+                            detail: { pageSlug: activePageSlug },
+                          })
+                        );
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-0.5 font-bold text-emerald-200 hover:bg-emerald-500/35"
+                  >
+                    <Rows3 className="h-3 w-3" />
+                    <span>+ Add Row</span>
+                  </button>
+                  <span className="hidden md:inline text-[10px] font-mono text-slate-400">
+                    site_layouts/{activePageSlug}
+                  </span>
+                </>
+              )}
+              {adminSaving && (
+                <span className="text-[10px] font-bold text-emerald-300">
+                  {adminSaving}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {hiddenLayoutCards.length + archivedIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAdminBarOpen(true);
+                    setIsHiddenDrawerOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-200 hover:bg-amber-500/25"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>
+                    Hidden ({hiddenLayoutCards.length + archivedIds.length})
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-expanded={isAdminBarOpen}
+                onClick={() => setIsAdminBarOpen((v) => !v)}
+                className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-bold uppercase tracking-wider border transition ${
+                  isAdminBarOpen
+                    ? "border-amber-400 bg-amber-400 text-[#090D16]"
+                    : "border-white/20 bg-white/5 text-slate-200 hover:border-amber-400/60"
+                } ${focusRing}`}
+              >
+                Admin Studio {isAdminBarOpen ? "▲" : "▼"}
+              </button>
+              <Link
+                href="/admin"
+                title="Open Security & Moderation Vault (/admin)"
+                className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 py-0.5 font-bold text-amber-200 hover:border-amber-400"
+              >
+                Vault
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
       <motion.div
         data-scrolled={isFloatingGlass ? "true" : "false"}
         animate={
@@ -522,54 +635,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
               Sign in
             </Link>
           )}
-
-          {isStealthAdmin && (
-            <div className="shrink-0 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setLiveEditMode(!liveEditMode)}
-                title="Toggle Live On-Page Edit Mode"
-                className={`whitespace-nowrap rounded-full px-2 2xl:px-2.5 py-1 text-[11px] font-extrabold border transition ${
-                  liveEditMode
-                    ? "bg-emerald-600 text-white border-emerald-500 shadow-sm"
-                    : "border-[#C59B27]/55 bg-[#C59B27]/15 text-[#9A7418] dark:text-[#E5C158] hover:border-[#C59B27]"
-                } ${focusRing}`}
-              >
-                <span>✏️ </span>
-                <span className="hidden 2xl:inline">Edit Mode</span>
-                <span className="2xl:hidden">Edit</span>
-                {liveEditMode ? ": ON" : ""}
-              </button>
-              <button
-                type="button"
-                aria-expanded={isAdminBarOpen}
-                onClick={() => setIsAdminBarOpen((v) => !v)}
-                className={`whitespace-nowrap rounded-full px-2 2xl:px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider border transition ${
-                  isAdminBarOpen || liveEditMode
-                    ? "border-[#C59B27] bg-[#C59B27]/20 text-[#9A7418] dark:text-[#E5C158]"
-                    : "border-transparent opacity-75 hover:opacity-100 hover:border-[#C59B27]/40"
-                } ${focusRing}`}
-              >
-                Admin {isAdminBarOpen ? "▲" : "▼"}
-              </button>
-            </div>
-          )}
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 xl:hidden">
-          {isStealthAdmin && (
-            <button
-              type="button"
-              onClick={() => setLiveEditMode(!liveEditMode)}
-              className={`hidden sm:inline-flex whitespace-nowrap rounded-full min-h-[44px] items-center px-2.5 py-1 text-[10px] font-extrabold border transition ${
-                liveEditMode
-                  ? "bg-emerald-600 text-white border-emerald-500"
-                  : "border-[#C59B27]/55 bg-[#C59B27]/15 text-[#9A7418] dark:text-[#E5C158]"
-              } ${focusRing}`}
-            >
-              ✏️ Edit{liveEditMode ? ": ON" : ""}
-            </button>
-          )}
           {user && (
             <button
               type="button"
@@ -842,7 +910,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                         : "border-white/25 bg-slate-900 text-slate-200 hover:border-amber-400/60"
                   }`}
                 >
-                  👁️ Hide / Unhide &amp; Delete ({archivedIds.length} Hidden)
+                  👁️ Hide / Unhide &amp; Delete ({hiddenLayoutCards.length + archivedIds.length} Hidden)
                 </button>
                 <Link
                   href="/admin"
@@ -959,21 +1027,64 @@ export function Header({ solid = false }: { solid?: boolean }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold text-amber-300">
-                    👁️‍🗨️ Hidden Items ({archivedIds.length}) — Hidden from regular visitors
+                    👁️‍🗨️ Hidden Items ({hiddenLayoutCards.length + archivedIds.length}) — Hidden from regular visitors
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsHiddenDrawerOpen(false)}
-                    className="admin-label-muted text-[11px] hover:text-white"
-                  >
-                    Hide Drawer ✕
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {hiddenLayoutCards.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void mutateLayout((curr) =>
+                            applyRestoreAllHiddenCards(curr)
+                          )
+                        }
+                        className="rounded bg-emerald-500 px-2.5 py-0.5 text-[10px] font-extrabold text-[#090d16] hover:brightness-110"
+                      >
+                        Restore All on /{activePageSlug}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setIsHiddenDrawerOpen(false)}
+                      className="admin-label-muted text-[11px] hover:text-white"
+                    >
+                      Hide Drawer ✕
+                    </button>
+                  </div>
                 </div>
-                {archivedIds.length === 0 ? (
+                {hiddenLayoutCards.length > 0 && (
+                  <div className="space-y-1.5 border-b border-white/10 pb-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                      Hidden Layout Cards on /{activePageSlug}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {hiddenLayoutCards.map((hc) => (
+                        <div
+                          key={hc.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-amber-400/30 px-2.5 py-1.5 bg-[#090d16]"
+                        >
+                          <span className="font-bold truncate text-white">{hc.title}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void mutateLayout((curr) =>
+                                applyRestoreHiddenCard(curr, hc.id)
+                              )
+                            }
+                            className="shrink-0 rounded bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-[#090d16] hover:brightness-110"
+                          >
+                            Restore
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {archivedIds.length === 0 && hiddenLayoutCards.length === 0 ? (
                   <p className="admin-label-muted text-[11px]">
                     No hidden cards or articles right now.
                   </p>
-                ) : (
+                ) : archivedIds.length === 0 ? null : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-52 overflow-y-auto">
                     {archivedIds.map((hid) => (
                       <div

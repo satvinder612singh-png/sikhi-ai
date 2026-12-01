@@ -94,7 +94,8 @@ Every morning across Gurdwara Darbars, the opening lines of **Sri Guru Granth Sa
 
 ### Suggested Study Path
 Pair your reading with Bhai Vir Singh's *Santhya Sri Guru Granth Sahib* or explore the **Foundations** deck to see how the Mool Mantar anchors the rest of Japji Sahib.`,
-    cover_image_url: "/images/puratan-darbar.jpg",
+    cover_image_url:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru_Granth_Sahib_manuscript_with_superb_handwriting_and_expert_gold_illumination_held_at_Sri_Darbar_Sahib%2C_Amritsar_02.jpg?width=1200",
     author_id: null,
     author_name: "LearnSikhi Editorial",
     source_name: "Sri Guru Granth Sahib Ji · Ang 1",
@@ -121,7 +122,7 @@ The five volunteers — **Bhai Daya Singh** (Lahore), **Bhai Dharam Singh** (Has
 2. **Shared Protection:** The *Kirpan* and *Dhaal* exist to shield the vulnerable, never for aggression (*Deg Tegh Fateh*).
 3. **Self-Governance:** Decisions of Panthic consequence belong to collective Sangat deliberation before Guru Granth Sahib Ji.`,
     cover_image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Kesgarh_Sahib%2C_Anandpur_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20order%20and%20Panj%20Piare%20institution%20by%20Guru%20Gobind%20Singh%20and%20Mata%20Jito%20at%20Anandpur%20in%201699%2C%20circa%2019th%20century.jpg?width=1200",
     author_id: null,
     author_name: "Itihaas Archive",
     source_name: "Panth Prakash & Anandpur Chronicles",
@@ -149,7 +150,8 @@ Unlike poetry organized solely by doctrine, Gurbani is structured around **31 ma
 - **Taus & Dilruba:** Peacock-shaped and fret-guided bowed instruments of the Tenth Master's Darbar, ideal for vocal accompaniment in Raag Darbari and Raag Kalyan.
 
 Visit **Granths & Kirtan** to listen to live Raag Kirtan streams sorted by **Pehar** (time-of-day Raag cycle).`,
-    cover_image_url: null,
+    cover_image_url:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Nanak%20listening%20to%20musicians%2C%20circa%201680.jpg?width=1200",
     author_id: null,
     author_name: "Gurmat Sangeet Desk",
     source_name: "Puratan Raag Tradition",
@@ -173,7 +175,7 @@ Gathering the forty Singhs, Mai Bhago led them across the Malwa plains to interc
 
 Explore the stories of Mata Khivi Ji, Bibi Bhani Ji, Mata Sundari Ji, and Sada Kaur in our **Sikh Women** archive.`,
     cover_image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_nightview.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Detail%20from%20a%20painting%20showing%20Mai%20Bhago%20in%20the%20Battle%20of%20Muktsar%2C%20Sikh%20school%2C%20Punjab%20Plains%2C%20late%2019th%20century.jpg?width=1200",
     author_id: null,
     author_name: "Panthic Heritage Circle",
     source_name: "Sri Muktsar Sahib Historical Record",
@@ -196,7 +198,8 @@ Explore the stories of Mata Khivi Ji, Bibi Bhani Ji, Mata Sundari Ji, and Sada K
 1. **Ashtpadi 1 — Remembering What Grounds You:** Peace is not the absence of duty; it is anchoring attention on the Imperishable (*Simran*) amidst daily noise.
 2. **Ashtpadi 8 — The Brahm Giani:** True spiritual maturity appears as effortless humility, looking upon all beings equally like the sun shining without preference.
 3. **Ashtpadi 17 — Integrity in Speech:** Guarding the mind from slander (*nindiya*) frees enormous emotional energy for creative Seva.`,
-    cover_image_url: null,
+    cover_image_url:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru%20Arjan%20painting.jpg?width=1200",
     author_id: null,
     author_name: "Amritsar Study Group",
     source_name: "Sri Guru Granth Sahib Ji · Ang 262",
@@ -219,7 +222,7 @@ Explore the stories of Mata Khivi Ji, Bibi Bhani Ji, Mata Sundari Ji, and Sada K
 - **Four Open Doors:** Unlike single-entrance temples of the era, Harmandir Sahib opens on North, South, East, and West — welcoming seekers from every caste, faith, and horizon without barrier.
 - **Set Upon Living Water:** Surrounded by the *Amrit Sarovar*, the sanctuary reflects sky and gold alike, reminding the visitor that the Creator resides equally within stillness and motion.`,
     cover_image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_Amritsar_Sri_Harmandir_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%2C%20Amritsar%2C%20circa%20late-19th%20century.png?width=1200",
     author_id: null,
     author_name: "Sangat Architecture Notes",
     source_name: "Harmandir Sahib Architectural Heritage",
@@ -248,7 +251,8 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     category: "Gurdwara Architecture",
     gurmukhiCalligraphy: "ਡਿਠੇ ਸਭੇ ਥਾਵ ਨਹੀ ਤੁਧੁ ਜੇਹਿਆ ॥",
     visualPalette: "darbar-gold",
-    imageDataUrl: "/images/puratan-darbar.jpg",
+    imageDataUrl:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%2C%20Amritsar%2C%20circa%20late-19th%20century.png?width=1200",
     focalPoint: "center",
     availableToCoordinate: false,
     artistContactNote: "",
@@ -271,7 +275,7 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     gurmukhiCalligraphy: "ਵਾਹੁ ਵਾਹੁ ਗੋਬਿੰਦ ਸਿੰਘ ਆਪੇ ਗੁਰ ਚੇਲਾ ॥",
     visualPalette: "amrit-indigo",
     imageDataUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Kesgarh_Sahib%2C_Anandpur_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20order%20and%20Panj%20Piare%20institution%20by%20Guru%20Gobind%20Singh%20and%20Mata%20Jito%20at%20Anandpur%20in%201699%2C%20circa%2019th%20century.jpg?width=1200",
     focalPoint: "center",
     availableToCoordinate: false,
     artistContactNote: "",
@@ -294,7 +298,7 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     gurmukhiCalligraphy: "ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ਨਿਰਭਉ ਨਿਰਵੈਰੁ ॥",
     visualPalette: "saffron-dawn",
     imageDataUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_Amritsar_Sri_Harmandir_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru_Granth_Sahib_manuscript_with_superb_handwriting_and_expert_gold_illumination_held_at_Sri_Darbar_Sahib%2C_Amritsar_02.jpg?width=1200",
     focalPoint: "center",
     availableToCoordinate: false,
     artistContactNote: "",
@@ -310,14 +314,14 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     authorBio: "Preserving Sikh architectural studies and nocturnal photography.",
     authorInterests: ["Historical Photography", "Gurdwara Architecture"],
     authorAvatarPreset: "lotus-amritsar",
-    title: "Nocturnal Reflections at Sri Harmandir Sahib",
+    title: "Sovereign Ride of Sri Guru Gobind Singh Ji",
     description:
-      "Calm waters of the Amrit Sarovar mirroring illuminated marble corridors during late-night Raag Kirtan.",
-    category: "Historical Photography",
+      "Classical Punjab Plains miniature depicting Guru Gobind Singh Ji in contemplative majesty.",
+    category: "Sikh Art & Miniature",
     gurmukhiCalligraphy: "ਸਭੈ ਘਟ ਰਾਮੁ ਬੋਲੈ ਰਾਮਾ ਬੋਲੈ ॥",
     visualPalette: "amrit-indigo",
     imageDataUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_nightview.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Gobind%20Singh%20on%20horseback%2C%20Punjab%20Plains%2C%20mid-19th%20century.jpg?width=1200",
     focalPoint: "center",
     availableToCoordinate: false,
     artistContactNote: "",
@@ -340,7 +344,7 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     gurmukhiCalligraphy: "ਜੈਸੀ ਮੈ ਆਵੈ ਖਸਮ ਕੀ ਬਾਣੀ ਤੈਸੜਾ ਕਰੀ ਗਿਆਨੁ ਵੇ ਲਾਲੋ ॥",
     visualPalette: "emerald-manuscript",
     imageDataUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Patna_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Nanak%20listening%20to%20musicians%2C%20circa%201680.jpg?width=1200",
     focalPoint: "center",
     availableToCoordinate: false,
     artistContactNote: "",
@@ -362,7 +366,8 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     category: "Manuscript & Book Quotes",
     gurmukhiCalligraphy: "ਨਾਨਕ ਨਾਮ ਚੜ੍ਹਦੀ ਕਲਾ ਤੇਰੇ ਭਾਣੇ ਸਰਬੱਤ ਦਾ ਭਲਾ ॥",
     visualPalette: "darbar-gold",
-    imageDataUrl: "/images/puratan-darbar.jpg",
+    imageDataUrl:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Portrait%20of%20Guru%20Tegh%20Bahadur%20by%20painter%20Ahsan.jpg?width=1200",
     focalPoint: "top",
     availableToCoordinate: false,
     artistContactNote: "",

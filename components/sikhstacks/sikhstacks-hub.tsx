@@ -43,6 +43,8 @@ import {
 } from "@/lib/sikhstacks-media";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { isStealthAdminEmail } from "@/components/editable-heritage-image";
+import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
+import type { CardOverride } from "@/lib/page-layout-store";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ReportContentButton } from "@/components/social/report-content-button";
 import { checkContentWithAiModeration } from "@/lib/admin-command";
@@ -133,6 +135,74 @@ function formatShortDate(iso: string): string {
 const UPVOTES_STORAGE_KEY = "learnsikhi_sikhstacks_upvotes_v1";
 const BOOKMARKS_STORAGE_KEY = "learnsikhi_sikhstacks_bookmarks_v1";
 
+function EditorialCoverImage({
+  src,
+  title,
+  category,
+  heightClass = "aspect-[16/9]",
+  roundedBorderClass = "border-b",
+  hoverZoom = false,
+  overlayContent,
+}: {
+  src: string;
+  title: string;
+  category: string;
+  heightClass?: string;
+  roundedBorderClass?: string;
+  hoverZoom?: boolean;
+  overlayContent?: React.ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div
+      className={`relative w-full ${heightClass} overflow-hidden ${roundedBorderClass}`}
+      style={{
+        backgroundColor: "var(--bg-tertiary)",
+        borderColor: "var(--card-border)",
+      }}
+    >
+      {failed ? (
+        <div
+          className="w-full h-full flex flex-col items-center justify-center gap-2 px-5 py-4 text-center"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 30%, rgba(197,155,39,0.28), rgba(14,18,28,0.92) 78%)",
+          }}
+        >
+          <span
+            lang="pa"
+            className="font-gurmukhi text-2xl sm:text-3xl font-bold text-[#E5C158]"
+          >
+            ੴ
+          </span>
+          <span className="rounded-full border border-[#C59B27]/45 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F3C465]">
+            {category}
+          </span>
+          <p className="font-serif text-sm sm:text-base font-bold text-[#FAF6EE] line-clamp-2 max-w-md">
+            {title}
+          </p>
+        </div>
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt={title}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className={`w-full h-full object-cover ${
+            hoverZoom
+              ? "transition-transform duration-200 group-hover:scale-[1.01]"
+              : ""
+          }`}
+        />
+      )}
+      {!failed && overlayContent}
+    </div>
+  );
+}
+
 interface SikhStackPostCardProps {
   post: ArticleRecord;
   avatarInfo?: ResolvedAvatarInfo;
@@ -144,6 +214,7 @@ interface SikhStackPostCardProps {
   canEdit: boolean;
   canDelete: boolean;
   isDeleting: boolean;
+  layoutOverride?: CardOverride;
   onSelectPost: (post: ArticleRecord) => void;
   onOpenProfile: (profile: {
     uid: string | null;
@@ -170,6 +241,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
   canEdit,
   canDelete,
   isDeleting,
+  layoutOverride,
   onSelectPost,
   onOpenProfile,
   onToggleSummary,
@@ -180,6 +252,9 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
   onDelete,
 }: SikhStackPostCardProps) {
   const readMins = estimateReadMinutes(post.content_markdown || "");
+  const effectiveTitle = layoutOverride?.title || post.title;
+  const effectiveCategory = layoutOverride?.subtitle || post.category;
+  const effectiveSummary = layoutOverride?.body || post.summary_short;
 
   return (
     <div
@@ -196,25 +271,15 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
         backgroundColor: "var(--card-bg)",
         borderColor: "var(--card-border)",
       }}
-      className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer text-left rounded-xl border overflow-hidden transition-colors duration-150 flex flex-col justify-between"
+      className="theme-card theme-card-hover h-full min-w-0 max-w-full group cursor-pointer text-left rounded-xl border overflow-hidden transition-colors duration-150 flex flex-col justify-between"
     >
       {post.cover_image_url && (
-        <div
-          className="w-full aspect-[16/9] overflow-hidden border-b"
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            borderColor: "var(--card-border)",
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={post.cover_image_url}
-            alt={post.title}
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
-          />
-        </div>
+        <EditorialCoverImage
+          src={post.cover_image_url}
+          title={effectiveTitle}
+          category={effectiveCategory}
+          hoverZoom
+        />
       )}
 
       <div className="p-4 sm:p-6 flex-1 min-w-0 flex flex-col justify-between gap-4 sm:gap-5">
@@ -228,7 +293,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
               }}
               className="rounded-md border px-2 py-0.5 font-medium"
             >
-              {post.category}
+              {effectiveCategory}
             </span>
             <button
               type="button"
@@ -272,7 +337,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
           </div>
 
           <h3 className="font-serif text-lg sm:text-2xl font-bold leading-snug group-hover:text-[var(--accent-text)] transition-colors duration-150 break-words [overflow-wrap:anywhere]">
-            {post.title}
+            {effectiveTitle}
           </h3>
 
           {isExpandedSummary ? (
@@ -303,7 +368,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
               style={{ color: "var(--theme-text-muted)" }}
               className="text-sm leading-relaxed line-clamp-3 break-words [overflow-wrap:anywhere]"
             >
-              {post.summary_short}
+              {effectiveSummary}
             </p>
           )}
 
@@ -1028,31 +1093,25 @@ export function SikhStacksHub() {
           className="rounded-2xl border overflow-hidden min-w-0 max-w-full"
         >
           {selectedPost.cover_image_url && (
-            <div
-              className="relative w-full aspect-[16/9] sm:aspect-[21/9] max-h-80 overflow-hidden border-b"
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--card-border)",
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={selectedPost.cover_image_url}
-                alt={displayTitle}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
-              <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
-                <span className="rounded-full border border-amber-300/45 bg-black/70 px-3 py-1 font-bold uppercase tracking-wider text-amber-200">
-                  {selectedPost.category}
-                </span>
-                <span className="rounded-full border border-white/25 bg-black/70 px-3 py-1 font-semibold">
-                  {estimateReadMinutes(selectedPost.content_markdown)} min read
-                </span>
-              </div>
-            </div>
+            <EditorialCoverImage
+              src={selectedPost.cover_image_url}
+              title={displayTitle}
+              category={selectedPost.category}
+              heightClass="aspect-[16/9] sm:aspect-[21/9] max-h-80"
+              overlayContent={
+                <>
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
+                  <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
+                    <span className="rounded-full border border-amber-300/45 bg-black/70 px-3 py-1 font-bold uppercase tracking-wider text-amber-200">
+                      {selectedPost.category}
+                    </span>
+                    <span className="rounded-full border border-white/25 bg-black/70 px-3 py-1 font-semibold">
+                      {estimateReadMinutes(selectedPost.content_markdown)} min read
+                    </span>
+                  </div>
+                </>
+              }
+            />
           )}
 
           <div className="p-4 sm:p-10 md:p-12 space-y-6 sm:space-y-8 min-w-0">
@@ -1992,34 +2051,40 @@ export function SikhStacksHub() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0 max-w-full">
-          {filteredPosts.map((post) => {
-            if (!post?.id) return null;
-            return (
-              <SikhStackPostCard
-                key={post.id}
-                post={post}
-                avatarInfo={post.author_id ? avatarMap[post.author_id] : undefined}
-                commentCount={commentCounts[post.id] || 0}
-                isExpandedSummary={Boolean(expandedCardSummaries[post.id])}
-                isUpvoted={Boolean(upvotedIds[post.id])}
-                upvoteCount={getUpvoteCount(post.id)}
-                isBookmarked={Boolean(bookmarkedIds[post.id])}
-                canEdit={canEditPost(post)}
-                canDelete={canDeletePost(post)}
-                isDeleting={deletingId === post.id}
-                onSelectPost={setSelectedPost}
-                onOpenProfile={openProfileCard}
-                onToggleSummary={toggleCardSummary}
-                onToggleUpvote={toggleUpvote}
-                onToggleBookmark={toggleBookmark}
-                onReshare={setReshareTarget}
-                onStartEdit={handleStartEditPost}
-                onDelete={handleDeletePost}
-              />
-            );
+        <EditableCardGrid
+          pageSlug="home"
+          items={filteredPosts.filter((p): p is ArticleRecord => Boolean(p?.id))}
+          getId={(post) => post.id}
+          getDefaults={(post) => ({
+            title: post.title,
+            subtitle: post.category,
+            body: post.summary_short,
           })}
-        </div>
+          defaultGridClassName="grid grid-cols-1 md:grid-cols-2 gap-4"
+          renderItem={(post, layoutOv) => (
+            <SikhStackPostCard
+              post={post}
+              avatarInfo={post.author_id ? avatarMap[post.author_id] : undefined}
+              commentCount={commentCounts[post.id] || 0}
+              isExpandedSummary={Boolean(expandedCardSummaries[post.id])}
+              isUpvoted={Boolean(upvotedIds[post.id])}
+              upvoteCount={getUpvoteCount(post.id)}
+              isBookmarked={Boolean(bookmarkedIds[post.id])}
+              canEdit={canEditPost(post)}
+              canDelete={canDeletePost(post)}
+              isDeleting={deletingId === post.id}
+              layoutOverride={layoutOv}
+              onSelectPost={setSelectedPost}
+              onOpenProfile={openProfileCard}
+              onToggleSummary={toggleCardSummary}
+              onToggleUpvote={toggleUpvote}
+              onToggleBookmark={toggleBookmark}
+              onReshare={setReshareTarget}
+              onStartEdit={handleStartEditPost}
+              onDelete={handleDeletePost}
+            />
+          )}
+        />
       )}
 
       {/* Minimalistic Open-Source Community Platform Note */}

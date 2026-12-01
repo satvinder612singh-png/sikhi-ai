@@ -31,6 +31,7 @@ import {
   type InlineTopicEditData,
 } from "@/components/inline-cms-editor";
 import { ModalPortal } from "@/components/ui/modal-portal";
+import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
 import { SikhiIcon } from "@/components/sikhi-icons";
 
 type MatriarchCategory =
@@ -598,8 +599,17 @@ export default function MatriarchsPage() {
         </GodModeBox>
 
         {/* 13 Matriarchs & Warriors Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch min-w-0 max-w-full">
-          {filteredProfiles.map((profile) => {
+        <EditableCardGrid
+          pageSlug="matriarchs"
+          items={filteredProfiles}
+          getId={(p) => p.id}
+          getDefaults={(p) => ({
+            title: p.name,
+            subtitle: p.roleTitle,
+            body: p.shortSummary,
+          })}
+          defaultGridClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch"
+          renderItem={(profile, layoutOv) => {
             const matriarchIds = filteredProfiles.map((p) => p.id);
             const ov = cms.topicEdits?.[profile.id] as InlineTopicEditData | undefined;
             const cardHeadingCls = ov?.fontScale
@@ -608,10 +618,12 @@ export default function MatriarchsPage() {
             const cardBodyCls = ov?.fontScale
               ? resolveCmsBodyClass(ov.fontScale)
               : bodySizeCls;
+            const effectiveName = layoutOv.title || profile.name;
+            const effectiveRole = layoutOv.subtitle || profile.roleTitle;
+            const effectiveSummary = layoutOv.body || profile.shortSummary;
 
             return (
               <article
-                key={profile.id}
                 id={`topic-${profile.id}`}
                 style={{
                   fontFamily: ov?.fontFamily
@@ -637,11 +649,11 @@ export default function MatriarchsPage() {
                   <InlineTopicEditor
                     itemId={profile.id}
                     defaults={{
-                      title: profile.name,
+                      title: effectiveName,
                       gurmukhi: profile.gurmukhiName,
-                      subtitle: profile.roleTitle,
+                      subtitle: effectiveRole,
                       badge: profile.category,
-                      description: profile.shortSummary,
+                      description: effectiveSummary,
                     }}
                   />
                 </div>
@@ -654,7 +666,7 @@ export default function MatriarchsPage() {
                       ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(COMMONS_ART[profile.id].file)}?width=1200`
                       : "")
                   }
-                  alt={profile.name}
+                  alt={effectiveName}
                   defaultOrientation="natural"
                   defaultFit="contain-museum"
                   fallbackNode={
@@ -670,7 +682,7 @@ export default function MatriarchsPage() {
                         {profile.gurmukhiName}
                       </span>
                       <span className="text-[11px] text-[#FAF7F0]/70">
-                        {profile.name}
+                        {effectiveName}
                       </span>
                     </div>
                   }
@@ -748,14 +760,14 @@ export default function MatriarchsPage() {
                       }}
                       className={`${cardHeadingCls} font-serif font-bold mt-0.5`}
                     >
-                      {profile.name}
+                      {effectiveName}
                     </h2>
                   </SlidePresentationCanvas>
                   <p
                     style={{ color: "var(--accent-text)" }}
                     className="text-xs font-semibold mt-0.5"
                   >
-                    {profile.roleTitle}
+                    {effectiveRole}
                   </p>
                   <p
                     style={{ color: "var(--theme-text-muted)" }}
@@ -776,7 +788,7 @@ export default function MatriarchsPage() {
                     style={{ color: "var(--theme-text-muted)" }}
                     className={`${cardBodyCls} leading-relaxed`}
                   >
-                    {profile.shortSummary}
+                    {effectiveSummary}
                   </p>
                 </SlidePresentationCanvas>
 
@@ -822,8 +834,8 @@ export default function MatriarchsPage() {
               </div>
             </article>
             );
-          })}
-        </section>
+          }}
+        />
 
         {/* Expandable Biography & Primary Citation Modal */}
         {activeProfile && (

@@ -788,6 +788,38 @@ service cloud.firestore {
         );
     }
 
+    // 12. lib/page-layout-store.ts — Live visual card & grid layouts
+    //     - Public read so all visitors see published layout overrides & custom cards
+    //     - Admin-only create/update/delete (strictly gated by isAdmin())
+    match /site_layouts/{pageSlug} {
+      allow read: if true;
+
+      allow create, update: if isAdmin()
+        && pageSlug.size() >= 1
+        && pageSlug.size() <= 80
+        && request.resource.data.keys().hasOnly([
+          'pageSlug',
+          'cardOrder',
+          'cardOverrides',
+          'customCards',
+          'customRows',
+          'gridColumns',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && request.resource.data.pageSlug == pageSlug
+        && request.resource.data.cardOrder is list
+        && request.resource.data.cardOrder.size() <= 300
+        && request.resource.data.cardOverrides is map
+        && request.resource.data.customCards is list
+        && request.resource.data.customCards.size() <= 100
+        && request.resource.data.customRows is list
+        && request.resource.data.customRows.size() <= 30
+        && request.resource.data.updatedAt is string;
+
+      allow delete: if isAdmin();
+    }
+
     // Default deny: all other collections (articles, sikhinterest_posts,
     // comments, reshares, site_state, approved_sources, chitrakari_artworks, etc.)
     // are accessed exclusively server-side via Firebase Admin SDK.

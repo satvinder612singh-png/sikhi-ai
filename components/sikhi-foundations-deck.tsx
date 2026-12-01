@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSlideVariants } from "@/lib/motion-presets";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { ModalPortal } from "@/components/ui/modal-portal";
+import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
 import {
   COMMONS_ART,
   ChitrakariCardHeader,
@@ -1795,19 +1796,30 @@ function SlidePyare({
           </p>
         </div>
       </div>
-      <div className={resolveCmsGridClass(layoutCfg.feedLayout)}>
-        {orderedPyare.map((rawP) => {
+      <EditableCardGrid
+        pageSlug="foundations"
+        items={orderedPyare}
+        getId={(x) => x.art.artKey}
+        getDefaults={(x) => ({
+          title: cms.topicEdits?.[x.art.artKey]?.title || x.name,
+          subtitle: cms.topicEdits?.[x.art.artKey]?.subtitle || x.from,
+          body: cms.topicEdits?.[x.art.artKey]?.description || x.note,
+        })}
+        defaultGridClassName={resolveCmsGridClass(layoutCfg.feedLayout)}
+        showToolbar={false}
+        showCustomRows={false}
+        includeCustomInMainGrid={false}
+        renderItem={(rawP, layoutOv) => {
           const ov = cms.topicEdits?.[rawP.art.artKey];
           const p = {
             ...rawP,
-            name: ov?.title || rawP.name,
+            name: layoutOv.title || ov?.title || rawP.name,
             gurmukhi: ov?.gurmukhi || rawP.gurmukhi,
-            from: ov?.subtitle || rawP.from,
-            note: ov?.description || rawP.note,
+            from: layoutOv.subtitle || ov?.subtitle || rawP.from,
+            note: layoutOv.body || ov?.description || rawP.note,
           };
           return (
             <article
-              key={p.art.artKey}
               role="button"
               tabIndex={0}
               onClick={() => openPyareModal(p)}
@@ -1817,7 +1829,7 @@ function SlidePyare({
                   openPyareModal(p);
                 }
               }}
-              className={`space-y-3 rounded-2xl border border-[#d4af37]/30 p-4 cursor-pointer hover:border-[#d4af37] shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 transition-all duration-300 ease-out flex flex-col justify-between ${
+              className={`theme-card theme-card-hover h-full space-y-3 rounded-2xl border p-4 cursor-pointer transition-all duration-300 ease-out flex flex-col justify-between ${
                 liveEditMode ? "overflow-visible" : ""
               } ${
                 (cms.archivedIds || []).includes(p.art.artKey)
@@ -1825,10 +1837,9 @@ function SlidePyare({
                   : ""
               } ${resolveCmsCardLayoutClass(ov, layoutCfg.feedLayout)}`}
               style={{
-                ...card,
-                backgroundColor: ov?.bgColor || layoutCfg.cardBgColor || card.backgroundColor,
-                borderColor: ov?.borderColor || layoutCfg.accentColor || card.borderColor,
-                color: ov?.textColor || layoutCfg.bodyTextColor || card.color,
+                backgroundColor: ov?.bgColor || layoutCfg.cardBgColor || undefined,
+                borderColor: ov?.borderColor || layoutCfg.accentColor || undefined,
+                color: ov?.textColor || layoutCfg.bodyTextColor || undefined,
                 fontFamily: (ov as InlineTopicEditData | undefined)?.fontFamily
                   ? resolveCmsFontFamily((ov as InlineTopicEditData).fontFamily)
                   : undefined,
@@ -1905,8 +1916,8 @@ function SlidePyare({
               </SlidePresentationCanvas>
             </article>
           );
-        })}
-      </div>
+        }}
+      />
     </div>
   );
 }
@@ -1976,18 +1987,32 @@ function SlideSahibzaade({
           </p>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-6 gap-5 items-start">
-        {orderedSahibzaade.map((rawS) => {
+      <EditableCardGrid
+        pageSlug="foundations"
+        items={orderedSahibzaade}
+        getId={(x) => x.art.artKey}
+        getDefaults={(x) => ({
+          title: cms.topicEdits?.[x.art.artKey]?.title || x.name,
+          subtitle:
+            cms.topicEdits?.[x.art.artKey]?.subtitle || `${x.age} • ${x.place}`,
+          body: cms.topicEdits?.[x.art.artKey]?.description || x.note,
+        })}
+        defaultGridClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch"
+        showToolbar={false}
+        showCustomRows={false}
+        includeCustomInMainGrid={false}
+        renderItem={(rawS, layoutOv) => {
           const ov = cms.topicEdits?.[rawS.art.artKey];
           const s = {
             ...rawS,
-            name: ov?.title || rawS.name,
+            name: layoutOv.title || ov?.title || rawS.name,
             gurmukhi: ov?.gurmukhi || rawS.gurmukhi,
-            note: ov?.description || rawS.note,
+            note: layoutOv.body || ov?.description || rawS.note,
           };
+          const subtitleDisplay =
+            layoutOv.subtitle || ov?.subtitle || `${s.age} • ${s.place}`;
           return (
             <article
-              key={s.art.artKey}
               role="button"
               tabIndex={0}
               onClick={() => openSahibzaadaModal(s)}
@@ -1997,18 +2022,17 @@ function SlideSahibzaade({
                   openSahibzaadaModal(s);
                 }
               }}
-              className={`space-y-3 rounded-2xl border border-[#d4af37]/30 p-4 cursor-pointer hover:border-[#d4af37] shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 transition-all duration-300 ease-out flex flex-col justify-between ${
+              className={`theme-card theme-card-hover h-full space-y-3 rounded-2xl border p-4 cursor-pointer transition-all duration-300 ease-out flex flex-col justify-between ${
                 liveEditMode ? "overflow-visible" : ""
               } ${
                 (cms.archivedIds || []).includes(s.art.artKey)
                   ? "opacity-55 ring-2 ring-amber-400/70"
                   : ""
-              } ${resolveCmsCardLayoutClass(ov, "grid-2")}`}
+              }`}
               style={{
-                ...card,
-                backgroundColor: ov?.bgColor || layoutCfg.cardBgColor || card.backgroundColor,
-                borderColor: ov?.borderColor || layoutCfg.accentColor || card.borderColor,
-                color: ov?.textColor || layoutCfg.bodyTextColor || card.color,
+                backgroundColor: ov?.bgColor || layoutCfg.cardBgColor || undefined,
+                borderColor: ov?.borderColor || layoutCfg.accentColor || undefined,
+                color: ov?.textColor || layoutCfg.bodyTextColor || undefined,
                 fontFamily: (ov as InlineTopicEditData | undefined)?.fontFamily
                   ? resolveCmsFontFamily((ov as InlineTopicEditData).fontFamily)
                   : undefined,
@@ -2027,7 +2051,7 @@ function SlideSahibzaade({
                     defaults={{
                       title: s.name,
                       gurmukhi: s.gurmukhi,
-                      subtitle: `${s.age} • ${s.place}`,
+                      subtitle: subtitleDisplay,
                       description: s.note,
                     }}
                   />
@@ -2059,7 +2083,7 @@ function SlideSahibzaade({
                   isMicroElement={true}
                   className="inline-block w-fit"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">{ov?.subtitle || `${s.age} • ${s.place}`}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">{subtitleDisplay}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`sahibzaade-desc-${s.art.artKey}`}
@@ -2085,8 +2109,8 @@ function SlideSahibzaade({
               </SlidePresentationCanvas>
             </article>
           );
-        })}
-      </div>
+        }}
+      />
       <article
         role="button"
         tabIndex={0}
@@ -2160,19 +2184,30 @@ function SlideShaheeds({
         <Eyebrow>Martyrs of the Panth • Click Any Card</Eyebrow>
         <h3 className="font-serif text-2xl sm:text-3xl font-bold mt-1">They chose conscience over comfort</h3>
       </div>
-      <div className={resolveCmsGridClass(layoutCfg.feedLayout)}>
-        {orderedShaheeds.map((rawS) => {
+      <EditableCardGrid
+        pageSlug="foundations"
+        items={orderedShaheeds}
+        getId={(x) => x.art.artKey}
+        getDefaults={(x) => ({
+          title: cms.topicEdits?.[x.art.artKey]?.title || x.name,
+          subtitle: cms.topicEdits?.[x.art.artKey]?.subtitle || x.year,
+          body: cms.topicEdits?.[x.art.artKey]?.description || x.note,
+        })}
+        defaultGridClassName={resolveCmsGridClass(layoutCfg.feedLayout)}
+        showToolbar={false}
+        showCustomRows={false}
+        includeCustomInMainGrid={false}
+        renderItem={(rawS, layoutOv) => {
           const ov = cms.topicEdits?.[rawS.art.artKey];
           const s = {
             ...rawS,
-            name: ov?.title || rawS.name,
+            name: layoutOv.title || ov?.title || rawS.name,
             gurmukhi: ov?.gurmukhi || rawS.gurmukhi,
-            year: ov?.subtitle || rawS.year,
-            note: ov?.description || rawS.note,
+            year: layoutOv.subtitle || ov?.subtitle || rawS.year,
+            note: layoutOv.body || ov?.description || rawS.note,
           };
           return (
             <article
-              key={s.art.artKey}
               role="button"
               tabIndex={0}
               onClick={() => openShaheedModal(s)}
@@ -2182,7 +2217,7 @@ function SlideShaheeds({
                   openShaheedModal(s);
                 }
               }}
-              className={`space-y-3 rounded-2xl border border-[#d4af37]/30 p-4 cursor-pointer hover:border-[#d4af37] shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 transition-all duration-300 ease-out flex flex-col justify-between ${
+              className={`theme-card theme-card-hover h-full space-y-3 rounded-2xl border p-4 cursor-pointer transition-all duration-300 ease-out flex flex-col justify-between ${
                 liveEditMode ? "overflow-visible" : ""
               } ${
                 (cms.archivedIds || []).includes(s.art.artKey)
@@ -2190,10 +2225,9 @@ function SlideShaheeds({
                   : ""
               } ${resolveCmsCardLayoutClass(ov, layoutCfg.feedLayout)}`}
               style={{
-                ...card,
-                backgroundColor: ov?.bgColor || layoutCfg.cardBgColor || card.backgroundColor,
-                borderColor: ov?.borderColor || layoutCfg.accentColor || card.borderColor,
-                color: ov?.textColor || layoutCfg.bodyTextColor || card.color,
+                backgroundColor: ov?.bgColor || layoutCfg.cardBgColor || undefined,
+                borderColor: ov?.borderColor || layoutCfg.accentColor || undefined,
+                color: ov?.textColor || layoutCfg.bodyTextColor || undefined,
                 fontFamily: (ov as InlineTopicEditData | undefined)?.fontFamily
                   ? resolveCmsFontFamily((ov as InlineTopicEditData).fontFamily)
                   : undefined,
@@ -2270,8 +2304,8 @@ function SlideShaheeds({
               </SlidePresentationCanvas>
             </article>
           );
-        })}
-      </div>
+        }}
+      />
     </div>
   );
 }
@@ -2738,6 +2772,18 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           </div>
         </div>
       )}
+
+      <EditableCardGrid
+        pageSlug="foundations"
+        items={[] as { id: string }[]}
+        getId={(x) => x.id}
+        getDefaults={() => ({ title: "" })}
+        defaultGridClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        showToolbar={true}
+        showCustomRows={true}
+        includeCustomInMainGrid={true}
+        renderItem={() => null}
+      />
 
       <FoundationDetailModal item={modalItem} onClose={() => setModalItem(null)} />
     </section>
