@@ -741,34 +741,34 @@ export function SikhShatranjGame({
 
         {/* Right 5 Cols: Historical Tactical Dispatch Card & Battle Log */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="p-6 rounded-2xl bg-[#F3ECE0] border-2 border-[#C59B27] text-[#171917] shadow-parchment space-y-4">
-            <div className="flex items-center justify-between border-b border-[#C59B27]/35 pb-3">
-              <span className="text-[11px] uppercase tracking-[0.2em] text-[#D97706] font-bold">
+          <div className="theme-card p-6 rounded-2xl border-2 border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent-text)] font-bold">
                 Historical Battlefield Dispatch
               </span>
-              <span className="text-[11px] text-[#4A554E] font-semibold">
+              <span className="text-[11px] text-[var(--theme-text-muted)] font-semibold">
                 {activeDispatch.era}
               </span>
             </div>
 
             <div>
-              <p lang="pa" className="font-gurmukhi text-lg text-[#D97706] font-semibold">
+              <p lang="pa" className="font-gurmukhi text-lg text-[var(--accent-text)] font-semibold">
                 {activeDispatch.gurmukhi}
               </p>
-              <h4 className="text-2xl font-serif font-bold text-[#171917] mt-0.5">
+              <h4 className="text-2xl font-serif font-bold text-[var(--theme-text-primary)] mt-0.5">
                 {activeDispatch.title}
               </h4>
             </div>
 
-            <p className="text-sm text-[#171917]/90 leading-relaxed">
+            <p className="text-sm text-[var(--theme-text-primary)] leading-relaxed">
               {activeDispatch.summary}
             </p>
 
-            <div className="p-3.5 rounded-xl bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27]/45">
-              <span className="text-[10px] uppercase tracking-[0.2em] text-[#E5C158] font-semibold block mb-1">
+            <div className="p-3.5 rounded-xl bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border border-[var(--card-border)]">
+              <span className="text-[10px] uppercase tracking-[0.2em] text-[var(--accent-text)] font-semibold block mb-1">
                 Shatranj Tactical Principle
               </span>
-              <p className="text-xs text-[#F3ECE0]/90 leading-relaxed">
+              <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
                 {activeDispatch.tacticalLesson}
               </p>
             </div>

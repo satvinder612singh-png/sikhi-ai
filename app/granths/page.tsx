@@ -38,6 +38,7 @@ import {
   type InlineTopicEditData,
 } from "@/components/inline-cms-editor";
 import { AnimatedModal } from "@/components/animated-modal";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { SGGS_31_RAAGS, type RaagInfo } from "@/lib/raags-data";
 import { SikhiIcon } from "@/components/sikhi-icons";
 import {
@@ -2527,20 +2528,20 @@ export default function GranthsAndKirtanPage() {
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-sm overflow-y-auto"
             >
               <div
-                className={`relative w-full ${
+                className={`glass-modal relative w-full ${
                   isFullscreenModal ? "max-w-[98vw] min-h-[94vh]" : "max-w-6xl"
-                } rounded-3xl border-2 border-[#C59B27] bg-[#1B2A20] p-5 sm:p-7 shadow-2xl space-y-5 my-4`}
+                } rounded-3xl border-2 border-[#C59B27] p-5 sm:p-7 space-y-5 my-4`}
               >
                 {/* Modal Top Bar */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#C59B27]/30 pb-4">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--card-border)] pb-4">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent-text)]">
                     {selectedGranth.category} • {selectedGranth.volumesCount}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-serif font-bold mt-0.5">
+                  <h2 className="text-xl sm:text-2xl font-serif font-bold mt-0.5 text-[var(--theme-text-primary)]">
                     {selectedGranth.title}
                   </h2>
-                  <p className="text-xs text-[#4A554E]">{selectedGranth.author}</p>
+                  <p className="text-xs text-[var(--theme-text-muted)]">{selectedGranth.author}</p>
                 </div>
 
                 {/* Mode Switcher + Reading Music + Fullscreen + Close */}
@@ -2870,56 +2871,72 @@ export default function GranthsAndKirtanPage() {
 
         {/* Submit Kirtan / PDF / Resource for Admin Approval Queue */}
         {isSubmitApprovalOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-hidden"
-            onClick={() => setIsSubmitApprovalOpen(false)}
-          >
+          <ModalPortal>
             <div
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-2xl bg-[#FAF7F0] dark:bg-[#111318] text-[#18181B] dark:text-[#FAF7F0] border border-[#C59B27]/40 p-6 shadow-2xl space-y-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Submit Shabad or Resource for Approval"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-5 overflow-hidden"
+              onClick={() => setIsSubmitApprovalOpen(false)}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-[#C59B27]/20 pb-3">
-                <h3 className="text-lg font-serif font-bold">
-                  Submit Shabad or Resource for Approval
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setIsSubmitApprovalOpen(false)}
-                  className="px-2.5 py-1 rounded-lg border text-xs font-bold"
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{ borderColor: "var(--modal-border)", color: "var(--theme-text-primary)" }}
+                className="glass-modal w-full max-w-lg max-h-[88dvh] flex flex-col rounded-2xl border overflow-hidden"
+              >
+                <div
+                  style={{ borderColor: "var(--card-border)" }}
+                  className="shrink-0 flex items-center justify-between gap-2 border-b px-5 py-4"
                 >
-                  Close ✕
-                </button>
-              </div>
-
-              {subMsg && (
-                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                  {subMsg}
-                </div>
-              )}
-
-              {isMaintenancePaused ? (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                  Community submissions are temporarily paused by the Admin.
-                </div>
-              ) : needsSignInForSub ? (
-                <div className="space-y-3 rounded-xl border border-[#C59B27]/40 bg-[#C59B27]/10 p-4 text-xs">
-                  <p className="font-semibold">
-                    The Admin requires account sign-in before submitting a Shabad or PDF resource.
-                  </p>
-                  <Link
-                    href="/auth?next=/granths"
-                    className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] font-extrabold"
+                  <h3 className="text-lg font-serif font-bold text-[var(--theme-text-primary)]">
+                    Submit Shabad or Resource for Approval
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setIsSubmitApprovalOpen(false)}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--card-border)",
+                      color: "var(--theme-text-primary)",
+                    }}
+                    className="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-bold hover:border-[var(--accent-primary)] transition"
                   >
-                    Sign In / Sign Up →
-                  </Link>
+                    Close ✕
+                  </button>
                 </div>
-              ) : needsEmailVerificationForSub ? (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                  Verified email is required by the Admin before submitting. Please confirm your email address via your verification inbox link.
-                </div>
-              ) : (
-                <form
-                  onSubmit={async (e) => {
+
+                <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+                  {subMsg && (
+                    <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                      {subMsg}
+                    </div>
+                  )}
+
+                  {isMaintenancePaused ? (
+                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      Community submissions are temporarily paused by the Admin.
+                    </div>
+                  ) : needsSignInForSub ? (
+                    <div className="space-y-3 rounded-xl border border-[#C59B27]/40 bg-[#C59B27]/10 p-4 text-xs">
+                      <p className="font-semibold">
+                        The Admin requires account sign-in before submitting a Shabad or PDF resource.
+                      </p>
+                      <Link
+                        href="/auth?next=/granths"
+                        style={{ color: "#14120F" }}
+                        className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold"
+                      >
+                        Sign In / Sign Up →
+                      </Link>
+                    </div>
+                  ) : needsEmailVerificationForSub ? (
+                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      Verified email is required by the Admin before submitting. Please confirm your email address via your verification inbox link.
+                    </div>
+                  ) : (
+                    <form
+                      id="granths-submit-approval-form"
+                      onSubmit={async (e) => {
                     e.preventDefault();
                     if (!subTitle.trim() || !subUrl.trim()) return;
                     try {
@@ -3032,17 +3049,26 @@ export default function GranthsAndKirtanPage() {
                     />
                   </div>
 
-                  <div className="flex justify-end gap-2 pt-2">
+                  <div
+                    style={{ borderColor: "var(--card-border)" }}
+                    className="shrink-0 flex justify-end gap-2 pt-3 border-t"
+                  >
                     <button
                       type="button"
                       onClick={() => setIsSubmitApprovalOpen(false)}
-                      className="px-4 py-2 rounded-xl border text-xs font-bold"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                        color: "var(--theme-text-primary)",
+                      }}
+                      className="px-4 py-2 rounded-xl border text-xs font-bold hover:border-[var(--accent-primary)] transition"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-extrabold"
+                      style={{ color: "#14120F" }}
+                      className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold"
                     >
                       {secCfg.requireAdminApproval === false
                         ? "Publish Now"
@@ -3051,8 +3077,10 @@ export default function GranthsAndKirtanPage() {
                   </div>
                 </form>
               )}
+                </div>
+              </div>
             </div>
-          </div>
+          </ModalPortal>
         )}
         {/* Dedicated In-Page Raag / Tanti Saaj / Puratan Kirtan Study Article Modal */}
         <AnimatedModal open={!!selectedRaagOrItem}>
@@ -3070,11 +3098,10 @@ export default function GranthsAndKirtanPage() {
             >
               <div
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
+                  borderColor: "var(--modal-border)",
+                  color: "var(--theme-text-primary)",
                 }}
-                className="w-full max-w-2xl rounded-2xl border p-6 sm:p-8 shadow-2xl space-y-5"
+                className="glass-modal w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-2xl border p-5 sm:p-7 space-y-4 overflow-y-auto"
               >
                 <div
                   style={{ borderColor: "var(--border-subtle)" }}

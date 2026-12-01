@@ -680,7 +680,7 @@ export default function GamesPage() {
       fallback={
         <div
           style={{
-            backgroundColor: "var(--bg-primary)",
+            backgroundColor: "transparent",
             color: "var(--text-primary)",
           }}
           className="min-h-screen flex flex-col"

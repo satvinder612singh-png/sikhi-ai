@@ -23,7 +23,7 @@ export default async function AuthPage({
   return (
     <div
       style={{
-        backgroundColor: "var(--bg-primary)",
+        backgroundColor: "transparent",
         color: "var(--text-primary)",
       }}
       className="min-h-screen flex flex-col"

@@ -13,19 +13,24 @@ html[data-theme="marble"],
 html[data-theme="terracotta"] {
   color-scheme: light;
   --bg-primary: #FAF8F5;
-  --bg-surface: #FFFFFF;
-  --bg-secondary: #FFFFFF;
-  --bg-tertiary: #F3F1EC;
-  --card-bg: #FFFFFF;
-  --card-border: #E4E2DD;
-  --card-hover: #F7F4EE;
+  --bg-surface: rgba(255, 252, 245, 0.72);
+  --bg-secondary: rgba(255, 252, 245, 0.76);
+  --bg-tertiary: rgba(243, 238, 228, 0.68);
+  --card-bg: rgba(255, 252, 245, 0.72);
+  --card-border: rgba(120, 95, 60, 0.18);
+  --card-hover: rgba(255, 250, 240, 0.84);
+  --card-backdrop: blur(12px) saturate(130%);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 20px -10px rgba(70, 52, 28, 0.12);
+  --modal-bg: rgba(255, 252, 245, 0.86);
+  --modal-border: rgba(120, 95, 60, 0.24);
+  --modal-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 24px 64px -18px rgba(24, 18, 10, 0.28);
 
   --text-primary: #141413;
   --text-on-surface: #141413;
   --theme-text-primary: #141413;
   --theme-text-muted: #524E49;
 
-  --border-subtle: #E4E2DD;
+  --border-subtle: rgba(120, 95, 60, 0.18);
 
   --accent-primary: #B45309;
   --accent-text: #8A4608;
@@ -57,8 +62,8 @@ html[data-theme="terracotta"] {
 
   --theme-bg-primary: #FAF8F5;
   --theme-bg-secondary: #F3F1EC;
-  --theme-card-dark: #FFFFFF;
-  --theme-card-darker: #F3F1EC;
+  --theme-card-dark: rgba(255, 252, 245, 0.72);
+  --theme-card-darker: rgba(243, 238, 228, 0.68);
 
   --bg-ivory: #FAF8F5;
   --bg-parchment: #FFFFFF;
@@ -73,30 +78,35 @@ html[data-theme="terracotta"] {
   --vivid-crimson: #BE123C;
   --vivid-emerald: #047857;
 
-  --watermark-opacity: 0.085;
+  --watermark-opacity: 0.14;
   --watermark-glow: rgba(180, 83, 9, 0.16);
-  --watermark-gold-glow: rgba(180, 83, 9, 0.18);
+  --watermark-gold-glow: rgba(217, 119, 6, 0.22);
   --watermark-accent: #B45309;
   --watermark-text: #141413;
 }
 
-/* 2. Dark — Deep Neutral Charcoal (#0F1115 canvas, #161920 surfaces) */
+/* 2. Dark — Deep Neutral Charcoal (#0F1115 canvas, translucent Apple glass surfaces) */
 html[data-theme="indigo"] {
   color-scheme: dark;
   --bg-primary: #0F1115;
-  --bg-surface: #161920;
-  --bg-secondary: #161920;
-  --bg-tertiary: #1D212A;
-  --card-bg: #161920;
-  --card-border: rgba(230, 228, 223, 0.14);
-  --card-hover: #1E232E;
+  --bg-surface: rgba(19, 26, 46, 0.64);
+  --bg-secondary: rgba(19, 26, 46, 0.70);
+  --bg-tertiary: rgba(28, 37, 64, 0.56);
+  --card-bg: rgba(19, 26, 46, 0.64);
+  --card-border: rgba(215, 224, 255, 0.16);
+  --card-hover: rgba(26, 36, 64, 0.76);
+  --card-backdrop: blur(12px) saturate(140%);
+  --card-highlight: inset 0 1px 0 rgba(215, 224, 255, 0.12), 0 8px 28px -12px rgba(4, 8, 22, 0.48);
+  --modal-bg: rgba(15, 21, 38, 0.84);
+  --modal-border: rgba(215, 224, 255, 0.20);
+  --modal-highlight: inset 0 1px 0 rgba(215, 224, 255, 0.16), 0 28px 72px -18px rgba(0, 0, 0, 0.72);
 
   --text-primary: #E6E4DF;
   --text-on-surface: #E6E4DF;
   --theme-text-primary: #E6E4DF;
   --theme-text-muted: #AEABA3;
 
-  --border-subtle: rgba(230, 228, 223, 0.14);
+  --border-subtle: rgba(215, 224, 255, 0.16);
 
   --accent-primary: #E5A93C;
   --accent-text: #F3C465;
@@ -128,8 +138,8 @@ html[data-theme="indigo"] {
 
   --theme-bg-primary: #0F1115;
   --theme-bg-secondary: #1D212A;
-  --theme-card-dark: #161920;
-  --theme-card-darker: #1D212A;
+  --theme-card-dark: rgba(19, 26, 46, 0.64);
+  --theme-card-darker: rgba(28, 37, 64, 0.56);
 
   --bg-ivory: #0F1115;
   --bg-parchment: #161920;
@@ -144,30 +154,35 @@ html[data-theme="indigo"] {
   --vivid-crimson: #FB7185;
   --vivid-emerald: #34D399;
 
-  --watermark-opacity: 0.115;
-  --watermark-glow: rgba(99, 102, 241, 0.22);
-  --watermark-gold-glow: rgba(229, 169, 60, 0.24);
+  --watermark-opacity: 0.17;
+  --watermark-glow: rgba(99, 102, 241, 0.26);
+  --watermark-gold-glow: rgba(229, 169, 60, 0.26);
   --watermark-accent: #F3C465;
   --watermark-text: #E2E8F0;
 }
 
-/* 3. OLED — True #000000 Black (#000000 canvas, #0A0A0A / #111111 surfaces) */
+/* 3. OLED — True #000000 Black with Apple frosted-glass surfaces */
 html[data-theme="obsidian"] {
   color-scheme: dark;
   --bg-primary: #000000;
-  --bg-surface: #0A0A0A;
-  --bg-secondary: #0A0A0A;
-  --bg-tertiary: #111111;
-  --card-bg: #0A0A0A;
-  --card-border: rgba(230, 228, 223, 0.16);
-  --card-hover: #141416;
+  --bg-surface: rgba(18, 18, 22, 0.62);
+  --bg-secondary: rgba(18, 18, 22, 0.68);
+  --bg-tertiary: rgba(28, 28, 34, 0.56);
+  --card-bg: rgba(18, 18, 22, 0.62);
+  --card-border: rgba(255, 255, 255, 0.14);
+  --card-hover: rgba(26, 26, 32, 0.74);
+  --card-backdrop: blur(12px) saturate(140%);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 8px 28px -12px rgba(0, 0, 0, 0.72);
+  --modal-bg: rgba(14, 14, 18, 0.84);
+  --modal-border: rgba(255, 255, 255, 0.18);
+  --modal-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 28px 72px -18px rgba(0, 0, 0, 0.88);
 
   --text-primary: #E6E4DF;
   --text-on-surface: #E6E4DF;
   --theme-text-primary: #E6E4DF;
   --theme-text-muted: #B0ADA5;
 
-  --border-subtle: rgba(230, 228, 223, 0.15);
+  --border-subtle: rgba(255, 255, 255, 0.14);
 
   --accent-primary: #E5B84B;
   --accent-text: #F5C451;
@@ -199,8 +214,8 @@ html[data-theme="obsidian"] {
 
   --theme-bg-primary: #000000;
   --theme-bg-secondary: #111111;
-  --theme-card-dark: #0A0A0A;
-  --theme-card-darker: #111111;
+  --theme-card-dark: rgba(18, 18, 22, 0.62);
+  --theme-card-darker: rgba(28, 28, 34, 0.56);
 
   --bg-ivory: #000000;
   --bg-parchment: #0A0A0A;
@@ -215,9 +230,9 @@ html[data-theme="obsidian"] {
   --vivid-crimson: #F43F5E;
   --vivid-emerald: #10B981;
 
-  --watermark-opacity: 0.13;
-  --watermark-glow: rgba(245, 196, 81, 0.28);
-  --watermark-gold-glow: rgba(245, 196, 81, 0.30);
+  --watermark-opacity: 0.19;
+  --watermark-glow: rgba(245, 196, 81, 0.20);
+  --watermark-gold-glow: rgba(245, 196, 81, 0.32);
   --watermark-accent: #F5C451;
   --watermark-text: #F5F5F5;
 }
@@ -367,6 +382,8 @@ html[data-theme="indigo"] :where(
   .bg-white\/70,
   .bg-\[\#FFFFFF\],
   .bg-\[\#FFFDFB\],
+  .bg-\[\#FDFBF7\],
+  .bg-\[\#F2E9D8\],
   .bg-\[\#F8FAFC\],
   .bg-slate-50,
   .bg-slate-100,
@@ -380,6 +397,7 @@ html[data-theme="indigo"] :where(
   .bg-amber-50\/80,
   .bg-amber-50\/60,
   .bg-amber-50\/50,
+  .bg-amber-100,
   .bg-amber-100\/60,
   .bg-orange-50
 ):not(.slide-canvas-handle),
@@ -392,6 +410,8 @@ html[data-theme="obsidian"] :where(
   .bg-white\/70,
   .bg-\[\#FFFFFF\],
   .bg-\[\#FFFDFB\],
+  .bg-\[\#FDFBF7\],
+  .bg-\[\#F2E9D8\],
   .bg-\[\#F8FAFC\],
   .bg-slate-50,
   .bg-slate-100,
@@ -405,6 +425,7 @@ html[data-theme="obsidian"] :where(
   .bg-amber-50\/80,
   .bg-amber-50\/60,
   .bg-amber-50\/50,
+  .bg-amber-100,
   .bg-amber-100\/60,
   .bg-orange-50
 ):not(.slide-canvas-handle) {
@@ -496,12 +517,12 @@ a.from-\[\#C59B27\],
   font-weight: 600;
 }
 
-/* Strip noisy heavy drop shadows across cards in favor of crisp 1px borders */
-main :where(.shadow-xl, .shadow-2xl) {
+/* Strip noisy heavy drop shadows across cards in favor of crisp 1px borders + Apple specular highlight */
+main :where(.shadow-xl, .shadow-2xl):not(.theme-card):not(.glass-card):not(.glass-modal) {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
 }
 
-html[data-theme="obsidian"] main :where(.shadow-lg, .shadow-xl, .shadow-2xl) {
+html[data-theme="obsidian"] main :where(.shadow-lg, .shadow-xl, .shadow-2xl):not(.theme-card):not(.glass-card):not(.glass-modal) {
   box-shadow: none !important;
 }
 
@@ -1111,22 +1132,38 @@ html[data-kirtan-player="open"] #main-content {
 @keyframes pageEnter { from { opacity: 0; } to { opacity: 1; } }
 .page-enter { animation: pageEnter 200ms var(--ease-out-expo) both; }
 
-.theme-card {
+.theme-card,
+.glass-card,
+.sanctuary-glass,
+main article {
   background-color: var(--card-bg);
   border-color: var(--card-border);
   color: var(--text-primary);
-  transition: background-color 180ms ease-out, border-color 180ms ease-out;
+  -webkit-backdrop-filter: var(--card-backdrop);
+  backdrop-filter: var(--card-backdrop);
+  box-shadow: var(--card-highlight);
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out;
 }
 .theme-card-hover:hover {
   background-color: var(--card-hover);
   border-color: var(--accent-primary);
 }
 
+.glass-modal {
+  background-color: var(--modal-bg);
+  border-color: var(--modal-border);
+  color: var(--text-primary);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+  box-shadow: var(--modal-highlight);
+}
+
 /* Crisp 1px luminous border on dark cards & dark images so nothing blends into black */
 html[data-theme="indigo"] .theme-card,
-html[data-theme="obsidian"] .theme-card {
-  border: 1px solid var(--card-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+html[data-theme="obsidian"] .theme-card,
+html[data-theme="indigo"] .glass-card,
+html[data-theme="obsidian"] .glass-card {
+  border-color: var(--card-border);
 }
 html[data-theme="indigo"] article img,
 html[data-theme="obsidian"] article img,
@@ -1137,16 +1174,22 @@ html[data-theme="obsidian"] .dark-img-frame {
 }
 
 /* Live Admin Appearance Controls (`site_settings/appearance`) */
-html[data-card-surface="glass"] .theme-card {
-  background-color: color-mix(in srgb, var(--card-bg) 90%, transparent);
-  backdrop-filter: blur(6px);
-}
-html[data-card-surface="solid"] .theme-card {
+html[data-card-surface="glass"] .theme-card,
+html[data-card-surface="glass"] .glass-card {
   background-color: var(--card-bg);
+  -webkit-backdrop-filter: var(--card-backdrop);
+  backdrop-filter: var(--card-backdrop);
+}
+html[data-card-surface="solid"] .theme-card,
+html[data-card-surface="solid"] .glass-card,
+html[data-card-surface="solid"] main article {
+  background-color: color-mix(in srgb, var(--card-bg) 96%, var(--bg-primary));
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-html[data-card-surface="subtle-border"] .theme-card {
-  background-color: color-mix(in srgb, var(--card-bg) 55%, transparent);
+html[data-card-surface="subtle-border"] .theme-card,
+html[data-card-surface="subtle-border"] .glass-card {
+  background-color: color-mix(in srgb, var(--card-bg) 82%, transparent);
   border-color: color-mix(in srgb, var(--accent-primary) 26%, var(--card-border));
 }
 

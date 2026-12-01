@@ -343,10 +343,10 @@ export function HolaMahallaGame({
               type="button"
               disabled={raceState === "racing"}
               onClick={() => setSelectedSteedId(steed.id)}
-              className={`p-5 rounded-2xl border text-left transition-all flex flex-col justify-between ${
+              className={`theme-card p-5 rounded-2xl border text-left transition-all flex flex-col justify-between ${
                 isSelected
-                  ? "bg-[#1B2A20] text-[#FAF6EE] border-2 border-[#E5C158] shadow-xl"
-                  : "bg-[#F3ECE0] text-[#171917] border-[#C59B27]/40 hover:border-[#D97706]"
+                  ? "border-2 border-[#C59B27] shadow-xl ring-1 ring-[#C59B27]/40"
+                  : "border-[var(--card-border)] hover:border-[var(--accent-primary)]"
               }`}
             >
               <div>
@@ -355,8 +355,8 @@ export function HolaMahallaGame({
                     lang="pa"
                     className={`font-gurmukhi text-sm font-bold px-2.5 py-0.5 rounded border ${
                       isSelected
-                        ? "bg-[#121C15] text-[#E5C158] border-[#C59B27]/50"
-                        : "bg-[#FAF6EE] text-[#1B2A20] border-[#C59B27]/40"
+                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
+                        : "bg-[var(--bg-tertiary)] text-[var(--accent-text)] border-[var(--card-border)]"
                     }`}
                   >
                     {steed.numeral}
@@ -368,18 +368,12 @@ export function HolaMahallaGame({
                 </div>
                 <p
                   lang="pa"
-                  className={`font-gurmukhi text-sm font-semibold ${
-                    isSelected ? "text-[#E5C158]" : "text-[#D97706]"
-                  }`}
+                  className="font-gurmukhi text-sm font-semibold text-[var(--accent-text)]"
                 >
                   {steed.gurmukhi}
                 </p>
-                <h4 className="font-serif text-lg font-bold mt-0.5">{steed.name}</h4>
-                <p
-                  className={`text-xs mt-2 leading-relaxed ${
-                    isSelected ? "text-[#F3ECE0]/85" : "text-[#4A554E]"
-                  }`}
-                >
+                <h4 className="font-serif text-lg font-bold mt-0.5 text-[var(--theme-text-primary)]">{steed.name}</h4>
+                <p className="text-xs mt-2 leading-relaxed text-[var(--theme-text-muted)]">
                   {steed.lore}
                 </p>
               </div>
@@ -404,18 +398,18 @@ export function HolaMahallaGame({
       </div>
 
       {/* Step 2: Pre-Race Trivia Boost Card */}
-      <div className="p-6 rounded-2xl bg-[#F3ECE0] border border-[#C59B27]/50 text-[#171917] shadow-parchment">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#C59B27]/30">
+      <div className="theme-card p-6 rounded-2xl border border-[var(--card-border)] text-[var(--theme-text-primary)]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[var(--card-border)]">
           <div>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-[#D97706] font-bold">
+            <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent-text)] font-bold">
               Pre-Race Knowledge Boost (Optional +8% Speed Surge for {chosenSteed.name})
             </span>
-            <h4 className="text-lg font-serif font-bold text-[#171917] mt-0.5">
+            <h4 className="text-lg font-serif font-bold text-[var(--theme-text-primary)] mt-0.5">
               {currentTrivia.question}
             </h4>
           </div>
           {boostUnlocked && (
-            <span className="shrink-0 px-3 py-1 rounded-full bg-emerald-700 text-[#FAF6EE] text-xs font-bold">
+            <span className="shrink-0 px-3 py-1 rounded-full bg-emerald-700 text-white text-xs font-bold">
               ⚡ +8% Chardi Kala Boost Active!
             </span>
           )}
@@ -429,15 +423,15 @@ export function HolaMahallaGame({
               "p-3.5 rounded-xl border text-left text-xs sm:text-sm font-semibold transition ";
             if (triviaAnswered) {
               if (isCorrect) {
-                btnStyle += "bg-[#1B2A20] text-emerald-300 border-emerald-400";
+                btnStyle += "bg-emerald-950/80 text-emerald-300 border-emerald-400";
               } else if (isSelected) {
-                btnStyle += "bg-[#1B2A20] text-amber-300 border-amber-400";
+                btnStyle += "bg-amber-950/80 text-amber-300 border-amber-400";
               } else {
-                btnStyle += "bg-[#FAF6EE]/60 text-[#4A554E] border-[#C59B27]/25 opacity-65";
+                btnStyle += "bg-[var(--bg-tertiary)] text-[var(--theme-text-muted)] border-[var(--card-border)] opacity-65";
               }
             } else {
               btnStyle +=
-                "bg-[#FAF6EE] text-[#171917] border-[#C59B27]/45 hover:border-[#D97706] hover:bg-[#1B2A20] hover:text-[#FAF6EE]";
+                "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-[var(--card-border)] hover:border-[var(--accent-primary)] hover:bg-[var(--card-hover)]";
             }
 
             return (
@@ -455,7 +449,7 @@ export function HolaMahallaGame({
         </div>
 
         {triviaAnswered && (
-          <p className="mt-3 text-xs text-[#1B2A20] bg-[#FAF6EE] p-3 rounded-xl border border-[#C59B27]/35">
+          <p className="mt-3 text-xs text-[var(--theme-text-primary)] bg-[var(--bg-tertiary)] p-3 rounded-xl border border-[var(--card-border)]">
             <strong>Historical Note:</strong> {currentTrivia.explanation}
           </p>
         )}

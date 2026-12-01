@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSlideVariants } from "@/lib/motion-presets";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   COMMONS_ART,
   ChitrakariCardHeader,
@@ -212,126 +213,130 @@ function FoundationDetailModal({
   if (!item) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-hidden"
-    >
+    <ModalPortal>
       <div
-        className="w-full max-w-2xl max-h-[82vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden border"
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          color: "var(--text-primary)",
-          borderColor: "var(--border-subtle)",
+        role="dialog"
+        aria-modal="true"
+        aria-label={item.title}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
         }}
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-5 overflow-hidden"
       >
-        {/* Sticky Top Header */}
         <div
-          className="shrink-0 px-6 py-4 border-b flex justify-between items-center gap-4"
+          className="glass-modal w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-2xl overflow-hidden border"
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            color: "var(--theme-text-primary)",
+            borderColor: "var(--modal-border)",
           }}
         >
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span
-                className="text-[10px] font-bold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded border"
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--accent-text)",
-                }}
-              >
-                {item.category}
-              </span>
-              <span className="text-xs truncate" style={muted}>
-                {item.datesAndPlace}
-              </span>
+          {/* Sticky Top Header */}
+          <div
+            className="shrink-0 px-5 py-4 border-b flex justify-between items-start gap-4"
+            style={{
+              borderColor: "var(--card-border)",
+            }}
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span
+                  className="text-[10px] font-bold uppercase tracking-[0.2em] px-2.5 py-0.5 rounded border"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--card-border)",
+                    color: "var(--accent-text)",
+                  }}
+                >
+                  {item.category}
+                </span>
+                <span className="text-xs" style={muted}>
+                  {item.datesAndPlace}
+                </span>
+              </div>
+              <p lang="pa" className="font-gurmukhi text-lg font-semibold text-[#C59B27]">
+                {item.gurmukhi}
+              </p>
+              <h3 className="text-xl sm:text-2xl font-serif font-bold leading-snug" style={{ color: "var(--theme-text-primary)" }}>
+                {item.title}
+              </h3>
+              <p className="text-xs sm:text-sm font-semibold" style={{ color: "var(--accent-text)" }}>
+                {item.subtitle}
+              </p>
             </div>
-            <p lang="pa" className="font-gurmukhi text-lg font-semibold text-[#C59B27]">
-              {item.gurmukhi}
-            </p>
-            <h3 className="text-xl sm:text-2xl font-serif font-bold truncate" style={{ color: "var(--text-primary)" }}>
-              {item.title}
-            </h3>
-            <p className="text-xs sm:text-sm font-semibold" style={{ color: "var(--accent-text)" }}>
-              {item.subtitle}
-            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close historical modal"
+              className="shrink-0 px-3.5 py-2 rounded-xl border text-xs font-bold hover:border-[#C59B27] transition"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+                color: "var(--theme-text-primary)",
+              }}
+            >
+              ✕ Close
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close historical modal"
-            className="shrink-0 px-3.5 py-2 rounded-xl border text-xs font-bold hover:border-[#C59B27] transition"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-primary)",
-            }}
-          >
-            ✕ Close
-          </button>
-        </div>
 
-        {/* Independently Scrollable Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
-          <SlideBannerArtwork
-            artKey={item.artKey}
-            variant={item.artVariant}
-            title={item.title}
-          />
+          {/* Independently Scrollable Body */}
+          <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+            <SlideBannerArtwork
+              artKey={item.artKey}
+              variant={item.artVariant}
+              title={item.title}
+            />
 
+            <div
+              className="p-4 sm:p-5 rounded-2xl border space-y-2"
+              style={{
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
+              }}
+            >
+              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                ੧ · Historical Sakhi &amp; Biography
+              </h4>
+              <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--theme-text-primary)" }}>
+                {item.biography}
+              </p>
+            </div>
+
+            <div
+              className="p-4 sm:p-5 rounded-2xl border space-y-2"
+              style={{
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
+              }}
+            >
+              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                ੨ · Puratan Granth Citations ({item.puratanSource})
+              </h4>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--theme-text-primary)" }}>
+                {item.puratanCitation}
+              </p>
+            </div>
+
+            <div
+              className="p-4 sm:p-5 rounded-2xl border space-y-2"
+              style={{
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
+              }}
+            >
+              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                ੩ · Gurmat Significance
+              </h4>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--theme-text-primary)" }}>
+                {item.gurmatSignificance}
+              </p>
+            </div>
+          </div>
+
+          {/* Shrink-0 Footer */}
           <div
-            className="p-5 rounded-2xl border space-y-2"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-            }}
+            className="shrink-0 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 border-t"
+            style={{ borderColor: "var(--card-border)" }}
           >
-            <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-              ੧ · Historical Sakhi &amp; Biography
-            </h4>
-            <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--text-primary)" }}>
-              {item.biography}
-            </p>
-          </div>
-
-          <div
-            className="p-5 rounded-2xl border space-y-2"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-            }}
-          >
-            <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-              ੨ · Puratan Granth Citations ({item.puratanSource})
-            </h4>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
-              {item.puratanCitation}
-            </p>
-          </div>
-
-          <div
-            className="p-5 rounded-2xl border space-y-2"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-            }}
-          >
-            <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-              ੩ · Gurmat Significance
-            </h4>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
-              {item.gurmatSignificance}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
             <Link
               href="/granths"
               className="text-xs font-bold hover:underline"
@@ -342,14 +347,15 @@ function FoundationDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider"
+              style={{ color: "#14120F" }}
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
             >
               Done Reading
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
 
@@ -624,7 +630,7 @@ function SlideWho() {
   return (
     <div className="space-y-5">
       <GodModeBox id="foundations-who-intro" pageKey="foundations" label="Who is a Sikh Intro">
-        <div className="rounded-3xl border border-[#d4af37]/30 p-4 sm:p-6 space-y-5 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30" style={card}>
+        <div className="theme-card rounded-3xl border p-4 sm:p-6 space-y-5" style={card}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
             <div className="lg:col-span-5 min-w-0">
               <SlideBannerArtwork
@@ -1104,7 +1110,7 @@ function SlideFiveKs({
     <div className="space-y-5">
       {/* 2-Column Side-by-Side Hero Card */}
       <div
-        className="rounded-3xl border border-[#d4af37]/30 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30"
+        className="theme-card rounded-3xl border p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
         style={card}
       >
         <div className="lg:col-span-5 min-w-0">
@@ -1619,7 +1625,7 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
         ))}
       </div>
 
-      <div key={g.n} className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center animate-fade-in-up" style={card}>
+      <div key={g.n} className="theme-card rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center animate-fade-in-up" style={card}>
         <div className="lg:col-span-5 min-w-0">
           <FoundationCardArtwork
             artKey={g.art.artKey}
@@ -1769,7 +1775,7 @@ function SlidePyare({
   return (
     <div className="space-y-5">
       <div
-        className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
+        className="theme-card rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
         style={card}
       >
         <div className="lg:col-span-5 min-w-0">
@@ -1955,7 +1961,7 @@ function SlideSahibzaade({
   return (
     <div className="space-y-5">
       <div
-        className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
+        className="theme-card rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
         style={card}
       >
         <div className="lg:col-span-5 min-w-0">
@@ -2291,7 +2297,7 @@ function SlideToday() {
   return (
     <div className="space-y-5">
       <div
-        className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
+        className="theme-card rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
         style={card}
       >
         <div className="lg:col-span-5 min-w-0">

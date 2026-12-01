@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
@@ -30,7 +30,7 @@ import {
   useVerifiedLiveEdit,
   type InlineTopicEditData,
 } from "@/components/inline-cms-editor";
-import { AnimatedModal } from "@/components/animated-modal";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import { SikhiIcon } from "@/components/sikhi-icons";
 
 type MatriarchCategory =
@@ -370,6 +370,15 @@ export default function MatriarchsPage() {
     );
   }, [selectedCategory, searchQuery, cms, isVerifiedLiveEdit]);
 
+  useEffect(() => {
+    if (!activeProfile) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActiveProfile(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeProfile]);
+
   const layoutCfg = cms.layoutConfig || {};
   const searchPlaceholder = useGodModeTextValue(
     "matriarchs-search-placeholder",
@@ -440,13 +449,11 @@ export default function MatriarchsPage() {
         <GodModeBox id="matriarchs-hero-box" pageKey="matriarchs" label="Hero Section">
         <section
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
             fontFamily: heroOv?.fontFamily
               ? resolveCmsFontFamily(heroOv.fontFamily)
               : undefined,
           }}
-          className={`rounded-2xl border p-5 sm:p-8 md:p-10 min-w-0 max-w-full ${widthCls}`}
+          className={`theme-card rounded-2xl border p-5 sm:p-8 md:p-10 min-w-0 max-w-full ${widthCls}`}
         >
           <div className="flex justify-end mb-2">
             <InlineTopicEditor
@@ -545,17 +552,18 @@ export default function MatriarchsPage() {
 
         {/* Category Filter Pills & Search Bar */}
         <GodModeBox id="matriarchs-filter-search-bar" pageKey="matriarchs" label="Filter & Search Bar">
-        <section className="p-4 sm:p-6 rounded-2xl bg-[#1B2A20] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0 max-w-full">
+        <section className="theme-card p-4 sm:p-6 rounded-2xl border flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0 max-w-full">
           <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 max-w-full min-w-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition ${
+                style={selectedCategory === cat ? { color: "#14120F" } : undefined}
+                className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs transition ${
                   selectedCategory === cat
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] shadow-sm"
-                    : "bg-[#121C15] border border-[#C59B27]/35 text-[#4A554E] hover:border-[#C59B27]"
+                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold shadow-sm"
+                    : "bg-[var(--bg-tertiary)] border border-[var(--card-border)] text-[var(--theme-text-muted)] font-bold hover:border-[var(--accent-primary)] hover:text-[var(--theme-text-primary)]"
                 }`}
               >
                 <GodModeText
@@ -606,14 +614,11 @@ export default function MatriarchsPage() {
                 key={profile.id}
                 id={`topic-${profile.id}`}
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
                   fontFamily: ov?.fontFamily
                     ? resolveCmsFontFamily(ov.fontFamily)
                     : undefined,
                 }}
-                className={`h-full min-w-0 max-w-full rounded-2xl border p-5 sm:p-6 hover:border-[var(--accent-primary)] transition-colors duration-150 flex flex-col justify-between gap-5 scroll-mt-28 ${
+                className={`theme-card theme-card-hover h-full min-w-0 max-w-full rounded-2xl border p-5 sm:p-6 transition-colors duration-150 flex flex-col justify-between gap-5 scroll-mt-28 ${
                   liveEditMode ? "overflow-visible" : ""
                 } ${
                   (cms.archivedIds || []).includes(profile.id)
@@ -808,7 +813,8 @@ export default function MatriarchsPage() {
                   <button
                     type="button"
                     onClick={() => setActiveProfile(profile)}
-                    className="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+                    style={{ color: "#14120F" }}
+                    className="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
                   >
                     Read Biography →
                   </button>
@@ -820,8 +826,8 @@ export default function MatriarchsPage() {
         </section>
 
         {/* Expandable Biography & Primary Citation Modal */}
-        <AnimatedModal open={!!activeProfile}>
-          {activeProfile && (
+        {activeProfile && (
+          <ModalPortal>
             <div
               role="dialog"
               aria-modal="true"
@@ -831,43 +837,39 @@ export default function MatriarchsPage() {
                   setActiveProfile(null);
                 }
               }}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 overflow-hidden"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-5 overflow-hidden"
             >
               <div
                 style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
+                  borderColor: "var(--modal-border)",
+                  color: "var(--theme-text-primary)",
                 }}
-                className="w-full max-w-2xl max-h-[82vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden border"
+                className="glass-modal w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-2xl border overflow-hidden"
               >
-                {/* Sticky Top Header */}
+                {/* Shrink-0 Top Header */}
                 <div
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                  className="shrink-0 px-6 py-4 border-b flex justify-between items-center gap-4"
+                  style={{ borderColor: "var(--card-border)" }}
+                  className="shrink-0 px-5 py-4 border-b flex justify-between items-start gap-4"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-800 px-2.5 py-0.5 rounded bg-amber-100 border border-amber-600/30">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent-text)] px-2.5 py-0.5 rounded bg-[var(--bg-tertiary)] border border-[var(--card-border)]">
                         {activeProfile.category}
                       </span>
-                      <span className="text-xs text-zinc-600">
+                      <span className="text-xs text-[var(--theme-text-muted)]">
                         {activeProfile.era} • {activeProfile.region}
                       </span>
                     </div>
                     <p
                       lang="pa"
-                      className="font-gurmukhi text-lg font-semibold text-amber-700"
+                      className="font-gurmukhi text-lg font-semibold text-[var(--accent-text)]"
                     >
                       {activeProfile.gurmukhiName}
                     </p>
-                    <h2 className="text-xl sm:text-2xl font-serif font-bold text-zinc-900 truncate">
+                    <h2 className="text-xl sm:text-2xl font-serif font-bold text-[var(--theme-text-primary)] leading-snug">
                       {activeProfile.name}
                     </h2>
-                    <p className="text-xs sm:text-sm font-semibold text-amber-800 mt-0.5">
+                    <p className="text-xs sm:text-sm font-semibold text-[var(--accent-text)] mt-0.5">
                       {activeProfile.roleTitle}
                     </p>
                   </div>
@@ -876,14 +878,14 @@ export default function MatriarchsPage() {
                     type="button"
                     onClick={() => setActiveProfile(null)}
                     aria-label="Close biography modal"
-                    className="shrink-0 px-3.5 py-2 rounded-xl border border-amber-700/35 bg-white text-zinc-900 text-xs font-bold hover:border-amber-700 transition"
+                    className="shrink-0 px-3.5 py-2 rounded-xl border border-[var(--card-border)] bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] text-xs font-bold hover:border-[var(--accent-primary)] transition"
                   >
                     ✕ Close
                   </button>
                 </div>
 
                 {/* Independently Scrollable Body */}
-                <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-5">
+                <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
                   <EditableHeritageImage
                     imageKey={`matriarch-${activeProfile.id}`}
                     legacyKeys={[activeProfile.id, `chitrakari-${activeProfile.id}`]}
@@ -916,54 +918,59 @@ export default function MatriarchsPage() {
                   />
 
                   <div className="space-y-4">
-                    <div className="p-5 rounded-2xl bg-[#F2E9D8] border border-amber-700/25 space-y-2">
-                      <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-amber-800">
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-2">
+                      <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-text)]">
                         ੧ · Historical Biography &amp; Sovereign Contributions
                       </h3>
-                      <p className="text-sm sm:text-base leading-relaxed text-zinc-900">
+                      <p className="text-sm sm:text-base leading-relaxed text-[var(--theme-text-primary)]">
                         {activeProfile.fullBiography}
                       </p>
                     </div>
 
-                    <div className="p-5 rounded-2xl bg-[#F2E9D8] border border-amber-700/25 space-y-2">
-                      <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-amber-800">
+                    <div className="p-4 sm:p-5 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-2">
+                      <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-text)]">
                         ੨ · Confronting Historiographical Silence
                       </h3>
-                      <p className="text-sm leading-relaxed text-zinc-800">
+                      <p className="text-sm leading-relaxed text-[var(--theme-text-primary)]">
                         {activeProfile.historiographicalNote}
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#F2E9D8] border border-amber-700/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                      <span className="font-bold uppercase tracking-wider text-amber-800">
+                    <div className="p-4 rounded-2xl bg-[var(--card-bg)] border border-[var(--card-border)] text-[var(--theme-text-primary)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <span className="font-bold uppercase tracking-wider text-[var(--accent-text)]">
                         Primary Historical &amp; Scriptural Citation:
                       </span>
-                      <span className="font-semibold text-zinc-900">
+                      <span className="font-semibold text-[var(--theme-text-primary)]">
                         {activeProfile.primaryCitation}
                       </span>
                     </div>
                   </div>
+                </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-amber-700/20">
-                    <Link
-                      href="/ask"
-                      className="text-xs font-bold text-amber-800 hover:underline"
-                    >
-                      Research {activeProfile.name} in Scriptural Inquiry →
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => setActiveProfile(null)}
-                      className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider"
-                    >
-                      Done Reading
-                    </button>
-                  </div>
+                {/* Shrink-0 Bottom Footer */}
+                <div
+                  style={{ borderColor: "var(--card-border)" }}
+                  className="shrink-0 px-5 py-3.5 border-t flex flex-wrap items-center justify-between gap-3"
+                >
+                  <Link
+                    href="/ask"
+                    className="text-xs font-bold text-[var(--accent-text)] hover:underline"
+                  >
+                    Research {activeProfile.name} in Scriptural Inquiry →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setActiveProfile(null)}
+                    style={{ color: "#14120F" }}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+                  >
+                    Done Reading
+                  </button>
                 </div>
               </div>
             </div>
-          )}
-        </AnimatedModal>
+          </ModalPortal>
+        )}
       </main>
 
       <GodModeBox id="matriarchs-footer-box" pageKey="matriarchs" label="Page Footer">

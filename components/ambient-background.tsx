@@ -25,14 +25,14 @@ export function AmbientBackground() {
         <div
           style={{
             background:
-              "radial-gradient(circle at 50% 46%, var(--watermark-gold-glow) 0%, var(--watermark-glow) 40%, transparent 72%)",
+              "radial-gradient(circle at 50% 48%, var(--watermark-gold-glow) 0%, var(--watermark-glow) 42%, transparent 74%)",
           }}
-          className="pointer-events-none absolute -inset-28 sm:-inset-36 rounded-full"
+          className="pointer-events-none absolute -inset-36 sm:-inset-48 rounded-full"
         />
 
         {/* Static centered emblem + LearnSikhi wordmark lockup */}
         <div
-          style={{ opacity: "var(--watermark-opacity, 0.11)" }}
+          style={{ opacity: "var(--watermark-opacity, 0.14)" }}
           className="relative flex flex-col items-center justify-center gap-3.5 scale-125 sm:scale-150"
         >
           <BrandLogo size="xl" adaptiveBackdrop={false} />

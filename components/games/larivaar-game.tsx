@@ -575,8 +575,8 @@ export function LarivaarGame({
             onClick={() => setActiveSubMode("padchhed")}
             className={`px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-[0.16em] transition ${
               activeSubMode === "padchhed"
-                ? "bg-[#E5C158] text-[#171917] shadow-sm"
-                : "bg-[#1B2A20] text-[#F3ECE0] border border-[#C59B27]/35 hover:border-[#C59B27]"
+                ? "bg-[#E5C158] text-[#14120F] shadow-sm"
+                : "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border border-[var(--card-border)] hover:border-[var(--accent-primary)]"
             }`}
           >
             ੧ · Mode A: Larivaar Word Splitting {padchhedVerified ? `(${padchhedScore}%)` : ""}
@@ -585,8 +585,8 @@ export function LarivaarGame({
             onClick={() => setActiveSubMode("arth")}
             className={`px-5 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-[0.16em] transition ${
               activeSubMode === "arth"
-                ? "bg-[#E5C158] text-[#171917] shadow-sm"
-                : "bg-[#1B2A20] text-[#F3ECE0] border border-[#C59B27]/35 hover:border-[#C59B27]"
+                ? "bg-[#E5C158] text-[#14120F] shadow-sm"
+                : "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border border-[var(--card-border)] hover:border-[var(--accent-primary)]"
             }`}
           >
             ੨ · Mode B: Arth &amp; Vocabulary Contemplation
@@ -596,13 +596,13 @@ export function LarivaarGame({
 
       {/* MODE A: LARIVAAR WORD SPLITTING */}
       {activeSubMode === "padchhed" && (
-        <div className="p-6 md:p-8 rounded-2xl bg-[#F3ECE0] border border-[#C59B27]/50 text-[#171917] shadow-parchment space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#C59B27]/30 pb-4">
+        <div className="theme-card p-6 md:p-8 rounded-2xl border border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--card-border)] pb-4">
             <div>
-              <span className="text-[11px] uppercase tracking-[0.2em] text-[#D97706] font-semibold">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent-text)] font-semibold">
                 Interactive Manuscript Splitter
               </span>
-              <h4 className="text-xl font-serif font-bold text-[#171917] mt-0.5">
+              <h4 className="text-xl font-serif font-bold text-[var(--theme-text-primary)] mt-0.5">
                 Click Between Gurmukhi Aksharas to Place Word Breaks ({userSplits.length} /{" "}
                 {trueSplits.length} Breaks)
               </h4>
@@ -612,7 +612,7 @@ export function LarivaarGame({
                 type="button"
                 onClick={giveHintSplit}
                 disabled={padchhedVerified}
-                className="px-3.5 py-2 rounded-lg border border-[#C59B27] bg-[#FAF6EE] text-xs font-semibold text-[#1B2A20] hover:bg-[#C59B27]/20 disabled:opacity-40 transition"
+                className="px-3.5 py-2 rounded-lg border border-[var(--card-border)] bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--accent-text)] hover:border-[var(--accent-primary)] disabled:opacity-40 transition"
               >
                 Reveal 1 Word Boundary
               </button>
@@ -620,7 +620,7 @@ export function LarivaarGame({
                 type="button"
                 onClick={() => setUserSplits([])}
                 disabled={padchhedVerified || userSplits.length === 0}
-                className="px-3.5 py-2 rounded-lg border border-[#C59B27]/50 bg-[#FAF6EE] text-xs font-semibold text-[#4A554E] hover:text-[#171917] disabled:opacity-40 transition"
+                className="px-3.5 py-2 rounded-lg border border-[var(--card-border)] bg-[var(--bg-tertiary)] text-xs font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text-primary)] disabled:opacity-40 transition"
               >
                 Clear Splits
               </button>
@@ -688,15 +688,15 @@ export function LarivaarGame({
 
           {/* Live Padchhed Preview */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-[#FAF6EE] border border-[#C59B27]/40">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-[#4A554E] font-semibold mb-2">
+            <div className="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--card-border)]">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[var(--theme-text-muted)] font-semibold mb-2">
                 Your Current Padchhed Words ({userWordsPreview.length} words)
               </p>
               <div lang="pa" className="flex flex-wrap gap-2">
                 {userWordsPreview.map((w, i) => (
                   <span
                     key={i}
-                    className="px-3 py-1 rounded-lg bg-[#1B2A20] text-[#E5C158] font-gurmukhi text-lg border border-[#C59B27]/40"
+                    className="px-3 py-1 rounded-lg bg-[var(--card-bg)] text-[var(--accent-text)] font-gurmukhi text-lg border border-[var(--card-border)]"
                   >
                     {w}
                   </span>
@@ -705,12 +705,12 @@ export function LarivaarGame({
             </div>
 
             {padchhedVerified ? (
-              <div className="p-4 rounded-xl bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27]">
+              <div className="p-4 rounded-xl bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border border-[#C59B27]">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] uppercase tracking-[0.18em] text-[#E5C158] font-semibold">
+                  <span className="text-[11px] uppercase tracking-[0.18em] text-[var(--accent-text)] font-semibold">
                     Canonical Padchhed ({challenge.words.length} words)
                   </span>
-                  <span className="px-2.5 py-0.5 rounded bg-[#D97706] text-[#171917] text-xs font-bold">
+                  <span className="px-2.5 py-0.5 rounded bg-[#D97706] text-[#14120F] text-xs font-bold">
                     Accuracy: {padchhedScore}%
                   </span>
                 </div>
@@ -718,7 +718,7 @@ export function LarivaarGame({
                   {challenge.words.map((w, i) => (
                     <span
                       key={i}
-                      className="px-3 py-1 rounded-lg bg-[#121C15] text-[#FAF6EE] font-gurmukhi text-lg border border-[#C59B27]/45"
+                      className="px-3 py-1 rounded-lg bg-[var(--card-bg)] text-[var(--theme-text-primary)] font-gurmukhi text-lg border border-[var(--card-border)]"
                     >
                       {w}
                     </span>
@@ -726,8 +726,8 @@ export function LarivaarGame({
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-xl bg-[#FAF6EE] border border-[#C59B27]/40 flex flex-col justify-between">
-                <p className="text-xs text-[#4A554E] leading-relaxed">
+              <div className="p-4 rounded-xl bg-[var(--bg-tertiary)] border border-[var(--card-border)] flex flex-col justify-between">
+                <p className="text-xs text-[var(--theme-text-muted)] leading-relaxed">
                   This Pangti contains <strong>{challenge.words.length} Padchhed words</strong> (so
                   there are <strong>{trueSplits.length} word boundaries</strong>). Once you have
                   placed your splits, verify your Padchhed below.
@@ -735,7 +735,8 @@ export function LarivaarGame({
                 <button
                   type="button"
                   onClick={verifyPadchhed}
-                  className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917] font-semibold text-xs uppercase tracking-wider hover:brightness-105 transition"
+                  style={{ color: "#14120F" }}
+                  className="mt-3 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold text-xs uppercase tracking-wider hover:brightness-105 transition"
                 >
                   Verify Padchhed &amp; Continue to Mode B →
                 </button>
@@ -764,16 +765,16 @@ export function LarivaarGame({
 
       {/* MODE B: ARTH INTERPRETATION & SHABAD-ARTH VOCABULARY MATCH */}
       {activeSubMode === "arth" && (
-        <div className="p-6 md:p-8 rounded-2xl bg-[#F3ECE0] border border-[#C59B27]/50 text-[#171917] shadow-parchment space-y-8">
+        <div className="theme-card p-6 md:p-8 rounded-2xl border border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-8">
           {/* 1. Philosophical Interpretation Question */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#D97706]">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-text)]">
                 Part I · Gurmat Veechar (Philosophical Interpretation)
               </span>
               <span className="h-[1px] flex-1 bg-[#C59B27]/35" />
             </div>
-            <h4 className="text-lg md:text-xl font-serif font-bold text-[#171917]">
+            <h4 className="text-lg md:text-xl font-serif font-bold text-[var(--theme-text-primary)]">
               {challenge.arthQuestion}
             </h4>
 
@@ -784,11 +785,11 @@ export function LarivaarGame({
                   "w-full text-left p-4 rounded-xl border transition-all text-sm leading-relaxed ";
                 if (isSelected) {
                   cardClass += opt.isCorrect
-                    ? "bg-[#1B2A20] text-[#FAF6EE] border-emerald-400 shadow-md"
-                    : "bg-[#1B2A20] text-[#FAF6EE] border-[#D97706] shadow-md";
+                    ? "bg-emerald-950/75 text-emerald-100 border-emerald-400 shadow-md"
+                    : "bg-amber-950/75 text-amber-100 border-[#D97706] shadow-md";
                 } else {
                   cardClass +=
-                    "bg-[#FAF6EE] text-[#171917] border-[#C59B27]/40 hover:border-[#D97706]";
+                    "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-[var(--card-border)] hover:border-[var(--accent-primary)]";
                 }
 
                 return (
@@ -824,18 +825,18 @@ export function LarivaarGame({
           {/* 2. Gurbani Vocabulary Matching */}
           <div className="space-y-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[#D97706]">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-text)]">
                 Part II · Shabad-Arth Vocabulary Match ({Object.keys(matchedVocab).length} /{" "}
                 {challenge.vocabPairs.length} Matched)
               </span>
               <span className="h-[1px] flex-1 bg-[#C59B27]/35" />
             </div>
-            <p className="text-xs text-[#4A554E]">
+            <p className="text-xs text-[var(--theme-text-muted)]">
               Click a Gurmukhi term on the left, then click its contextual meaning on the right:
             </p>
 
             {vocabFeedback && (
-              <p className="text-xs font-semibold text-[#1B2A20] bg-[#FAF6EE] px-3.5 py-2 rounded-lg border border-[#C59B27]/40">
+              <p className="text-xs font-semibold text-[var(--theme-text-primary)] bg-[var(--bg-tertiary)] px-3.5 py-2 rounded-lg border border-[var(--card-border)]">
                 {vocabFeedback}
               </p>
             )}
@@ -853,10 +854,10 @@ export function LarivaarGame({
                       onClick={() => setSelectedVocabTerm(pair.gurmukhi)}
                       className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between transition ${
                         matched
-                          ? "bg-[#1B2A20]/90 text-[#E5C158] border-emerald-500/50 opacity-80"
+                          ? "bg-emerald-950/70 text-emerald-200 border-emerald-500/50 opacity-80"
                           : active
-                          ? "bg-[#1B2A20] text-[#FAF6EE] border-[#D97706] ring-2 ring-[#D97706]/40"
-                          : "bg-[#FAF6EE] text-[#171917] border-[#C59B27]/40 hover:border-[#C59B27]"
+                          ? "bg-[var(--card-hover)] text-[var(--theme-text-primary)] border-[#D97706] ring-2 ring-[#D97706]/40"
+                          : "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-[var(--card-border)] hover:border-[var(--accent-primary)]"
                       }`}
                     >
                       <div>
@@ -884,8 +885,8 @@ export function LarivaarGame({
                       onClick={() => handleVocabMeaningClick(pair.meaning)}
                       className={`w-full p-3.5 rounded-xl border text-left text-sm transition ${
                         isAlreadyUsed
-                          ? "bg-[#1B2A20]/80 text-[#F3ECE0]/70 border-emerald-500/40"
-                          : "bg-[#FAF6EE] text-[#171917] border-[#C59B27]/40 hover:border-[#D97706] hover:bg-[#1B2A20] hover:text-[#FAF6EE]"
+                          ? "bg-emerald-950/60 text-emerald-200 border-emerald-500/40"
+                          : "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-[var(--card-border)] hover:border-[var(--accent-primary)] hover:bg-[var(--card-hover)]"
                       }`}
                     >
                       <p className="font-medium">{pair.meaning}</p>
@@ -902,10 +903,10 @@ export function LarivaarGame({
           </div>
 
           {/* Completion & Philosophical Commentary Reveal */}
-          <div className="pt-4 border-t border-[#C59B27]/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-xs text-[#4A554E]">
+          <div className="pt-4 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-xs text-[var(--theme-text-muted)]">
               {!padchhedVerified && (
-                <span className="text-[#D97706] font-semibold">
+                <span className="text-[var(--accent-text)] font-semibold">
                   Tip: Complete Mode A (Verify Padchhed) first to unlock the full +15 Coins reward.
                 </span>
               )}
@@ -916,12 +917,12 @@ export function LarivaarGame({
                 </span>
               )}
               {canClaimReward && !alreadyClaimed && (
-                <span className="text-[#1B2A20] font-semibold">
+                <span className="text-[var(--accent-text)] font-semibold">
                   Both modes complete! Claim your Knowledge Coins &amp; unlock the full exegesis.
                 </span>
               )}
               {alreadyClaimed && (
-                <span className="text-emerald-800 font-semibold">
+                <span className="text-emerald-500 font-semibold">
                   ✓ Knowledge Coins claimed for this Pangti! Explore another folio above.
                 </span>
               )}
@@ -931,7 +932,8 @@ export function LarivaarGame({
               type="button"
               disabled={!canClaimReward || alreadyClaimed}
               onClick={handleClaimChallengeReward}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917] font-semibold text-xs uppercase tracking-wider shadow-sm hover:brightness-105 disabled:opacity-40 transition"
+              style={{ color: "#14120F" }}
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold text-xs uppercase tracking-wider shadow-sm hover:brightness-105 disabled:opacity-40 transition"
             >
               {alreadyClaimed
                 ? "Coins Awarded ✓"

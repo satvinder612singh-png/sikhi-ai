@@ -431,28 +431,28 @@ export function BujhartoSakhiGame({
 
       {/* TAB 1: "WHO AM I?" HISTORICAL RIDDLES (BUJHARTAN) */}
       {arcadeTab === "bujharto" && (
-        <div className="p-6 md:p-8 rounded-2xl bg-[#F3ECE0] border-2 border-[#C59B27]/55 text-[#171917] shadow-parchment space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#C59B27]/30 pb-4">
+        <div className="theme-card p-6 md:p-8 rounded-2xl border-2 border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--card-border)] pb-4">
             <div className="flex items-center gap-2.5">
               <span
                 lang="pa"
-                className="font-gurmukhi text-base font-bold px-3 py-1 rounded-lg bg-[#1B2A20] text-[#E5C158] border border-[#C59B27]/40"
+                className="font-gurmukhi text-base font-bold px-3 py-1 rounded-lg bg-[var(--bg-tertiary)] text-[var(--accent-text)] border border-[var(--card-border)]"
               >
                 {currentRiddle.numeral}
               </span>
               <div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-[#D97706] font-bold block">
+                <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent-text)] font-bold block">
                   Bujharto Riddle #{(riddleIdx % BUJHARTAN_RIDDLES.length) + 1} of{" "}
                   {BUJHARTAN_RIDDLES.length} • {currentRiddle.category}
                 </span>
-                <h4 className="text-xl font-serif font-bold text-[#171917]">
+                <h4 className="text-xl font-serif font-bold text-[var(--theme-text-primary)]">
                   ਬੁਝਾਰਤ: Who Am I in Sikh History?
                 </h4>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="px-3.5 py-1.5 rounded-full bg-[#1B2A20] text-[#E5C158] border border-[#C59B27]/40 text-xs font-bold">
+              <span className="px-3.5 py-1.5 rounded-full bg-[var(--bg-tertiary)] text-[var(--accent-text)] border border-[var(--card-border)] text-xs font-bold">
                 Current Streak: {riddleStreak} 🔥 (+5 Coins / Answer)
               </span>
             </div>
@@ -463,9 +463,9 @@ export function BujhartoSakhiGame({
             {currentRiddle.clues.slice(0, revealedClues).map((clue, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-xl bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27]/40 flex items-start gap-3"
+                className="p-4 rounded-xl bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border border-[var(--card-border)] flex items-start gap-3"
               >
-                <span className="px-2.5 py-0.5 rounded bg-[#C59B27]/20 border border-[#C59B27]/40 text-xs font-bold text-[#E5C158] shrink-0">
+                <span className="px-2.5 py-0.5 rounded bg-[var(--card-bg)] border border-[var(--card-border)] text-xs font-bold text-[var(--accent-text)] shrink-0">
                   Clue {idx + 1}
                 </span>
                 <p className="text-sm md:text-base leading-relaxed">{clue}</p>
@@ -476,7 +476,7 @@ export function BujhartoSakhiGame({
               <button
                 type="button"
                 onClick={() => setRevealedClues(3)}
-                className="text-xs font-semibold text-[#D97706] hover:underline"
+                className="text-xs font-semibold text-[var(--accent-text)] hover:underline"
               >
                 + Reveal Clue 3 for an extra hint
               </button>
@@ -493,15 +493,15 @@ export function BujhartoSakhiGame({
                 "p-4 rounded-xl border text-left font-serif text-base font-bold transition ";
               if (selectedRiddleAnswer !== null) {
                 if (isCorrect) {
-                  btnClass += "bg-[#1B2A20] text-emerald-300 border-2 border-emerald-400 shadow-lg";
+                  btnClass += "bg-emerald-950/80 text-emerald-300 border-2 border-emerald-400 shadow-lg";
                 } else if (isSelected) {
-                  btnClass += "bg-[#1B2A20] text-amber-300 border-2 border-amber-400";
+                  btnClass += "bg-amber-950/80 text-amber-300 border-2 border-amber-400";
                 } else {
-                  btnClass += "bg-[#FAF6EE]/60 text-[#4A554E] border-[#C59B27]/25 opacity-60";
+                  btnClass += "bg-[var(--bg-tertiary)] text-[var(--theme-text-muted)] border-[var(--card-border)] opacity-60";
                 }
               } else {
                 btnClass +=
-                  "bg-[#FAF6EE] text-[#171917] border-[#C59B27]/50 hover:bg-[#1B2A20] hover:text-[#E5C158] hover:border-[#D97706]";
+                  "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-[var(--card-border)] hover:border-[var(--accent-primary)] hover:bg-[var(--card-hover)]";
               }
 
               return (
@@ -544,13 +544,13 @@ export function BujhartoSakhiGame({
       {/* TAB 2: GURMUKHI PAINTI AKHAR MEMORY MATCH & 35-LETTER EXPLORER */}
       {arcadeTab === "painti" && (
         <div className="space-y-8">
-          <div className="p-6 md:p-8 rounded-2xl bg-[#F3ECE0] border-2 border-[#C59B27]/55 text-[#171917] shadow-parchment space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#C59B27]/30 pb-4">
+          <div className="theme-card p-6 md:p-8 rounded-2xl border-2 border-[var(--card-border)] text-[var(--theme-text-primary)] space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--card-border)] pb-4">
               <div>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-[#D97706] font-bold">
+                <span className="text-[11px] uppercase tracking-[0.2em] text-[var(--accent-text)] font-bold">
                   Gurmukhi Literacy Memory Challenge (+5 Coins &amp; Painti Master Badge)
                 </span>
-                <h4 className="text-xl font-serif font-bold text-[#171917] mt-0.5">
+                <h4 className="text-xl font-serif font-bold text-[var(--theme-text-primary)] mt-0.5">
                   Match Each Gurmukhi Akhar to Its Sacred Word ({matchedPairIds.length} /{" "}
                   {PAINTI_MEMORY_SET.length} Pairs Matched)
                 </h4>
@@ -558,14 +558,14 @@ export function BujhartoSakhiGame({
               <button
                 type="button"
                 onClick={resetPaintiMemory}
-                className="px-4 py-2 rounded-xl bg-[#1B2A20] text-[#E5C158] border border-[#C59B27] text-xs font-semibold uppercase tracking-wider hover:bg-[#D97706] hover:text-[#171917] transition"
+                className="px-4 py-2 rounded-xl bg-[var(--bg-tertiary)] text-[var(--accent-text)] border border-[var(--card-border)] text-xs font-semibold uppercase tracking-wider hover:border-[var(--accent-primary)] transition"
               >
                 Shuffle &amp; Play Again
               </button>
             </div>
 
             {allPairsMatched && (
-              <div className="p-4 rounded-xl bg-[#1B2A20] text-[#FAF6EE] border border-emerald-400 flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-emerald-950/70 text-emerald-200 border border-emerald-400 flex items-center justify-between">
                 <p className="text-sm font-semibold text-emerald-300">
                   🎉 Waheguru! You matched all 6 Gurmukhi Painti Akhar pairs (+5 Knowledge Coins &amp;
                   Painti Master badge unlocked)!
@@ -587,10 +587,10 @@ export function BujhartoSakhiGame({
                     onClick={() => handleCardFlip(card.uid)}
                     className={`h-28 rounded-2xl border p-3 flex flex-col items-center justify-center text-center transition-all ${
                       isMatched
-                        ? "bg-[#1B2A20] text-[#E5C158] border-2 border-emerald-400 shadow-md"
+                        ? "bg-[var(--bg-tertiary)] text-[var(--accent-text)] border-2 border-emerald-400 shadow-md"
                         : isFlipped
-                        ? "bg-[#1B2A20] text-[#FAF6EE] border-2 border-[#D97706] shadow-lg"
-                        : "bg-[#FAF6EE] text-[#1B2A20] border-[#C59B27]/50 hover:border-[#D97706] hover:bg-[#1B2A20] hover:text-[#E5C158]"
+                        ? "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-2 border-[var(--accent-primary)] shadow-lg"
+                        : "bg-[var(--bg-tertiary)] text-[var(--theme-text-primary)] border-[var(--card-border)] hover:border-[var(--accent-primary)] hover:bg-[var(--card-hover)]"
                     }`}
                   >
                     {isFlipped ? (

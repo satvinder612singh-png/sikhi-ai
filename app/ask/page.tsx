@@ -99,10 +99,9 @@ function AskContent() {
 
         <div
           style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
+            borderColor: "var(--card-border)",
           }}
-          className="border rounded-2xl p-5"
+          className="theme-card border rounded-2xl p-5"
         >
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
             <input
@@ -132,27 +131,28 @@ function AskContent() {
         </div>
 
         {loading && (
-          <div className="mt-8 bg-[#1B2A20] border border-[#C59B27]/40 rounded-2xl p-8 animate-pulse">
-            <div className="text-[#E5C158] text-xs uppercase tracking-[0.22em] mb-4">
+          <div className="mt-8 theme-card border border-[var(--card-border)] rounded-2xl p-8 animate-pulse">
+            <div className="text-[var(--accent-text)] text-xs uppercase tracking-[0.22em] mb-4">
               Consulting Sri Guru Granth Sahib Ji &amp; Historical Archives...
             </div>
             <div className="space-y-3">
-              <div className="h-4 bg-[#FAF6EE]/15 rounded w-11/12" />
-              <div className="h-4 bg-[#FAF6EE]/10 rounded w-full" />
-              <div className="h-4 bg-[#FAF6EE]/10 rounded w-4/5" />
+              <div className="h-4 bg-current opacity-15 rounded w-11/12" />
+              <div className="h-4 bg-current opacity-10 rounded w-full" />
+              <div className="h-4 bg-current opacity-10 rounded w-4/5" />
             </div>
           </div>
         )}
 
         {!loading && error && (
-          <div className="mt-8 bg-[#1B2A20] border border-[#D97706] rounded-2xl p-6 text-center text-[#FAF6EE]">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#D97706] font-semibold mb-2">
+          <div className="mt-8 theme-card border border-[#D97706] rounded-2xl p-6 text-center text-[var(--theme-text-primary)]">
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-text)] font-semibold mb-2">
               Archival Notice
             </p>
-            <p className="text-[#E5C158] font-medium mb-4">{error}</p>
+            <p className="text-[var(--accent-text)] font-medium mb-4">{error}</p>
             <button
               onClick={() => askQuestion(question)}
-              className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917] font-semibold text-sm"
+              style={{ color: "#14120F" }}
+              className="px-4 py-2 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold text-sm"
             >
               Repeat Inquiry
             </button>
@@ -161,24 +161,24 @@ function AskContent() {
 
         {!loading && result && (
           <div className="mt-8 space-y-6">
-            <div className="bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27]/45 rounded-2xl p-7 shadow-xl">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[#C59B27]/25">
+            <div className="theme-card text-[var(--theme-text-primary)] border border-[var(--card-border)] rounded-2xl p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-[var(--card-border)]">
                 <div className="flex items-center gap-2.5">
                   <span
                     lang="pa"
-                    className="font-gurmukhi text-sm font-bold text-[#E5C158] px-2.5 py-0.5 rounded bg-[#121C15] border border-[#C59B27]/40"
+                    className="font-gurmukhi text-sm font-bold text-[var(--accent-text)] px-2.5 py-0.5 rounded bg-[var(--bg-tertiary)] border border-[var(--card-border)]"
                   >
                     ੴ
                   </span>
-                  <span className="text-xs uppercase tracking-[0.22em] text-[#E5C158] font-semibold">
+                  <span className="text-xs uppercase tracking-[0.22em] text-[var(--accent-text)] font-semibold">
                     Gurbani &amp; Historical Synthesis
                   </span>
                 </div>
-                <span className="text-[11px] uppercase tracking-[0.18em] text-[#F3ECE0]/80 bg-[#121C15] px-3 py-1 rounded border border-[#C59B27]/30">
+                <span className="text-[11px] uppercase tracking-[0.18em] text-[var(--theme-text-muted)] bg-[var(--bg-tertiary)] px-3 py-1 rounded border border-[var(--card-border)]">
                   PRIMARY &amp; CANONICAL RECORD
                 </span>
               </div>
-              <div className="space-y-4 text-[#F3ECE0] leading-relaxed">
+              <div className="space-y-4 text-[var(--theme-text-primary)] leading-relaxed">
                 {result.paragraphs.map((para: string, idx: number) => (
                   <p key={idx} className="leading-7">
                     {para}
@@ -190,7 +190,7 @@ function AskContent() {
             {result.sources && result.sources.length > 0 && (
               <div>
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="text-xs uppercase tracking-[0.22em] text-[#D97706] font-semibold">
+                  <span className="text-xs uppercase tracking-[0.22em] text-[var(--accent-text)] font-semibold">
                     Referenced Scriptural &amp; Historical Folios
                   </span>
                   <span className="h-[1px] flex-1 bg-[#C59B27]/35" />
@@ -199,33 +199,33 @@ function AskContent() {
                   {result.sources.map((src: any, index: number) => (
                     <div
                       key={src.id}
-                      className="bg-[#F3ECE0] text-[#171917] border border-[#C59B27]/45 rounded-xl p-5 shadow-parchment"
+                      className="theme-card bg-[var(--card-bg)] text-[var(--theme-text-primary)] border border-[var(--card-border)] rounded-xl p-5"
                     >
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
                           <span
                             lang="pa"
-                            className="font-gurmukhi text-xs font-bold px-2 py-0.5 rounded bg-[#1B2A20] text-[#E5C158]"
+                            className="font-gurmukhi text-xs font-bold px-2 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--accent-text)] border border-[var(--card-border)]"
                           >
                             {GURMUKHI_NUMERALS[index] || "੧"}
                           </span>
-                          <span className="text-[11px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] text-[#E5C158]">
+                          <span className="text-[11px] uppercase tracking-wider font-semibold px-2.5 py-0.5 rounded bg-[var(--bg-tertiary)] text-[var(--accent-text)] border border-[var(--card-border)]">
                             {src.category}
                           </span>
                         </div>
-                        <span className="text-xs text-[#4A554E] font-medium">
+                        <span className="text-xs text-[var(--theme-text-muted)] font-medium">
                           {src.reference}
                         </span>
                       </div>
-                      <h3 className="font-serif font-bold text-lg text-[#171917]">
+                      <h3 className="font-serif font-bold text-lg text-[var(--theme-text-primary)]">
                         {src.title}
                       </h3>
                       {src.gurmukhi && (
-                        <p lang="pa" className="font-gurmukhi text-[#D97706] text-sm mt-1">
+                        <p lang="pa" className="font-gurmukhi text-[var(--accent-text)] text-sm mt-1">
                           {src.gurmukhi}
                         </p>
                       )}
-                      <p className="text-[#4A554E] text-xs mt-2 leading-relaxed">
+                      <p className="text-[var(--theme-text-muted)] text-xs mt-2 leading-relaxed">
                         {src.excerpt}
                       </p>
                     </div>
@@ -246,7 +246,7 @@ export default function AskPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAF6EE] text-[#4A554E] p-12 text-center">
+        <div className="min-h-screen bg-transparent text-[var(--theme-text-muted)] p-12 text-center">
           Loading Scriptural &amp; Historical Inquiry...
         </div>
       }
