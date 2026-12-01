@@ -9,6 +9,7 @@ import {
   verifyFounderAdminHeader,
   type ApprovedSourceRecord,
 } from "@/lib/articles-store";
+import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +32,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!verifyFounderAdminHeader(req)) {
+  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
+  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
     return NextResponse.json(
       { ok: false, error: "Admin authentication required to manage Sikh sources." },
       { status: 401 }
@@ -104,7 +106,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  if (!verifyFounderAdminHeader(req)) {
+  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
+  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
     return NextResponse.json(
       { ok: false, error: "Admin authentication required." },
       { status: 401 }

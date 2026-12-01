@@ -42,16 +42,30 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const isAdmin = verifyFounderAdminHeader(req);
+  const { user: currentUser, isAdmin: isSessionAdmin } =
+    await getVerifiedSessionUser(req);
+  const isAdmin = isSessionAdmin || verifyFounderAdminHeader(req);
   const { searchParams } = new URL(req.url);
-  const allowDraft = isAdmin || searchParams.get("preview") === "true";
+  const wantsPreview = searchParams.get("preview") === "true";
 
-  const article = await getArticleBySlug(slug, allowDraft);
+  const article = await getArticleBySlug(slug, isAdmin || wantsPreview);
   if (!article) {
     return NextResponse.json(
       { ok: false, error: "Article not found." },
       { status: 404 }
     );
+  }
+
+  if (article.status !== "published") {
+    const isAuthor = Boolean(
+      currentUser?.id && article.author_id && currentUser.id === article.author_id
+    );
+    if (!isAdmin && !isAuthor) {
+      return NextResponse.json(
+        { ok: false, error: "Article not found." },
+        { status: 404 }
+      );
+    }
   }
 
   return NextResponse.json(

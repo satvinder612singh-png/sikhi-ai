@@ -18,14 +18,27 @@ service firebase.storage {
 
     match /flyers/{flyerId} {
       allow read: if true;
+      // Non-admin verified organizers & page editors upload via /api/upload-image
+      // (server-side role-verified via Firebase Admin SDK).
       allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'satvinder612singh@gmail.com',
+          'student1313@learnsikhi.com'
+        ]
         && request.resource != null
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.metadata != null
+        && 'ownerUid' in request.resource.metadata
         && request.resource.metadata.ownerUid == request.auth.uid;
       allow delete: if request.auth != null
         && (
-          resource.metadata.ownerUid == request.auth.uid
+          (
+            resource.metadata != null
+            && 'ownerUid' in resource.metadata
+            && resource.metadata.ownerUid == request.auth.uid
+          )
           || (
             request.auth.token.email_verified == true
             && request.auth.token.email in [

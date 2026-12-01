@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { FieldValue } from "firebase-admin/firestore";
-import { getSafeAdminDb } from "@/lib/firebase/admin";
+import {
+  getSafeAdminDb,
+  getVerifiedUserWithRole,
+} from "@/lib/firebase/admin";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,6 +48,28 @@ Return STRICT JSON only (no markdown fences):
 }`;
 
 export async function POST(req: Request) {
+  const auth = await getVerifiedUserWithRole(req);
+  if (!auth.user) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized: Sign in required." },
+      { status: 401 }
+    );
+  }
+  if (auth.isRestricted && !auth.isAdmin) {
+    return NextResponse.json(
+      { ok: false, error: "Account is currently restricted." },
+      { status: 403 }
+    );
+  }
+
+  const rl = rateLimit(`moderate:${auth.user.id}`, 15, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many moderation requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
+
   let body: ModerateRequestBody = {};
   try {
     body = (await req.json()) as ModerateRequestBody;
@@ -136,7 +162,22 @@ export async function POST(req: Request) {
           ? `AI flagged for ${category}`
           : "Allowed under debate-friendly guidelines.";
 
-    // Auto-enqueue flagged content into Firestore `moderation_reports` for Sevadar review
+    // Auto-enqueue flagged content into Firestore `moderation_reports` for Sevadar review.
+    // Bind author/reporter identity to the verified caller to prevent fabricated reports against other users.
+    const validTargetTypes = new Set([
+      "sikhstacks",
+      "comment",
+      "samagam_flyer",
+      "vichaar",
+    ]);
+    const safeTargetType =
+      typeof body.targetType === "string" && validTargetTypes.has(body.targetType)
+        ? body.targetType
+        : "sikhstacks";
+    const safeAuthorUid = auth.isModerator
+      ? (typeof body.authorUid === "string" ? body.authorUid.slice(0, 128) : auth.user.id)
+      : auth.user.id;
+
     if (flagged && body.autoQueue && body.targetId) {
       const { db } = getSafeAdminDb();
       if (db) {
@@ -148,11 +189,11 @@ export async function POST(req: Request) {
           .doc(reportId)
           .set({
             id: reportId,
-            target_type: body.targetType || "sikhstacks",
+            target_type: safeTargetType,
             target_id: String(body.targetId).slice(0, 140),
             target_title: (title || "Community Submission").slice(0, 200),
             content_excerpt: text.slice(0, 600),
-            target_author_uid: body.authorUid || null,
+            target_author_uid: safeAuthorUid,
             target_author_name: String(body.authorName || "Sangat Member").slice(
               0,
               100
@@ -162,7 +203,7 @@ export async function POST(req: Request) {
             ai_category: category,
             ai_confidence: confidence,
             status: "pending",
-            reporter_uid: null,
+            reporter_uid: auth.user.id,
             reporter_name: "LearnSikhi AI Guard",
             created_at: FieldValue.serverTimestamp(),
           })

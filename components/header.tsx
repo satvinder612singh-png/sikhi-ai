@@ -205,17 +205,13 @@ export function Header({ solid = false }: { solid?: boolean }) {
       const token = await getVerifiedAdminToken();
       const xToken =
         typeof window !== "undefined"
-          ? window.localStorage.getItem("learnsikhi_admin_token_v1") ||
-            (window.localStorage.getItem("learnsikhi_founder_admin_v1") === "true"
-              ? "verified_founder_1313"
-              : "")
+          ? window.localStorage.getItem("learnsikhi_admin_token_v1") || ""
           : "";
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
       if (token) headers.Authorization = `Bearer ${token}`;
       if (xToken) headers["x-admin-token"] = xToken;
-      else if (token) headers["x-admin-token"] = token;
 
       const res = await fetch("/api/ai-architect", {
         method: "POST",

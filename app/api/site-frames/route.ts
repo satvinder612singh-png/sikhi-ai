@@ -204,6 +204,11 @@ async function verifyAdminRequest(
   req: Request,
   body?: Record<string, unknown>
 ): Promise<{ verified: boolean; email: string | null }> {
+  const { user, isAdmin } = await getVerifiedSessionUser(req);
+  if (user && isAdmin && user.email) {
+    return { verified: true, email: user.email.toLowerCase() };
+  }
+
   const authHeader = req.headers.get("authorization") || "";
   const xAdminHeader = (req.headers.get("x-admin-token") || "").trim();
   const bearer = authHeader.toLowerCase().startsWith("bearer ")
@@ -211,18 +216,10 @@ async function verifyAdminRequest(
     : xAdminHeader;
 
   if (bearer) {
-    if (bearer === "verified_founder_1313") {
-      return { verified: true, email: "student1313@learnsikhi.com" };
-    }
     const localVerified = verifyAdminToken(bearer);
     if (localVerified && isAdminEmail(localVerified)) {
       return { verified: true, email: localVerified };
     }
-  }
-
-  const { user, isAdmin } = await getVerifiedSessionUser(req);
-  if (user && isAdmin) {
-    return { verified: true, email: user.email };
   }
 
   const rawEmail =
@@ -462,12 +459,13 @@ export async function POST(req: Request) {
           { status: 401 }
         );
       }
+      const signed = signAdminToken(auth.email);
       return NextResponse.json({
         ok: true,
         isAdmin: true,
         email: auth.email,
-        adminToken: "verified_founder_1313",
-        signedToken: signAdminToken(auth.email),
+        adminToken: signed,
+        signedToken: signed,
       });
     }
 

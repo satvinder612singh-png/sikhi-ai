@@ -1,4 +1,13 @@
 import { NextRequest } from "next/server";
+import {
+  AUDIO_PROXY_ALLOWED_HOSTS,
+  createByteLimitedStream,
+  isExcessiveContentLength,
+  MAX_PROXY_MEDIA_BYTES,
+  safeFetchWithRedirectValidation,
+  validateProxyUrl,
+} from "@/lib/proxy-security";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,20 +25,6 @@ const VERIFIED_TRACK_URLS: Record<string, string> = {
     "https://upload.wikimedia.org/wikipedia/commons/4/45/Tanpura_drone_C.ogg",
 };
 
-function isAllowedAudioHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return (
-    host === "gurmatveechar.com" ||
-    host === "www.gurmatveechar.com" ||
-    host.endsWith(".gurmatveechar.com") ||
-    host === "archive.org" ||
-    host.endsWith(".archive.org") ||
-    host === "upload.wikimedia.org" ||
-    host === "sikhnet.com" ||
-    host.endsWith(".sikhnet.com")
-  );
-}
-
 function resolveTargetUrl(req: NextRequest): { url: string; isLive: boolean } | null {
   const { searchParams } = req.nextUrl;
   const trackKey = searchParams.get("track");
@@ -42,6 +37,9 @@ function resolveTargetUrl(req: NextRequest): { url: string; isLive: boolean } | 
 
   const fileParam = searchParams.get("file");
   if (fileParam) {
+    if (fileParam.includes("..") || fileParam.includes("/") || fileParam.includes("\\")) {
+      return null;
+    }
     return {
       url: `https://archive.org/download/a-volume-1/${encodeURIComponent(fileParam)}`,
       isLive: false,
@@ -50,20 +48,12 @@ function resolveTargetUrl(req: NextRequest): { url: string; isLive: boolean } | 
 
   const rawUrl = searchParams.get("url");
   if (rawUrl) {
-    try {
-      const parsed = new URL(rawUrl);
-      if (
-        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
-        isAllowedAudioHost(parsed.hostname)
-      ) {
-        return {
-          url: parsed.toString(),
-          isLive: false,
-        };
-      }
-    } catch {
-      return null;
-    }
+    const validated = validateProxyUrl(rawUrl, AUDIO_PROXY_ALLOWED_HOSTS);
+    if (!validated) return null;
+    return {
+      url: validated.toString(),
+      isLive: false,
+    };
   }
 
   return {
@@ -73,6 +63,15 @@ function resolveTargetUrl(req: NextRequest): { url: string; isLive: boolean } | 
 }
 
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = rateLimit(`audio-proxy:${ip}`, 60, 60_000);
+  if (!rl.ok) {
+    return new Response("Too many audio requests. Please slow down.", {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfter) },
+    });
+  }
+
   const resolved = resolveTargetUrl(req);
   if (!resolved) {
     return new Response("Invalid or non-whitelisted audio URL", { status: 400 });
@@ -82,25 +81,41 @@ export async function GET(req: NextRequest) {
   const rangeHeader = req.headers.get("range");
   const upstreamHeaders: Record<string, string> = {
     "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LearnSikhiAudioProxy/2.0",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LearnSikhiAudioProxy/2.1",
     Accept: "audio/*,*/*;q=0.9",
   };
-  if (rangeHeader && !isLive) {
-    upstreamHeaders["Range"] = rangeHeader;
+  if (
+    rangeHeader &&
+    !isLive &&
+    /^bytes=\d*-\d*(,\s*\d*-\d*)*$/i.test(rangeHeader.trim())
+  ) {
+    upstreamHeaders["Range"] = rangeHeader.trim();
   }
   if (isLive) {
     upstreamHeaders["Icy-MetaData"] = "0";
   }
 
   try {
-    const upstreamRes = await fetch(targetUrl, {
+    const upstreamRes = await safeFetchWithRedirectValidation(targetUrl, {
+      allowedHosts: AUDIO_PROXY_ALLOWED_HOSTS,
       headers: upstreamHeaders,
-      redirect: "follow",
-      cache: "no-store",
+      timeoutMs: 15_000,
+      maxRedirects: 3,
     });
 
+    if (isExcessiveContentLength(upstreamRes, MAX_PROXY_MEDIA_BYTES)) {
+      return new Response("Upstream audio exceeds maximum allowed size", {
+        status: 413,
+      });
+    }
+
     if (!upstreamRes.ok && upstreamRes.status !== 206) {
-      return Response.redirect(targetUrl, 302);
+      return new Response("Upstream audio unavailable", {
+        status:
+          upstreamRes.status >= 400 && upstreamRes.status < 600
+            ? upstreamRes.status
+            : 502,
+      });
     }
 
     const responseHeaders = new Headers();
@@ -111,12 +126,7 @@ export async function GET(req: NextRequest) {
         ? upstreamType
         : "audio/mpeg"
     );
-    responseHeaders.set("Access-Control-Allow-Origin", "*");
-    responseHeaders.set("Access-Control-Allow-Headers", "Range, Content-Type");
-    responseHeaders.set(
-      "Access-Control-Expose-Headers",
-      "Content-Range, Content-Length, Accept-Ranges"
-    );
+    responseHeaders.set("X-Content-Type-Options", "nosniff");
 
     if (isLive) {
       responseHeaders.set("Cache-Control", "no-cache, no-store, must-revalidate");
@@ -133,11 +143,16 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return new Response(upstreamRes.body, {
+    const safeBody = createByteLimitedStream(
+      upstreamRes.body,
+      MAX_PROXY_MEDIA_BYTES
+    );
+
+    return new Response(safeBody, {
       status: upstreamRes.status === 206 ? 206 : 200,
       headers: responseHeaders,
     });
   } catch {
-    return Response.redirect(targetUrl, 302);
+    return new Response("Failed to stream upstream audio", { status: 502 });
   }
 }

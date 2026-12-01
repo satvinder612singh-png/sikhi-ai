@@ -188,26 +188,26 @@ export function serializeTimestamp(
 /* Admin Session Signing (ADMIN_SIGNING_SECRET & FOUNDER_ADMIN_PASSWORD)      */
 /* -------------------------------------------------------------------------- */
 export function getAdminSigningSecret(): string {
-  return (
-    process.env.ADMIN_SIGNING_SECRET ||
-    process.env.FOUNDER_ADMIN_PASSWORD ||
-    "learnsikhi-dev-admin-secret-change-me"
-  ).trim();
+  return (process.env.ADMIN_SIGNING_SECRET || "").trim();
 }
 
 export function getFounderAdminPassword(): string {
-  return (process.env.FOUNDER_ADMIN_PASSWORD || "Sikhstudent@13").trim();
+  return (process.env.FOUNDER_ADMIN_PASSWORD || "").trim();
 }
 
 export function verifyFounderAdminPassword(provided: string): boolean {
   const expected = getFounderAdminPassword();
-  const a = Buffer.from(provided.trim(), "utf8");
+  const cleanProvided = provided.trim();
+  if (!expected || !cleanProvided) return false;
+  const a = Buffer.from(cleanProvided, "utf8");
   const b = Buffer.from(expected, "utf8");
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 
-export function signAdminToken(email: string): string {
+export function signAdminToken(email: string): string | null {
+  const secret = getAdminSigningSecret();
+  if (!secret || !isAdminEmail(email)) return null;
   const payload = Buffer.from(
     JSON.stringify({
       email: email.toLowerCase(),
@@ -215,18 +215,20 @@ export function signAdminToken(email: string): string {
     })
   ).toString("base64url");
   const sig = crypto
-    .createHmac("sha256", getAdminSigningSecret())
+    .createHmac("sha256", secret)
     .update(payload)
     .digest("base64url");
   return `${payload}.${sig}`;
 }
 
 export function verifyAdminToken(token: string): string | null {
+  const secret = getAdminSigningSecret();
+  if (!secret || !token) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payload, sig] = parts;
   const expected = crypto
-    .createHmac("sha256", getAdminSigningSecret())
+    .createHmac("sha256", secret)
     .update(payload)
     .digest("base64url");
   const sigBuf = Buffer.from(sig, "utf8");
@@ -238,7 +240,8 @@ export function verifyAdminToken(token: string): string | null {
       Buffer.from(payload, "base64url").toString("utf8")
     ) as { email?: string; exp?: number };
     if (!decoded.exp || decoded.exp < Date.now()) return null;
-    return decoded.email ?? null;
+    if (!decoded.email || !isAdminEmail(decoded.email)) return null;
+    return decoded.email.toLowerCase();
   } catch {
     return null;
   }
@@ -266,8 +269,8 @@ export function verifyFounderAdminHeader(req: Request): boolean {
     ? authHeader.slice(7).trim()
     : xToken;
   if (!bearer) return false;
-  if (bearer === "verified_founder_1313") return true;
-  return Boolean(verifyAdminToken(bearer));
+  const verifiedEmail = verifyAdminToken(bearer);
+  return Boolean(verifiedEmail && isAdminEmail(verifiedEmail));
 }
 
 export interface VerifiedSessionUser {
@@ -291,7 +294,7 @@ export async function getCurrentUser(
       const authHeader = req.headers.get("authorization") || "";
       if (authHeader.toLowerCase().startsWith("bearer ")) {
         const token = authHeader.slice(7).trim();
-        if (token && token !== "verified_founder_1313" && !verifyAdminToken(token)) {
+        if (token && !verifyAdminToken(token)) {
           try {
             const decoded = await adminAuth.verifyIdToken(token);
             return {
@@ -346,6 +349,106 @@ export async function getVerifiedSessionUser(req?: Request): Promise<{
   }
   return {
     user,
-    isAdmin: isAdminEmail(user.email),
+    isAdmin: Boolean(user.emailVerified && isAdminEmail(user.email)),
+  };
+}
+
+export type ServerSangatRole =
+  | "founder"
+  | "sevadar"
+  | "page_editor"
+  | "verified_organizer"
+  | "scholar"
+  | "member";
+
+export interface VerifiedUserWithRole {
+  user: VerifiedSessionUser | null;
+  role: ServerSangatRole;
+  isAdmin: boolean;
+  isModerator: boolean;
+  isPageEditor: boolean;
+  canManageFlyers: boolean;
+  isRestricted: boolean;
+}
+
+function normalizeServerRole(raw: unknown): ServerSangatRole {
+  const clean = String(raw || "").trim().toLowerCase();
+  if (
+    clean === "founder" ||
+    clean === "sevadar" ||
+    clean === "page_editor" ||
+    clean === "verified_organizer" ||
+    clean === "scholar"
+  ) {
+    return clean;
+  }
+  return "member";
+}
+
+/**
+ * Verifies Firebase Auth AND reads the authoritative `profiles/{uid}` role &
+ * sanction state from Firestore via the Admin SDK.
+ */
+export async function getVerifiedUserWithRole(
+  req?: Request
+): Promise<VerifiedUserWithRole> {
+  const { user, isAdmin } = await getVerifiedSessionUser(req);
+  if (!user) {
+    return {
+      user: null,
+      role: "member",
+      isAdmin: false,
+      isModerator: false,
+      isPageEditor: false,
+      canManageFlyers: false,
+      isRestricted: false,
+    };
+  }
+
+  let profileRole: ServerSangatRole = isAdmin ? "founder" : "member";
+  let isRestricted = false;
+
+  const { db } = getSafeAdminDb();
+  if (db) {
+    try {
+      const snap = await db.collection("profiles").doc(user.id).get();
+      if (snap.exists) {
+        const data = (snap.data() || {}) as Record<string, unknown>;
+        if (!isAdmin) {
+          profileRole = normalizeServerRole(data.role);
+        }
+        const banned = data.is_banned === true;
+        let muted = false;
+        if (data.muted_until) {
+          const mutedIso = serializeTimestamp(data.muted_until, "");
+          const mutedMs = mutedIso ? Date.parse(mutedIso) : NaN;
+          if (Number.isFinite(mutedMs) && mutedMs > Date.now()) {
+            muted = true;
+          }
+        }
+        isRestricted = banned || muted;
+      }
+    } catch {
+      // Fail closed to member role if Firestore is unreachable
+    }
+  }
+
+  const isSevadar =
+    !isRestricted && (profileRole === "founder" || profileRole === "sevadar");
+  const isPageEditor = !isRestricted && profileRole === "page_editor";
+  const canManageFlyers =
+    isAdmin ||
+    isSevadar ||
+    isPageEditor ||
+    (!isRestricted && profileRole === "verified_organizer");
+
+  return {
+    user,
+    role: isAdmin ? "founder" : profileRole,
+    isAdmin,
+    isModerator: isAdmin || isSevadar,
+    isPageEditor,
+    canManageFlyers,
+    isRestricted,
   };
 }
