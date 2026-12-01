@@ -11,6 +11,8 @@ import {
   type GeneratedQuizQuestion,
   type GeneratedScenarioItem,
 } from "@/lib/games-fallback-bank";
+import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -529,6 +531,40 @@ export async function POST(req: Request) {
   const headers = {
     "Cache-Control": "no-store, no-cache, must-revalidate",
   };
+
+  // Auth-aware rate limiting: signed-in learners get 15/min, guests get 6/min.
+  // When throttled, gracefully serve the local fallback bank without spending Gemini quota.
+  const { user } = await getVerifiedSessionUser(req);
+  const rlKey = user ? `quiz:uid:${user.id}` : `quiz:ip:${getClientIp(req)}`;
+  const rlLimit = user ? 15 : 6;
+  const rl = rateLimit(rlKey, rlLimit, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      {
+        ok: true,
+        source: "fallback-rate-limited",
+        rateLimited: true,
+        ageGroup,
+        knowledgeLevel,
+        gameType,
+        dateSeed,
+        roundNumber,
+        ...buildFallbackPayload(
+          gameType,
+          ageGroup,
+          knowledgeLevel,
+          seed + roundNumber * 97
+        ),
+      },
+      {
+        headers: {
+          ...headers,
+          "Retry-After": String(rl.retryAfter),
+          "X-RateLimit-Fallback": "true",
+        },
+      }
+    );
+  }
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {

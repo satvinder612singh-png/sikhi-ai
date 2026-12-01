@@ -29,10 +29,16 @@ service firebase.storage {
         && request.resource != null
         && request.resource.size <= 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.metadata != null
+        && 'ownerUid' in request.resource.metadata
         && request.resource.metadata.ownerUid == request.auth.uid;
       allow delete: if request.auth != null
         && (
-          resource.metadata.ownerUid == request.auth.uid
+          (
+            resource.metadata != null
+            && 'ownerUid' in resource.metadata
+            && resource.metadata.ownerUid == request.auth.uid
+          )
           || (
             request.auth.token.email_verified == true
             && request.auth.token.email in [

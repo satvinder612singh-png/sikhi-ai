@@ -7,6 +7,9 @@ import {
   getApiLogs,
   SIKHI_SOURCES,
 } from "@/lib/deepseek";
+import { MAX_PROMPT, MIN_PROMPT } from "@/lib/answer";
+import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +42,28 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const { user } = await getVerifiedSessionUser(req);
+  const rlKey = user ? `ask:uid:${user.id}` : `ask:ip:${getClientIp(req)}`;
+  const rlLimit = user ? 10 : 3;
+  const rl = rateLimit(rlKey, rlLimit, 60_000);
+  if (!rl.ok) {
+    return Response.json(
+      {
+        ok: false,
+        error: user
+          ? "Rate limit reached. Please wait a few seconds before asking another question."
+          : "Guest question limit reached. Sign in for higher limits or wait a moment.",
+        message: "Rate limit reached. Please wait a few seconds.",
+        code: "RATE_LIMITED",
+        logs: getApiLogs(),
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rl.retryAfter) },
+      }
+    );
+  }
+
   let body: any;
   try {
     body = await req.json();
@@ -51,6 +76,14 @@ export async function POST(req: NextRequest) {
 
   if (typeof rawQuestion !== "string" || !rawQuestion.trim()) {
     return fail("BAD_REQUEST", "Please enter a question.");
+  }
+
+  const trimmedQuestion = rawQuestion.trim();
+  if (trimmedQuestion.length < MIN_PROMPT || trimmedQuestion.length > MAX_PROMPT) {
+    return fail(
+      "BAD_REQUEST",
+      `Questions must be between ${MIN_PROMPT} and ${MAX_PROMPT} characters.`
+    );
   }
 
   const apiKey =

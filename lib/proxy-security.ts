@@ -1,12 +1,16 @@
 import dns from "node:dns/promises";
+import https from "node:https";
 import net from "node:net";
+import { Readable } from "node:stream";
 
 /**
  * SSRF, DNS-rebinding, redirect, and streamed-size hardening helpers for media
  * and audio proxy routes.
- * Enforces HTTPS-only URLs, explicit hostname allowlists, private/metadata IP
- * blocking (both literal and post-DNS resolution), manual redirect validation,
- * request timeouts, and hard streamed byte limits even without Content-Length.
+ *
+ * Prevents DNS rebinding (TOCTOU) by resolving DNS once, verifying ALL returned
+ * IPs are public, and pinning the TCP/TLS socket directly to the validated IP
+ * via `node:https` custom `lookup` while preserving TLS SNI (`servername`) and
+ * certificate hostname verification.
  */
 
 export const MAX_PROXY_MEDIA_BYTES = 100 * 1024 * 1024; // 100 MB
@@ -86,7 +90,6 @@ export function isBlockedHostOrIp(rawHostname: string): boolean {
   const host = rawHostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
   if (!host) return true;
 
-  // Block localhost, metadata hosts, and internal TLDs
   if (
     host === "localhost" ||
     host.endsWith(".localhost") ||
@@ -98,20 +101,9 @@ export function isBlockedHostOrIp(rawHostname: string): boolean {
     return true;
   }
 
-  // Block all IPv6 literals (including ::1, fe80::, fc00::, ::ffff:127.0.0.1)
-  if (host.includes(":")) {
-    return true;
-  }
-
-  // Block all IPv4 literals (including 169.254.169.254, 127.0.0.1, 10/8, 172.16/12, 192.168/16)
-  if (IPV4_RE.test(host)) {
-    return true;
-  }
-
-  // Block integer/hex/octal IP tricks (e.g. 0x7f000001 or 2130706433)
-  if (/^(?:0x[0-9a-f]+|\d+)$/i.test(host)) {
-    return true;
-  }
+  if (host.includes(":")) return true;
+  if (IPV4_RE.test(host)) return true;
+  if (/^(?:0x[0-9a-f]+|\d+)$/i.test(host)) return true;
 
   return false;
 }
@@ -151,14 +143,19 @@ export function validateProxyUrl(
   return parsed;
 }
 
+export interface ValidatedResolvedAddress {
+  address: string;
+  family: 4 | 6;
+}
+
 /**
- * Resolves DNS for a validated allowlisted hostname and rejects if ANY resolved
- * address falls into private, loopback, link-local, metadata, or reserved ranges.
+ * Resolves DNS once for a validated allowlisted hostname, verifies EVERY
+ * returned address is public, and returns the pinned IP to connect to directly.
  */
 export async function verifyResolvedHostIsPublic(
   hostname: string,
   lookupFn: typeof dns.lookup = dns.lookup
-): Promise<void> {
+): Promise<ValidatedResolvedAddress> {
   const records = await lookupFn(hostname, { all: true, verbatim: true });
   if (!Array.isArray(records) || records.length === 0) {
     throw new Error("DNS resolution returned no addresses");
@@ -168,6 +165,11 @@ export async function verifyResolvedHostIsPublic(
       throw new Error("Resolved IP address is private or reserved");
     }
   }
+  const preferred = records.find((r) => r.family === 4) || records[0];
+  return {
+    address: preferred.address,
+    family: preferred.family === 6 ? 6 : 4,
+  };
 }
 
 export function isExcessiveContentLength(
@@ -225,6 +227,102 @@ export function createByteLimitedStream(
   });
 }
 
+/**
+ * Performs a single HTTPS request pinned directly to the already-validated IP
+ * address (no second DNS lookup possible), preserving TLS SNI and cert checks.
+ */
+function pinnedHttpsRequest(
+  targetUrl: URL,
+  pinned: ValidatedResolvedAddress,
+  options: {
+    headers: Record<string, string>;
+    method: "GET" | "HEAD";
+    timeoutMs: number;
+  }
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const req = https.request(
+      {
+        protocol: "https:",
+        hostname: targetUrl.hostname,
+        port: 443,
+        path: `${targetUrl.pathname}${targetUrl.search}`,
+        method: options.method,
+        servername: targetUrl.hostname,
+        headers: {
+          ...options.headers,
+          Host: targetUrl.hostname,
+        },
+        lookup: (_hostname, lookupOpts, callback) => {
+          if (typeof lookupOpts === "object" && lookupOpts && "all" in lookupOpts && lookupOpts.all) {
+            (callback as unknown as (err: null, addrs: Array<{ address: string; family: number }>) => void)(
+              null,
+              [{ address: pinned.address, family: pinned.family }]
+            );
+          } else {
+            callback(null, pinned.address, pinned.family);
+          }
+        },
+      },
+      (incoming) => {
+        if (settled) {
+          incoming.destroy();
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(incoming.headers)) {
+          if (v === undefined) continue;
+          if (Array.isArray(v)) {
+            for (const item of v) headers.append(k, item);
+          } else {
+            headers.set(k, v);
+          }
+        }
+
+        const status = incoming.statusCode || 502;
+        const isNullBodyStatus =
+          status === 204 ||
+          status === 205 ||
+          status === 304 ||
+          options.method === "HEAD";
+
+        if (isNullBodyStatus) {
+          incoming.resume();
+          resolve(new Response(null, { status, headers }));
+          return;
+        }
+
+        const webStream = Readable.toWeb(
+          incoming
+        ) as unknown as ReadableStream<Uint8Array>;
+        resolve(new Response(webStream, { status, headers }));
+      }
+    );
+
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        req.destroy(new Error("Upstream proxy request timed out"));
+        reject(new Error("Upstream proxy request timed out"));
+      }
+    }, options.timeoutMs);
+
+    req.on("error", (err) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
+
+    req.end();
+  });
+}
+
 export async function safeFetchWithRedirectValidation(
   initialUrl: string,
   options: {
@@ -251,22 +349,16 @@ export async function safeFetchWithRedirectValidation(
   }
 
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
-    await verifyResolvedHostIsPublic(currentUrl.hostname, lookupFn);
+    const pinned = await verifyResolvedHostIsPublic(
+      currentUrl.hostname,
+      lookupFn
+    );
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    let res: Response;
-    try {
-      res = await fetch(currentUrl.toString(), {
-        method,
-        headers,
-        redirect: "manual",
-        cache: "no-store",
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timer);
-    }
+    const res = await pinnedHttpsRequest(currentUrl, pinned, {
+      headers,
+      method,
+      timeoutMs,
+    });
 
     const isRedirect =
       res.status === 301 ||
@@ -277,6 +369,13 @@ export async function safeFetchWithRedirectValidation(
 
     if (!isRedirect) {
       return res;
+    }
+
+    // Drain/cancel redirect body before following next hop
+    try {
+      await res.body?.cancel();
+    } catch {
+      // ignore
     }
 
     if (hop === maxRedirects) {
