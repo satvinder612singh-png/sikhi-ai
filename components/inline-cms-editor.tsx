@@ -233,18 +233,18 @@ export function useVerifiedLiveEdit(): boolean {
     const sync = async () => {
       if (!user) {
         if (active) {
-          setIsAdmin(false);
+          setIsAdmin((prev) => (prev ? false : prev));
           if (liveEditMode) setLiveEditMode(false);
         }
         return;
       }
       if (isStealthAdminEmail(user.email) || canLiveEdit) {
-        if (active) setIsAdmin(true);
+        if (active) setIsAdmin((prev) => (prev ? prev : true));
         return;
       }
       const ok = await checkVerifiedAdminStatus();
       if (active) {
-        setIsAdmin(ok);
+        setIsAdmin((prev) => (prev === ok ? prev : ok));
         if (!ok && loaded && liveEditMode) {
           setLiveEditMode(false);
         }
@@ -253,12 +253,10 @@ export function useVerifiedLiveEdit(): boolean {
     void sync();
     const onChange = () => void sync();
     window.addEventListener("storage", onChange);
-    window.addEventListener("focus", onChange);
     window.addEventListener("learnsikhi-admin-change", onChange);
     return () => {
       active = false;
       window.removeEventListener("storage", onChange);
-      window.removeEventListener("focus", onChange);
       window.removeEventListener("learnsikhi-admin-change", onChange);
     };
   }, [user, canLiveEdit, loaded, liveEditMode, setLiveEditMode]);

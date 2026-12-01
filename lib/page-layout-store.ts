@@ -64,7 +64,6 @@ export interface PageLayoutDocument {
 }
 
 const LAYOUT_STORAGE_PREFIX = "learnsikhi_page_layout_v1_";
-const LAYOUT_CHANGE_EVENT = "learnsikhi-page-layout-change";
 
 export const ADD_ROW_EVENT = "learnsikhi-open-add-row";
 
@@ -248,6 +247,61 @@ function readCachedLayout(pageSlug: string): PageLayoutDocument | null {
   }
 }
 
+interface LayoutStoreSnapshot {
+  layout: PageLayoutDocument;
+  loading: boolean;
+  saving: boolean;
+  saveError: string | null;
+}
+
+interface LayoutStoreEntry {
+  snapshot: LayoutStoreSnapshot;
+  lastSerialized: string;
+  listeners: Set<(snap: LayoutStoreSnapshot) => void>;
+  unsub: (() => void) | null;
+}
+
+const layoutStores = new Map<string, LayoutStoreEntry>();
+
+function serializeLayoutCore(docObj: PageLayoutDocument): string {
+  return JSON.stringify({
+    pageSlug: docObj.pageSlug,
+    cardOrder: docObj.cardOrder,
+    cardOverrides: docObj.cardOverrides,
+    customCards: docObj.customCards,
+    customRows: docObj.customRows,
+    gridColumns: docObj.gridColumns ?? null,
+    updatedAt: docObj.updatedAt,
+    updatedBy: docObj.updatedBy ?? null,
+  });
+}
+
+function getOrCreateLayoutEntry(pageSlug: string): LayoutStoreEntry {
+  let entry = layoutStores.get(pageSlug);
+  if (!entry) {
+    const initial = readCachedLayout(pageSlug) || createEmptyPageLayout(pageSlug);
+    entry = {
+      snapshot: {
+        layout: initial,
+        loading: true,
+        saving: false,
+        saveError: null,
+      },
+      lastSerialized: serializeLayoutCore(initial),
+      listeners: new Set(),
+      unsub: null,
+    };
+    layoutStores.set(pageSlug, entry);
+  }
+  return entry;
+}
+
+function notifyLayoutListeners(entry: LayoutStoreEntry) {
+  for (const listener of entry.listeners) {
+    listener(entry.snapshot);
+  }
+}
+
 function writeCachedLayout(pageSlug: string, next: PageLayoutDocument) {
   if (typeof window === "undefined") return;
   try {
@@ -255,73 +309,108 @@ function writeCachedLayout(pageSlug: string, next: PageLayoutDocument) {
       `${LAYOUT_STORAGE_PREFIX}${pageSlug}`,
       JSON.stringify(next)
     );
-    window.dispatchEvent(
-      new CustomEvent(LAYOUT_CHANGE_EVENT, { detail: { pageSlug, doc: next } })
-    );
   } catch {
     // ignore storage quota errors
   }
 }
 
+function ensureLayoutSubscription(pageSlug: string) {
+  const entry = getOrCreateLayoutEntry(pageSlug);
+  if (entry.unsub) return;
+
+  const db = getFirebaseDb();
+  if (!db) {
+    if (entry.snapshot.loading) {
+      entry.snapshot = { ...entry.snapshot, loading: false };
+      notifyLayoutListeners(entry);
+    }
+    return;
+  }
+
+  const ref = doc(db, "site_layouts", pageSlug);
+  entry.unsub = onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        const parsed = sanitizePageLayout(
+          pageSlug,
+          snap.data() as Partial<PageLayoutDocument>
+        );
+        const nextSerialized = serializeLayoutCore(parsed);
+        if (nextSerialized !== entry.lastSerialized || entry.snapshot.loading) {
+          entry.lastSerialized = nextSerialized;
+          writeCachedLayout(pageSlug, parsed);
+          entry.snapshot = {
+            ...entry.snapshot,
+            layout: parsed,
+            loading: false,
+          };
+          notifyLayoutListeners(entry);
+        }
+        return;
+      }
+      if (entry.snapshot.loading) {
+        entry.snapshot = { ...entry.snapshot, loading: false };
+        notifyLayoutListeners(entry);
+      }
+    },
+    () => {
+      if (entry.snapshot.loading) {
+        entry.snapshot = { ...entry.snapshot, loading: false };
+        notifyLayoutListeners(entry);
+      }
+    }
+  );
+}
+
 export function usePageLayout(pageSlug: string) {
   const { user } = useAuth();
-  const [layout, setLayout] = useState<PageLayoutDocument>(() =>
-    readCachedLayout(pageSlug) || createEmptyPageLayout(pageSlug)
+  const [snapState, setSnapState] = useState<LayoutStoreSnapshot>(
+    () => getOrCreateLayoutEntry(pageSlug).snapshot
   );
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
-    const cached = readCachedLayout(pageSlug);
-    setLayout(cached || createEmptyPageLayout(pageSlug));
-  }, [pageSlug]);
+    const entry = getOrCreateLayoutEntry(pageSlug);
+    const listener = (nextSnap: LayoutStoreSnapshot) => {
+      setSnapState(nextSnap);
+    };
+    entry.listeners.add(listener);
+    setSnapState(entry.snapshot);
+    ensureLayoutSubscription(pageSlug);
 
-  useEffect(() => {
-    const onLocalSync = (e: Event) => {
-      const detail = (
-        e as CustomEvent<{ pageSlug?: string; doc?: PageLayoutDocument }>
-      ).detail;
-      if (detail?.pageSlug === pageSlug && detail.doc) {
-        setLayout(detail.doc);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== `${LAYOUT_STORAGE_PREFIX}${pageSlug}` || !e.newValue) return;
+      try {
+        const parsed = sanitizePageLayout(
+          pageSlug,
+          JSON.parse(e.newValue) as Partial<PageLayoutDocument>
+        );
+        const ser = serializeLayoutCore(parsed);
+        if (ser !== entry.lastSerialized) {
+          entry.lastSerialized = ser;
+          entry.snapshot = { ...entry.snapshot, layout: parsed };
+          notifyLayoutListeners(entry);
+        }
+      } catch {
+        // ignore invalid storage JSON
       }
     };
-    window.addEventListener(LAYOUT_CHANGE_EVENT, onLocalSync);
-    return () => window.removeEventListener(LAYOUT_CHANGE_EVENT, onLocalSync);
-  }, [pageSlug]);
+    window.addEventListener("storage", onStorage);
 
-  useEffect(() => {
-    const db = getFirebaseDb();
-    if (!db) {
-      setLoading(false);
-      return;
-    }
-
-    const ref = doc(db, "site_layouts", pageSlug);
-    const unsub = onSnapshot(
-      ref,
-      (snap) => {
-        if (snap.exists()) {
-          const parsed = sanitizePageLayout(
-            pageSlug,
-            snap.data() as Partial<PageLayoutDocument>
-          );
-          setLayout(parsed);
-          writeCachedLayout(pageSlug, parsed);
-        }
-        setLoading(false);
-      },
-      () => {
-        setLoading(false);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      entry.listeners.delete(listener);
+      if (entry.listeners.size === 0 && entry.unsub) {
+        entry.unsub();
+        entry.unsub = null;
       }
-    );
-
-    return () => unsub();
+    };
   }, [pageSlug]);
 
   const mutateLayout = useCallback(
     async (updater: (current: PageLayoutDocument) => PageLayoutDocument) => {
-      const base = readCachedLayout(pageSlug) || layout || createEmptyPageLayout(pageSlug);
+      const entry = getOrCreateLayoutEntry(pageSlug);
+      const base = entry.snapshot.layout || readCachedLayout(pageSlug) || createEmptyPageLayout(pageSlug);
       const updated = sanitizePageLayout(
         pageSlug,
         {
@@ -332,33 +421,40 @@ export function usePageLayout(pageSlug: string) {
         user?.email || undefined
       );
 
-      setLayout(updated);
+      entry.lastSerialized = serializeLayoutCore(updated);
       writeCachedLayout(pageSlug, updated);
-      setSaveError(null);
+      entry.snapshot = {
+        ...entry.snapshot,
+        layout: updated,
+        saveError: null,
+      };
+      notifyLayoutListeners(entry);
 
       const db = getFirebaseDb();
       if (!db) return;
 
-      setSaving(true);
+      entry.snapshot = { ...entry.snapshot, saving: true };
+      notifyLayoutListeners(entry);
       try {
         const ref = doc(db, "site_layouts", pageSlug);
         await setDoc(ref, updated);
       } catch (err) {
         const msg =
           err instanceof Error ? err.message : "Failed to save layout to Firestore";
-        setSaveError(msg);
+        entry.snapshot = { ...entry.snapshot, saveError: msg };
       } finally {
-        setSaving(false);
+        entry.snapshot = { ...entry.snapshot, saving: false };
+        notifyLayoutListeners(entry);
       }
     },
-    [layout, pageSlug, user?.email]
+    [pageSlug, user?.email]
   );
 
   return {
-    layout,
-    loading,
-    saving,
-    saveError,
+    layout: snapState.layout,
+    loading: snapState.loading,
+    saving: snapState.saving,
+    saveError: snapState.saveError,
     mutateLayout,
   };
 }

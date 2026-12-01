@@ -1186,7 +1186,9 @@ export function SamagamFlyerBoard() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setSelectedCountry(c.name)}
+                  onClick={() =>
+                    React.startTransition(() => setSelectedCountry(c.name))
+                  }
                   style={
                     active
                       ? undefined
@@ -1253,7 +1255,9 @@ export function SamagamFlyerBoard() {
               <button
                 key={cat}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() =>
+                  React.startTransition(() => setSelectedCategory(cat))
+                }
                 style={
                   active
                     ? {
@@ -1292,7 +1296,11 @@ export function SamagamFlyerBoard() {
                 <button
                   key={tag}
                   type="button"
-                  onClick={() => setSelectedTag(active ? null : tag)}
+                  onClick={() =>
+                    React.startTransition(() =>
+                      setSelectedTag(active ? null : tag)
+                    )
+                  }
                   className={`shrink-0 rounded-full border px-2.5 py-1 sm:py-0.5 text-[11px] font-medium transition ${
                     active
                       ? "border-[#C59B27] bg-[#C59B27]/20 text-[#C59B27] font-bold"

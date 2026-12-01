@@ -1935,7 +1935,9 @@ export function SikhStacksHub() {
                 <button
                   key={type}
                   type="button"
-                  onClick={() => setActiveType(type)}
+                  onClick={() =>
+                    React.startTransition(() => setActiveType(type))
+                  }
                   style={
                     active
                       ? {
@@ -2053,7 +2055,7 @@ export function SikhStacksHub() {
       ) : (
         <EditableCardGrid
           pageSlug="home"
-          items={filteredPosts.filter((p): p is ArticleRecord => Boolean(p?.id))}
+          items={filteredPosts}
           getId={(post) => post.id}
           getDefaults={(post) => ({
             title: post.title,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -418,16 +418,23 @@ function SangatHubContent() {
   const [loungeChannel, setLoungeChannel] = useState<string>("open-thoughts");
   const [reshareTarget, setReshareTarget] = useState<ReshareTarget | null>(null);
 
+  const lastHandledSearchRef = useRef<string | null>(null);
   useEffect(() => {
+    const queryStr = searchParams?.toString() ?? "";
+    if (lastHandledSearchRef.current === queryStr) return;
+    lastHandledSearchRef.current = queryStr;
+
     const tabParam = searchParams?.get("tab");
     const channelParam = searchParams?.get("channel");
     if (tabParam === "lounge") {
-      setHomeBubble("lounge");
-      if (channelParam) setLoungeChannel(channelParam);
+      setHomeBubble((prev) => (prev === "lounge" ? prev : "lounge"));
+      if (channelParam) {
+        setLoungeChannel((prev) => (prev === channelParam ? prev : channelParam));
+      }
     } else if (tabParam === "sikhinterest") {
-      setHomeBubble("sikhinterest");
+      setHomeBubble((prev) => (prev === "sikhinterest" ? prev : "sikhinterest"));
     } else if (tabParam === "sikhstacks") {
-      setHomeBubble("sikhstacks");
+      setHomeBubble((prev) => (prev === "sikhstacks" ? prev : "sikhstacks"));
     }
   }, [searchParams]);
 
@@ -2107,10 +2114,12 @@ function SangatHubContent() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => {
-                    setHomeBubble(tab.id);
-                    if (tab.id === "sikhinterest") {
-                      setFeedTab("visuals");
-                    }
+                    React.startTransition(() => {
+                      setHomeBubble(tab.id);
+                      if (tab.id === "sikhinterest") {
+                        setFeedTab("visuals");
+                      }
+                    });
                   }}
                   style={{
                     color: active

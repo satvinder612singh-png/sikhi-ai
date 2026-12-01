@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 let activeScrollLockCount = 0;
@@ -18,6 +18,7 @@ export function ModalPortal({
   lockScroll?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
+  const hasLockRef = useRef(false);
 
   useEffect(() => {
     setMounted(true);
@@ -25,16 +26,22 @@ export function ModalPortal({
 
   useEffect(() => {
     if (!mounted || !lockScroll || typeof document === "undefined") return;
-    if (activeScrollLockCount === 0) {
-      savedBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+    if (!hasLockRef.current) {
+      if (activeScrollLockCount === 0) {
+        const currentOverflow = document.body.style.overflow;
+        savedBodyOverflow = currentOverflow === "hidden" ? "" : currentOverflow;
+        document.body.style.overflow = "hidden";
+      }
+      activeScrollLockCount += 1;
+      hasLockRef.current = true;
     }
-    activeScrollLockCount += 1;
 
     return () => {
+      if (!hasLockRef.current) return;
+      hasLockRef.current = false;
       activeScrollLockCount = Math.max(0, activeScrollLockCount - 1);
       if (activeScrollLockCount === 0) {
-        document.body.style.overflow = savedBodyOverflow || "";
+        document.body.style.overflow = savedBodyOverflow ?? "";
         savedBodyOverflow = null;
       }
     };

@@ -510,7 +510,8 @@ function SlideWho() {
     );
   };
 
-  const whoDimensions = [
+  const whoDimensions = React.useMemo(
+    () => [
     {
       id: "foundations-concept-etymology",
       defaultIcon: "📖",
@@ -547,24 +548,29 @@ function SlideWho() {
       body:
         "In 1708 at Sri Hazoor Sahib, Guru Gobind Singh Ji vested eternal Guruship in Sri Guru Granth Sahib Ji. A Sikh's spiritual growth unfolds in Sadh Sangat (the fellowship of seekers) and Pangat (sitting together as equals in Guru Ka Langar), honoring the full continuum from new learners (Sehajdhari) to initiated Amritdhari Khalsa.",
     },
-  ];
+  ],
+    []
+  );
 
-  const pillars: {
-    id: string;
-    icon: SikhiIconName;
-    name: string;
-    gurmukhi: string;
-    subtitle: string;
-    citation: string;
-    pangti: string;
-    translation: string;
-    commentary: string;
-    philosophy: string;
-    historicalSakhi: string;
-    dailyPractice: string[];
-    secondaryQuoteGurmukhi: string;
-    secondaryQuoteTranslation: string;
-  }[] = [
+  const pillars = React.useMemo<
+    {
+      id: string;
+      icon: SikhiIconName;
+      name: string;
+      gurmukhi: string;
+      subtitle: string;
+      citation: string;
+      pangti: string;
+      translation: string;
+      commentary: string;
+      philosophy: string;
+      historicalSakhi: string;
+      dailyPractice: string[];
+      secondaryQuoteGurmukhi: string;
+      secondaryQuoteTranslation: string;
+    }[]
+  >(
+    () => [
     {
       id: "foundations-pillar-naam-japna",
       icon: "ikonkar",
@@ -643,7 +649,9 @@ function SlideWho() {
       secondaryQuoteTranslation:
         "In the midst of this world, dedicate yourself to selfless service (Seva); thus shall you find a seat of honor in the Divine Court (Guru Nanak Dev Ji, SGGS Ang 26).",
     },
-  ];
+  ],
+    []
+  );
 
   const activePillarIndex = Math.max(
     0,
@@ -804,11 +812,13 @@ function SlideWho() {
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => setActivePillarId(p.id)}
+                  onClick={() =>
+                    React.startTransition(() => setActivePillarId(p.id))
+                  }
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setActivePillarId(p.id);
+                      React.startTransition(() => setActivePillarId(p.id));
                     }
                   }}
                   className="h-full rounded-2xl border p-5 space-y-3 flex flex-col justify-between cursor-pointer transition-all"
@@ -901,7 +911,9 @@ function SlideWho() {
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => setActivePillarId(p.id)}
+                      onClick={() =>
+                        React.startTransition(() => setActivePillarId(p.id))
+                      }
                       className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
                         isActiveTab
                           ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
@@ -2512,8 +2524,10 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
   const go = (i: number) => {
     const next = Math.max(0, Math.min(SLIDES.length - 1, i));
     if (next === index) return;
-    setDir(next > index ? 1 : -1);
-    setIndex(next);
+    React.startTransition(() => {
+      setDir(next > index ? 1 : -1);
+      setIndex(next);
+    });
   };
 
   const body = (() => {

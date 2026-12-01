@@ -324,11 +324,11 @@ export function useAdminEditMode(): [boolean, (next: boolean) => void] {
   useEffect(() => {
     const sync = () => {
       try {
-        setLiveEditModeState(
-          window.localStorage.getItem(LIVE_EDIT_MODE_KEY) === "true"
-        );
+        const nextVal =
+          window.localStorage.getItem(LIVE_EDIT_MODE_KEY) === "true";
+        setLiveEditModeState((prev) => (prev === nextVal ? prev : nextVal));
       } catch {
-        setLiveEditModeState(false);
+        setLiveEditModeState((prev) => (prev ? false : prev));
       }
     };
     sync();
@@ -341,16 +341,29 @@ export function useAdminEditMode(): [boolean, (next: boolean) => void] {
   }, []);
 
   const setLiveEditMode = useCallback((next: boolean) => {
-    setLiveEditModeState(next);
+    setLiveEditModeState((prev) => (prev === next ? prev : next));
+    if (typeof window === "undefined") return;
+    let changed = false;
     try {
-      window.localStorage.setItem(LIVE_EDIT_MODE_KEY, next ? "true" : "false");
+      const currentStored =
+        window.localStorage.getItem(LIVE_EDIT_MODE_KEY) === "true";
+      if (currentStored !== next) {
+        changed = true;
+        if (next) {
+          window.localStorage.setItem(LIVE_EDIT_MODE_KEY, "true");
+        } else {
+          window.localStorage.removeItem(LIVE_EDIT_MODE_KEY);
+        }
+      }
     } catch {
       // ignore storage errors
     }
-    try {
-      window.dispatchEvent(new Event(LIVE_EDIT_MODE_EVENT));
-    } catch {
-      // ignore
+    if (changed) {
+      try {
+        window.dispatchEvent(new Event(LIVE_EDIT_MODE_EVENT));
+      } catch {
+        // ignore
+      }
     }
   }, []);
 
@@ -556,7 +569,33 @@ export function isStealthAdminEmail(email?: string | null): boolean {
   );
 }
 
-let cachedTokenVerification: { token: string; ok: boolean } | null = null;
+let cachedTokenVerification: {
+  uid: string;
+  ok: boolean;
+  checkedAt: number;
+} | null = null;
+let pendingAdminCheck: Promise<boolean> | null = null;
+
+function clearStaleAdminKeysSilently(): boolean {
+  if (typeof window === "undefined") return false;
+  let removedAny = false;
+  try {
+    for (const key of [
+      ADMIN_VERIFIED_TOKEN_KEY,
+      ADMIN_STORAGE_KEY,
+      ADMIN_EMAIL_STORAGE_KEY,
+      LIVE_EDIT_MODE_KEY,
+    ]) {
+      if (window.localStorage.getItem(key) !== null) {
+        window.localStorage.removeItem(key);
+        removedAny = true;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return removedAny;
+}
 
 export async function getVerifiedAdminToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
@@ -590,58 +629,81 @@ export async function getVerifiedAdminToken(): Promise<string | null> {
 
 export async function checkVerifiedAdminStatus(): Promise<boolean> {
   if (typeof window === "undefined") return false;
-  try {
-    const auth = getFirebaseAuth();
-    const fbUser = auth?.currentUser;
-    // Strictly require an active Firebase signed-in session — never trust stale localStorage when logged out
-    if (!fbUser) {
-      clearAdminAuthTokens();
-      return false;
-    }
+  const auth = getFirebaseAuth();
+  const fbUser = auth?.currentUser;
+  const uid = fbUser?.uid || "signed-out";
 
-    if (isStealthAdminEmail(fbUser.email)) {
-      try {
-        window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
-      } catch {
-        // ignore
-      }
-      return true;
-    }
-
-    const tokenResult = await fbUser.getIdTokenResult().catch(() => null);
-    const claims = tokenResult?.claims;
-    if (
-      claims &&
-      (claims.admin === true ||
-        claims.founder === true ||
-        claims.role === "admin" ||
-        claims.role === "founder" ||
-        claims.role === "page_editor")
-    ) {
-      try {
-        window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
-      } catch {
-        // ignore
-      }
-      return true;
-    }
-
-    clearAdminAuthTokens();
-    return false;
-  } catch {
-    clearAdminAuthTokens();
-    return false;
+  if (
+    cachedTokenVerification &&
+    cachedTokenVerification.uid === uid &&
+    Date.now() - cachedTokenVerification.checkedAt < 5000
+  ) {
+    return cachedTokenVerification.ok;
   }
+
+  if (pendingAdminCheck) {
+    return pendingAdminCheck;
+  }
+
+  pendingAdminCheck = (async () => {
+    try {
+      // Strictly require an active Firebase signed-in session — never trust stale localStorage when logged out
+      if (!fbUser) {
+        clearStaleAdminKeysSilently();
+        cachedTokenVerification = { uid: "signed-out", ok: false, checkedAt: Date.now() };
+        return false;
+      }
+
+      if (isStealthAdminEmail(fbUser.email)) {
+        try {
+          window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+        } catch {
+          // ignore
+        }
+        cachedTokenVerification = { uid: fbUser.uid, ok: true, checkedAt: Date.now() };
+        return true;
+      }
+
+      const tokenResult = await fbUser.getIdTokenResult().catch(() => null);
+      const claims = tokenResult?.claims;
+      if (
+        claims &&
+        (claims.admin === true ||
+          claims.founder === true ||
+          claims.role === "admin" ||
+          claims.role === "founder" ||
+          claims.role === "page_editor")
+      ) {
+        try {
+          window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+        } catch {
+          // ignore
+        }
+        cachedTokenVerification = { uid: fbUser.uid, ok: true, checkedAt: Date.now() };
+        return true;
+      }
+
+      clearStaleAdminKeysSilently();
+      cachedTokenVerification = { uid: fbUser.uid, ok: false, checkedAt: Date.now() };
+      return false;
+    } catch {
+      clearStaleAdminKeysSilently();
+      cachedTokenVerification = { uid, ok: false, checkedAt: Date.now() };
+      return false;
+    } finally {
+      pendingAdminCheck = null;
+    }
+  })();
+
+  return pendingAdminCheck;
 }
 
-export function clearAdminAuthTokens(): void {
+export function clearAdminAuthTokens(forceBroadcast = false): void {
   cachedTokenVerification = null;
   if (typeof window === "undefined") return;
+  const removedAny = clearStaleAdminKeysSilently();
+  if (!removedAny && !forceBroadcast) return;
   try {
-    window.localStorage.removeItem(ADMIN_VERIFIED_TOKEN_KEY);
-    window.localStorage.removeItem(ADMIN_STORAGE_KEY);
-    window.localStorage.removeItem(ADMIN_EMAIL_STORAGE_KEY);
-    window.localStorage.removeItem(LIVE_EDIT_MODE_KEY);
     window.dispatchEvent(new Event("learnsikhi-admin-change"));
     window.dispatchEvent(new Event(LIVE_EDIT_MODE_EVENT));
   } catch {

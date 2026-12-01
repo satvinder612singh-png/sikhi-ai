@@ -147,47 +147,143 @@ export interface CurrentUserRoleState {
   loaded: boolean;
 }
 
+interface RoleStoreState {
+  uid: string | null;
+  profileRole: SangatRole;
+  loaded: boolean;
+}
+
+let roleStoreState: RoleStoreState = {
+  uid: null,
+  profileRole: "member",
+  loaded: false,
+};
+let activeRoleUnsub: (() => void) | null = null;
+const roleStoreListeners = new Set<(state: RoleStoreState) => void>();
+
+function notifyRoleListeners() {
+  for (const listener of roleStoreListeners) {
+    listener(roleStoreState);
+  }
+}
+
+function detachRoleListener() {
+  if (activeRoleUnsub) {
+    activeRoleUnsub();
+    activeRoleUnsub = null;
+  }
+}
+
+function attachSingletonRoleListener(uid: string | null, emailAdmin: boolean) {
+  if (!uid) {
+    detachRoleListener();
+    if (
+      roleStoreState.uid !== null ||
+      roleStoreState.profileRole !== "member" ||
+      !roleStoreState.loaded
+    ) {
+      roleStoreState = { uid: null, profileRole: "member", loaded: true };
+      notifyRoleListeners();
+    }
+    return;
+  }
+
+  if (roleStoreState.uid !== uid) {
+    detachRoleListener();
+    roleStoreState = {
+      uid,
+      profileRole: emailAdmin ? "founder" : "member",
+      loaded: false,
+    };
+    notifyRoleListeners();
+  }
+
+  if (activeRoleUnsub) return;
+
+  const db = getFirebaseDb();
+  if (!db) {
+    roleStoreState = {
+      uid,
+      profileRole: emailAdmin ? "founder" : "member",
+      loaded: true,
+    };
+    notifyRoleListeners();
+    return;
+  }
+
+  activeRoleUnsub = onSnapshot(
+    doc(db, "profiles", uid),
+    (snap) => {
+      const nextRole = snap.exists()
+        ? normalizeRole((snap.data() as Record<string, unknown>).role)
+        : "member";
+      if (
+        roleStoreState.uid === uid &&
+        roleStoreState.profileRole === nextRole &&
+        roleStoreState.loaded
+      ) {
+        return;
+      }
+      roleStoreState = { uid, profileRole: nextRole, loaded: true };
+      notifyRoleListeners();
+    },
+    () => {
+      if (
+        roleStoreState.uid === uid &&
+        roleStoreState.profileRole === "member" &&
+        roleStoreState.loaded
+      ) {
+        return;
+      }
+      roleStoreState = { uid, profileRole: "member", loaded: true };
+      notifyRoleListeners();
+    }
+  );
+}
+
 export function useCurrentUserRole(): CurrentUserRoleState {
   const { user } = useAuth();
-  const [profileRole, setProfileRole] = useState<SangatRole>("member");
-  const [loaded, setLoaded] = useState(false);
-
+  const uid = user?.id ?? null;
   const emailAdmin = Boolean(user && isOfficialAdminEmail(user.email));
 
+  const [storeSnap, setStoreSnap] = useState<RoleStoreState>(() => {
+    if (!uid) {
+      return { uid: null, profileRole: "member", loaded: true };
+    }
+    if (roleStoreState.uid === uid) {
+      return roleStoreState;
+    }
+    return {
+      uid,
+      profileRole: emailAdmin ? "founder" : "member",
+      loaded: false,
+    };
+  });
+
   useEffect(() => {
-    if (!user?.id) {
-      setProfileRole("member");
-      setLoaded(true);
-      return;
+    const listener = (nextState: RoleStoreState) => {
+      setStoreSnap((prev) =>
+        prev.uid === nextState.uid &&
+        prev.profileRole === nextState.profileRole &&
+        prev.loaded === nextState.loaded
+          ? prev
+          : nextState
+      );
+    };
+    roleStoreListeners.add(listener);
+    attachSingletonRoleListener(uid, emailAdmin);
+
+    if (roleStoreState.uid === uid) {
+      listener(roleStoreState);
     }
 
-    const db = getFirebaseDb();
-    if (!db) {
-      setProfileRole(emailAdmin ? "founder" : "member");
-      setLoaded(true);
-      return;
-    }
-
-    setLoaded(false);
-    const unsub = onSnapshot(
-      doc(db, "profiles", user.id),
-      (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as Record<string, unknown>;
-          setProfileRole(normalizeRole(data.role));
-        } else {
-          setProfileRole("member");
-        }
-        setLoaded(true);
-      },
-      () => {
-        setProfileRole("member");
-        setLoaded(true);
+    return () => {
+      roleStoreListeners.delete(listener);
+      if (roleStoreListeners.size === 0) {
+        detachRoleListener();
       }
-    );
-
-    return () => unsub();
-  }, [user?.id, emailAdmin]);
+    };
+  }, [uid, emailAdmin]);
 
   if (!user) {
     return {
@@ -200,7 +296,7 @@ export function useCurrentUserRole(): CurrentUserRoleState {
     };
   }
 
-  const resolvedRole: SangatRole = emailAdmin ? "founder" : profileRole;
+  const resolvedRole: SangatRole = emailAdmin ? "founder" : storeSnap.profileRole;
   const isAdmin = emailAdmin;
   const isPageEditor = !isAdmin && resolvedRole === "page_editor";
   const canLiveEdit = isAdmin || isPageEditor;
@@ -217,7 +313,7 @@ export function useCurrentUserRole(): CurrentUserRoleState {
     isPageEditor,
     canLiveEdit,
     canManageFlyers,
-    loaded,
+    loaded: storeSnap.loaded,
   };
 }
 

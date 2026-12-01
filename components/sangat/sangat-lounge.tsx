@@ -22,8 +22,6 @@ import {
 } from "lucide-react";
 import {
   collection,
-  doc,
-  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -40,7 +38,7 @@ import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   ROLE_META,
   checkContentWithAiModeration,
-  normalizeRole,
+  useCurrentUserRole,
   type SangatRole,
 } from "@/lib/admin-command";
 import { isOfficialAdminEmail } from "@/lib/samagam-flyers";
@@ -167,7 +165,7 @@ export function SangatLounge({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
-  const [myOfficialRole, setMyOfficialRole] = useState<SangatRole>("member");
+  const { role: myOfficialRole } = useCurrentUserRole();
 
   // Rich media composer & lightbox state
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -218,33 +216,9 @@ export function SangatLounge({
   }, []);
 
   useEffect(() => {
-    if (!user?.id) {
-      setMyOfficialRole("member");
-      return;
-    }
-    const db = getFirebaseDb();
-    if (!db) {
-      setMyOfficialRole(isStaff ? "founder" : "member");
-      return;
-    }
-    let active = true;
-    void getDoc(doc(db, "profiles", user.id))
-      .then((snap) => {
-        if (!active) return;
-        const raw = snap.exists() ? snap.data()?.role : "member";
-        setMyOfficialRole(normalizeRole(raw));
-      })
-      .catch(() => {
-        if (active) setMyOfficialRole(isStaff ? "founder" : "member");
-      });
-    return () => {
-      active = false;
-    };
-  }, [user?.id, isStaff]);
-
-  useEffect(() => {
     if (initialChannel) {
-      setActiveChannel(resolveValidChannel(initialChannel));
+      const next = resolveValidChannel(initialChannel);
+      setActiveChannel((prev) => (prev === next ? prev : next));
     }
   }, [initialChannel]);
 
@@ -926,7 +900,9 @@ export function SangatLounge({
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setActiveChannel(ch.id)}
+                  onClick={() =>
+                    React.startTransition(() => setActiveChannel(ch.id))
+                  }
                   style={
                     active
                       ? {
@@ -1446,30 +1422,19 @@ export function SangatLounge({
                 ))}
               </div>
             ) : (
-              <AnimatePresence initial={false}>
+              <div key={activeChannel} className="space-y-3.5">
                 {roots.map((root) => {
                   const childReplies = repliesByParent.get(root.id) || [];
                   return (
-                    <motion.div
-                      key={root.id}
-                      initial={
-                        prefersReducedMotion
-                          ? { opacity: 0 }
-                          : { opacity: 0, y: 6 }
-                      }
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.16 }}
-                      className="space-y-2.5"
-                    >
+                    <div key={root.id} className="space-y-2.5">
                       {renderMessageCard(root, false)}
                       {childReplies.map((reply) =>
                         renderMessageCard(reply, true)
                       )}
-                    </motion.div>
+                    </div>
                   );
                 })}
-              </AnimatePresence>
+              </div>
             )}
           </div>
         </div>

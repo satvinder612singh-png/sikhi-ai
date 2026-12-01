@@ -35,12 +35,22 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 function clearCachedAdminSession() {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem("learnsikhi_admin_token_v1");
-    window.localStorage.removeItem("learnsikhi_founder_admin_v1");
-    window.localStorage.removeItem("learnsikhi_active_email_v1");
-    window.localStorage.removeItem("learnsikhi_live_edit_mode_v1");
-    window.dispatchEvent(new Event("learnsikhi-admin-change"));
-    window.dispatchEvent(new Event("learnsikhi-edit-mode-change"));
+    let removedAny = false;
+    for (const key of [
+      "learnsikhi_admin_token_v1",
+      "learnsikhi_founder_admin_v1",
+      "learnsikhi_active_email_v1",
+      "learnsikhi_live_edit_mode_v1",
+    ]) {
+      if (window.localStorage.getItem(key) !== null) {
+        window.localStorage.removeItem(key);
+        removedAny = true;
+      }
+    }
+    if (removedAny) {
+      window.dispatchEvent(new Event("learnsikhi-admin-change"));
+      window.dispatchEvent(new Event("learnsikhi-edit-mode-change"));
+    }
   } catch {
     // ignore storage errors
   }

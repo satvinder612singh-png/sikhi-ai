@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DndContext,
@@ -391,7 +391,21 @@ export interface EditableCardWrapperProps {
   children: React.ReactNode;
 }
 
-export function EditableCardWrapper({
+export function EditableCardWrapper(props: EditableCardWrapperProps) {
+  if (!props.editActive) {
+    const spanCls = getColSpanClass(props.colSpan ?? 1);
+    const alignCls =
+      props.textAlign === "center" ? "text-center [&_*]:text-center" : "";
+    return (
+      <div className={`min-w-0 max-w-full h-full ${spanCls} ${alignCls}`}>
+        {props.children}
+      </div>
+    );
+  }
+  return <SortableEditableCardWrapper {...props} />;
+}
+
+function SortableEditableCardWrapper({
   cardId,
   editActive,
   isCustom = false,
@@ -531,14 +545,6 @@ export function EditableCardWrapper({
     transition: isDragging ? undefined : transition,
     zIndex: isDragging ? 45 : undefined,
   };
-
-  if (!editActive) {
-    return (
-      <div className={`min-w-0 max-w-full h-full ${spanCls} ${alignCls}`}>
-        {children}
-      </div>
-    );
-  }
 
   return (
     <div
@@ -994,12 +1000,20 @@ export function EditableCardGrid<T>({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const getIdRef = useRef(getId);
+  getIdRef.current = getId;
+
   const orderedEntries = useMemo(() => {
-    const all = resolveOrderedGridItems(items, getId, layout, editActive);
+    const all = resolveOrderedGridItems(
+      items,
+      (item) => getIdRef.current(item),
+      layout,
+      editActive
+    );
     return includeCustomInMainGrid
       ? all
       : all.filter((e) => e.kind === "builtin");
-  }, [items, getId, layout, editActive, includeCustomInMainGrid]);
+  }, [items, layout, editActive, includeCustomInMainGrid]);
 
   const entryIds = useMemo(
     () => orderedEntries.map((e) => e.id),
@@ -1144,13 +1158,9 @@ export function EditableCardGrid<T>({
         </div>
       )}
 
-      {orderedEntries.length > 0 && (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext items={entryIds} strategy={rectSortingStrategy}>
+      {orderedEntries.length > 0 &&
+        (() => {
+          const gridContent = (
             <div className={`${defaultGridClassName} min-w-0 max-w-full`}>
               {orderedEntries.map((entry, idx) => {
                 if (entry.kind === "custom") {
@@ -1278,9 +1288,20 @@ export function EditableCardGrid<T>({
                 );
               })}
             </div>
-          </SortableContext>
-        </DndContext>
-      )}
+          );
+          if (!editActive) return gridContent;
+          return (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext items={entryIds} strategy={rectSortingStrategy}>
+                {gridContent}
+              </SortableContext>
+            </DndContext>
+          );
+        })()}
 
       {/* Custom Multi-Column Grid Rows */}
       {showCustomRows && layout.customRows.length > 0 && (
