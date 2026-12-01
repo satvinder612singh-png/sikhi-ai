@@ -432,7 +432,6 @@ html[data-theme="obsidian"] :where(
 
 /* Primary & Muted Typography across all themes */
 .text-\[\#171917\],
-.text-\[\#18181B\],
 .text-\[\#FAF6EE\] {
   color: var(--text-primary) !important;
 }
@@ -486,11 +485,15 @@ html[data-theme="obsidian"] :where(
   --tw-gradient-to: var(--cta-to, #B45309) var(--tw-gradient-to-position) !important;
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
 }
+.text-\[\#14120F\] {
+  color: #14120F !important;
+}
 button.from-\[\#C59B27\],
 a.from-\[\#C59B27\],
-.from-\[\#C59B27\].text-\[\#18181B\] {
-  color: var(--cta-text, #18181B) !important;
-  font-weight: 700;
+.from-\[\#C59B27\].text-\[\#18181B\],
+.from-\[\#C59B27\].text-\[\#14120F\] {
+  color: #14120F !important;
+  font-weight: 600;
 }
 
 /* Strip noisy heavy drop shadows across cards in favor of crisp 1px borders */

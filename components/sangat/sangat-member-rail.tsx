@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   PanelRightClose,
-  PanelRightOpen,
   Search,
   Sparkles,
   Users,
@@ -473,25 +472,6 @@ export function SangatMemberRail() {
 
   return (
     <>
-      {/* Collapsed Desktop Rail Re-open Edge Tab */}
-      {!memberRailOpen && (
-        <button
-          type="button"
-          onClick={toggleMemberRail}
-          aria-label="Show Sangat Member Rail"
-          title="Show Sangat Rail"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--card-border)",
-            color: "var(--theme-text-primary)",
-          }}
-          className="hidden xl:inline-flex fixed right-0 top-24 z-40 items-center gap-1.5 rounded-l-xl border border-r-0 px-2.5 py-2 text-xs font-semibold shadow-lg hover:border-[#C59B27] transition-colors"
-        >
-          <PanelRightOpen className="h-3.5 w-3.5 text-[#C59B27]" />
-          <span>Sangat</span>
-        </button>
-      )}
-
       {/* Desktop Fixed 260px Right-Hand Rail */}
       <AnimatePresence initial={false}>
         {memberRailOpen && (

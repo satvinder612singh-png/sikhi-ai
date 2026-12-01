@@ -64,7 +64,11 @@ function applyThemeToDocument(nextTheme: SikhiThemeId) {
   root.style.removeProperty("--text-primary");
 }
 
-export function ThemeSwitcher() {
+export function ThemeSwitcher({
+  compactBelow2xl = false,
+}: {
+  compactBelow2xl?: boolean;
+}) {
   const [theme, setTheme] = useState<SikhiThemeId>("ivory");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,12 +123,17 @@ export function ThemeSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Switch color theme"
+        title={`Theme: ${currentObj.name}`}
         style={{
           borderColor: "var(--border-subtle)",
           backgroundColor: "var(--bg-surface)",
           color: "var(--text-primary)",
         }}
-        className="whitespace-nowrap inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:border-[var(--accent-primary)] focus:outline-none"
+        className={
+          compactBelow2xl
+            ? "whitespace-nowrap shrink-0 inline-flex h-8 2xl:h-auto items-center gap-1.5 2xl:gap-2 rounded-lg border px-2 2xl:px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:border-[var(--accent-primary)] focus:outline-none"
+            : "whitespace-nowrap shrink-0 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 hover:border-[var(--accent-primary)] focus:outline-none"
+        }
       >
         <span
           className="h-3 w-3 rounded-full border border-white/20 shrink-0"
@@ -133,7 +142,9 @@ export function ThemeSwitcher() {
             boxShadow: `inset 0 0 0 2px ${currentObj.accentPreview}`,
           }}
         />
-        <span>{currentObj.shortLabel}</span>
+        <span className={compactBelow2xl ? "hidden 2xl:inline" : undefined}>
+          {currentObj.shortLabel}
+        </span>
         <span
           className="text-[10px] opacity-70"
           style={{ color: "var(--theme-text-muted)" }}

@@ -14,8 +14,8 @@ import {
 ============================================================================ */
 export const COMMONS_ART: Record<string, { file: string; caption: string }> = {
   "guru-nanak": {
-    file: "Painting of Guru Nanak, Mardana, and Bala.jpg",
-    caption: "Guru Nanak with Bhai Mardana & Bhai Bala",
+    file: "Miniature painting of Guru Nanak listening to musicians, circa 1680.jpg",
+    caption: "Guru Nanak Dev Ji with musicians, c. 1680 Sikh miniature",
   },
   "guru-gobind-singh": {
     file: "Miniature painting of Guru Gobind Singh on horseback, Punjab Plains, mid-19th century.jpg",

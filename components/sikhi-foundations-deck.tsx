@@ -22,6 +22,8 @@ import {
   resolveCmsCardLayoutClass,
   getPageTransitionClass,
   type CmsSiteState,
+  type FrameFitMode,
+  type FrameOrientation,
 } from "@/components/editable-heritage-image";
 import {
   InlineTopicEditor,
@@ -77,14 +79,20 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   );
 }
 
-/* --------------------- BANNER ARTWORK (NO PORTRAIT CROP) ------------------ */
+/* --------------------- BANNER ARTWORK (4:3 COVER HERO) -------------------- */
 function SlideBannerArtwork({
   artKey,
   title,
+  orientation = "landscape",
+  fitMode = "cover",
+  aspectClassName = "aspect-[4/3] w-full",
 }: {
   artKey: string;
   variant: ChitrakariVariant;
   title: string;
+  orientation?: FrameOrientation;
+  fitMode?: FrameFitMode;
+  aspectClassName?: string;
 }) {
   const commons = COMMONS_ART[artKey];
   const src = commons
@@ -92,17 +100,18 @@ function SlideBannerArtwork({
     : "";
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5 min-w-0">
       <EditableHeritageImage
         imageKey={`foundations-slide-${artKey}`}
         legacyKeys={[artKey, `chitrakari-${artKey}`, `foundations-card-${artKey}`]}
         defaultSrc={src}
         alt={commons?.caption || title}
-        defaultOrientation="natural"
-        defaultFit="contain-museum"
+        defaultOrientation={orientation}
+        defaultFit={fitMode}
+        aspectClassName={aspectClassName}
         fallbackNode={
           <div
-            className="h-52 sm:h-64 w-full rounded-xl flex items-center justify-center text-center px-4"
+            className="aspect-[4/3] w-full rounded-xl flex items-center justify-center text-center px-4"
             style={{
               background:
                 "radial-gradient(circle at 50% 35%, rgba(197,155,39,0.22), #0B1020 75%)",
@@ -126,12 +135,18 @@ function FoundationCardArtwork({
   artKey,
   title,
   heightClass,
+  defaultOrientation = "natural",
+  defaultFit = "contain-museum",
+  aspectClassName,
 }: {
   artKey: string;
   variant: ChitrakariVariant;
   title: string;
   heightClass: string;
   compact?: boolean;
+  defaultOrientation?: FrameOrientation;
+  defaultFit?: FrameFitMode;
+  aspectClassName?: string;
 }) {
   const commons = COMMONS_ART[artKey];
   const src = commons
@@ -144,8 +159,9 @@ function FoundationCardArtwork({
       legacyKeys={[artKey, `chitrakari-${artKey}`, `foundations-slide-${artKey}`]}
       defaultSrc={src}
       alt={title}
-      defaultOrientation="natural"
-      defaultFit="contain-museum"
+      defaultOrientation={defaultOrientation}
+      defaultFit={defaultFit}
+      aspectClassName={aspectClassName}
       fallbackNode={
         <div
           className={`w-full rounded-xl flex items-center justify-center text-center px-3 ${heightClass}`}
@@ -606,38 +622,41 @@ function SlideWho() {
   const activePillar = pillars[activePillarIdx] || pillars[0];
 
   return (
-    <div className="space-y-6">
-      <SlideBannerArtwork
-        artKey="guru-nanak"
-        variant="guru"
-        title="Guru Nanak Dev Ji with Bhai Mardana & Bhai Bala"
-      />
-
+    <div className="space-y-5">
       <GodModeBox id="foundations-who-intro" pageKey="foundations" label="Who is a Sikh Intro">
-        <div className="rounded-3xl border border-[#d4af37]/30 p-6 sm:p-8 space-y-5 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30" style={card}>
-          <div className="space-y-3">
-            <GodModeText
-              id="foundations-who-eyebrow"
-              pageKey="foundations"
-              tag="p"
-              defaultText="Puratan Foundations • What is a Sikh?"
-              className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
-            />
-            <GodModeText
-              id="foundations-who-quote"
-              pageKey="foundations"
-              tag="div"
-              defaultText="“A Sikh (Śiṣya / Lifelong Seeker-Disciple) is any human being who turns toward the Light of Ik Onkar revealed through the Ten Guru Sahibs and enshrined eternally in Sri Guru Granth Sahib Ji—striving daily to unite inner contemplation (Naam), ethical labor (Kirat), and compassionate service to all creation (Vand Chhakna & Seva).”"
-              className="font-serif text-xl sm:text-2xl leading-relaxed"
-            />
-            <GodModeText
-              id="foundations-who-sub"
-              pageKey="foundations"
-              tag="p"
-              defaultText="Sri Guru Granth Sahib Ji, Bhai Gurdas Ji's Vaaran, and classical 17th–19th century Puratan historical chronicles define Sikhi both spiritually and practically: a learner who places faith in One Akal Purakh, the Ten Guru Sahibs (from Guru Nanak Dev Ji to Guru Gobind Singh Ji), and the eternal living Word of Sri Guru Granth Sahib Ji—rejecting caste hierarchies, empty ritualism, and tyranny while walking the householder's path of Sant-Sipahi (Saint-Soldier)."
-              className="text-sm leading-relaxed"
-              style={muted}
-            />
+        <div className="rounded-3xl border border-[#d4af37]/30 p-4 sm:p-6 space-y-5 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30" style={card}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
+            <div className="lg:col-span-5 min-w-0">
+              <SlideBannerArtwork
+                artKey="guru-nanak"
+                variant="guru"
+                title="Guru Nanak Dev Ji with musicians, c. 1680 Sikh miniature"
+              />
+            </div>
+            <div className="lg:col-span-7 min-w-0 space-y-3">
+              <GodModeText
+                id="foundations-who-eyebrow"
+                pageKey="foundations"
+                tag="p"
+                defaultText="Puratan Foundations • What is a Sikh?"
+                className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
+              />
+              <GodModeText
+                id="foundations-who-quote"
+                pageKey="foundations"
+                tag="div"
+                defaultText="“A Sikh (Śiṣya / Lifelong Seeker-Disciple) is any human being who turns toward the Light of Ik Onkar revealed through the Ten Guru Sahibs and enshrined eternally in Sri Guru Granth Sahib Ji—striving daily to unite inner contemplation (Naam), ethical labor (Kirat), and compassionate service to all creation (Vand Chhakna & Seva).”"
+                className="font-serif text-lg sm:text-xl lg:text-2xl leading-relaxed"
+              />
+              <GodModeText
+                id="foundations-who-sub"
+                pageKey="foundations"
+                tag="p"
+                defaultText="Sri Guru Granth Sahib Ji, Bhai Gurdas Ji's Vaaran, and classical 17th–19th century Puratan historical chronicles define Sikhi both spiritually and practically: a learner who places faith in One Akal Purakh, the Ten Guru Sahibs (from Guru Nanak Dev Ji to Guru Gobind Singh Ji), and the eternal living Word of Sri Guru Granth Sahib Ji—rejecting caste hierarchies, empty ritualism, and tyranny while walking the householder's path of Sant-Sipahi (Saint-Soldier)."
+                className="text-sm leading-relaxed"
+                style={muted}
+              />
+            </div>
           </div>
 
           {/* 4 Foundational Dimensions of Sikh Identity */}
@@ -781,14 +800,14 @@ function SlideWho() {
                     key={p.name}
                     type="button"
                     onClick={() => setActivePillarIdx(idx)}
-                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition ${
+                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
                       activePillarIdx === idx
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] border-transparent"
+                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
                         : ""
                     }`}
                     style={
                       activePillarIdx === idx
-                        ? undefined
+                        ? { color: "#14120F" }
                         : {
                             backgroundColor: "var(--bg-tertiary)",
                             borderColor: "var(--border-subtle)",
@@ -1082,30 +1101,36 @@ function SlideFiveKs({
   };
 
   return (
-    <div className="space-y-6">
-      <SlideBannerArtwork artKey="fiveks-hero" variant="khanda" title="The Five Ks (Panj Kakaar)" />
-
-      {/* Introduction Banner explaining Panj Kakaar */}
-      <div className="rounded-3xl border border-[#d4af37]/30 p-6 sm:p-7 space-y-3 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30" style={card}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Eyebrow>Vaisakhi 1699 • Takht Sri Kesgarh Sahib • The Panj Kakaar Covenant</Eyebrow>
-          <span
-            className="text-[11px] font-bold px-3 py-1 rounded-full border"
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--accent-text)",
-            }}
-          >
-            5 Articles of Faith • Sant-Sipahi Discipline
-          </span>
+    <div className="space-y-5">
+      {/* 2-Column Side-by-Side Hero Card */}
+      <div
+        className="rounded-3xl border border-[#d4af37]/30 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30"
+        style={card}
+      >
+        <div className="lg:col-span-5 min-w-0">
+          <SlideBannerArtwork artKey="fiveks-hero" variant="khanda" title="The Five Ks (Panj Kakaar)" />
         </div>
-        <h3 className="font-serif text-xl sm:text-2xl font-bold">
-          More Than Symbols: Living Instruments of Spiritual Consciousness &amp; Moral Courage
-        </h3>
-        <p className="text-sm leading-relaxed" style={muted}>
-          Bestowed by Guru Gobind Singh Ji upon the Khalsa on Vaisakhi 1699 at Sri Anandpur Sahib, the <strong style={{ color: "var(--text-primary)" }}>Panj Kakaar (Five Ks)</strong> are not passive ornaments or charms. Together they form an integrated spiritual and ethical uniform—binding inner remembrance of Ik Onkar with outer accountability, cleanliness, self-restraint, and the solemn duty to protect human dignity.
-        </p>
+        <div className="lg:col-span-7 min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Eyebrow>Vaisakhi 1699 • Takht Sri Kesgarh Sahib • The Panj Kakaar Covenant</Eyebrow>
+            <span
+              className="text-[11px] font-bold px-3 py-1 rounded-full border"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--accent-text)",
+              }}
+            >
+              5 Articles of Faith • Sant-Sipahi Discipline
+            </span>
+          </div>
+          <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold leading-snug">
+            More Than Symbols: Living Instruments of Spiritual Consciousness &amp; Moral Courage
+          </h3>
+          <p className="text-sm sm:text-base leading-relaxed" style={muted}>
+            Bestowed by Guru Gobind Singh Ji upon the Khalsa on Vaisakhi 1699 at Sri Anandpur Sahib, the <strong style={{ color: "var(--text-primary)" }}>Panj Kakaar (Five Ks)</strong> are not passive ornaments or charms. Together they form an integrated spiritual and ethical uniform—binding inner remembrance of Ik Onkar with outer accountability, cleanliness, self-restraint, and the solemn duty to protect human dignity.
+          </p>
+        </div>
       </div>
 
       {/* Interactive 5-K Selector Tabs */}
@@ -1156,12 +1181,12 @@ function SlideFiveKs({
                 onClick={() => setSel(i)}
                 className={`rounded-2xl border p-3.5 text-left transition-all ${
                   isSelected
-                    ? "bg-gradient-to-br from-[#C59B27] to-[#D97706] text-[#18181B] border-transparent shadow-lg"
+                    ? "bg-gradient-to-br from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold border-transparent shadow-lg"
                     : "hover:border-[#C59B27]"
                 }`}
                 style={
                   isSelected
-                    ? undefined
+                    ? { color: "#14120F" }
                     : {
                         ...card,
                         color: "var(--text-primary)",
@@ -1172,15 +1197,17 @@ function SlideFiveKs({
                   <span
                     lang="pa"
                     className={`font-gurmukhi text-base font-bold ${
-                      isSelected ? "text-[#18181B]" : "text-[#C59B27]"
+                      isSelected ? "text-[#14120F]" : "text-[#C59B27]"
                     }`}
+                    style={isSelected ? { color: "#14120F" } : undefined}
                   >
                     {ov?.gurmukhi || x.gurmukhi}
                   </span>
                   <span
                     className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                      isSelected ? "bg-black/15 text-[#18181B]" : "text-[#C59B27]"
+                      isSelected ? "bg-black/15 text-[#14120F]" : "text-[#C59B27]"
                     }`}
+                    style={isSelected ? { color: "#14120F" } : undefined}
                   >
                     K{i + 1}
                   </span>
@@ -1190,9 +1217,9 @@ function SlideFiveKs({
                 </p>
                 <p
                   className={`text-[11px] line-clamp-1 mt-0.5 ${
-                    isSelected ? "text-[#18181B]/85 font-medium" : ""
+                    isSelected ? "text-[#14120F]/90 font-medium" : ""
                   }`}
-                  style={isSelected ? undefined : muted}
+                  style={isSelected ? { color: "#14120F" } : muted}
                 >
                   {ov?.subtitle || x.meaning}
                 </p>
@@ -1584,17 +1611,25 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
             aria-label={x.name}
             type="button"
             onClick={() => setSel(i)}
-            className={`h-11 min-w-11 shrink-0 rounded-full border-2 px-3 font-gurmukhi text-base font-bold transition ${i === sel ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]" : ""}`}
-            style={i === sel ? undefined : { ...card }}
+            className={`h-11 min-w-11 shrink-0 rounded-full border-2 px-3 font-gurmukhi text-base font-semibold transition ${i === sel ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent" : ""}`}
+            style={i === sel ? { color: "#14120F" } : { ...card }}
           >
             {NUMERALS[i]}
           </button>
         ))}
       </div>
 
-      <div key={g.n} className="grid gap-6 lg:grid-cols-5 animate-fade-in-up">
-        <div className="lg:col-span-2">
-          <FoundationCardArtwork artKey={g.art.artKey} variant={g.art.variant} title={g.name} heightClass="h-64 lg:h-full min-h-64" />
+      <div key={g.n} className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center animate-fade-in-up" style={card}>
+        <div className="lg:col-span-5 min-w-0">
+          <FoundationCardArtwork
+            artKey={g.art.artKey}
+            variant={g.art.variant}
+            title={g.name}
+            heightClass="aspect-[4/3]"
+            defaultOrientation="landscape"
+            defaultFit="cover"
+            aspectClassName="aspect-[4/3] w-full"
+          />
         </div>
         <article
           role="button"
@@ -1606,10 +1641,9 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
               openGuruModal(g);
             }
           }}
-          className={`lg:col-span-3 rounded-3xl border-2 p-6 sm:p-8 space-y-3 cursor-pointer hover:border-[#C59B27] transition-all ${
+          className={`lg:col-span-7 min-w-0 space-y-3 cursor-pointer transition-all ${
             liveEditMode ? "overflow-visible" : ""
           }`}
-          style={card}
         >
           <Eyebrow>Guru {g.n} of 10 • {g.life}</Eyebrow>
           <p lang="pa" className="font-gurmukhi text-xl font-semibold text-[#C59B27]">{g.gurmukhi}</p>
@@ -1649,7 +1683,8 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
                   e.stopPropagation();
                   setSel(sel + 1);
                 }}
-                className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] px-4 py-2 text-xs font-bold disabled:opacity-40"
+                className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-4 py-2 text-xs font-semibold disabled:opacity-40"
+                style={{ color: "#14120F" }}
               >
                 Next Guru →
               </button>
@@ -1732,20 +1767,27 @@ function SlidePyare({
   };
 
   return (
-    <div className="space-y-6">
-      <SlideBannerArtwork
-        artKey="panj-pyare"
-        variant="khanda"
-        title="Founding of the Khalsa & the Panj Pyare, Anandpur 1699"
-      />
-      <div className="rounded-3xl border-2 p-6 sm:p-8 space-y-3" style={card}>
-        <Eyebrow>Vaisakhi 1699 • Sri Anandpur Sahib</Eyebrow>
-        <h3 className="font-serif text-2xl sm:text-3xl font-bold">&ldquo;Who will offer his head?&rdquo;</h3>
-        <p className="text-base leading-relaxed" style={muted}>
-          At the Vaisakhi gathering, Guru Gobind Singh Ji called for a Sikh willing to give his head. Five came forward
-          one by one, from different regions and backgrounds. The Guru prepared Amrit with a Khanda, with Mata Jito Ji
-          adding sweet crystals (patasha), and initiated the Panj Pyare before bowing to receive Amrit from them.
-        </p>
+    <div className="space-y-5">
+      <div
+        className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
+        style={card}
+      >
+        <div className="lg:col-span-5 min-w-0">
+          <SlideBannerArtwork
+            artKey="panj-pyare"
+            variant="khanda"
+            title="Founding of the Khalsa & the Panj Pyare, Anandpur 1699"
+          />
+        </div>
+        <div className="lg:col-span-7 min-w-0 space-y-3">
+          <Eyebrow>Vaisakhi 1699 • Sri Anandpur Sahib</Eyebrow>
+          <h3 className="font-serif text-2xl sm:text-3xl font-bold">&ldquo;Who will offer his head?&rdquo;</h3>
+          <p className="text-sm sm:text-base leading-relaxed" style={muted}>
+            At the Vaisakhi gathering, Guru Gobind Singh Ji called for a Sikh willing to give his head. Five came forward
+            one by one, from different regions and backgrounds. The Guru prepared Amrit with a Khanda, with Mata Jito Ji
+            adding sweet crystals (patasha), and initiated the Panj Pyare before bowing to receive Amrit from them.
+          </p>
+        </div>
       </div>
       <div className={resolveCmsGridClass(layoutCfg.feedLayout)}>
         {orderedPyare.map((rawP) => {
@@ -1911,15 +1953,22 @@ function SlideSahibzaade({
   };
 
   return (
-    <div className="space-y-6">
-      <SlideBannerArtwork artKey="sahibzaade-hero" variant="anandpur" title="The Chaar Sahibzaade" />
-      <div className="rounded-3xl border-2 p-6 sm:p-8" style={card}>
-        <Eyebrow>Chamkaur Sahib &amp; Sirhind • December 1704</Eyebrow>
-        <h3 className="font-serif text-2xl sm:text-3xl font-bold mt-1">Four princes, one unshaken faith</h3>
-        <p className="mt-2 text-base leading-relaxed" style={muted}>
-          The two elder Sahibzaade fell in battle at Chamkaur Sahib. The two younger Sahibzaade, with their grandmother
-          Mata Gujri Ji, were imprisoned in the freezing Thanda Burj at Sirhind where they refused to give up their faith.
-        </p>
+    <div className="space-y-5">
+      <div
+        className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
+        style={card}
+      >
+        <div className="lg:col-span-5 min-w-0">
+          <SlideBannerArtwork artKey="sahibzaade-hero" variant="anandpur" title="The Chaar Sahibzaade" />
+        </div>
+        <div className="lg:col-span-7 min-w-0 space-y-2.5">
+          <Eyebrow>Chamkaur Sahib &amp; Sirhind • December 1704</Eyebrow>
+          <h3 className="font-serif text-2xl sm:text-3xl font-bold">Four princes, one unshaken faith</h3>
+          <p className="text-sm sm:text-base leading-relaxed" style={muted}>
+            The two elder Sahibzaade fell in battle at Chamkaur Sahib. The two younger Sahibzaade, with their grandmother
+            Mata Gujri Ji, were imprisoned in the freezing Thanda Burj at Sirhind where they refused to give up their faith.
+          </p>
+        </div>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-6 gap-5 items-start">
         {orderedSahibzaade.map((rawS) => {
@@ -2240,15 +2289,20 @@ function SlideToday() {
   const todays = upcoming.filter((u) => u.d === 0);
 
   return (
-    <div className="space-y-6">
-      <SlideBannerArtwork artKey="darbar-sahib" variant="darbar" title="Sri Harmandir Sahib, Amritsar" />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-3xl border-2 p-6 sm:p-8 space-y-3" style={card}>
+    <div className="space-y-5">
+      <div
+        className="rounded-3xl border-2 p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center"
+        style={card}
+      >
+        <div className="lg:col-span-5 min-w-0">
+          <SlideBannerArtwork artKey="darbar-sahib" variant="darbar" title="Sri Harmandir Sahib, Amritsar" />
+        </div>
+        <div className="lg:col-span-7 min-w-0 space-y-3">
           <Eyebrow>Live Nanakshahi date</Eyebrow>
-          <p lang="pa" className="font-gurmukhi text-3xl font-bold text-[#C59B27]">
+          <p lang="pa" className="font-gurmukhi text-2xl sm:text-3xl font-bold text-[#C59B27]">
             {ns.month.gurmukhi} {ns.day}
           </p>
-          <h3 className="font-serif text-4xl font-bold">{ns.month.name} {ns.day}, {ns.nsYear} NS</h3>
+          <h3 className="font-serif text-3xl sm:text-4xl font-bold">{ns.month.name} {ns.day}, {ns.nsYear} NS</h3>
           <p className="text-sm" style={muted}>{greg}</p>
           <div className="rounded-2xl border p-3 text-sm" style={{ borderColor: "var(--border-subtle)" }}>
             <span className="font-bold text-[#C59B27]">Season (Ritu): </span>
@@ -2265,17 +2319,22 @@ function SlideToday() {
             </div>
           ))}
         </div>
-        <div className="rounded-3xl border-2 p-6 space-y-3" style={card}>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-1">
+        <div className="rounded-3xl border-2 p-5 sm:p-6 space-y-3" style={card}>
           <Eyebrow>Coming up</Eyebrow>
-          {upcoming.map(({ e, d }) => (
-            <div key={e.title} className="rounded-2xl border p-3" style={{ borderColor: "var(--border-subtle)" }}>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
-                {d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d} days`} · {NS_NAME(e.monthIndex)} {e.day}
-              </p>
-              <p className="font-serif text-lg font-bold">{e.title}</p>
-              <p className="text-sm" style={muted}>{e.detail}</p>
-            </div>
-          ))}
+          <div className="grid gap-3 md:grid-cols-3">
+            {upcoming.map(({ e, d }) => (
+              <div key={e.title} className="rounded-2xl border p-3" style={{ borderColor: "var(--border-subtle)" }}>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                  {d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d} days`} · {NS_NAME(e.monthIndex)} {e.day}
+                </p>
+                <p className="font-serif text-lg font-bold">{e.title}</p>
+                <p className="text-sm" style={muted}>{e.detail}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
       <div className="rounded-3xl border p-5 space-y-2" style={card}>
@@ -2411,7 +2470,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           ? resolveCmsFontFamily(deckInline.fontFamily)
           : resolveCmsFontFamily(layoutCfg.fontFamily),
       }}
-      className={`space-y-6 outline-none rounded-2xl min-w-0 max-w-full ${getPageTransitionClass(layoutCfg.pageTransition)} ${deckWidthCls}`}
+      className={`space-y-4 outline-none rounded-2xl min-w-0 max-w-full ${getPageTransitionClass(layoutCfg.pageTransition)} ${deckWidthCls}`}
     >
       <InlineSectionBanner
         sectionId="foundations-deck"
@@ -2419,7 +2478,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
         defaultTitle="Who is a Sikh? & Foundations of Sikhi"
       />
       <GodModeBox id="foundations-header-box" pageKey="foundations" label="Header Section">
-      <div className={`space-y-2 ${deckAlignCls}`}>
+      <div className={`space-y-1.5 ${deckAlignCls}`}>
         <div className="flex flex-wrap items-center gap-2">
           <GodModeText
             id="foundations-deck-eyebrow"
@@ -2443,7 +2502,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           style={{
             color: deckInline?.textColor || layoutCfg.headingTextColor || undefined,
           }}
-          className="font-serif text-3xl sm:text-5xl font-bold tracking-tight"
+          className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight"
         >
           <GodModeText
             id="foundations-deck-title"
@@ -2465,7 +2524,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             deckSec?.customSubtitle ||
             "Seven short slides, each with a painting, to understand the heart of Sikhi. Swipe, tap or use the arrow keys."
           }
-          className={`max-w-3xl text-base ${deckSec?.titleAlign === "center" ? "mx-auto" : ""}`}
+          className={`max-w-3xl text-sm sm:text-base ${deckSec?.titleAlign === "center" ? "mx-auto" : ""}`}
           style={muted}
         />
       </div>
@@ -2481,10 +2540,10 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
               aria-selected={active}
               type="button"
               onClick={() => go(i)}
-              className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-3.5 py-2 text-sm font-bold transition-colors ${
-                active ? "text-[#18181B] border-transparent" : ""
+              className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-3.5 py-2 text-sm transition-colors ${
+                active ? "text-[#14120F] font-semibold border-transparent" : "font-bold"
               }`}
-              style={active ? undefined : { ...card }}
+              style={active ? { color: "#14120F" } : { ...card }}
             >
               {active && (
                 <motion.span
@@ -2551,7 +2610,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             />
           ))}
         </div>
-        <button type="button" disabled={index === SLIDES.length - 1} onClick={() => go(index + 1)} className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-bold disabled:opacity-40 shrink-0">
+        <button type="button" disabled={index === SLIDES.length - 1} onClick={() => go(index + 1)} style={{ color: "#14120F" }} className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-40 shrink-0">
           <GodModeText id="foundations-next-btn" pageKey="foundations" tag="span" defaultText="Next →" />
         </button>
       </div>

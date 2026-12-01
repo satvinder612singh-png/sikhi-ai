@@ -32,6 +32,7 @@ export interface EditableHeritageImageProps {
   alt: string;
   defaultOrientation?: FrameOrientation;
   defaultFit?: FrameFitMode;
+  aspectClassName?: string;
   className?: string;
   allowUserEdit?: boolean;
   fallbackNode?: React.ReactNode;
@@ -973,6 +974,7 @@ export function EditableHeritageImage({
   alt,
   defaultOrientation = "auto",
   defaultFit = "contain-museum",
+  aspectClassName,
   className = "",
   allowUserEdit = false,
   fallbackNode,
@@ -1224,11 +1226,13 @@ export function EditableHeritageImage({
   const aspectClass =
     resolvedOrientation === "natural"
       ? ""
-      : resolvedOrientation === "portrait"
-        ? "aspect-[3/4] w-full"
-        : resolvedOrientation === "square"
-          ? "aspect-square w-full"
-          : "aspect-[16/9] w-full";
+      : aspectClassName
+        ? aspectClassName
+        : resolvedOrientation === "portrait"
+          ? "aspect-[3/4] w-full"
+          : resolvedOrientation === "square"
+            ? "aspect-square w-full"
+            : "aspect-[16/9] w-full";
 
   const zoomScale = Math.max(100, Math.min(150, settings.zoom)) / 100;
 
@@ -1241,7 +1245,7 @@ export function EditableHeritageImage({
           isMicroElement={true}
           label="Caption / Emblem"
           elementType="Text"
-          className="w-full"
+          className={resolvedOrientation === "natural" ? "w-full" : "w-full h-full"}
         >
           <div className="w-full">{fallbackNode}</div>
         </SlidePresentationCanvas>
@@ -1252,7 +1256,7 @@ export function EditableHeritageImage({
           isMicroElement={true}
           label="Empty Caption"
           elementType="Text"
-          className="w-full"
+          className={resolvedOrientation === "natural" ? "w-full" : "w-full h-full"}
         >
           <p className="p-6 text-center text-xs text-[#FAF7F0]/70">
             No image set. Paste a URL or upload a painting below.
@@ -1268,7 +1272,7 @@ export function EditableHeritageImage({
         isMicroElement={true}
         label="Image Layer"
         elementType="Image"
-        className="w-full"
+        className={resolvedOrientation === "natural" ? "w-full" : "w-full h-full"}
       >
         {resolvedOrientation === "natural" ? (
           <img
@@ -1361,7 +1365,7 @@ export function EditableHeritageImage({
         isMicroElement={true}
         label="Border Frame"
         elementType="Frame"
-        className="w-full"
+        className={resolvedOrientation === "natural" ? "w-full" : "w-full h-full"}
       >
         <div
           key={effectiveSrc || "empty-frame"}

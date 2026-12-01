@@ -9,7 +9,7 @@ import {
   useReducedMotion,
   useScroll,
 } from "framer-motion";
-import { MessageCircle, PanelRightClose, PanelRightOpen, Search, Sparkles, Users } from "lucide-react";
+import { LogOut, Mail, Search, Sparkles, Users } from "lucide-react";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
@@ -60,11 +60,11 @@ function resolveDefaultThemeId(raw?: string, pageBg?: string): string | null {
  */
 const LINKS: { href: string; title: string; sub?: string }[] = [
   { href: "/", title: "Home", sub: "SikhStacks & SikhInterest" },
-  { href: "/foundations", title: "Foundations of Sikhi" },
-  { href: "/granths", title: "Granths & Kirtan" },
-  { href: "/matriarchs", title: "Sikh Women" },
-  { href: "/games", title: "Sikhi Games" },
-  { href: "/news", title: "Explore & News" },
+  { href: "/foundations", title: "Foundations", sub: "Foundations of Sikhi" },
+  { href: "/granths", title: "Granths & Kirtan", sub: "Scriptures, Nitnem & Raag Kirtan" },
+  { href: "/matriarchs", title: "Sikh Women", sub: "Matriarchs & Kaur Heritage" },
+  { href: "/games", title: "Games", sub: "Sikhi Games & Quizzes" },
+  { href: "/news", title: "Explore", sub: "Explore & Sikh News" },
 ];
 
 const focusRing =
@@ -357,14 +357,16 @@ export function Header({ solid = false }: { solid?: boolean }) {
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex max-w-7xl min-w-0 items-center justify-between gap-2 sm:gap-4 px-3 py-2 sm:px-6 lg:px-8"
+          className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 lg:px-5"
         >
-          <AdaptiveBrandPill
-            compact={isScrolled}
-            scrollProgress={scrollYProgress}
-          />
+          <div className="shrink-0">
+            <AdaptiveBrandPill
+              compact={isScrolled}
+              scrollProgress={scrollYProgress}
+            />
+          </div>
 
-        <ul className="hidden items-center gap-0.5 2xl:gap-2 xl:flex min-w-0">
+        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0">
           {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
@@ -373,7 +375,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   href={l.href}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
-                  className={`relative block whitespace-nowrap rounded-lg px-2 2xl:px-2.5 py-1.5 text-[13px] 2xl:text-sm transition hover:bg-black/5 ${
+                  className={`relative block whitespace-nowrap rounded-lg px-1.5 xl:px-2 2xl:px-2.5 py-1.5 text-[13px] 2xl:text-sm transition hover:bg-black/5 ${
                     active ? "font-bold" : "font-medium opacity-85 hover:opacity-100"
                   } ${focusRing}`}
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
@@ -383,7 +385,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       layoutId="header-nav-active-pill"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       style={{ backgroundColor: "var(--accent-primary)" }}
-                      className="pointer-events-none absolute inset-x-2 -bottom-0.5 h-[2.5px] rounded-full"
+                      className="pointer-events-none absolute inset-x-1.5 2xl:inset-x-2 -bottom-0.5 h-[2.5px] rounded-full"
                     />
                   )}
                   <span className="relative z-10">{l.title}</span>
@@ -391,83 +393,75 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </li>
             );
           })}
+        </ul>
 
-          <li className="shrink-0 pl-1">
-            <button
-              type="button"
-              onClick={openCommandPalette}
-              aria-label="Open universal search (Ctrl+K)"
-              title="Search LearnSikhi (Ctrl+K)"
+        <div className="hidden xl:flex items-center gap-1.5 2xl:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Open universal search (Ctrl+K)"
+            title="Search LearnSikhi (Ctrl+K)"
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              borderColor: "var(--card-border)",
+              color: "var(--theme-text-primary)",
+            }}
+            className={`shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+          >
+            <Search className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+            <span className="hidden 2xl:inline">Search</span>
+            <kbd
               style={{
-                backgroundColor: "var(--bg-tertiary)",
+                backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--card-border)",
-                color: "var(--theme-text-primary)",
+                color: "var(--theme-text-muted)",
               }}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+              className="hidden 2xl:inline-block rounded border px-1 py-0.5 text-[10px] font-mono leading-none"
             >
-              <Search className="h-3.5 w-3.5 text-[#C59B27]" />
-              <span className="hidden 2xl:inline">Search</span>
-              <kbd
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  borderColor: "var(--card-border)",
-                  color: "var(--theme-text-muted)",
-                }}
-                className="hidden 2xl:inline-block rounded border px-1 py-0.5 text-[10px] font-mono leading-none"
-              >
-                ⌘K
-              </kbd>
-            </button>
-          </li>
+              ⌘K
+            </kbd>
+          </button>
 
-          <li className="shrink-0">
-            <button
-              type="button"
-              onClick={toggleMemberRail}
-              aria-pressed={memberRailOpen}
-              aria-label={
-                memberRailOpen
-                  ? "Hide Sangat Member Rail"
-                  : "Show Sangat Member Rail"
-              }
-              title={
-                memberRailOpen
-                  ? "Hide Sangat Member Rail"
-                  : "Show Sangat Member Rail"
-              }
-              style={{
-                backgroundColor: memberRailOpen
-                  ? "color-mix(in srgb, var(--accent-primary) 16%, var(--bg-tertiary))"
-                  : "var(--bg-tertiary)",
-                borderColor: memberRailOpen
-                  ? "var(--accent-primary)"
-                  : "var(--card-border)",
-                color: "var(--theme-text-primary)",
-              }}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
-            >
-              {memberRailOpen ? (
-                <PanelRightClose className="h-3.5 w-3.5 text-[#C59B27]" />
-              ) : (
-                <PanelRightOpen className="h-3.5 w-3.5 text-[#C59B27]" />
-              )}
-              <span className="hidden 2xl:inline">Sangat</span>
-            </button>
-          </li>
+          <button
+            type="button"
+            onClick={toggleMemberRail}
+            aria-pressed={memberRailOpen}
+            aria-label={
+              memberRailOpen
+                ? "Hide Sangat Member Rail"
+                : "Show Sangat Member Rail"
+            }
+            title={
+              memberRailOpen
+                ? "Hide Sangat Member Rail"
+                : "Show Sangat Member Rail"
+            }
+            style={{
+              backgroundColor: memberRailOpen
+                ? "color-mix(in srgb, var(--accent-primary) 16%, var(--bg-tertiary))"
+                : "var(--bg-tertiary)",
+              borderColor: memberRailOpen
+                ? "var(--accent-primary)"
+                : "var(--card-border)",
+              color: "var(--theme-text-primary)",
+            }}
+            className={`shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+          >
+            <Users className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+            <span className="hidden 2xl:inline">Sangat</span>
+          </button>
 
-          <li className="shrink-0 pl-1">
-            <ThemeSwitcher />
-          </li>
+          <ThemeSwitcher compactBelow2xl />
 
           {user ? (
-            <li className="shrink-0 flex items-center gap-2">
+            <div className="shrink-0 flex items-center gap-1.5 2xl:gap-2">
               <button
                 type="button"
                 onClick={() =>
                   openInbox(incomingRequests.length > 0 ? "requests" : "messages")
                 }
                 aria-label="Open Sangat Inbox & Messages"
-                title="Sangat Friends & Direct Messages"
+                title="Sangat Inbox & Direct Messages"
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor:
@@ -476,12 +470,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       : "var(--border-subtle)",
                   color: "var(--text-primary)",
                 }}
-                className={`relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+                className={`relative shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
-                <MessageCircle className="h-3.5 w-3.5 text-[#C59B27]" />
-                <span>Inbox</span>
+                <Mail className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                <span className="hidden 2xl:inline">Inbox</span>
                 {totalBadgeCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[10px] font-extrabold text-[#18181B]">
+                  <span className="absolute -top-1.5 -right-1.5 2xl:static inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[10px] font-extrabold text-[#14120F]">
                     {totalBadgeCount > 99 ? "99+" : totalBadgeCount}
                   </span>
                 )}
@@ -493,7 +487,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   borderColor: "var(--border-subtle)",
                   color: "var(--text-primary)",
                 }}
-                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full border py-1 pl-1.5 pr-3 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+                className={`shrink-0 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-1 pl-1 pr-2.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
                 <SikhHeritageAvatar
                   preset={myProfile?.avatar_preset || "khanda-crest"}
@@ -506,43 +500,51 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                title={user.email ?? undefined}
-                className={`whitespace-nowrap px-2 py-1.5 text-xs font-medium opacity-75 hover:opacity-100 ${focusRing}`}
+                aria-label="Sign out"
+                title={user.email ? `Sign out (${user.email})` : "Sign out"}
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--card-border)",
+                  color: "var(--theme-text-primary)",
+                }}
+                className={`shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:border-transparent 2xl:bg-transparent 2xl:px-2 2xl:py-1.5 items-center gap-1 whitespace-nowrap rounded-lg border text-xs font-medium opacity-80 hover:opacity-100 hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
-                Sign out
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
+                <span className="hidden 2xl:inline">Sign out</span>
               </button>
-            </li>
+            </div>
           ) : (
-            <li className="shrink-0">
-              <Link
-                href="/login"
-                style={{ backgroundColor: "var(--accent-primary)", color: "#FFFFFF" }}
-                className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-bold shadow-sm transition hover:brightness-105 ${focusRing}`}
-              >
-                Sign in
-              </Link>
-            </li>
+            <Link
+              href="/login"
+              style={{ backgroundColor: "var(--accent-primary)", color: "#FFFFFF" }}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 2xl:px-4 py-1.5 text-xs font-bold shadow-sm transition hover:brightness-105 ${focusRing}`}
+            >
+              Sign in
+            </Link>
           )}
 
           {isStealthAdmin && (
-            <li className="shrink-0 flex items-center gap-1.5">
+            <div className="shrink-0 flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setLiveEditMode(!liveEditMode)}
                 title="Toggle Live On-Page Edit Mode"
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold border transition ${
+                className={`whitespace-nowrap rounded-full px-2 2xl:px-2.5 py-1 text-[11px] font-extrabold border transition ${
                   liveEditMode
                     ? "bg-emerald-600 text-white border-emerald-500 shadow-sm"
                     : "border-[#C59B27]/55 bg-[#C59B27]/15 text-[#9A7418] dark:text-[#E5C158] hover:border-[#C59B27]"
                 } ${focusRing}`}
               >
-                ✏️ Edit Mode{liveEditMode ? ": ON" : ""}
+                <span>✏️ </span>
+                <span className="hidden 2xl:inline">Edit Mode</span>
+                <span className="2xl:hidden">Edit</span>
+                {liveEditMode ? ": ON" : ""}
               </button>
               <button
                 type="button"
                 aria-expanded={isAdminBarOpen}
                 onClick={() => setIsAdminBarOpen((v) => !v)}
-                className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider border transition ${
+                className={`whitespace-nowrap rounded-full px-2 2xl:px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider border transition ${
                   isAdminBarOpen || liveEditMode
                     ? "border-[#C59B27] bg-[#C59B27]/20 text-[#9A7418] dark:text-[#E5C158]"
                     : "border-transparent opacity-75 hover:opacity-100 hover:border-[#C59B27]/40"
@@ -550,9 +552,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
               >
                 Admin {isAdminBarOpen ? "▲" : "▼"}
               </button>
-            </li>
+            </div>
           )}
-        </ul>
+        </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 xl:hidden">
           {isStealthAdmin && (
@@ -584,7 +586,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               }}
               className={`relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
             >
-              <MessageCircle className="h-4 w-4 text-[#C59B27]" />
+              <Mail className="h-4 w-4 text-[#C59B27]" />
               {totalBadgeCount > 0 && (
                 <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[9px] font-extrabold text-[#18181B]">
                   {totalBadgeCount > 9 ? "9+" : totalBadgeCount}
@@ -738,7 +740,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     }}
                     className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-[#C59B27]"
                   >
-                    <MessageCircle className="h-4 w-4" />
+                    <Mail className="h-4 w-4" />
                     <span>Inbox</span>
                     {totalBadgeCount > 0 && (
                       <span className="rounded-full bg-[#C59B27] px-1.5 py-0.5 text-[10px] font-extrabold text-[#18181B]">
