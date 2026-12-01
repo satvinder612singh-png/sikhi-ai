@@ -136,7 +136,13 @@ export interface PublicSangatMember {
   username: string;
   display_name: string;
   bio: string;
-  role: "founder" | "sevadar" | "verified_organizer" | "scholar" | "member";
+  role:
+    | "founder"
+    | "sevadar"
+    | "page_editor"
+    | "verified_organizer"
+    | "scholar"
+    | "member";
   role_badge: string;
   avatar_preset: string;
   avatar_url: string | null;
@@ -146,33 +152,29 @@ export interface PublicSangatMember {
 }
 
 function resolveMemberRole(
-  rawRole: unknown,
-  rawBadge: unknown
+  rawRole: unknown
 ): PublicSangatMember["role"] {
   const roleVal = String(rawRole || "").trim().toLowerCase();
   if (
     roleVal === "founder" ||
     roleVal === "sevadar" ||
+    roleVal === "page_editor" ||
     roleVal === "verified_organizer" ||
     roleVal === "scholar" ||
     roleVal === "member"
   ) {
     return roleVal;
   }
-  const badgeVal = String(rawBadge || "").trim().toLowerCase();
-  if (badgeVal.includes("founder")) return "founder";
-  if (badgeVal.includes("sevadar")) return "sevadar";
-  if (badgeVal.includes("organizer")) return "verified_organizer";
-  if (badgeVal.includes("scholar")) return "scholar";
   return "member";
 }
 
 const ROLE_PRIORITY: Record<PublicSangatMember["role"], number> = {
   founder: 0,
   sevadar: 1,
-  scholar: 2,
-  verified_organizer: 3,
-  member: 4,
+  page_editor: 2,
+  scholar: 3,
+  verified_organizer: 4,
+  member: 5,
 };
 
 export async function GET(req: NextRequest) {
@@ -193,7 +195,7 @@ export async function GET(req: NextRequest) {
         const data = (docSnap.data() || {}) as Record<string, unknown>;
         if (data.is_banned === true) continue;
         const sp = (data.sangat_profile || {}) as Record<string, unknown>;
-        const role = resolveMemberRole(data.role, sp.role_badge);
+        const role = resolveMemberRole(data.role);
         const rawAvatar =
           typeof data.avatar_url === "string" && data.avatar_url.trim()
             ? data.avatar_url.trim()

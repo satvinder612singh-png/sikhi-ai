@@ -791,12 +791,11 @@ export function SikhStacksHub() {
     setDeletingId(post.id);
     try {
       const headers: Record<string, string> = {};
+      const idToken = await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => null);
+      if (idToken) headers.Authorization = `Bearer ${idToken}`;
       if (typeof window !== "undefined") {
         const token =
-          window.localStorage.getItem("learnsikhi_admin_token_v1") ||
-          (window.localStorage.getItem("learnsikhi_founder_admin_v1") === "true"
-            ? "verified_founder_1313"
-            : "");
+          window.localStorage.getItem("learnsikhi_admin_token_v1") || "";
         if (token) headers["x-admin-token"] = token;
       }
       const res = await fetch(

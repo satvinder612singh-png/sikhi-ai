@@ -1,78 +1,77 @@
 import { NextRequest } from "next/server";
+import {
+  isExcessiveContentLength,
+  MAX_PROXY_MEDIA_BYTES,
+  MEDIA_STREAM_ALLOWED_HOSTS,
+  safeFetchWithRedirectValidation,
+  validateProxyUrl,
+} from "@/lib/proxy-security";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const VALID_DRIVE_ID_RE = /^[a-zA-Z0-9_-]{8,128}$/;
 
 function extractGoogleDriveFileId(input: string): string | null {
   const trimmed = (input || "").trim();
   if (!trimmed) return null;
 
   // Bare Drive ID
-  if (/^[a-zA-Z0-9_-]{20,}$/.test(trimmed) && !trimmed.includes("http")) {
+  if (/^[a-zA-Z0-9_-]{20,128}$/.test(trimmed) && !trimmed.includes("http")) {
     return trimmed;
   }
 
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
-    if (!host.includes("drive.google.com") && !host.includes("docs.google.com")) {
+    if (
+      host !== "drive.google.com" &&
+      host !== "docs.google.com" &&
+      host !== "drive.usercontent.google.com"
+    ) {
       return null;
     }
     const idParam = parsed.searchParams.get("id");
-    if (idParam) return idParam;
+    if (idParam && VALID_DRIVE_ID_RE.test(idParam)) return idParam;
 
-    const match = parsed.pathname.match(/\/(?:file\/d|d|open)\/([a-zA-Z0-9_-]+)/);
+    const match = parsed.pathname.match(/\/(?:file\/d|d|open)\/([a-zA-Z0-9_-]{8,128})/);
     if (match?.[1]) return match[1];
   } catch {
-    const match = trimmed.match(/(?:\/file\/d\/|[?&]id=|uc\?id=)([a-zA-Z0-9_-]+)/);
-    if (match?.[1]) return match[1];
+    return null;
   }
 
   return null;
 }
 
-function resolvePlayableAudioUrl(rawUrl: string): string {
-  const trimmed = (rawUrl || "").trim();
-  if (!trimmed) return "";
-
-  const lower = trimmed.toLowerCase();
-  if (lower.includes("drive.google.com") || lower.includes("docs.google.com")) {
-    return `/api/media-stream?url=${encodeURIComponent(trimmed)}`;
-  }
-
-  if (lower.includes("dropbox.com")) {
-    try {
-      const parsed = new URL(trimmed);
-      parsed.searchParams.delete("dl");
-      parsed.searchParams.set("raw", "1");
-      return parsed.toString();
-    } catch {
-      return trimmed.includes("?")
-        ? trimmed.replace(/([?&])dl=\d/g, "$1raw=1")
-        : `${trimmed}?raw=1`;
-    }
-  }
-
-  return trimmed;
-}
-
 export async function GET(req: NextRequest) {
-  const rawUrl = req.nextUrl.searchParams.get("url") || "";
-  const driveIdParam = req.nextUrl.searchParams.get("driveId") || "";
-  const fileId = driveIdParam.trim() || extractGoogleDriveFileId(rawUrl);
+  const ip = getClientIp(req);
+  const rl = rateLimit(`media-stream:${ip}`, 40, 60_000);
+  if (!rl.ok) {
+    return new Response("Too many media requests. Please slow down.", {
+      status: 429,
+      headers: { "Retry-After": String(rl.retryAfter) },
+    });
+  }
+
+  const rawUrl = (req.nextUrl.searchParams.get("url") || "").trim();
+  const driveIdParam = (req.nextUrl.searchParams.get("driveId") || "").trim();
+
+  if (driveIdParam && !VALID_DRIVE_ID_RE.test(driveIdParam)) {
+    return new Response("Invalid Google Drive file ID", { status: 400 });
+  }
+
+  const fileId = driveIdParam || extractGoogleDriveFileId(rawUrl);
 
   let targetUrl = "";
   if (fileId) {
     targetUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
   } else if (rawUrl) {
-    try {
-      const parsed = new URL(rawUrl);
-      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-        targetUrl = parsed.toString();
-      }
-    } catch {
-      return new Response("Invalid media url", { status: 400 });
+    const validated = validateProxyUrl(rawUrl, MEDIA_STREAM_ALLOWED_HOSTS);
+    if (!validated) {
+      return new Response("Disallowed or non-HTTPS media URL", { status: 400 });
     }
+    targetUrl = validated.toString();
   }
 
   if (!targetUrl) {
@@ -82,33 +81,44 @@ export async function GET(req: NextRequest) {
   const rangeHeader = req.headers.get("range");
   const upstreamHeaders: Record<string, string> = {
     "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LearnSikhiMediaProxy/1.0",
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LearnSikhiMediaProxy/2.0",
     Accept: "audio/*,application/pdf,*/*;q=0.8",
   };
-  if (rangeHeader) {
-    upstreamHeaders["Range"] = rangeHeader;
+  if (rangeHeader && /^bytes=\d*-\d*(,\s*\d*-\d*)*$/i.test(rangeHeader.trim())) {
+    upstreamHeaders["Range"] = rangeHeader.trim();
   }
 
   try {
-    let upstreamRes = await fetch(targetUrl, {
+    let upstreamRes = await safeFetchWithRedirectValidation(targetUrl, {
+      allowedHosts: MEDIA_STREAM_ALLOWED_HOSTS,
       headers: upstreamHeaders,
-      redirect: "follow",
-      cache: "no-store",
+      timeoutMs: 15_000,
+      maxRedirects: 3,
     });
 
     const contentType = upstreamRes.headers.get("content-type") || "";
     if (fileId && contentType.toLowerCase().includes("text/html")) {
       const directContentUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`;
-      upstreamRes = await fetch(directContentUrl, {
+      upstreamRes = await safeFetchWithRedirectValidation(directContentUrl, {
+        allowedHosts: MEDIA_STREAM_ALLOWED_HOSTS,
         headers: upstreamHeaders,
-        redirect: "follow",
-        cache: "no-store",
+        timeoutMs: 15_000,
+        maxRedirects: 3,
+      });
+    }
+
+    if (isExcessiveContentLength(upstreamRes, MAX_PROXY_MEDIA_BYTES)) {
+      return new Response("Upstream media exceeds maximum allowed size", {
+        status: 413,
       });
     }
 
     if (!upstreamRes.ok && upstreamRes.status !== 206) {
       return new Response("Upstream media stream unavailable", {
-        status: upstreamRes.status || 502,
+        status:
+          upstreamRes.status >= 400 && upstreamRes.status < 600
+            ? upstreamRes.status
+            : 502,
       });
     }
 
@@ -119,12 +129,11 @@ export async function GET(req: NextRequest) {
       resType && !resType.includes("text/html") ? resType : "audio/mpeg"
     );
     headers.set("Accept-Ranges", "bytes");
+    headers.set("X-Content-Type-Options", "nosniff");
     headers.set(
       "Cache-Control",
       "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
     );
-    headers.set("Access-Control-Allow-Origin", "*");
-    headers.set("Access-Control-Allow-Headers", "Range, Content-Type");
 
     const contentRange = upstreamRes.headers.get("content-range");
     if (contentRange) headers.set("Content-Range", contentRange);

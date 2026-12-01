@@ -21,10 +21,15 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const statusParam = searchParams.get("status") as ArticleStatus | "all" | null;
   const authorId = searchParams.get("authorId");
-  const isAdmin = verifyFounderAdminHeader(req);
+  const { user: currentUser, isAdmin: isSessionAdmin } =
+    await getVerifiedSessionUser(req);
+  const isAdmin = isSessionAdmin || verifyFounderAdminHeader(req);
+  const isOwnAuthorQuery = Boolean(
+    authorId && currentUser && currentUser.id === authorId
+  );
 
-  const includeAllStatuses =
-    statusParam === "all" && (isAdmin || Boolean(authorId));
+  const canViewNonPublished = isAdmin || isOwnAuthorQuery;
+  const includeAllStatuses = statusParam === "all" && canViewNonPublished;
   const statusFilter: ArticleStatus | undefined =
     statusParam === "draft" ||
     statusParam === "pending_review" ||
@@ -32,9 +37,10 @@ export async function GET(req: Request) {
       ? statusParam
       : undefined;
 
-  // Non-admins querying without authorId only see published articles
-  const safeStatus: ArticleStatus | undefined =
-    !isAdmin && !authorId ? "published" : statusFilter;
+  // Non-admins querying without matching authenticated authorId only see published articles
+  const safeStatus: ArticleStatus | undefined = !canViewNonPublished
+    ? "published"
+    : statusFilter;
 
   const { articles, backend } = await listArticles({
     includeAllStatuses,
@@ -372,7 +378,8 @@ export async function DELETE(req: Request) {
       { status: 400 }
     );
   }
-  if (!verifyFounderAdminHeader(req)) {
+  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
+  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
     return NextResponse.json(
       { ok: false, error: "Founder Admin authentication required." },
       { status: 401 }

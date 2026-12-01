@@ -394,16 +394,12 @@ export async function pushAdminCmsPatch(
   try {
     const token = await getVerifiedAdminToken();
     const xToken =
-      window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) ||
-      (window.localStorage.getItem(ADMIN_STORAGE_KEY) === "true"
-        ? "verified_founder_1313"
-        : "");
+      window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
     if (token) headers.Authorization = `Bearer ${token}`;
     if (xToken) headers["x-admin-token"] = xToken;
-    else if (token) headers["x-admin-token"] = token;
 
     const res = await fetch("/api/site-frames", {
       method: "POST",
@@ -929,10 +925,7 @@ function pushFrameToServer(
     try {
       const token = await getVerifiedAdminToken();
       const storedAdminToken =
-        window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) ||
-        (window.localStorage.getItem(ADMIN_STORAGE_KEY) === "true"
-          ? "verified_founder_1313"
-          : "");
+        window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
@@ -941,8 +934,6 @@ function pushFrameToServer(
       }
       if (storedAdminToken) {
         headers["x-admin-token"] = storedAdminToken;
-      } else if (token) {
-        headers["x-admin-token"] = token;
       }
       const res = await fetch("/api/site-frames", {
         method: "POST",

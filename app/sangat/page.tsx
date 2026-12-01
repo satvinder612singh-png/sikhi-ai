@@ -39,6 +39,7 @@ const PublicResearcherProfileModal = dynamic(
 import {
   EditableHeritageImage,
   compressImageFile,
+  getVerifiedAdminToken,
   saveAndSyncFrame,
   useAdminEditMode,
   useCmsSiteState,
@@ -771,18 +772,14 @@ function SangatHubContent() {
 
   const pushSiteSync = async (payload: Record<string, unknown>): Promise<boolean> => {
     try {
+      const idToken = await getVerifiedAdminToken();
       const adminToken =
-        window.localStorage.getItem("learnsikhi_admin_token_v1") ||
-        (window.localStorage.getItem("learnsikhi_founder_admin_v1") === "true"
-          ? "verified_founder_1313"
-          : "");
+        window.localStorage.getItem("learnsikhi_admin_token_v1") || "";
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
-      if (adminToken) {
-        headers.Authorization = `Bearer ${adminToken}`;
-        headers["x-admin-token"] = adminToken;
-      }
+      if (idToken) headers.Authorization = `Bearer ${idToken}`;
+      if (adminToken) headers["x-admin-token"] = adminToken;
       const res = await fetch("/api/site-frames", {
         method: "POST",
         headers,
@@ -1436,11 +1433,10 @@ function SangatHubContent() {
     const key = getItemKey(item);
     const headers: Record<string, string> = {};
     try {
+      const idToken = await getVerifiedAdminToken();
+      if (idToken) headers.Authorization = `Bearer ${idToken}`;
       const token =
-        window.localStorage.getItem("learnsikhi_admin_token_v1") ||
-        (window.localStorage.getItem("learnsikhi_founder_admin_v1") === "true"
-          ? "verified_founder_1313"
-          : "");
+        window.localStorage.getItem("learnsikhi_admin_token_v1") || "";
       if (token) headers["x-admin-token"] = token;
     } catch {
       // ignore storage errors

@@ -116,7 +116,7 @@ export function normalizeFlyerTimestamp(value: unknown): string {
 
 export async function uploadSamagamFlyerImage(
   flyerId: string,
-  uid: string,
+  _uid: string,
   file: File
 ): Promise<{ imageUrl: string; storagePath: string }> {
   if (!ALLOWED_FLYER_TYPES.has(file.type)) {
@@ -126,22 +126,45 @@ export async function uploadSamagamFlyerImage(
     throw new Error("Flyer image must be 5 MB or smaller.");
   }
 
-  const storage = getFirebaseStorage();
-  if (!storage) {
-    throw new Error("Firebase Storage is not configured.");
+  const auth = getFirebaseAuth();
+  const currentUser = auth?.currentUser;
+  if (!currentUser) {
+    throw new Error("Sign in as an authorized organizer or editor to upload flyers.");
   }
 
-  const storagePath = `flyers/${flyerId}`;
-  const storageRef = ref(storage, storagePath);
-  await uploadBytes(storageRef, file, {
-    contentType: file.type,
-    cacheControl: "public,max-age=3600",
-    customMetadata: {
-      ownerUid: uid,
+  const idToken = await currentUser.getIdToken();
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("folder", "flyers");
+  fd.append("recordId", flyerId);
+
+  const res = await fetch("/api/upload-image", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${idToken}`,
     },
+    body: fd,
+    cache: "no-store",
   });
-  const imageUrl = await getDownloadURL(storageRef);
-  return { imageUrl, storagePath };
+  const data = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    url?: string;
+    publicUrl?: string;
+    path?: string;
+    error?: string;
+  } | null;
+
+  const imageUrl = data?.url || data?.publicUrl;
+  if (!res.ok || !data?.ok || !imageUrl) {
+    throw new Error(
+      data?.error || `Flyer upload failed (HTTP ${res.status}).`
+    );
+  }
+
+  return {
+    imageUrl,
+    storagePath: data.path || `site-media/flyers/${flyerId}`,
+  };
 }
 
 export async function createSamagamFlyerDoc(params: {

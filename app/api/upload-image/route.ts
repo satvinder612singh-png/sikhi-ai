@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { getDownloadURL, getStorage } from "firebase-admin/storage";
 import {
   getFirebaseAdminApp,
-  getVerifiedSessionUser,
+  getVerifiedUserWithRole,
   verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
 
@@ -31,13 +31,21 @@ function sanitizeSegment(raw: string, fallback: string): string {
 }
 
 export async function POST(req: Request) {
-  const { user: currentUser } = await getVerifiedSessionUser(req);
-  const isFounderAdmin = verifyFounderAdminHeader(req);
+  const authRole = await getVerifiedUserWithRole(req);
+  const currentUser = authRole.user;
+  const isFounderAdmin = authRole.isAdmin || verifyFounderAdminHeader(req);
 
   if (!currentUser && !isFounderAdmin) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to upload images." },
       { status: 401 }
+    );
+  }
+
+  if (currentUser && authRole.isRestricted && !isFounderAdmin) {
+    return NextResponse.json(
+      { ok: false, error: "Account is currently restricted from uploading media." },
+      { status: 403 }
     );
   }
 
@@ -81,6 +89,25 @@ export async function POST(req: Request) {
     String(formData.get("folder") || "uploads"),
     "uploads"
   );
+  if (folder === "flyers" && !isFounderAdmin && !authRole.canManageFlyers) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Forbidden: Only verified organizers, page editors, sevadars, or founders can upload Samagam flyers.",
+      },
+      { status: 403 }
+    );
+  }
+  if (folder === "heritage-frames" && !isFounderAdmin && !authRole.isPageEditor) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Forbidden: Admin or Page Editor privileges required.",
+      },
+      { status: 403 }
+    );
+  }
   const recordId = sanitizeSegment(
     String(formData.get("recordId") || "media"),
     "media"

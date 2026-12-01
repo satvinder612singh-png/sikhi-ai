@@ -14,7 +14,7 @@ import {
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/samagam-flyers";
 
@@ -390,9 +390,17 @@ export async function checkContentWithAiModeration(input: {
   reason: string;
 }> {
   try {
+    const auth = getFirebaseAuth();
+    const idToken = await auth?.currentUser?.getIdToken().catch(() => null);
+    if (!idToken) {
+      return { flagged: false, category: "safe", reason: "" };
+    }
     const res = await fetch("/api/moderate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
       body: JSON.stringify(input),
     });
     const data = (await res.json().catch(() => null)) as {

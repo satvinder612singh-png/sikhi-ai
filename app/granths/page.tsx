@@ -912,15 +912,11 @@ export default function GranthsAndKirtanPage() {
       const token = await getVerifiedAdminToken();
       const xToken =
         typeof window !== "undefined"
-          ? window.localStorage.getItem("learnsikhi_admin_token_v1") ||
-            (window.localStorage.getItem("learnsikhi_founder_admin_v1") === "true"
-              ? "verified_founder_1313"
-              : "")
+          ? window.localStorage.getItem("learnsikhi_admin_token_v1") || ""
           : "";
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
       if (xToken) headers["x-admin-token"] = xToken;
-      else if (token) headers["x-admin-token"] = token;
 
       const fd = new FormData();
       if (uploadFile) fd.append("file", uploadFile);

@@ -21,7 +21,7 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import { useCmsSiteState } from "@/components/editable-heritage-image";
 
 export type KirtanCollectionCategory =
@@ -710,6 +710,12 @@ export function KirtanAudioProvider({
       authenticityNotes: string;
       submittedBy?: string;
     }) => {
+      const auth = getFirebaseAuth();
+      const currentUser = auth?.currentUser;
+      if (!currentUser) {
+        throw new Error("Please sign in before submitting a Kirtan link.");
+      }
+
       const newSub: KirtanSubmission = {
         id: `sub-${Date.now()}`,
         title: input.title.trim(),
@@ -722,7 +728,11 @@ export function KirtanAudioProvider({
         authenticityNotes:
           input.authenticityNotes.trim() ||
           "Submitted for admin audio verification.",
-        submittedBy: input.submittedBy?.trim() || "Sangat Member",
+        submittedBy:
+          input.submittedBy?.trim() ||
+          currentUser.displayName ||
+          currentUser.email?.split("@")[0] ||
+          "Sangat Member",
         status: "pending_review",
         createdAt: new Date().toISOString(),
       };
@@ -744,6 +754,7 @@ export function KirtanAudioProvider({
               source_url: newSub.sourceUrl,
               authenticity_notes: newSub.authenticityNotes,
               submitted_by: newSub.submittedBy,
+              submitted_by_uid: currentUser.uid,
               status: "pending_review",
               created_at: serverTimestamp(),
             },
