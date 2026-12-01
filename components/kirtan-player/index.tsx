@@ -60,10 +60,12 @@ interface KirtanLibraryContextValue {
   isBuffering: boolean;
   playbackError: string | null;
   volume: number;
+  isReadingMode: boolean;
   playTrack: (track: DriveKirtanTrack) => void;
   playQueue: (queueTracks: DriveKirtanTrack[], startIndex?: number) => void;
   togglePlayPause: () => void;
   setVolume: (vol: number) => void;
+  toggleReadingMode: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
   closePlayer: () => void;
@@ -186,11 +188,24 @@ export function KirtanPlayerProvider({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.85);
+  const [isReadingMode, setIsReadingMode] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tracksRef = useRef<DriveKirtanTrack[]>([]);
   const activeQueueRef = useRef<DriveKirtanTrack[] | null>(null);
   const activeTrackRef = useRef<DriveKirtanTrack | null>(null);
+  const volumeRef = useRef(0.85);
+  const isReadingModeRef = useRef(false);
+  const preReadingVolumeRef = useRef(1.0);
+  const volumeFadeRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    volumeRef.current = volume;
+  }, [volume]);
+
+  useEffect(() => {
+    isReadingModeRef.current = isReadingMode;
+  }, [isReadingMode]);
 
   useEffect(() => {
     tracksRef.current = tracks;
@@ -311,6 +326,7 @@ export function KirtanPlayerProvider({
 
     audio.pause();
     audio.src = track.streamUrl;
+    audio.volume = isReadingModeRef.current ? 0.25 : volumeRef.current;
     audio.load();
     void audio
       .play()
@@ -396,13 +412,76 @@ export function KirtanPlayerProvider({
     setCurrentTime(clamped);
   }, []);
 
+  const animateAudioVolume = useCallback((targetVol: number) => {
+    const clamped = Math.max(0, Math.min(1, targetVol));
+    if (volumeFadeRafRef.current !== null && typeof window !== "undefined") {
+      window.cancelAnimationFrame(volumeFadeRafRef.current);
+      volumeFadeRafRef.current = null;
+    }
+    const audio = audioRef.current;
+    setVolumeState(clamped);
+    volumeRef.current = clamped;
+    if (!audio || typeof window === "undefined") {
+      return;
+    }
+    const startVol = Number.isFinite(audio.volume) ? audio.volume : volumeRef.current;
+    if (Math.abs(startVol - clamped) < 0.01) {
+      audio.volume = clamped;
+      return;
+    }
+    const startTime = performance.now();
+    const durationMs = 240;
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      audio.volume = Math.max(0, Math.min(1, startVol + (clamped - startVol) * eased));
+      if (progress < 1) {
+        volumeFadeRafRef.current = window.requestAnimationFrame(step);
+      } else {
+        audio.volume = clamped;
+        volumeFadeRafRef.current = null;
+      }
+    };
+    volumeFadeRafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
   const setVolume = useCallback((vol: number) => {
+    if (volumeFadeRafRef.current !== null && typeof window !== "undefined") {
+      window.cancelAnimationFrame(volumeFadeRafRef.current);
+      volumeFadeRafRef.current = null;
+    }
     const clamped = Math.max(0, Math.min(1, vol));
     setVolumeState(clamped);
+    volumeRef.current = clamped;
+    const readingActive = Math.abs(clamped - 0.25) < 0.02;
+    setIsReadingMode(readingActive);
+    isReadingModeRef.current = readingActive;
+    if (!readingActive && clamped > 0.27) {
+      preReadingVolumeRef.current = clamped;
+    }
     if (audioRef.current) {
       audioRef.current.volume = clamped;
     }
   }, []);
+
+  const toggleReadingMode = useCallback(() => {
+    if (isReadingModeRef.current) {
+      setIsReadingMode(false);
+      isReadingModeRef.current = false;
+      const restoreVol =
+        preReadingVolumeRef.current > 0.27 ? preReadingVolumeRef.current : 1.0;
+      animateAudioVolume(restoreVol);
+    } else {
+      if (volumeRef.current > 0.27) {
+        preReadingVolumeRef.current = volumeRef.current;
+      } else {
+        preReadingVolumeRef.current = 1.0;
+      }
+      setIsReadingMode(true);
+      isReadingModeRef.current = true;
+      animateAudioVolume(0.25);
+    }
+  }, [animateAudioVolume]);
 
   const nextTrack = useCallback(() => {
     const list =
@@ -545,10 +624,12 @@ export function KirtanPlayerProvider({
       isBuffering,
       playbackError,
       volume,
+      isReadingMode,
       playTrack,
       playQueue,
       togglePlayPause,
       setVolume,
+      toggleReadingMode,
       nextTrack,
       prevTrack,
       closePlayer,
@@ -565,10 +646,12 @@ export function KirtanPlayerProvider({
       isBuffering,
       playbackError,
       volume,
+      isReadingMode,
       playTrack,
       playQueue,
       togglePlayPause,
       setVolume,
+      toggleReadingMode,
       nextTrack,
       prevTrack,
       closePlayer,
@@ -644,9 +727,11 @@ function StickyDriveMiniPlayer() {
     currentTime,
     duration,
     volume,
+    isReadingMode,
     togglePlayPause,
     seekTo,
     setVolume,
+    toggleReadingMode,
     nextTrack,
     prevTrack,
     closePlayer,
@@ -833,8 +918,21 @@ function StickyDriveMiniPlayer() {
           </button>
         </div>
 
-        {/* Volume & Dismiss */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        {/* Volume, 25% Reading Mode & Dismiss */}
+        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleReadingMode}
+            aria-pressed={isReadingMode}
+            title="Background reading volume: 25%"
+            className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold border transition ${
+              isReadingMode
+                ? "bg-amber-400 text-[#14120F] border-amber-300 shadow-sm"
+                : "border-white/25 bg-white/5 text-[#E6E4DF] hover:border-amber-400/60"
+            }`}
+          >
+            🎻 25%
+          </button>
           <Volume2
             aria-hidden="true"
             style={{ color: theme.secondaryHex }}

@@ -47,7 +47,11 @@ import {
   parseLocalAudioFilename,
   type KirtanTrack,
 } from "@/components/kirtan-audio-context";
-import { GoogleDriveKirtanTracklist } from "@/components/kirtan-player";
+import {
+  GoogleDriveKirtanTracklist,
+  useKirtanPlayerOptional,
+  type DriveKirtanTrack,
+} from "@/components/kirtan-player";
 
 type NativeChapter = {
   title: string;
@@ -708,8 +712,6 @@ export default function GranthsAndKirtanPage() {
     togglePlayPause,
     seekTo,
     setVolume,
-    toggleReadingVolumePreset,
-    startReadingInstrumental,
     setPlayerMode,
     nextTrack,
     prevTrack,
@@ -717,6 +719,11 @@ export default function GranthsAndKirtanPage() {
     addLocalAudioFiles,
     showRequestToast,
   } = useKirtanAudio();
+  const drivePlayer = useKirtanPlayerOptional();
+  const driveTracks = useMemo(
+    () => drivePlayer?.tracks || [],
+    [drivePlayer?.tracks]
+  );
 
   const [selectedRaagOrItem, setSelectedRaagOrItem] = useState<{
     title: string;
@@ -780,8 +787,41 @@ export default function GranthsAndKirtanPage() {
         };
       });
 
+    const convertedDrive: (KirtanTrack & {
+      imageUrl?: string;
+      imageKey?: string;
+      driveTrack?: DriveKirtanTrack;
+    })[] = driveTracks.map((dt, idx) => ({
+      id: `drive-${dt.id}`,
+      numeral: String(idx + 1),
+      category: "Verified Local & Approved Audio",
+      title: dt.title,
+      gurmukhiTitle: dt.raagGurmukhi || "ਗੁਰਬਾਣੀ ਕੀਰਤਨ",
+      ragi: dt.ragi || "Hazoori Ragi Jatha",
+      raag: dt.raagName || "Gurmat Kirtan",
+      angCitation: dt.raagName ? `Raag ${dt.raagName}` : "Google Drive Archive",
+      tantiSaaj: dt.peharLabel || "All Pehars",
+      timeOfDay: dt.peharTimeWindow
+        ? `${dt.peharLabel || ""} (${dt.peharTimeWindow})`.trim()
+        : dt.peharLabel || "All Pehars",
+      durationLabel: "Drive Audio",
+      durationSec: 0,
+      audioUrl: dt.streamUrl,
+      directArchiveMp3Url: dt.streamUrl,
+      archiveEmbedUrl: "",
+      externalArchiveUrl: dt.streamUrl,
+      raagNotes: `Synced from Google Drive Kirtan Sanctuary (${dt.raagName || "Gurmat Sangeet"}).`,
+      historicalContext: "",
+      isCustomOrLocal: true,
+      driveTrack: dt,
+    }));
+
     const dedupeById = (
-      list: (KirtanTrack & { imageUrl?: string; imageKey?: string })[]
+      list: (KirtanTrack & {
+        imageUrl?: string;
+        imageKey?: string;
+        driveTrack?: DriveKirtanTrack;
+      })[]
     ) => {
       const seen = new Set<string>();
       return list.filter((t) => {
@@ -791,18 +831,24 @@ export default function GranthsAndKirtanPage() {
       });
     };
 
-    const baseSource: (KirtanTrack & { imageUrl?: string; imageKey?: string })[] =
+    const baseSource: (KirtanTrack & {
+      imageUrl?: string;
+      imageKey?: string;
+      driveTrack?: DriveKirtanTrack;
+    })[] =
       dedupeById(
         kirtanCollectionFilter === "Live 24/7 Gurdwara Broadcasts"
           ? liveStreams
-          : kirtanCollectionFilter === "All"
-            ? [...convertedRemote, ...tracks]
-            : kirtanCollectionFilter === "Verified Local & Approved Audio"
-              ? [
-                  ...convertedRemote,
-                  ...tracks.filter((t) => t.category === kirtanCollectionFilter),
-                ]
-              : tracks.filter((t) => t.category === kirtanCollectionFilter)
+          : kirtanCollectionFilter === "Google Drive Kirtan"
+            ? convertedDrive
+            : kirtanCollectionFilter === "All"
+              ? [...convertedDrive, ...convertedRemote, ...tracks]
+              : kirtanCollectionFilter === "Verified Local & Approved Audio"
+                ? [
+                    ...convertedRemote,
+                    ...tracks.filter((t) => t.category === kirtanCollectionFilter),
+                  ]
+                : tracks.filter((t) => t.category === kirtanCollectionFilter)
       );
 
     const editedSource = baseSource
@@ -846,6 +892,7 @@ export default function GranthsAndKirtanPage() {
     kirtanCollectionFilter,
     kirtanQuery,
     liveStreams,
+    driveTracks,
     tracks,
     remoteKirtanTracks,
     remoteKirtanEdits,
@@ -953,6 +1000,46 @@ export default function GranthsAndKirtanPage() {
     });
   };
 
+  const isReadingModeActive = Boolean(
+    drivePlayer?.isReadingMode || isReadingVolumePreset
+  );
+
+  const handleToggleReadingMode = useCallback(() => {
+    const nextReading = !isReadingModeActive;
+    if (drivePlayer && drivePlayer.isReadingMode !== nextReading) {
+      drivePlayer.toggleReadingMode();
+    }
+    setVolume(nextReading ? 0.25 : 1.0);
+
+    if (nextReading && !drivePlayer?.isPlaying && !isPlaying) {
+      const firstTrack = filteredKirtanTracks[0] as
+        | (KirtanTrack & { driveTrack?: DriveKirtanTrack })
+        | undefined;
+      if (firstTrack?.driveTrack && drivePlayer) {
+        drivePlayer.playTrack(firstTrack.driveTrack);
+      } else if (drivePlayer && driveTracks.length > 0) {
+        drivePlayer.playTrack(driveTracks[0]);
+      } else if (firstTrack) {
+        playTrack(firstTrack);
+      }
+    }
+
+    showRequestToast(
+      nextReading
+        ? "🎻 Background reading volume: 25%"
+        : "🔊 Playback volume restored to 100%"
+    );
+  }, [
+    isReadingModeActive,
+    drivePlayer,
+    setVolume,
+    isPlaying,
+    filteredKirtanTracks,
+    driveTracks,
+    playTrack,
+    showRequestToast,
+  ]);
+
   const handleRandomShabadOrRaag = () => {
     const pickRaag =
       SGGS_31_RAAGS[Math.floor(Math.random() * SGGS_31_RAAGS.length)];
@@ -960,17 +1047,36 @@ export default function GranthsAndKirtanPage() {
     setActiveTab("kirtan");
 
     if (filteredKirtanTracks.length > 0) {
+      const activeDriveId = drivePlayer?.activeTrack
+        ? `drive-${drivePlayer.activeTrack.id}`
+        : null;
       const candidates =
         filteredKirtanTracks.length > 1
-          ? filteredKirtanTracks.filter((t) => t?.id && t.id !== currentTrack?.id)
+          ? filteredKirtanTracks.filter(
+              (t) => t?.id && t.id !== currentTrack?.id && t.id !== activeDriveId
+            )
           : filteredKirtanTracks;
       const pickTrack =
-        candidates[Math.floor(Math.random() * candidates.length)] ||
-        filteredKirtanTracks[0];
+        (candidates[Math.floor(Math.random() * candidates.length)] ||
+          filteredKirtanTracks[0]) as
+          | (KirtanTrack & { driveTrack?: DriveKirtanTrack })
+          | undefined;
       if (pickTrack) {
-        playTrack(pickTrack);
+        if (pickTrack.driveTrack && drivePlayer) {
+          drivePlayer.playTrack(pickTrack.driveTrack);
+        } else {
+          playTrack(pickTrack);
+        }
         showRequestToast(
           `🎲 Playing "${pickTrack.title}" • Spotlighted Raag ${pickRaag.name}`
+        );
+      }
+    } else if (drivePlayer && driveTracks.length > 0) {
+      const dt = driveTracks[Math.floor(Math.random() * driveTracks.length)];
+      if (dt) {
+        drivePlayer.playTrack(dt);
+        showRequestToast(
+          `🎲 Playing "${dt.title}" • Spotlighted Raag ${pickRaag.name}`
         );
       }
     } else {
@@ -1030,8 +1136,18 @@ export default function GranthsAndKirtanPage() {
     );
   }, [granthCategory, granthQuery, cms, isVerifiedLiveEdit]);
 
-  const handleTrackClick = (track: KirtanTrack) => {
+  const handleTrackClick = (
+    track: KirtanTrack & { driveTrack?: DriveKirtanTrack }
+  ) => {
     if (!track?.id) return;
+    if (track.driveTrack && drivePlayer) {
+      if (drivePlayer.activeTrack?.id === track.driveTrack.id) {
+        drivePlayer.togglePlayPause();
+      } else {
+        drivePlayer.playTrack(track.driveTrack);
+      }
+      return;
+    }
     if (currentTrack?.id === track.id) {
       togglePlayPause();
     } else {
@@ -1079,6 +1195,7 @@ export default function GranthsAndKirtanPage() {
     !isAdmin && Boolean(secCfg.requireEmailVerification) && Boolean(user) && !emailVerified;
   const hideIdentity = Boolean(secCfg.hideSubmitterIdentity);
   const hasLocalOrRemoteTracks =
+    driveTracks.length > 0 ||
     tracks.length > 0 ||
     remoteKirtanTracks.length > 0 ||
     (Array.isArray(cms.kirtanTracks) && cms.kirtanTracks.length > 0);
@@ -1458,10 +1575,16 @@ export default function GranthsAndKirtanPage() {
                     )}
                     <button
                       type="button"
-                      onClick={() => startReadingInstrumental()}
-                      className="px-3 py-2 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-bold text-[#E5C158] hover:border-[#C59B27] transition"
+                      onClick={handleToggleReadingMode}
+                      aria-pressed={isReadingModeActive}
+                      title="Background reading volume: 25%"
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold transition ${
+                        isReadingModeActive
+                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-[#C59B27] font-extrabold shadow-sm"
+                          : "border-[#C59B27]/50 bg-[#121C15] text-[#E5C158] hover:border-[#C59B27]"
+                      }`}
                     >
-                      🎻 25% Reading Mode
+                      🎻 {isReadingModeActive ? "25% Reading Mode: ON" : "25% Reading Mode"}
                     </button>
                     <button
                       type="button"
@@ -1656,6 +1779,9 @@ export default function GranthsAndKirtanPage() {
                 <div className="flex flex-wrap gap-2">
                   {[
                     { id: "All", label: "All Playable Tracks" },
+                    ...(driveTracks.length > 0
+                      ? [{ id: "Google Drive Kirtan", label: "☁️ Drive Kirtan Archive" }]
+                      : []),
                     { id: "Verified Local & Approved Audio", label: "📂 Local & Approved Tracks" },
                   ].map((col) => (
                     <button
@@ -1664,7 +1790,7 @@ export default function GranthsAndKirtanPage() {
                       onClick={() => setKirtanCollectionFilter(col.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
                         kirtanCollectionFilter === col.id
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
+                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
                           : "bg-[#121C15] border border-[#C59B27]/35 text-[#E2E8F0] hover:border-[#C59B27]"
                       }`}
                     >
@@ -1703,9 +1829,17 @@ export default function GranthsAndKirtanPage() {
                 </div>
 
                 <div className="divide-y divide-white/10">
-                  {filteredKirtanTracks.map((track, idx) => {
+                  {filteredKirtanTracks.map((rawTrack, idx) => {
+                    const track = rawTrack as KirtanTrack & {
+                      driveTrack?: DriveKirtanTrack;
+                    };
                     if (!track?.id) return null;
-                    const active = currentTrack?.id === track?.id;
+                    const active = track.driveTrack
+                      ? drivePlayer?.activeTrack?.id === track.driveTrack.id
+                      : currentTrack?.id === track.id;
+                    const trackIsPlaying = Boolean(
+                      active && (track.driveTrack ? drivePlayer?.isPlaying : isPlaying)
+                    );
                     const isHidden = (cms.archivedIds || []).includes(track.id);
                     const ov = cms.topicEdits?.[track.id] as
                       | InlineTopicEditData
@@ -1742,7 +1876,7 @@ export default function GranthsAndKirtanPage() {
                         <div className="flex items-center gap-3.5 min-w-0 flex-1">
                           {/* Track Number / Animated Equalizer / Play */}
                           <div className="w-8 h-8 rounded-lg bg-black/35 border border-[#C59B27]/35 flex items-center justify-center shrink-0">
-                            {active && isPlaying ? (
+                            {trackIsPlaying ? (
                               <div className="flex items-end gap-0.5 h-3.5">
                                 <span className="kirtan-eq-bar w-0.5 h-full bg-amber-400 rounded-full" />
                                 <span
@@ -1834,12 +1968,12 @@ export default function GranthsAndKirtanPage() {
                             type="button"
                             onClick={() => handleTrackClick(track)}
                             className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
-                              active && isPlaying
+                              trackIsPlaying
                                 ? "bg-amber-400 text-[#090d16]"
                                 : "border border-[#C59B27]/50 bg-[#1B2A20] text-[#E5C158] hover:border-amber-400"
                             }`}
                           >
-                            {active && isPlaying ? "⏸ Pause" : "▶ Play"}
+                            {trackIsPlaying ? "⏸ Pause" : "▶ Play"}
                           </button>
 
                           {isVerifiedLiveEdit && (
@@ -2548,23 +2682,24 @@ export default function GranthsAndKirtanPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => startReadingInstrumental()}
+                    onClick={handleToggleReadingMode}
+                    aria-pressed={isReadingModeActive}
                     className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                      currentTrack?.category === "Background Raag Instrumentals" && isPlaying
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] border-[#C59B27]"
-                        : "bg-[#121C15] border-[#C59B27]/45 text-[#C59B27] hover:border-[#C59B27]"
+                      isReadingModeActive
+                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-[#C59B27] font-extrabold"
+                        : "bg-[#121C15] border-[#C59B27]/45 text-[#E5C158] hover:border-[#C59B27]"
                     }`}
-                    title="Play gentle Sitar, Veena, Dilruba & Taus instrumental at 25% volume while reading"
+                    title="Background reading volume: 25%"
                   >
-                    🎻 {currentTrack?.category === "Background Raag Instrumentals" && isPlaying ? "25% Reading Music On" : "25% Reading Music"}
+                    🎻 {isReadingModeActive ? "25% Reading Mode: ON" : "25% Reading Mode"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalMode("bookreader")}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                       modalMode === "bookreader"
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                        : "bg-[#121C15] border border-[#C59B27]/40 text-[#4A554E]"
+                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
+                        : "bg-[#121C15] border border-[#C59B27]/40 text-[#E5C158]"
                     }`}
                   >
                     ੧ · Interactive BookReader (2-Up Flipbook)
@@ -2574,8 +2709,8 @@ export default function GranthsAndKirtanPage() {
                     onClick={() => setModalMode("native")}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                       modalMode === "native"
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                        : "bg-[#121C15] border border-[#C59B27]/40 text-[#4A554E]"
+                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
+                        : "bg-[#121C15] border border-[#C59B27]/40 text-[#E5C158]"
                     }`}
                   >
                     ੨ · Native On-Page Chapter &amp; Ang Reader

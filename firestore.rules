@@ -715,6 +715,8 @@ service cloud.firestore {
           'author_avatar_preset',
           'author_avatar_url',
           'body',
+          'media_url',
+          'media_type',
           'reactions',
           'created_at'
         ])
@@ -754,8 +756,29 @@ service cloud.firestore {
             && request.resource.data.author_avatar_url.size() <= 1000
           )
         )
+        && (
+          !('media_url' in request.resource.data)
+          || request.resource.data.media_url == null
+          || (
+            request.resource.data.media_url is string
+            && request.resource.data.media_url.size() > 0
+            && request.resource.data.media_url.size() <= 1000
+          )
+        )
+        && (
+          !('media_type' in request.resource.data)
+          || request.resource.data.media_type == null
+          || request.resource.data.media_type in ['image', 'gif']
+        )
         && request.resource.data.body is string
-        && request.resource.data.body.size() >= 2
+        && (
+          request.resource.data.body.size() >= 2
+          || (
+            'media_url' in request.resource.data
+            && request.resource.data.media_url is string
+            && request.resource.data.media_url.size() > 0
+          )
+        )
         && request.resource.data.body.size() <= 2000
         && request.resource.data.reactions is map
         && request.resource.data.reactions.size() <= 8;

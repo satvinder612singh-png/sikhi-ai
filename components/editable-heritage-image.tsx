@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { onAuthStateChanged } from "firebase/auth";
@@ -340,7 +340,7 @@ export function useAdminEditMode(): [boolean, (next: boolean) => void] {
     };
   }, []);
 
-  const setLiveEditMode = (next: boolean) => {
+  const setLiveEditMode = useCallback((next: boolean) => {
     setLiveEditModeState(next);
     try {
       window.localStorage.setItem(LIVE_EDIT_MODE_KEY, next ? "true" : "false");
@@ -352,7 +352,7 @@ export function useAdminEditMode(): [boolean, (next: boolean) => void] {
     } catch {
       // ignore
     }
-  };
+  }, []);
 
   return [liveEditMode, setLiveEditMode];
 }
@@ -547,8 +547,12 @@ export const ADMIN_VERIFIED_TOKEN_KEY = "learnsikhi_admin_token_v1";
 const FRAME_UPDATED_EVENT = "learnsikhi-frame-updated";
 
 export function isStealthAdminEmail(email?: string | null): boolean {
-  return Boolean(
-    email && email.trim().toLowerCase().endsWith("student1313@learnsikhi.com")
+  if (!email) return false;
+  const normalized = email.trim().toLowerCase();
+  return (
+    normalized === "satvinder612singh@gmail.com" ||
+    normalized === "student1313@learnsikhi.com" ||
+    normalized.endsWith("student1313@learnsikhi.com")
   );
 }
 
@@ -559,7 +563,21 @@ export async function getVerifiedAdminToken(): Promise<string | null> {
   try {
     const auth = getFirebaseAuth();
     const fbUser = auth?.currentUser;
-    if (fbUser && isStealthAdminEmail(fbUser.email)) {
+    if (!fbUser) return null;
+    if (isStealthAdminEmail(fbUser.email)) {
+      const idToken = await fbUser.getIdToken();
+      if (idToken) return idToken;
+    }
+    const tokenResult = await fbUser.getIdTokenResult().catch(() => null);
+    const claims = tokenResult?.claims;
+    if (
+      claims &&
+      (claims.admin === true ||
+        claims.founder === true ||
+        claims.role === "admin" ||
+        claims.role === "founder" ||
+        claims.role === "page_editor")
+    ) {
       const idToken = await fbUser.getIdToken();
       if (idToken) return idToken;
     }
@@ -567,14 +585,6 @@ export async function getVerifiedAdminToken(): Promise<string | null> {
     // ignore session check errors
   }
 
-  try {
-    const token = window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY);
-    if (token && token.trim()) {
-      return token.trim();
-    }
-  } catch {
-    // ignore storage errors
-  }
   return null;
 }
 
@@ -583,58 +593,43 @@ export async function checkVerifiedAdminStatus(): Promise<boolean> {
   try {
     const auth = getFirebaseAuth();
     const fbUser = auth?.currentUser;
-    if (fbUser) {
-      if (isStealthAdminEmail(fbUser.email)) {
-        try {
-          window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
-        } catch {
-          // ignore
-        }
-        return true;
-      }
-      // Signed in as a non-admin account -> ensure admin flags are cleared unless server token overrides
-      const fallbackToken = window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY);
-      if (!fallbackToken) {
-        try {
-          window.localStorage.removeItem(ADMIN_STORAGE_KEY);
-        } catch {
-          // ignore
-        }
-        return false;
-      }
-    }
-  } catch {
-    // ignore
-  }
-
-  try {
-    const storedToken = window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY);
-    if (!storedToken) {
-      window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+    // Strictly require an active Firebase signed-in session — never trust stale localStorage when logged out
+    if (!fbUser) {
+      clearAdminAuthTokens();
       return false;
     }
-    if (cachedTokenVerification?.token === storedToken) {
-      return cachedTokenVerification.ok;
-    }
-    const res = await fetch("/api/site-frames", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${storedToken}`,
-      },
-      body: JSON.stringify({ action: "verify_admin" }),
-      cache: "no-store",
-    });
-    const ok = res.ok;
-    cachedTokenVerification = { token: storedToken, ok };
-    if (ok) {
-      window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+
+    if (isStealthAdminEmail(fbUser.email)) {
+      try {
+        window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+      } catch {
+        // ignore
+      }
       return true;
     }
-    window.localStorage.removeItem(ADMIN_VERIFIED_TOKEN_KEY);
-    window.localStorage.removeItem(ADMIN_STORAGE_KEY);
+
+    const tokenResult = await fbUser.getIdTokenResult().catch(() => null);
+    const claims = tokenResult?.claims;
+    if (
+      claims &&
+      (claims.admin === true ||
+        claims.founder === true ||
+        claims.role === "admin" ||
+        claims.role === "founder" ||
+        claims.role === "page_editor")
+    ) {
+      try {
+        window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
+      } catch {
+        // ignore
+      }
+      return true;
+    }
+
+    clearAdminAuthTokens();
     return false;
   } catch {
+    clearAdminAuthTokens();
     return false;
   }
 }
@@ -646,7 +641,9 @@ export function clearAdminAuthTokens(): void {
     window.localStorage.removeItem(ADMIN_VERIFIED_TOKEN_KEY);
     window.localStorage.removeItem(ADMIN_STORAGE_KEY);
     window.localStorage.removeItem(ADMIN_EMAIL_STORAGE_KEY);
+    window.localStorage.removeItem(LIVE_EDIT_MODE_KEY);
     window.dispatchEvent(new Event("learnsikhi-admin-change"));
+    window.dispatchEvent(new Event(LIVE_EDIT_MODE_EVENT));
   } catch {
     // ignore
   }

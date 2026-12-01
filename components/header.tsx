@@ -148,8 +148,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
     return id;
   };
 
+  const hasAdminAccess = Boolean(user && isStealthAdmin);
+
   useEffect(() => {
-    if (!isStealthAdmin || typeof window === "undefined") return;
+    if (!hasAdminAccess || typeof window === "undefined") return;
     const rawPos = (
       cms.sectionLayoutMap as
         | { supportWidgetPos?: { right?: unknown; bottom?: unknown } }
@@ -165,7 +167,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         },
       });
     }
-  }, [isStealthAdmin, cms.sectionLayoutMap]);
+  }, [hasAdminAccess, cms.sectionLayoutMap]);
 
   const applyAdminLayoutPatch = async (
     patch: Partial<CmsLayoutConfig>,
@@ -274,23 +276,28 @@ export function Header({ solid = false }: { solid?: boolean }) {
   useEffect(() => {
     let active = true;
     const syncAdminState = async () => {
-      if (isStealthAdminEmail(user?.email)) {
-        try {
-          window.localStorage.setItem("learnsikhi_founder_admin_v1", "true");
-          if (!window.localStorage.getItem("learnsikhi_admin_token_v1")) {
-            window.localStorage.setItem(
-              "learnsikhi_admin_token_v1",
-              "verified_founder_1313"
-            );
-          }
-        } catch {
-          // ignore
+      if (!user) {
+        if (active) {
+          setIsStealthAdmin(false);
+          setIsAdminBarOpen(false);
+          setIsHiddenDrawerOpen(false);
+          setLiveEditMode(false);
         }
+        return;
+      }
+      if (isStealthAdminEmail(user.email)) {
         if (active) setIsStealthAdmin(true);
         return;
       }
       const ok = await checkVerifiedAdminStatus();
-      if (active) setIsStealthAdmin(ok);
+      if (active) {
+        setIsStealthAdmin(ok);
+        if (!ok) {
+          setIsAdminBarOpen(false);
+          setIsHiddenDrawerOpen(false);
+          setLiveEditMode(false);
+        }
+      }
     };
 
     void syncAdminState();
@@ -306,11 +313,11 @@ export function Header({ solid = false }: { solid?: boolean }) {
       window.removeEventListener("focus", onSync);
       window.removeEventListener("learnsikhi-admin-change", onSync);
     };
-  }, [user?.email]);
+  }, [user, setLiveEditMode]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    if (isStealthAdmin && liveEditMode) {
+    if (hasAdminAccess && liveEditMode) {
       document.body.classList.add("god-mode-active");
     } else {
       document.body.classList.remove("god-mode-active");
@@ -318,7 +325,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
     return () => {
       document.body.classList.remove("god-mode-active");
     };
-  }, [isStealthAdmin, liveEditMode]);
+  }, [hasAdminAccess, liveEditMode]);
 
   useEffect(() => {
     try {
@@ -343,6 +350,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const handleSignOut = async () => {
     clearAdminAuthTokens();
     setIsStealthAdmin(false);
+    setIsAdminBarOpen(false);
+    setIsHiddenDrawerOpen(false);
+    setLiveEditMode(false);
     await signOut();
   };
 
@@ -362,7 +372,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           : "sticky top-0 z-30"
       }
     >
-      {isStealthAdmin && (
+      {hasAdminAccess && (
         <div className="border-b border-amber-400/35 bg-[#090D16]/95 text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
@@ -839,7 +849,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </Link>
             )}
           </li>
-          {isStealthAdmin && (
+          {hasAdminAccess && (
             <li className="space-y-1">
               <button
                 type="button"
@@ -867,7 +877,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
       </div>
 
       {/* Live Top Admin Studio Dropdown Toolbar */}
-      {isStealthAdmin && isAdminBarOpen && (
+      {hasAdminAccess && isAdminBarOpen && (
         <div
           className="admin-studio-ui admin-studio-bar-top border-t border-b border-amber-400/50 bg-[#090d16] text-[#f8fafc] shadow-2xl px-4 sm:px-6 lg:px-8 py-4"
         >

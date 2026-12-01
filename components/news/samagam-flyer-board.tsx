@@ -73,7 +73,7 @@ function docToFlyer(
     tags: Array.isArray(data.tags)
       ? data.tags.map((t) => String(t || "").trim()).filter(Boolean)
       : [],
-    image_url: String(data.image_url || "/images/puratan-darbar.jpg"),
+    image_url: String(data.image_url || ""),
     storage_path:
       typeof data.storage_path === "string" ? data.storage_path : null,
     created_by_uid: String(data.created_by_uid || ""),
@@ -84,6 +84,37 @@ function docToFlyer(
     edited_at: data.edited_at ? normalizeFlyerTimestamp(data.edited_at) : null,
     isCuratedSample: false,
   };
+}
+
+function SamagamArtFallback({
+  title,
+  category,
+  city,
+}: {
+  title: string;
+  category: string;
+  city: string;
+}) {
+  return (
+    <div className="relative h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-[#141E2B] via-[#1C2430] to-[#2B2012] pt-12 pb-12 px-5 text-center overflow-hidden select-none">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-35 bg-[radial-gradient(circle_at_30%_25%,rgba(197,155,39,0.28),transparent_58%)]"
+      />
+      <span
+        lang="pa"
+        className="relative font-gurmukhi text-3xl text-[#E5C158] drop-shadow-sm mb-1.5"
+      >
+        ੴ
+      </span>
+      <p className="relative text-[10px] font-bold uppercase tracking-[0.2em] text-[#E5C158]/85 mb-1">
+        {category} {city ? `• ${city}` : ""}
+      </p>
+      <p className="relative font-serif text-sm sm:text-base font-bold text-[#FAF6EE] line-clamp-2 max-w-[92%]">
+        {title}
+      </p>
+    </div>
+  );
 }
 
 interface SamagamFlyerCardProps {
@@ -97,6 +128,11 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
   prefersReducedMotion,
   onOpen,
 }: SamagamFlyerCardProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [flyer.id, flyer.image_url]);
   return (
     <motion.article
       initial={
@@ -131,14 +167,23 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
         style={{ backgroundColor: "var(--bg-tertiary)" }}
         className="relative aspect-[4/3] w-full overflow-hidden"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={flyer.image_url}
-          alt={flyer.title}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-        />
+        {!flyer.image_url || imgFailed ? (
+          <SamagamArtFallback
+            title={flyer.title}
+            category={flyer.category}
+            city={flyer.city}
+          />
+        ) : (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={flyer.image_url}
+            alt={flyer.title}
+            loading="lazy"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+          />
+        )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/35" />
 
         {/* Top Badges */}
@@ -257,6 +302,11 @@ export function SamagamFlyerBoard() {
   const [zoomLevel, setZoomLevel] = useState<1 | 1.75 | 2.5>(1);
   const [shareCopied, setShareCopied] = useState(false);
   const [lightboxBusy, setLightboxBusy] = useState(false);
+  const [lightboxImgFailed, setLightboxImgFailed] = useState(false);
+
+  useEffect(() => {
+    setLightboxImgFailed(false);
+  }, [lightboxFlyer?.id, lightboxFlyer?.image_url]);
 
   // Lightbox inline edit state
   const [editingFlyer, setEditingFlyer] = useState(false);
@@ -1090,18 +1140,29 @@ export function SamagamFlyerBoard() {
                   onClick={cycleZoom}
                   className="flex-1 overflow-auto flex items-center justify-center p-4 cursor-zoom-in"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={lightboxFlyer.image_url}
-                    alt={lightboxFlyer.title}
-                    loading="lazy"
-                    decoding="async"
-                    style={{
-                      transform: `scale(${zoomLevel})`,
-                      transformOrigin: "center center",
-                    }}
-                    className="max-h-full w-auto max-w-full rounded-xl object-contain transition-transform duration-300 ease-out select-none"
-                  />
+                  {!lightboxFlyer.image_url || lightboxImgFailed ? (
+                    <div className="w-full h-full min-h-[260px] rounded-xl overflow-hidden">
+                      <SamagamArtFallback
+                        title={lightboxFlyer.title}
+                        category={lightboxFlyer.category}
+                        city={lightboxFlyer.city}
+                      />
+                    </div>
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={lightboxFlyer.image_url}
+                      alt={lightboxFlyer.title}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => setLightboxImgFailed(true)}
+                      style={{
+                        transform: `scale(${zoomLevel})`,
+                        transformOrigin: "center center",
+                      }}
+                      className="max-h-full w-auto max-w-full rounded-xl object-contain transition-transform duration-300 ease-out select-none"
+                    />
+                  )}
                 </div>
               </div>
 

@@ -8,7 +8,7 @@ import {
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import type { SangatRole } from "@/lib/admin-command";
 
 export const VICHAAR_CHANNELS = [
@@ -53,6 +53,17 @@ export type VichaarChannelId = (typeof VICHAAR_CHANNELS)[number]["id"];
 
 export const VICHAAR_QUICK_REACTIONS = ["🙏", "💡", "❤️", "🔥"] as const;
 
+export const MAX_LOUNGE_IMAGE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_LOUNGE_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+export type VichaarMediaType = "image" | "gif";
+
 export interface VichaarRecord {
   id: string;
   channel: VichaarChannelId;
@@ -64,6 +75,8 @@ export interface VichaarRecord {
   author_avatar_preset: string;
   author_avatar_url: string | null;
   body: string;
+  media_url?: string | null;
+  media_type?: VichaarMediaType | null;
   reactions: Record<string, string[]>;
   created_at: string;
   edited_at?: string | null;
@@ -129,11 +142,59 @@ export function docToVichaar(
         ? data.author_avatar_url.trim()
         : null,
     body: String(data.body || ""),
+    media_url:
+      typeof data.media_url === "string" && data.media_url.trim()
+        ? data.media_url.trim()
+        : null,
+    media_type:
+      data.media_type === "gif"
+        ? "gif"
+        : data.media_type === "image"
+          ? "image"
+          : null,
     reactions,
     created_at: normalizeVichaarTimestamp(data.created_at),
     edited_at: data.edited_at ? normalizeVichaarTimestamp(data.edited_at) : null,
     isStarterSeed: false,
   };
+}
+
+export async function uploadLoungeImage(file: File): Promise<string> {
+  if (!ALLOWED_LOUNGE_IMAGE_TYPES.has(file.type.toLowerCase())) {
+    throw new Error("Please select a JPG, PNG, WebP, or GIF image.");
+  }
+  if (file.size > MAX_LOUNGE_IMAGE_BYTES) {
+    throw new Error("Image must be 5 MB or smaller.");
+  }
+  const auth = getFirebaseAuth();
+  const fbUser = auth?.currentUser;
+  if (!fbUser) {
+    throw new Error("Please sign in to upload an image.");
+  }
+  const idToken = await fbUser.getIdToken();
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("folder", "lounge");
+  formData.append("recordId", `vc-${fbUser.uid.slice(0, 8)}-${Date.now()}`);
+
+  const res = await fetch("/api/upload-image", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: formData,
+  });
+
+  const data = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    url?: string;
+    error?: string;
+  } | null;
+
+  if (!res.ok || !data?.ok || !data.url) {
+    throw new Error(data?.error || "Image upload failed. Please try again.");
+  }
+  return data.url;
 }
 
 export async function createVichaarDoc(params: {
@@ -146,13 +207,23 @@ export async function createVichaarDoc(params: {
   avatarPreset: string;
   avatarUrl: string | null;
   body: string;
+  mediaUrl?: string | null;
+  mediaType?: VichaarMediaType | null;
 }): Promise<string> {
   const db = getFirebaseDb();
   if (!db) throw new Error("Firestore is not configured.");
 
   const trimmed = params.body.trim().slice(0, 2000);
-  if (trimmed.length < 2) {
-    throw new Error("Message must be at least 2 characters.");
+  const rawMediaUrl = typeof params.mediaUrl === "string" ? params.mediaUrl.trim() : "";
+  const validMediaUrl =
+    rawMediaUrl &&
+    rawMediaUrl.length <= 1000 &&
+    (rawMediaUrl.startsWith("https://") || rawMediaUrl.startsWith("/"))
+      ? rawMediaUrl
+      : null;
+
+  if (trimmed.length < 2 && !validMediaUrl) {
+    throw new Error("Write a message or attach an image/GIF.");
   }
 
   const vichaarId = `vc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -173,6 +244,8 @@ export async function createVichaarDoc(params: {
         ? params.avatarUrl
         : null,
     body: trimmed,
+    media_url: validMediaUrl,
+    media_type: validMediaUrl ? (params.mediaType === "gif" ? "gif" : "image") : null,
     reactions: {},
     created_at: serverTimestamp(),
   });

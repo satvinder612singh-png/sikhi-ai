@@ -223,13 +223,20 @@ export function useDevicePreviewViewport(): [
 
 export function useVerifiedLiveEdit(): boolean {
   const { user } = useAuth();
-  const [liveEditMode] = useAdminEditMode();
+  const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
     const sync = async () => {
-      if (isStealthAdminEmail(user?.email)) {
+      if (!user) {
+        if (active) {
+          setIsAdmin(false);
+          if (liveEditMode) setLiveEditMode(false);
+        }
+        return;
+      }
+      if (isStealthAdminEmail(user.email)) {
         if (active) setIsAdmin(true);
         return;
       }
@@ -247,9 +254,9 @@ export function useVerifiedLiveEdit(): boolean {
       window.removeEventListener("focus", onChange);
       window.removeEventListener("learnsikhi-admin-change", onChange);
     };
-  }, [user?.email]);
+  }, [user, liveEditMode, setLiveEditMode]);
 
-  return isAdmin && liveEditMode;
+  return Boolean(user && isAdmin && liveEditMode);
 }
 
 export async function toggleCmsArchiveItem(

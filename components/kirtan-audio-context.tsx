@@ -630,7 +630,7 @@ export function KirtanAudioProvider({
 
   const toggleReadingVolumePreset = useCallback(() => {
     if (isReadingVolumePreset) {
-      setVolume(0.8);
+      setVolume(1.0);
       setIsReadingVolumePreset(false);
     } else {
       setVolume(0.25);

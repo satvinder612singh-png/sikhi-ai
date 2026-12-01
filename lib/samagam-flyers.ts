@@ -374,7 +374,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "UK Sangat Akhand Kirtan Jatha",
     tags: ["Akhand Kirtan", "Rainsabai", "Amrit Sanchar", "Livestream", "Langar"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_nightview.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%20(Harmandir%20Sahib)%20in%20Amritsar,%20with%20devotees%20visiting%20the%20shrine,%20ca.1890%E2%80%931900.png?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -395,7 +395,8 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     category: "Youth Camp",
     organizer_name: "Sangat Youth Heritage Ontario",
     tags: ["Youth", "Tanti Saaj", "Gatka", "Family Friendly", "Langar"],
-    image_url: "/images/puratan-darbar.jpg",
+    image_url:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20by%20Guru%20Gobind%20Singh%20at%20Anandpur%20Sahib%20on%20Vaisakhi%20in%201699.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -417,7 +418,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "Gurmat Sangeet Revival Sabha",
     tags: ["Tanti Saaj", "Gurpurab", "Livestream", "Family Friendly"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Kesgarh_Sahib%2C_Anandpur_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Nanak%20listening%20to%20musicians,%20circa%201680.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -439,7 +440,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "California Sikh Council",
     tags: ["Gurpurab", "Gatka", "Langar", "Family Friendly"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_Amritsar_Sri_Harmandir_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Gobind%20Singh%20on%20horseback,%20hunting,%20and%20accompanied%20by%20attendants,%20Punjab%20Hills,%20Guler,%20circa%201760%E2%80%9370.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -461,7 +462,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "Melbourne Gurmat Vichaar Circle",
     tags: ["Youth", "Family Friendly", "Livestream"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Patna_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru_Granth_Sahib_manuscript_with_superb_handwriting_and_expert_gold_illumination_held_at_Sri_Darbar_Sahib,_Amritsar_02.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -482,7 +483,8 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     category: "Seva",
     organizer_name: "EuroSikh Seva Network",
     tags: ["Langar", "Youth", "Family Friendly"],
-    image_url: "/images/puratan-darbar.jpg",
+    image_url:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru%20Arjan%20painting.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -515,7 +517,7 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
     sourceUrl: "/foundations",
     url: "/foundations",
     imageUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_Amritsar_Sri_Harmandir_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%20(Harmandir%20Sahib)%20in%20Amritsar,%20with%20devotees%20visiting%20the%20shrine,%20ca.1890%E2%80%931900.png?width=1200",
     pinned: true,
   },
   {
@@ -536,7 +538,8 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
       "Preserving the Guru Sahibs' musical grammar safeguards the emotional depth of Shabad Kirtan.",
     sourceUrl: "/granths",
     url: "/granths",
-    imageUrl: "/images/puratan-darbar.jpg",
+    imageUrl:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Nanak%20listening%20to%20musicians,%20circa%201680.jpg?width=1200",
   },
   {
     id: "curated-news-3",
@@ -557,7 +560,7 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
     sourceUrl: "/sources",
     url: "/sources",
     imageUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Patna_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru_Granth_Sahib_manuscript_with_superb_handwriting_and_expert_gold_illumination_held_at_Sri_Darbar_Sahib,_Amritsar_02.jpg?width=1200",
   },
   {
     id: "curated-news-4",
@@ -577,7 +580,7 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
     sourceUrl: "/matriarchs",
     url: "/matriarchs",
     imageUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Golden_Temple_nightview.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru%20Arjan%20painting.jpg?width=1200",
   },
   {
     id: "curated-news-5",
@@ -597,7 +600,7 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
     sourceUrl: "/games",
     url: "/games",
     imageUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Takht_Sri_Kesgarh_Sahib%2C_Anandpur_Sahib.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20by%20Guru%20Gobind%20Singh%20at%20Anandpur%20Sahib%20on%20Vaisakhi%20in%201699.jpg?width=1200",
   },
 ];
 

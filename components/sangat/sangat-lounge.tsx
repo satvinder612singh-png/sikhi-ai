@@ -1,20 +1,24 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   CornerDownRight,
+  Film,
   Hash,
+  ImagePlus,
   Loader2,
   LogIn,
   MessageSquare,
   Pencil,
   Send,
   ShieldCheck,
+  Smile,
   Sparkles,
   Trash2,
   X,
+  ZoomIn,
 } from "lucide-react";
 import {
   collection,
@@ -32,6 +36,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import { ReportContentButton } from "@/components/social/report-content-button";
+import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   ROLE_META,
   checkContentWithAiModeration,
@@ -40,17 +45,82 @@ import {
 } from "@/lib/admin-command";
 import { isOfficialAdminEmail } from "@/lib/samagam-flyers";
 import {
+  ALLOWED_LOUNGE_IMAGE_TYPES,
   createVichaarDoc,
   deleteVichaarDoc,
   docToVichaar,
+  MAX_LOUNGE_IMAGE_BYTES,
   STARTER_VICHAAR_MESSAGES,
   toggleVichaarReactionDoc,
   updateVichaarBodyDoc,
+  uploadLoungeImage,
   VICHAAR_CHANNELS,
   VICHAAR_QUICK_REACTIONS,
   type VichaarChannelId,
+  type VichaarMediaType,
   type VichaarRecord,
 } from "@/lib/sangat-lounge";
+
+const LOUNGE_EMOJI_GROUPS: { label: string; emojis: string[] }[] = [
+  {
+    label: "Sikhi & Blessings",
+    emojis: ["🙏", "☬", "🪯", "💛", "🧡", "✨", "🕊️", "🌟", "📖", "🎵", "🪷", "🪔"],
+  },
+  {
+    label: "Sangat & Warmth",
+    emojis: ["❤️", "🙌", "😊", "🥰", "🤝", "👏", "🫶", "🎉", "🌸", "🌿", "☕", "🍲"],
+  },
+  {
+    label: "Study & Chardi Kala",
+    emojis: ["💡", "📚", "✍️", "🌍", "🏛️", "🎼", "🎙️", "🔔", "✅", "🔥", "🌅", "🏔️"],
+  },
+];
+
+interface LoungeGifPreset {
+  id: string;
+  label: string;
+  mood: string;
+  url: string;
+}
+
+const CURATED_LOUNGE_GIFS: LoungeGifPreset[] = [
+  {
+    id: "gif-applause",
+    label: "Warm Applause",
+    mood: "Celebration",
+    url: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif",
+  },
+  {
+    id: "gif-peace-tea",
+    label: "Peaceful Tea",
+    mood: "Peace",
+    url: "https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif",
+  },
+  {
+    id: "gif-gratitude",
+    label: "Heartfelt Thanks",
+    mood: "Gratitude",
+    url: "https://media.giphy.com/media/xT9IgG50Fb7Mi0prBC/giphy.gif",
+  },
+  {
+    id: "gif-celebrate",
+    label: "Chardi Kala Joy",
+    mood: "Celebration",
+    url: "https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif",
+  },
+  {
+    id: "gif-welcome",
+    label: "Welcome Sangat",
+    mood: "Community",
+    url: "https://media.giphy.com/media/11sBLVxNs7v6WA/giphy.gif",
+  },
+  {
+    id: "gif-inspire",
+    label: "Inspired Reading",
+    mood: "Study",
+    url: "https://media.giphy.com/media/3oz8xAFtqoOUUrsh7W/giphy.gif",
+  },
+];
 
 function formatRelativeTime(iso: string): string {
   const ts = Date.parse(iso);
@@ -98,6 +168,54 @@ export function SangatLounge({
   const [editBody, setEditBody] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [myOfficialRole, setMyOfficialRole] = useState<SangatRole>("member");
+
+  // Rich media composer & lightbox state
+  const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
+  const toolbarContainerRef = useRef<HTMLDivElement | null>(null);
+  const [attachedMedia, setAttachedMedia] = useState<{
+    url: string;
+    type: VichaarMediaType;
+    label: string;
+  } | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [showGifPicker, setShowGifPicker] = useState(false);
+  const [gifQuery, setGifQuery] = useState("");
+  const [customGifUrl, setCustomGifUrl] = useState("");
+  const [remoteGifs, setRemoteGifs] = useState<LoungeGifPreset[]>([]);
+  const [searchingGifs, setSearchingGifs] = useState(false);
+  const [failedGifIds, setFailedGifIds] = useState<Record<string, boolean>>({});
+  const [lightboxMedia, setLightboxMedia] = useState<{
+    url: string;
+    type: VichaarMediaType;
+    caption?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        toolbarContainerRef.current &&
+        !toolbarContainerRef.current.contains(e.target as Node)
+      ) {
+        setShowEmojiPicker(false);
+        setShowGifPicker(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowEmojiPicker(false);
+        setShowGifPicker(false);
+        setLightboxMedia(null);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.id) {
@@ -237,6 +355,164 @@ export function SangatLounge({
     return { roots: topRoots, repliesByParent: replyMap };
   }, [displayMessages]);
 
+  const insertEmojiAtCursor = (emoji: string) => {
+    const el = composerTextareaRef.current;
+    if (!el) {
+      setComposerText((prev) => `${prev}${emoji}`.slice(0, 2000));
+      return;
+    }
+    const start = el.selectionStart ?? composerText.length;
+    const end = el.selectionEnd ?? composerText.length;
+    const next = `${composerText.slice(0, start)}${emoji}${composerText.slice(end)}`.slice(
+      0,
+      2000
+    );
+    setComposerText(next);
+    window.requestAnimationFrame(() => {
+      el.focus();
+      const caret = Math.min(next.length, start + emoji.length);
+      el.setSelectionRange(caret, caret);
+    });
+  };
+
+  const handleImageFileSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!ALLOWED_LOUNGE_IMAGE_TYPES.has(file.type.toLowerCase())) {
+      setErrorMsg("Unsupported file type. Please choose JPG, PNG, WebP, or GIF.");
+      return;
+    }
+    if (file.size > MAX_LOUNGE_IMAGE_BYTES) {
+      setErrorMsg("Image exceeds the 5 MB limit for Sangat Lounge uploads.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setUploadingImage(true);
+    setShowEmojiPicker(false);
+    setShowGifPicker(false);
+    try {
+      const url = await uploadLoungeImage(file);
+      setAttachedMedia({
+        url,
+        type: file.type.toLowerCase() === "image/gif" ? "gif" : "image",
+        label: file.name,
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Could not upload image."
+      );
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleSearchGifs = async (queryText: string) => {
+    const q = queryText.trim();
+    if (!q) {
+      setRemoteGifs([]);
+      return;
+    }
+    const giphyKey = process.env.NEXT_PUBLIC_GIPHY_API_KEY?.trim();
+    const tenorKey = process.env.NEXT_PUBLIC_TENOR_API_KEY?.trim();
+    if (!giphyKey && !tenorKey) {
+      setRemoteGifs([]);
+      return;
+    }
+
+    setSearchingGifs(true);
+    try {
+      if (giphyKey) {
+        const res = await fetch(
+          `https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(
+            giphyKey
+          )}&q=${encodeURIComponent(q)}&limit=8&rating=g`
+        );
+        const json = (await res.json().catch(() => null)) as {
+          data?: Array<{
+            id?: string;
+            title?: string;
+            images?: { fixed_height?: { url?: string } };
+          }>;
+        } | null;
+        if (Array.isArray(json?.data)) {
+          setRemoteGifs(
+            json.data
+              .filter((g) => g.images?.fixed_height?.url)
+              .map((g, idx) => ({
+                id: `giphy-${g.id || idx}`,
+                label: g.title || q,
+                mood: "GIPHY",
+                url: String(g.images?.fixed_height?.url || ""),
+              }))
+          );
+          return;
+        }
+      }
+      if (tenorKey) {
+        const res = await fetch(
+          `https://tenor.googleapis.com/v2/search?key=${encodeURIComponent(
+            tenorKey
+          )}&q=${encodeURIComponent(q)}&limit=8&media_filter=gif`
+        );
+        const json = (await res.json().catch(() => null)) as {
+          results?: Array<{
+            id?: string;
+            content_description?: string;
+            media_formats?: { gif?: { url?: string } };
+          }>;
+        } | null;
+        if (Array.isArray(json?.results)) {
+          setRemoteGifs(
+            json.results
+              .filter((g) => g.media_formats?.gif?.url)
+              .map((g, idx) => ({
+                id: `tenor-${g.id || idx}`,
+                label: g.content_description || q,
+                mood: "Tenor",
+                url: String(g.media_formats?.gif?.url || ""),
+              }))
+          );
+        }
+      }
+    } catch {
+      // Fallback to curated GIF presets
+    } finally {
+      setSearchingGifs(false);
+    }
+  };
+
+  const handleAttachCustomGifUrl = () => {
+    const trimmed = customGifUrl.trim();
+    if (!trimmed) return;
+    if (!trimmed.startsWith("https://")) {
+      setErrorMsg("GIF URL must begin with https://");
+      return;
+    }
+    setErrorMsg(null);
+    setAttachedMedia({
+      url: trimmed.slice(0, 1000),
+      type: "gif",
+      label: "Custom GIF",
+    });
+    setCustomGifUrl("");
+    setShowGifPicker(false);
+  };
+
+  const visibleGifs = useMemo(() => {
+    if (remoteGifs.length > 0) return remoteGifs;
+    const q = gifQuery.trim().toLowerCase();
+    if (!q) return CURATED_LOUNGE_GIFS;
+    return CURATED_LOUNGE_GIFS.filter(
+      (g) =>
+        g.label.toLowerCase().includes(q) || g.mood.toLowerCase().includes(q)
+    );
+  }, [gifQuery, remoteGifs]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) {
@@ -244,7 +520,7 @@ export function SangatLounge({
       return;
     }
     const text = composerText.trim();
-    if (text.length < 2) return;
+    if (text.length < 2 && !attachedMedia) return;
 
     setSubmitting(true);
     setErrorMsg(null);
@@ -267,21 +543,28 @@ export function SangatLounge({
         avatarPreset: myProfile?.avatar_preset || "khanda-crest",
         avatarUrl: myProfile?.custom_avatar_data_url || null,
         body: text,
+        mediaUrl: attachedMedia?.url || null,
+        mediaType: attachedMedia?.type || null,
       });
 
       setComposerText("");
+      setAttachedMedia(null);
       setReplyTarget(null);
+      setShowEmojiPicker(false);
+      setShowGifPicker(false);
 
       // Non-blocking debate-friendly AI moderation check
-      void checkContentWithAiModeration({
-        title: `#${activeChannel} Vichaar`,
-        text,
-        targetType: "vichaar",
-        targetId: newId,
-        authorUid: user.id,
-        authorName,
-        autoQueue: true,
-      });
+      if (text.length >= 2) {
+        void checkContentWithAiModeration({
+          title: `#${activeChannel} Vichaar`,
+          text,
+          targetType: "vichaar",
+          targetId: newId,
+          authorUid: user.id,
+          authorName,
+          autoQueue: true,
+        });
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -454,9 +737,47 @@ export function SangatLounge({
             </div>
           </div>
         ) : (
-          <p className="text-sm sm:text-[15px] leading-[1.65] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-            {msg.body}
-          </p>
+          <>
+            {msg.body && (
+              <p className="text-sm sm:text-[15px] leading-[1.65] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                {msg.body}
+              </p>
+            )}
+            {msg.media_url && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxMedia({
+                      url: msg.media_url || "",
+                      type: msg.media_type === "gif" ? "gif" : "image",
+                      caption: msg.body || `Shared by ${msg.author_name}`,
+                    })
+                  }
+                  aria-label="Enlarge attached image or GIF"
+                  className="group relative inline-block max-w-full overflow-hidden rounded-xl border border-[var(--card-border)] bg-black/25 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={msg.media_url}
+                    alt={msg.body || `Media shared by ${msg.author_name}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-72 sm:max-h-80 w-auto max-w-full object-contain rounded-xl transition-transform duration-200 group-hover:scale-[1.01]"
+                  />
+                  {msg.media_type === "gif" && (
+                    <span className="absolute top-2 left-2 rounded-md bg-black/75 border border-white/20 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+                      GIF
+                    </span>
+                  )}
+                  <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                    <ZoomIn className="h-3 w-3" />
+                    Zoom
+                  </span>
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {/* Reactions & Action Row */}
@@ -714,11 +1035,12 @@ export function SangatLounge({
               )}
 
               <textarea
+                ref={composerTextareaRef}
                 rows={3}
                 maxLength={2000}
                 value={composerText}
                 onChange={(e) => setComposerText(e.target.value)}
-                placeholder={`Share a thought in #${channelInfo.label}…`}
+                placeholder={`Share a thought, photo, or GIF in #${channelInfo.label}…`}
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--card-border)",
@@ -727,25 +1049,326 @@ export function SangatLounge({
                 className="w-full rounded-2xl border px-4 py-3 text-sm leading-[1.65] focus:border-[#C59B27] focus:outline-none"
               />
 
+              {attachedMedia && (
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--card-border)",
+                  }}
+                  className="inline-flex items-center gap-3 rounded-xl border p-2 max-w-full"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={attachedMedia.url}
+                    alt={attachedMedia.label}
+                    className="h-16 w-16 rounded-lg object-cover shrink-0 border border-white/10"
+                  />
+                  <div className="min-w-0 pr-1">
+                    <span className="inline-block rounded-full bg-[#C59B27]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                      {attachedMedia.type === "gif" ? "GIF Attached" : "Photo Attached"}
+                    </span>
+                    <p className="text-xs font-medium truncate max-w-[180px] sm:max-w-[260px] mt-0.5">
+                      {attachedMedia.label}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAttachedMedia(null)}
+                    aria-label="Remove attachment"
+                    className="rounded-lg p-1.5 hover:bg-red-500/15 text-red-400 shrink-0"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
               {errorMsg && (
                 <p className="text-xs font-semibold text-red-400">{errorMsg}</p>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="text-[11px]"
-                >
-                  Posting as{" "}
-                  <strong>
-                    {myProfile?.display_name || user.email?.split("@")[0]}
-                  </strong>{" "}
-                  · {composerText.length}/2000
-                </span>
+              <div
+                ref={toolbarContainerRef}
+                className="relative flex flex-wrap items-center justify-between gap-2"
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={(e) => void handleImageFileSelected(e)}
+                    className="hidden"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEmojiPicker((v) => !v);
+                      setShowGifPicker(false);
+                    }}
+                    title="Insert emoji"
+                    aria-label="Insert emoji"
+                    aria-expanded={showEmojiPicker}
+                    style={{
+                      backgroundColor: showEmojiPicker
+                        ? "color-mix(in srgb, var(--accent-primary) 18%, var(--bg-tertiary))"
+                        : "var(--bg-tertiary)",
+                      borderColor: showEmojiPicker
+                        ? "var(--accent-primary)"
+                        : "var(--card-border)",
+                      color: "var(--theme-text-primary)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-[#C59B27] transition-colors"
+                  >
+                    <Smile className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <span className="hidden sm:inline">Emoji</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                    title="Attach image (max 5 MB)"
+                    aria-label="Attach image (max 5 MB)"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--card-border)",
+                      color: "var(--theme-text-primary)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-[#C59B27] transition-colors disabled:opacity-50"
+                  >
+                    {uploadingImage ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C59B27]" />
+                    ) : (
+                      <ImagePlus className="h-3.5 w-3.5 text-[#C59B27]" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {uploadingImage ? "Uploading…" : "Photo"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowGifPicker((v) => !v);
+                      setShowEmojiPicker(false);
+                    }}
+                    title="Attach GIF"
+                    aria-label="Attach GIF"
+                    aria-expanded={showGifPicker}
+                    style={{
+                      backgroundColor: showGifPicker
+                        ? "color-mix(in srgb, var(--accent-primary) 18%, var(--bg-tertiary))"
+                        : "var(--bg-tertiary)",
+                      borderColor: showGifPicker
+                        ? "var(--accent-primary)"
+                        : "var(--card-border)",
+                      color: "var(--theme-text-primary)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-[#C59B27] transition-colors"
+                  >
+                    <Film className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <span>GIF</span>
+                  </button>
+
+                  <span
+                    style={{ color: "var(--theme-text-muted)" }}
+                    className="text-[11px] pl-1"
+                  >
+                    <strong>
+                      {myProfile?.display_name || user.email?.split("@")[0]}
+                    </strong>{" "}
+                    · {composerText.length}/2000
+                  </span>
+                </div>
+
+                {/* Categorized Emoji Popover */}
+                {showEmojiPicker && (
+                  <div
+                    role="dialog"
+                    aria-label="Choose an emoji"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--card-border)",
+                      color: "var(--theme-text-primary)",
+                    }}
+                    className="absolute left-0 bottom-full mb-2 z-30 w-72 sm:w-80 max-w-full rounded-2xl border p-3 shadow-2xl space-y-2.5 backdrop-blur-md"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                        Quick Emojis
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowEmojiPicker(false)}
+                        aria-label="Close emoji picker"
+                        className="p-0.5 hover:text-[#C59B27]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <div className="space-y-2 max-h-56 overflow-y-auto pr-0.5">
+                      {LOUNGE_EMOJI_GROUPS.map((group) => (
+                        <div key={group.label} className="space-y-1">
+                          <p
+                            style={{ color: "var(--theme-text-muted)" }}
+                            className="text-[10px] font-bold uppercase tracking-wider"
+                          >
+                            {group.label}
+                          </p>
+                          <div className="grid grid-cols-6 gap-1">
+                            {group.emojis.map((em) => (
+                              <button
+                                key={em}
+                                type="button"
+                                onClick={() => insertEmojiAtCursor(em)}
+                                className="h-8 rounded-lg hover:bg-[#C59B27]/15 text-base flex items-center justify-center transition-colors"
+                              >
+                                {em}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* GIF Picker & Paste URL Popover */}
+                {showGifPicker && (
+                  <div
+                    role="dialog"
+                    aria-label="Choose or paste a GIF"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--card-border)",
+                      color: "var(--theme-text-primary)",
+                    }}
+                    className="absolute left-0 bottom-full mb-2 z-30 w-80 sm:w-96 max-w-full rounded-2xl border p-3 shadow-2xl space-y-2.5 backdrop-blur-md"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                        Reactions &amp; GIFs
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowGifPicker(false)}
+                        aria-label="Close GIF picker"
+                        className="p-0.5 hover:text-[#C59B27]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="search"
+                        value={gifQuery}
+                        onChange={(e) => {
+                          setGifQuery(e.target.value);
+                          void handleSearchGifs(e.target.value);
+                        }}
+                        placeholder="Filter GIFs (e.g., celebration, tea)…"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--card-border)",
+                          color: "var(--theme-text-primary)",
+                        }}
+                        className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs focus:border-[#C59B27] focus:outline-none"
+                      />
+                    </div>
+
+                    {searchingGifs ? (
+                      <div className="py-6 flex items-center justify-center text-xs gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-[#C59B27]" />
+                        <span>Searching GIFs…</span>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-1.5 max-h-48 overflow-y-auto">
+                        {visibleGifs.map((gif) => (
+                          <button
+                            key={gif.id}
+                            type="button"
+                            onClick={() => {
+                              setAttachedMedia({
+                                url: gif.url,
+                                type: "gif",
+                                label: gif.label,
+                              });
+                              setShowGifPicker(false);
+                            }}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--card-border)",
+                            }}
+                            className="group relative h-20 rounded-xl border overflow-hidden hover:border-[#C59B27] transition-colors"
+                          >
+                            {failedGifIds[gif.id] ? (
+                              <span className="flex h-full w-full items-center justify-center p-1.5 text-center text-[10px] font-semibold">
+                                {gif.label}
+                              </span>
+                            ) : (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={gif.url}
+                                alt={gif.label}
+                                loading="lazy"
+                                onError={() =>
+                                  setFailedGifIds((prev) => ({
+                                    ...prev,
+                                    [gif.id]: true,
+                                  }))
+                                }
+                                className="h-full w-full object-cover"
+                              />
+                            )}
+                            <span className="absolute inset-x-0 bottom-0 bg-black/70 px-1 py-0.5 text-[9px] font-semibold text-white truncate">
+                              {gif.label}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="pt-1 border-t border-white/10 space-y-1">
+                      <label
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="block text-[10px] font-bold uppercase tracking-wider"
+                      >
+                        Or Paste Direct GIF URL
+                      </label>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="url"
+                          value={customGifUrl}
+                          onChange={(e) => setCustomGifUrl(e.target.value)}
+                          placeholder="https://media.giphy.com/.../giphy.gif"
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                            color: "var(--theme-text-primary)",
+                          }}
+                          className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAttachCustomGifUrl}
+                          disabled={!customGifUrl.trim()}
+                          className="rounded-xl bg-[#C59B27] px-2.5 py-1.5 text-[11px] font-extrabold text-[#14120F] hover:brightness-105 disabled:opacity-45"
+                        >
+                          Attach
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <button
                   type="submit"
-                  disabled={submitting || composerText.trim().length < 2}
+                  disabled={
+                    submitting ||
+                    uploadingImage ||
+                    (composerText.trim().length < 2 && !attachedMedia)
+                  }
                   style={{
                     background:
                       "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
@@ -851,6 +1474,71 @@ export function SangatLounge({
           </div>
         </div>
       </div>
+
+      {/* Rich Media Lightbox Modal */}
+      <ModalPortal lockScroll={Boolean(lightboxMedia)}>
+        <AnimatePresence>
+          {lightboxMedia && (
+            <motion.div
+              key="lounge-media-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label={lightboxMedia.caption || "Shared Sangat Lounge media"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: prefersReducedMotion ? 0.1 : 0.18 }}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setLightboxMedia(null);
+              }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+            >
+              <motion.div
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.96 }
+                }
+                animate={{ opacity: 1, scale: 1 }}
+                exit={
+                  prefersReducedMotion
+                    ? { opacity: 0 }
+                    : { opacity: 0, scale: 0.97 }
+                }
+                transition={{ duration: 0.18 }}
+                style={{
+                  backgroundColor: "var(--card-bg)",
+                  borderColor: "var(--card-border)",
+                  color: "var(--theme-text-primary)",
+                }}
+                className="relative max-w-4xl max-h-[88dvh] flex flex-col overflow-hidden rounded-2xl border p-3 sm:p-4 shadow-2xl"
+              >
+                <div className="flex items-center justify-between gap-3 pb-2.5 shrink-0">
+                  <span className="text-xs font-semibold truncate">
+                    {lightboxMedia.caption || "Sangat Lounge Attachment"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxMedia(null)}
+                    aria-label="Close media preview"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-black/40 text-white hover:border-[#C59B27]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-auto flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={lightboxMedia.url}
+                    alt={lightboxMedia.caption || "Sangat Lounge attachment"}
+                    className="max-h-[75dvh] w-auto max-w-full rounded-xl object-contain"
+                  />
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </ModalPortal>
     </section>
   );
 }

@@ -32,6 +32,20 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function clearCachedAdminSession() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem("learnsikhi_admin_token_v1");
+    window.localStorage.removeItem("learnsikhi_founder_admin_v1");
+    window.localStorage.removeItem("learnsikhi_active_email_v1");
+    window.localStorage.removeItem("learnsikhi_live_edit_mode_v1");
+    window.dispatchEvent(new Event("learnsikhi-admin-change"));
+    window.dispatchEvent(new Event("learnsikhi-edit-mode-change"));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 /**
  * Hydrates Firebase Auth on the client so public pages stay static/ISR (zero server auth CPU)
  * and syncs the HTTP-only `__session` cookie via `/api/auth/session` for server API routes.
@@ -76,11 +90,14 @@ export function AuthProvider({
         } catch {
           // Ignore transient session sync failures
         }
-      } else if (initializedRef.current && lastId.current !== null) {
-        try {
-          await fetch("/api/auth/session", { method: "DELETE" });
-        } catch {
-          // Ignore
+      } else {
+        clearCachedAdminSession();
+        if (initializedRef.current && lastId.current !== null) {
+          try {
+            await fetch("/api/auth/session", { method: "DELETE" });
+          } catch {
+            // Ignore
+          }
         }
       }
 
@@ -98,6 +115,7 @@ export function AuthProvider({
   }, [router]);
 
   const signOut = useCallback(async () => {
+    clearCachedAdminSession();
     const auth = getFirebaseAuth();
     if (auth) {
       await firebaseSignOut(auth);
@@ -107,6 +125,7 @@ export function AuthProvider({
     } catch {
       // Ignore
     }
+    clearCachedAdminSession();
     setUser(null);
     lastId.current = null;
     router.push("/");
