@@ -16,8 +16,8 @@ service cloud.firestore {
         && request.auth.token.email_verified == true
         && request.auth.token.email != null
         && (
-          request.auth.token.email == 'satvinder612singh@gmail.com'
-          || request.auth.token.email == 'student1313@learnsikhi.com'
+          request.auth.token.email.lower() == 'satvinder612singh@gmail.com'
+          || request.auth.token.email.lower() == 'student1313@learnsikhi.com'
         );
     }
 
@@ -68,7 +68,10 @@ service cloud.firestore {
             && (
               !('muted_until' in get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data)
               || get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.muted_until == null
-              || get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.muted_until < request.time
+              || (
+                get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.muted_until is timestamp
+                && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.muted_until < request.time
+              )
             )
           )
         );
@@ -778,9 +781,31 @@ service cloud.firestore {
         && request.resource.data.author_handle is string
         && request.resource.data.author_handle.size() >= 1
         && request.resource.data.author_handle.size() <= 50
+        && request.resource.data.author_role in [
+          'founder',
+          'sevadar',
+          'page_editor',
+          'verified_organizer',
+          'scholar',
+          'member'
+        ]
         && (
           request.resource.data.author_role == callerProfileRole()
-          || (isAdmin() && request.resource.data.author_role == 'founder')
+          || (
+            isAdmin()
+            && (
+              request.resource.data.author_role == 'founder'
+              || request.resource.data.author_role == callerProfileRole()
+            )
+          )
+          || (
+            request.auth.token.email != null
+            && request.auth.token.email.lower() in [
+              'satvinder612singh@gmail.com',
+              'student1313@learnsikhi.com'
+            ]
+            && request.resource.data.author_role == 'founder'
+          )
         )
         && request.resource.data.author_avatar_preset is string
         && request.resource.data.author_avatar_preset.size() <= 60
@@ -797,7 +822,7 @@ service cloud.firestore {
           || (
             request.resource.data.media_url is string
             && request.resource.data.media_url.size() > 0
-            && request.resource.data.media_url.size() <= 1000
+            && request.resource.data.media_url.size() <= 2500
           )
         )
         && (

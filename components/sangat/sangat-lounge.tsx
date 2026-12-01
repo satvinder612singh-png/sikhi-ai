@@ -495,7 +495,7 @@ export function SangatLounge({
     }
     setErrorMsg(null);
     setAttachedMedia({
-      url: trimmed.slice(0, 1000),
+      url: trimmed.slice(0, 2500),
       type: "gif",
       label: "Custom GIF",
     });

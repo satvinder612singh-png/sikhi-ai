@@ -119,6 +119,7 @@ export function docToVichaar(
   const validRole: SangatRole =
     roleRaw === "founder" ||
     roleRaw === "sevadar" ||
+    roleRaw === "page_editor" ||
     roleRaw === "verified_organizer" ||
     roleRaw === "scholar" ||
     roleRaw === "member"
@@ -194,7 +195,14 @@ export async function uploadLoungeImage(file: File): Promise<string> {
   if (!res.ok || !data?.ok || !data.url) {
     throw new Error(data?.error || "Image upload failed. Please try again.");
   }
-  return data.url;
+  const uploadedUrl = String(data.url).trim();
+  if (
+    uploadedUrl.startsWith("data:") ||
+    (!uploadedUrl.startsWith("https://") && !uploadedUrl.startsWith("/"))
+  ) {
+    throw new Error("Invalid image URL returned from upload service.");
+  }
+  return uploadedUrl;
 }
 
 export async function createVichaarDoc(params: {
@@ -217,7 +225,8 @@ export async function createVichaarDoc(params: {
   const rawMediaUrl = typeof params.mediaUrl === "string" ? params.mediaUrl.trim() : "";
   const validMediaUrl =
     rawMediaUrl &&
-    rawMediaUrl.length <= 1000 &&
+    !rawMediaUrl.startsWith("data:") &&
+    rawMediaUrl.length <= 2500 &&
     (rawMediaUrl.startsWith("https://") || rawMediaUrl.startsWith("/"))
       ? rawMediaUrl
       : null;
@@ -226,23 +235,31 @@ export async function createVichaarDoc(params: {
     throw new Error("Write a message or attach an image/GIF.");
   }
 
+  const cleanAuthorName = (params.authorName || "").trim().slice(0, 100) || "Sangat Member";
+  const cleanAuthorHandle =
+    (params.authorHandle || "").replace(/^@+/, "").trim().slice(0, 50) ||
+    "sangat_member";
+  const cleanAvatarUrl =
+    typeof params.avatarUrl === "string" &&
+    !params.avatarUrl.startsWith("data:") &&
+    params.avatarUrl.trim().length > 0 &&
+    params.avatarUrl.trim().length <= 1000 &&
+    (params.avatarUrl.trim().startsWith("https://") ||
+      params.avatarUrl.trim().startsWith("/"))
+      ? params.avatarUrl.trim()
+      : null;
+
   const vichaarId = `vc_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   await setDoc(doc(db, "vichaars", vichaarId), {
     id: vichaarId,
     channel: params.channel,
     parent_id: params.parentId || null,
     author_uid: params.uid,
-    author_name: (params.authorName || "Sangat Member").trim().slice(0, 100),
-    author_handle: (params.authorHandle || "sangat_member")
-      .replace(/^@+/, "")
-      .trim()
-      .slice(0, 50),
+    author_name: cleanAuthorName,
+    author_handle: cleanAuthorHandle,
     author_role: params.authorRole || "member",
     author_avatar_preset: (params.avatarPreset || "khanda-crest").slice(0, 60),
-    author_avatar_url:
-      params.avatarUrl && params.avatarUrl.length <= 1000
-        ? params.avatarUrl
-        : null,
+    author_avatar_url: cleanAvatarUrl,
     body: trimmed,
     media_url: validMediaUrl,
     media_type: validMediaUrl ? (params.mediaType === "gif" ? "gif" : "image") : null,
