@@ -14,7 +14,7 @@ import {
   ref,
   uploadBytes,
 } from "firebase/storage";
-import { getFirebaseDb, getFirebaseStorage } from "@/lib/firebase/client";
+import { getFirebaseAuth, getFirebaseDb, getFirebaseStorage } from "@/lib/firebase/client";
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
 
 export const FLYER_COUNTRIES = [
@@ -232,6 +232,42 @@ export async function toggleFlyerVerifiedDoc(
   });
 }
 
+export async function uploadSamagamReplacementImage(
+  file: File
+): Promise<string> {
+  if (!ALLOWED_FLYER_TYPES.has(file.type)) {
+    throw new Error("Flyer image must be a JPG, PNG, or WebP file.");
+  }
+  if (file.size > MAX_FLYER_BYTES) {
+    throw new Error("Flyer image must be 5 MB or smaller.");
+  }
+  const auth = getFirebaseAuth();
+  const fbUser = auth?.currentUser;
+  if (!fbUser) {
+    throw new Error("Please sign in to upload a flyer poster.");
+  }
+  const idToken = await fbUser.getIdToken();
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("folder", "flyers");
+  formData.append("recordId", `flyer-edit-${Date.now()}`);
+
+  const res = await fetch("/api/upload-image", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${idToken}` },
+    body: formData,
+  });
+  const data = (await res.json().catch(() => null)) as {
+    ok?: boolean;
+    url?: string;
+    error?: string;
+  } | null;
+  if (!res.ok || !data?.ok || !data.url) {
+    throw new Error(data?.error || "Could not upload poster image.");
+  }
+  return data.url;
+}
+
 export async function updateSamagamFlyerDoc(
   flyerId: string,
   patch: {
@@ -245,6 +281,8 @@ export async function updateSamagamFlyerDoc(
     organizer_name: string;
     tags: string[];
     notes: string;
+    image_url?: string;
+    is_verified_organizer?: boolean;
   }
 ): Promise<void> {
   const db = getFirebaseDb();
@@ -255,7 +293,7 @@ export async function updateSamagamFlyerDoc(
     .filter(Boolean)
     .slice(0, 12);
 
-  await updateDoc(doc(db, "samagam_flyers", flyerId), {
+  const payload: Record<string, unknown> = {
     title: patch.title.trim().slice(0, 140),
     venue: patch.venue.trim().slice(0, 160),
     event_date: patch.event_date.trim().slice(0, 40),
@@ -267,7 +305,16 @@ export async function updateSamagamFlyerDoc(
     tags: cleanTags,
     notes: patch.notes.trim().slice(0, 800),
     edited_at: serverTimestamp(),
-  });
+  };
+
+  if (typeof patch.image_url === "string" && patch.image_url.trim()) {
+    payload.image_url = patch.image_url.trim().slice(0, 1000);
+  }
+  if (typeof patch.is_verified_organizer === "boolean") {
+    payload.is_verified_organizer = patch.is_verified_organizer;
+  }
+
+  await updateDoc(doc(db, "samagam_flyers", flyerId), payload);
 }
 
 function escapeIcsText(raw: string): string {

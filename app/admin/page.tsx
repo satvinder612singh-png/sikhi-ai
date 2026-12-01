@@ -1168,8 +1168,9 @@ export default function AdminCommandCenterPage() {
                         style={{ color: "var(--theme-text-muted)" }}
                         className="text-xs mt-0.5"
                       >
-                        Assign Sevadar, Verified Organizer, or Scholar roles, or
-                        mute/ban abusive accounts.
+                        Assign Page &amp; Content Editor, Flyer Uploader /
+                        Organizer, Sevadar, or Scholar roles, or mute/ban abusive
+                        accounts.
                       </p>
                     </div>
 
@@ -1191,6 +1192,32 @@ export default function AdminCommandCenterPage() {
                         className="w-full rounded-xl border py-2 pl-9 pr-3 text-xs focus:border-[var(--accent-primary)] focus:outline-none"
                       />
                     </div>
+                  </div>
+
+                  {/* Role Access Matrix */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {SANGAT_ROLES.map((r) => (
+                      <div
+                        key={r}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--card-border)",
+                        }}
+                        className="rounded-xl border px-3 py-2 space-y-0.5"
+                      >
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase ${ROLE_META[r].colorClass}`}
+                        >
+                          {ROLE_META[r].label}
+                        </span>
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-[11px] leading-snug"
+                        >
+                          {ROLE_META[r].description}
+                        </p>
+                      </div>
+                    ))}
                   </div>
 
                   <div className="space-y-2.5">
@@ -1250,7 +1277,12 @@ export default function AdminCommandCenterPage() {
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <select
                               aria-label={`Role for ${u.display_name}`}
-                              disabled={busy}
+                              disabled={busy || !isFounder}
+                              title={
+                                isFounder
+                                  ? "Assign role"
+                                  : "Only Founders (Admins) can change user roles"
+                              }
                               value={u.role}
                               onChange={(e) =>
                                 void handleChangeRole(
@@ -1310,7 +1342,14 @@ export default function AdminCommandCenterPage() {
 
                             <button
                               type="button"
-                              disabled={busy || u.role === "founder"}
+                              disabled={busy || !isFounder || u.role === "founder"}
+                              title={
+                                isFounder
+                                  ? u.is_banned
+                                    ? "Unban user"
+                                    : "Ban user"
+                                  : "Only Founders (Admins) can ban or unban accounts"
+                              }
                               onClick={() => void handleToggleBanUser(u)}
                               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold disabled:opacity-40 ${
                                 u.is_banned

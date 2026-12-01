@@ -18,6 +18,11 @@ export interface CardOverride {
   title?: string;
   subtitle?: string;
   body?: string;
+  gurmukhi?: string;
+  translation?: string;
+  icon?: string;
+  iconUrl?: string;
+  meta?: Record<string, string>;
   colSpan?: CardColumnSpan;
   textAlign?: CardTextAlign;
   hidden?: boolean;
@@ -100,6 +105,21 @@ function sanitizeCardOverride(raw: CardOverride | undefined): CardOverride {
   if (typeof raw.title === "string") out.title = raw.title;
   if (typeof raw.subtitle === "string") out.subtitle = raw.subtitle;
   if (typeof raw.body === "string") out.body = raw.body;
+  if (typeof raw.gurmukhi === "string") out.gurmukhi = raw.gurmukhi;
+  if (typeof raw.translation === "string") out.translation = raw.translation;
+  if (typeof raw.icon === "string") out.icon = raw.icon;
+  if (typeof raw.iconUrl === "string") out.iconUrl = raw.iconUrl;
+  if (raw.meta && typeof raw.meta === "object" && !Array.isArray(raw.meta)) {
+    const cleanMeta: Record<string, string> = {};
+    for (const [mk, mv] of Object.entries(raw.meta)) {
+      if (typeof mv === "string") {
+        cleanMeta[mk] = mv;
+      }
+    }
+    if (Object.keys(cleanMeta).length > 0) {
+      out.meta = cleanMeta;
+    }
+  }
   if (raw.colSpan === 1 || raw.colSpan === 2 || raw.colSpan === "full") {
     out.colSpan = raw.colSpan;
   }

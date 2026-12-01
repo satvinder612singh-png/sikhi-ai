@@ -5,16 +5,21 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  ArrowLeft,
+  ArrowRight,
   BadgeCheck,
   CalendarPlus,
   Check,
   Clock,
+  Eye,
+  EyeOff,
   Globe2,
   ImagePlus,
   Loader2,
   MapPin,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Share2,
   ShieldCheck,
@@ -35,6 +40,16 @@ import {
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { useAuth } from "@/components/auth-provider";
+import { useCurrentUserRole } from "@/lib/admin-command";
+import { useVerifiedLiveEdit } from "@/components/inline-cms-editor";
+import {
+  applyCardOverride,
+  applyHideCard,
+  applyNudgeCard,
+  applyRestoreAllHiddenCards,
+  applyRestoreHiddenCard,
+  usePageLayout,
+} from "@/lib/page-layout-store";
 import { ReportContentButton } from "@/components/social/report-content-button";
 import {
   ALLOWED_FLYER_TYPES,
@@ -51,6 +66,7 @@ import {
   SUGGESTED_FLYER_TAGS,
   toggleFlyerVerifiedDoc,
   updateSamagamFlyerDoc,
+  uploadSamagamReplacementImage,
   type FlyerCategory,
   type SamagamFlyerRecord,
 } from "@/lib/samagam-flyers";
@@ -121,12 +137,28 @@ interface SamagamFlyerCardProps {
   flyer: SamagamFlyerRecord;
   prefersReducedMotion: boolean;
   onOpen: (flyer: SamagamFlyerRecord) => void;
+  editActive?: boolean;
+  isHidden?: boolean;
+  index?: number;
+  totalCount?: number;
+  onNudge?: (flyerId: string, delta: -1 | 1) => void;
+  onInlineEdit?: (flyer: SamagamFlyerRecord) => void;
+  onToggleHide?: (flyer: SamagamFlyerRecord) => void;
+  onQuickDelete?: (flyer: SamagamFlyerRecord) => void;
 }
 
 const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
   flyer,
   prefersReducedMotion,
   onOpen,
+  editActive = false,
+  isHidden = false,
+  index = 0,
+  totalCount = 1,
+  onNudge,
+  onInlineEdit,
+  onToggleHide,
+  onQuickDelete,
 }: SamagamFlyerCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
@@ -158,10 +190,70 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
       }}
       style={{
         backgroundColor: "var(--card-bg)",
-        borderColor: "var(--card-border)",
+        borderColor: editActive ? "#C59B27" : "var(--card-border)",
       }}
-      className="theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+      className={`theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] ${
+        isHidden ? "opacity-55 ring-2 ring-amber-400/75" : ""
+      }`}
     >
+      {editActive && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="flex flex-wrap items-center justify-between gap-1 border-b border-amber-400/40 bg-[#090D16]/95 px-2.5 py-1.5 text-[11px] text-slate-100"
+        >
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => onNudge?.(flyer.id, -1)}
+              title="Move Flyer Left / Up"
+              aria-label="Move flyer earlier"
+              className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/15 bg-white/5 hover:border-amber-400 disabled:opacity-30"
+            >
+              <ArrowLeft className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              disabled={index >= totalCount - 1}
+              onClick={() => onNudge?.(flyer.id, 1)}
+              title="Move Flyer Right / Down"
+              aria-label="Move flyer later"
+              className="inline-flex h-6 w-6 items-center justify-center rounded border border-white/15 bg-white/5 hover:border-amber-400 disabled:opacity-30"
+            >
+              <ArrowRight className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onInlineEdit?.(flyer)}
+              title="Edit flyer details & poster image"
+              className="inline-flex h-6 items-center gap-1 rounded border border-amber-400/50 bg-amber-400 px-2 font-extrabold text-[#14120F] hover:brightness-105"
+            >
+              <Pencil className="h-3 w-3" />
+              Edit
+            </button>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => onToggleHide?.(flyer)}
+              title={isHidden ? "Unhide flyer" : "Hide flyer"}
+              aria-label={isHidden ? "Unhide flyer" : "Hide flyer"}
+              className="inline-flex h-6 items-center gap-1 rounded border border-white/15 bg-white/5 px-1.5 font-semibold text-slate-200 hover:border-amber-400"
+            >
+              {isHidden ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => onQuickDelete?.(flyer)}
+              title={flyer.isCuratedSample ? "Hide sample flyer" : "Delete flyer"}
+              aria-label={flyer.isCuratedSample ? "Hide sample flyer" : "Delete flyer"}
+              className="inline-flex h-6 items-center justify-center rounded border border-red-400/45 bg-red-500/15 px-1.5 text-red-300 hover:bg-red-500/30"
+            >
+              <Trash2 className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+      )}
       {/* Flyer Image Preview */}
       <div
         style={{ backgroundColor: "var(--bg-tertiary)" }}
@@ -282,12 +374,19 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
 
 export function SamagamFlyerBoard() {
   const { user } = useAuth();
+  const { isAdmin: isRoleAdmin, isPageEditor, canManageFlyers } =
+    useCurrentUserRole();
+  const editActive = useVerifiedLiveEdit();
+  const { layout: newsLayout, mutateLayout: mutateNewsLayout } =
+    usePageLayout("news");
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
-  const isAdmin = isOfficialAdminEmail(user?.email);
+  const isAdmin = isOfficialAdminEmail(user?.email) || isRoleAdmin;
+  const isAdminOrEditor = Boolean(isAdmin || isPageEditor);
 
   const [dbFlyers, setDbFlyers] = useState<SamagamFlyerRecord[]>([]);
   const [flyersLoaded, setFlyersLoaded] = useState(false);
+  const [organizerRequestOpen, setOrganizerRequestOpen] = useState(false);
 
   // Filter state
   const [selectedCountry, setSelectedCountry] = useState<string>("All");
@@ -321,6 +420,10 @@ export function SamagamFlyerBoard() {
   const [editOrganizer, setEditOrganizer] = useState("");
   const [editTags, setEditTags] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  const [editImageUrl, setEditImageUrl] = useState("");
+  const [editVerified, setEditVerified] = useState(false);
+  const [uploadingReplacementPoster, setUploadingReplacementPoster] =
+    useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -346,6 +449,7 @@ export function SamagamFlyerBoard() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lightboxScrollRef = useRef<HTMLDivElement | null>(null);
   const uploadScrollRef = useRef<HTMLDivElement | null>(null);
+  const pendingInlineEditRef = useRef(false);
 
   useEffect(() => {
     if (lightboxFlyer && lightboxScrollRef.current) {
@@ -393,15 +497,69 @@ export function SamagamFlyerBoard() {
     return () => unsub();
   }, []);
 
-  // Merge live Firestore flyers first; show curated starter board if none or alongside live board
-  const allFlyers = useMemo(() => {
-    if (dbFlyers.length === 0) return STARTER_SAMAGAM_FLYERS;
+  // Merge live Firestore flyers + curated samples + live Edit Mode overrides/order
+  const { allFlyers, hiddenFlyersCount } = useMemo(() => {
     const seenIds = new Set(dbFlyers.map((f) => f.id));
-    return [
-      ...dbFlyers,
-      ...STARTER_SAMAGAM_FLYERS.filter((s) => !seenIds.has(s.id)),
-    ];
-  }, [dbFlyers]);
+    const combined =
+      dbFlyers.length === 0
+        ? STARTER_SAMAGAM_FLYERS
+        : [
+            ...dbFlyers,
+            ...STARTER_SAMAGAM_FLYERS.filter((s) => !seenIds.has(s.id)),
+          ];
+
+    let hiddenCount = 0;
+    const withOverrides = combined
+      .map((f) => {
+        const ov = newsLayout.cardOverrides[f.id];
+        if (ov?.hidden) hiddenCount += 1;
+        if (!ov) return f;
+        const meta = ov.meta || {};
+        const parsedTags = meta.tags
+          ? meta.tags
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : f.tags;
+        return {
+          ...f,
+          title: ov.title || f.title,
+          notes: ov.body !== undefined ? ov.body : f.notes,
+          venue: meta.venue || f.venue,
+          event_date: meta.event_date || f.event_date,
+          event_time: meta.event_time || f.event_time,
+          country: meta.country || f.country,
+          city: meta.city || f.city,
+          category: meta.category || f.category,
+          organizer_name: meta.organizer_name || f.organizer_name,
+          image_url: meta.image_url || f.image_url,
+          tags: parsedTags,
+          is_verified_organizer:
+            meta.is_verified_organizer === "true"
+              ? true
+              : meta.is_verified_organizer === "false"
+                ? false
+                : f.is_verified_organizer,
+        };
+      })
+      .filter((f) => editActive || !newsLayout.cardOverrides[f.id]?.hidden);
+
+    const orderIndex = new Map<string, number>();
+    newsLayout.cardOrder.forEach((id, idx) => {
+      orderIndex.set(id, idx);
+    });
+
+    const ordered = [...withOverrides].sort((a, b) => {
+      const ia = orderIndex.get(a.id);
+      const ib = orderIndex.get(b.id);
+      if (ia !== undefined && ib !== undefined) return ia - ib;
+      if (ia !== undefined) return -1;
+      if (ib !== undefined) return 1;
+      return 0;
+    });
+
+    return { allFlyers: ordered, hiddenFlyersCount: hiddenCount };
+  }, [dbFlyers, newsLayout.cardOverrides, newsLayout.cardOrder, editActive]);
 
   // Open deep-linked flyer `?flyer=ID`
   useEffect(() => {
@@ -429,6 +587,10 @@ export function SamagamFlyerBoard() {
   }, [lightboxFlyer, uploadOpen]);
 
   useEffect(() => {
+    if (pendingInlineEditRef.current) {
+      pendingInlineEditRef.current = false;
+      return;
+    }
     setEditingFlyer(false);
     setEditError(null);
   }, [lightboxFlyer?.id]);
@@ -511,7 +673,12 @@ export function SamagamFlyerBoard() {
       setShowSignInHint((prev) => !prev);
       return;
     }
+    if (!canManageFlyers) {
+      setOrganizerRequestOpen((prev) => !prev);
+      return;
+    }
     setShowSignInHint(false);
+    setOrganizerRequestOpen(false);
     setFormError(null);
     setUploadOpen(true);
   };
@@ -597,7 +764,7 @@ export function SamagamFlyerBoard() {
           organizerName.trim() ||
           user.email?.split("@")[0] ||
           "Sangat Member",
-        isVerifiedOrganizer: isAdmin,
+        isVerifiedOrganizer: canManageFlyers,
         file,
         title,
         venue,
@@ -665,8 +832,19 @@ export function SamagamFlyerBoard() {
     }
   };
 
+  const canEditFlyer = useCallback(
+    (flyer: SamagamFlyerRecord) => {
+      if (isAdminOrEditor) return true;
+      if (!flyer.isCuratedSample && canManageFlyers && user?.id) {
+        return flyer.created_by_uid === user.id;
+      }
+      return false;
+    },
+    [isAdminOrEditor, canManageFlyers, user?.id]
+  );
+
   const handleToggleVerified = async (flyer: SamagamFlyerRecord) => {
-    if (!isAdmin || flyer.isCuratedSample) return;
+    if (!isAdminOrEditor || flyer.isCuratedSample) return;
     setLightboxBusy(true);
     try {
       const next = !flyer.is_verified_organizer;
@@ -679,8 +857,41 @@ export function SamagamFlyerBoard() {
     }
   };
 
+  const handleNudgeFlyer = useCallback(
+    (flyerId: string, delta: -1 | 1) => {
+      const visibleIds = allFlyers.map((f) => f.id);
+      void mutateNewsLayout((curr) =>
+        applyNudgeCard(curr, visibleIds, flyerId, delta)
+      );
+    },
+    [allFlyers, mutateNewsLayout]
+  );
+
+  const handleToggleHideFlyer = useCallback(
+    (flyer: SamagamFlyerRecord) => {
+      const currentlyHidden = Boolean(newsLayout.cardOverrides[flyer.id]?.hidden);
+      void mutateNewsLayout((curr) =>
+        currentlyHidden
+          ? applyRestoreHiddenCard(curr, flyer.id)
+          : applyHideCard(curr, flyer.id, true)
+      );
+    },
+    [newsLayout.cardOverrides, mutateNewsLayout]
+  );
+
+  const handleQuickDeleteFlyer = useCallback(
+    (flyer: SamagamFlyerRecord) => {
+      if (flyer.isCuratedSample) {
+        void mutateNewsLayout((curr) => applyHideCard(curr, flyer.id, true));
+        return;
+      }
+      void handleDeleteFlyer(flyer);
+    },
+    [mutateNewsLayout]
+  );
+
   const startEditingFlyer = (flyer: SamagamFlyerRecord) => {
-    if (flyer.isCuratedSample || !user?.id || flyer.created_by_uid !== user.id) {
+    if (!canEditFlyer(flyer)) {
       return;
     }
     setEditTitle(flyer.title);
@@ -698,13 +909,35 @@ export function SamagamFlyerBoard() {
     setEditOrganizer(flyer.organizer_name);
     setEditTags(flyer.tags.join(", "));
     setEditNotes(flyer.notes || "");
+    setEditImageUrl(flyer.image_url || "");
+    setEditVerified(Boolean(flyer.is_verified_organizer));
     setEditError(null);
     setEditingFlyer(true);
   };
 
+  const handleReplacePosterUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const picked = e.target.files?.[0];
+    e.target.value = "";
+    if (!picked) return;
+    setUploadingReplacementPoster(true);
+    setEditError(null);
+    try {
+      const url = await uploadSamagamReplacementImage(picked);
+      setEditImageUrl(url);
+    } catch (err) {
+      setEditError(
+        err instanceof Error ? err.message : "Could not upload poster image."
+      );
+    } finally {
+      setUploadingReplacementPoster(false);
+    }
+  };
+
   const handleSaveFlyerEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lightboxFlyer || !user?.id || lightboxFlyer.created_by_uid !== user.id) {
+    if (!lightboxFlyer || !canEditFlyer(lightboxFlyer)) {
       return;
     }
     if (
@@ -728,6 +961,9 @@ export function SamagamFlyerBoard() {
         .filter(Boolean)
         .slice(0, 12);
 
+      const nextImageUrl =
+        editImageUrl.trim() || lightboxFlyer.image_url;
+
       const patch = {
         title: editTitle.trim(),
         venue: editVenue.trim(),
@@ -740,9 +976,32 @@ export function SamagamFlyerBoard() {
           editOrganizer.trim() || lightboxFlyer.organizer_name || "Sangat Organizer",
         tags: parsedTags,
         notes: editNotes.trim(),
+        image_url: nextImageUrl,
+        ...(isAdminOrEditor ? { is_verified_organizer: editVerified } : {}),
       };
 
-      await updateSamagamFlyerDoc(lightboxFlyer.id, patch);
+      if (lightboxFlyer.isCuratedSample) {
+        await mutateNewsLayout((curr) =>
+          applyCardOverride(curr, lightboxFlyer.id, {
+            title: patch.title,
+            body: patch.notes,
+            meta: {
+              venue: patch.venue,
+              event_date: patch.event_date,
+              event_time: patch.event_time,
+              country: patch.country,
+              city: patch.city,
+              category: patch.category,
+              organizer_name: patch.organizer_name,
+              tags: parsedTags.join(", "),
+              image_url: nextImageUrl,
+              is_verified_organizer: String(editVerified),
+            },
+          })
+        );
+      } else {
+        await updateSamagamFlyerDoc(lightboxFlyer.id, patch);
+      }
 
       setLightboxFlyer({
         ...lightboxFlyer,
@@ -811,20 +1070,79 @@ export function SamagamFlyerBoard() {
           </p>
         </div>
 
-        <div className="shrink-0 flex flex-col items-start md:items-end gap-2">
-          <button
-            type="button"
-            onClick={handleOpenUpload}
-            style={{
-              background:
-                "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
-              color: "var(--cta-text)",
-            }}
-            className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-md hover:brightness-105 transition"
-          >
-            <Plus className="h-4 w-4" />
-            Post Samagam Flyer
-          </button>
+        <div className="shrink-0 flex flex-col items-start md:items-end gap-2 max-w-full">
+          {canManageFlyers ? (
+            <button
+              type="button"
+              onClick={handleOpenUpload}
+              style={{
+                background:
+                  "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                color: "var(--cta-text)",
+              }}
+              className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-md hover:brightness-105 transition"
+            >
+              <Plus className="h-4 w-4" />
+              Post Samagam Flyer
+            </button>
+          ) : user ? (
+            <button
+              type="button"
+              onClick={handleOpenUpload}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+                color: "var(--theme-text-primary)",
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:border-[#C59B27] transition"
+            >
+              <ShieldCheck className="h-4 w-4 text-[#C59B27]" />
+              Apply / Request Organizer Access
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleOpenUpload}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+                color: "var(--theme-text-primary)",
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:border-[#C59B27] transition"
+            >
+              <ShieldCheck className="h-4 w-4 text-[#C59B27]" />
+              Organizer Sign In to Post
+            </button>
+          )}
+          {organizerRequestOpen && user && !canManageFlyers && (
+            <div
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--card-border)",
+              }}
+              className="max-w-xs rounded-2xl border p-3.5 text-xs space-y-2 shadow-lg"
+            >
+              <p className="font-bold text-[#C59B27]">
+                Trusted Flyer Contributors Only
+              </p>
+              <p
+                style={{ color: "var(--theme-text-muted)" }}
+                className="leading-relaxed"
+              >
+                To keep Samagam listings authentic, flyer uploads are enabled
+                for <strong>Verified Organizers</strong>,{" "}
+                <strong>Page Editors</strong>, and <strong>Sevadars</strong>.
+                Introduce your Gurdwara or jatha in Sangat Lounge to request
+                access.
+              </p>
+              <Link
+                href="/?tab=lounge&channel=diaspora-talk"
+                className="inline-flex items-center gap-1 font-bold text-[#C59B27] hover:underline"
+              >
+                Request Access in Sangat Lounge →
+              </Link>
+            </div>
+          )}
           {showSignInHint && !user && (
             <div
               style={{
@@ -833,7 +1151,7 @@ export function SamagamFlyerBoard() {
               }}
               className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
             >
-              <span>Sign in to upload event flyers:</span>
+              <span>Organizers sign in to upload flyers:</span>
               <Link
                 href="/login?next=%2Fnews"
                 className="font-bold text-[#C59B27] hover:underline"
@@ -1006,6 +1324,40 @@ export function SamagamFlyerBoard() {
         )}
       </div>
 
+      {editActive && (
+        <div className="rounded-2xl border border-amber-400/50 bg-[#090D16]/90 px-4 py-2.5 text-xs text-slate-100 flex flex-wrap items-center justify-between gap-2 shadow-md">
+          <span className="inline-flex items-center gap-1.5 font-bold text-amber-300">
+            <Pencil className="h-3.5 w-3.5" />
+            Samagam Flyer Live Editor Active (Reorder, Edit, Hide/Delete &amp; Poster Updates)
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {hiddenFlyersCount > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  void mutateNewsLayout((curr) =>
+                    applyRestoreAllHiddenCards(curr)
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Restore {hiddenFlyersCount} Hidden
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleOpenUpload}
+              style={{ color: "#14120F" }}
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3 py-1 text-[11px] font-semibold shadow-sm hover:brightness-105"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              + Add Flyer
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Flyer Cards Grid */}
       {!flyersLoaded ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1054,12 +1406,25 @@ export function SamagamFlyerBoard() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 min-w-0 max-w-full">
           <AnimatePresence>
-            {filteredFlyers.map((flyer) => (
+            {filteredFlyers.map((flyer, idx) => (
               <SamagamFlyerCard
                 key={flyer.id}
                 flyer={flyer}
                 prefersReducedMotion={Boolean(prefersReducedMotion)}
                 onOpen={handleOpenFlyer}
+                editActive={editActive}
+                isHidden={Boolean(newsLayout.cardOverrides[flyer.id]?.hidden)}
+                index={idx}
+                totalCount={filteredFlyers.length}
+                onNudge={handleNudgeFlyer}
+                onInlineEdit={(target) => {
+                  pendingInlineEditRef.current = true;
+                  setLightboxFlyer(target);
+                  setZoomLevel(1);
+                  startEditingFlyer(target);
+                }}
+                onToggleHide={handleToggleHideFlyer}
+                onQuickDelete={handleQuickDeleteFlyer}
               />
             ))}
           </AnimatePresence>
@@ -1441,6 +1806,56 @@ export function SamagamFlyerBoard() {
                       </div>
                     </div>
 
+                    <div className="space-y-1.5">
+                      <label
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="block text-[11px] font-semibold"
+                      >
+                        Poster Image URL (or upload new poster)
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="url"
+                          value={editImageUrl}
+                          onChange={(e) => setEditImageUrl(e.target.value)}
+                          placeholder="https://..."
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="flex-1 min-w-[180px] rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        />
+                        <label className="cursor-pointer inline-flex items-center gap-1 rounded-xl border border-[#C59B27]/50 px-3 py-2 text-[11px] font-bold text-[#C59B27] hover:bg-[#C59B27]/10">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>
+                            {uploadingReplacementPoster
+                              ? "Uploading…"
+                              : "Upload"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={uploadingReplacementPoster}
+                            onChange={(e) => void handleReplacePosterUpload(e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {isAdminOrEditor && (
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editVerified}
+                          onChange={(e) => setEditVerified(e.target.checked)}
+                          className="h-4 w-4 rounded accent-[#C59B27]"
+                        />
+                        <span>Show Verified Organizer badge on card</span>
+                      </label>
+                    )}
+
                     <div className="space-y-1">
                       <label
                         style={{ color: "var(--theme-text-muted)" }}
@@ -1612,34 +2027,29 @@ export function SamagamFlyerBoard() {
                   </>
                 )}
 
-                {/* Owner Edit, Admin Verify & Owner/Admin Delete */}
-                {!lightboxFlyer.isCuratedSample &&
-                  (isAdmin ||
-                    (user?.id &&
-                      lightboxFlyer.created_by_uid === user.id)) && (
+                {/* Owner / Editor / Admin Controls */}
+                {canEditFlyer(lightboxFlyer) && (
                     <div
                       style={{ borderColor: "var(--border-subtle)" }}
                       className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
                     >
-                      {user?.id &&
-                        lightboxFlyer.created_by_uid === user.id &&
-                        !editingFlyer && (
-                          <button
-                            type="button"
-                            disabled={lightboxBusy}
-                            onClick={() => startEditingFlyer(lightboxFlyer)}
-                            style={{
-                              backgroundColor: "var(--bg-tertiary)",
-                              borderColor: "var(--brand-pill-border, var(--border-subtle))",
-                              color: "var(--accent-text, var(--accent-primary))",
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27] disabled:opacity-50"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit Flyer
-                          </button>
-                        )}
-                      {isAdmin && (
+                      {!editingFlyer && (
+                        <button
+                          type="button"
+                          disabled={lightboxBusy}
+                          onClick={() => startEditingFlyer(lightboxFlyer)}
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--brand-pill-border, var(--border-subtle))",
+                            color: "var(--accent-text, var(--accent-primary))",
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27] disabled:opacity-50"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit Flyer
+                        </button>
+                      )}
+                      {isAdminOrEditor && !lightboxFlyer.isCuratedSample && (
                         <button
                           type="button"
                           disabled={lightboxBusy}
@@ -1652,15 +2062,17 @@ export function SamagamFlyerBoard() {
                             : "Mark Official Verified"}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        disabled={lightboxBusy}
-                        onClick={() => void handleDeleteFlyer(lightboxFlyer)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/20 disabled:opacity-50 ml-auto"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete Flyer
-                      </button>
+                      {!lightboxFlyer.isCuratedSample && (
+                        <button
+                          type="button"
+                          disabled={lightboxBusy}
+                          onClick={() => void handleDeleteFlyer(lightboxFlyer)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/20 disabled:opacity-50 ml-auto"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete Flyer
+                        </button>
+                      )}
                     </div>
                   )}
               </div>
@@ -1673,9 +2085,9 @@ export function SamagamFlyerBoard() {
       {/* ====================================================================
           UPLOAD SAMAGAM FLYER MODAL
       ==================================================================== */}
-      <ModalPortal lockScroll={Boolean(uploadOpen && user)}>
+      <ModalPortal lockScroll={Boolean(uploadOpen && user && canManageFlyers)}>
       <AnimatePresence>
-        {uploadOpen && user && (
+        {uploadOpen && user && canManageFlyers && (
           <motion.div
             ref={uploadScrollRef}
             key="flyer-upload-backdrop"

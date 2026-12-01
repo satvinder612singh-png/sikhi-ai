@@ -26,17 +26,32 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Award,
+  BookOpen,
   Check,
+  Compass,
   Eye,
   EyeOff,
+  Flame,
   GripVertical,
+  HeartHandshake,
+  Landmark,
+  Loader2,
+  Music,
   Pencil,
   Plus,
   RotateCcw,
   Rows3,
+  Scale,
+  Shield,
+  Sparkles,
+  Sprout,
+  Sun,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { useVerifiedLiveEdit } from "@/components/inline-cms-editor";
 import {
@@ -65,10 +80,119 @@ import {
   type CustomLayoutRow,
 } from "@/lib/page-layout-store";
 
+export const CARD_ICON_SYMBOLS = [
+  "ੴ",
+  "☬",
+  "🪯",
+  "🪷",
+  "🪔",
+  "📖",
+  "⚔️",
+  "🤝",
+  "🌾",
+  "🎵",
+  "🌟",
+  "🏛️",
+] as const;
+
+export const CARD_LUCIDE_ICONS = [
+  { id: "lucide:sparkles", label: "Sparkles", Icon: Sparkles },
+  { id: "lucide:book-open", label: "Book", Icon: BookOpen },
+  { id: "lucide:heart-handshake", label: "Seva", Icon: HeartHandshake },
+  { id: "lucide:flame", label: "Flame", Icon: Flame },
+  { id: "lucide:compass", label: "Compass", Icon: Compass },
+  { id: "lucide:shield", label: "Shield", Icon: Shield },
+  { id: "lucide:sun", label: "Light", Icon: Sun },
+  { id: "lucide:scale", label: "Justice", Icon: Scale },
+  { id: "lucide:music", label: "Kirtan", Icon: Music },
+  { id: "lucide:award", label: "Honor", Icon: Award },
+  { id: "lucide:landmark", label: "Takht", Icon: Landmark },
+  { id: "lucide:sprout", label: "Growth", Icon: Sprout },
+] as const;
+
+export function EditableCardIcon({
+  icon,
+  iconUrl,
+  fallback,
+  size = 38,
+}: {
+  icon?: string;
+  iconUrl?: string;
+  fallback?: React.ReactNode;
+  size?: number;
+}) {
+  const [imgErr, setImgErr] = useState(false);
+
+  useEffect(() => {
+    setImgErr(false);
+  }, [iconUrl]);
+
+  if (iconUrl && iconUrl.trim() && !imgErr) {
+    return (
+      <span
+        style={{ width: size, height: size, borderColor: "var(--card-border)" }}
+        className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-black/15"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={iconUrl.trim()}
+          alt=""
+          onError={() => setImgErr(true)}
+          className="h-full w-full object-cover"
+        />
+      </span>
+    );
+  }
+
+  if (icon && icon.startsWith("lucide:")) {
+    const matched = CARD_LUCIDE_ICONS.find((entry) => entry.id === icon);
+    if (matched) {
+      const IconComp = matched.Icon;
+      return (
+        <span
+          style={{
+            width: size,
+            height: size,
+            borderColor: "rgba(197, 155, 39, 0.45)",
+            backgroundColor: "rgba(197, 155, 39, 0.14)",
+          }}
+          className="inline-flex shrink-0 items-center justify-center rounded-xl border text-[#C59B27]"
+        >
+          <IconComp style={{ width: Math.round(size * 0.54), height: Math.round(size * 0.54) }} />
+        </span>
+      );
+    }
+  }
+
+  if (icon && icon.trim()) {
+    return (
+      <span
+        style={{
+          width: size,
+          height: size,
+          borderColor: "rgba(197, 155, 39, 0.45)",
+          backgroundColor: "rgba(197, 155, 39, 0.14)",
+          fontSize: Math.round(size * 0.52),
+        }}
+        className="inline-flex shrink-0 items-center justify-center rounded-xl border font-gurmukhi leading-none text-[#C59B27]"
+      >
+        {icon.trim()}
+      </span>
+    );
+  }
+
+  return <>{fallback ?? null}</>;
+}
+
 export interface CardTextDefaults {
   title: string;
   subtitle?: string;
   body?: string;
+  gurmukhi?: string;
+  translation?: string;
+  icon?: string;
+  iconUrl?: string;
+  enableIconPicker?: boolean;
 }
 
 const ACCENT_SURFACE: Record<
@@ -249,7 +373,15 @@ export interface EditableCardWrapperProps {
   textAlign?: CardTextAlign;
   defaults: CardTextDefaults;
   override?: CardOverride;
-  onSaveText: (patch: { title: string; subtitle?: string; body?: string }) => void;
+  onSaveText: (patch: {
+    title: string;
+    subtitle?: string;
+    body?: string;
+    gurmukhi?: string;
+    translation?: string;
+    icon?: string;
+    iconUrl?: string;
+  }) => void;
   onNudge: (delta: -1 | 1) => void;
   onChangeColSpan: (span: CardColumnSpan) => void;
   onChangeTextAlign: (align: CardTextAlign) => void;
@@ -294,22 +426,102 @@ export function EditableCardWrapper({
     override?.subtitle ?? defaults.subtitle ?? ""
   );
   const [draftBody, setDraftBody] = useState(override?.body ?? defaults.body ?? "");
+  const [draftGurmukhi, setDraftGurmukhi] = useState(
+    override?.gurmukhi ?? defaults.gurmukhi ?? ""
+  );
+  const [draftTranslation, setDraftTranslation] = useState(
+    override?.translation ?? defaults.translation ?? ""
+  );
+  const [draftIcon, setDraftIcon] = useState(override?.icon ?? defaults.icon ?? "");
+  const [draftIconUrl, setDraftIconUrl] = useState(
+    override?.iconUrl ?? defaults.iconUrl ?? ""
+  );
+  const [uploadingIcon, setUploadingIcon] = useState(false);
+  const [iconUploadError, setIconUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isEditingText) {
       setDraftTitle(override?.title ?? defaults.title);
       setDraftSubtitle(override?.subtitle ?? defaults.subtitle ?? "");
       setDraftBody(override?.body ?? defaults.body ?? "");
+      setDraftGurmukhi(override?.gurmukhi ?? defaults.gurmukhi ?? "");
+      setDraftTranslation(override?.translation ?? defaults.translation ?? "");
+      setDraftIcon(override?.icon ?? defaults.icon ?? "");
+      setDraftIconUrl(override?.iconUrl ?? defaults.iconUrl ?? "");
+      setIconUploadError(null);
     }
   }, [
     isEditingText,
     override?.title,
     override?.subtitle,
     override?.body,
+    override?.gurmukhi,
+    override?.translation,
+    override?.icon,
+    override?.iconUrl,
     defaults.title,
     defaults.subtitle,
     defaults.body,
+    defaults.gurmukhi,
+    defaults.translation,
+    defaults.icon,
+    defaults.iconUrl,
   ]);
+
+  const showIconPicker = Boolean(
+    defaults.enableIconPicker ||
+      defaults.icon !== undefined ||
+      defaults.iconUrl !== undefined ||
+      override?.icon ||
+      override?.iconUrl
+  );
+
+  const handleUploadCardIcon = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setIconUploadError("Logo image must be 5 MB or smaller.");
+      return;
+    }
+    const auth = getFirebaseAuth();
+    const fbUser = auth?.currentUser;
+    if (!fbUser) {
+      setIconUploadError("Sign in to upload a custom logo.");
+      return;
+    }
+    setUploadingIcon(true);
+    setIconUploadError(null);
+    try {
+      const token = await fbUser.getIdToken();
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "card-icons");
+      fd.append("recordId", cardId);
+      const res = await fetch("/api/upload-image", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const json = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        url?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !json?.ok || !json.url) {
+        throw new Error(json?.error || "Logo upload failed.");
+      }
+      setDraftIconUrl(json.url);
+    } catch (err) {
+      setIconUploadError(
+        err instanceof Error ? err.message : "Could not upload logo."
+      );
+    } finally {
+      setUploadingIcon(false);
+    }
+  };
 
   const spanCls = getColSpanClass(colSpan);
   const alignCls = textAlign === "center" ? "text-center [&_*]:text-center" : "";
@@ -521,6 +733,33 @@ export function EditableCardWrapper({
               />
             </div>
           )}
+          {(defaults.gurmukhi !== undefined || draftGurmukhi) && (
+            <div>
+              <label className="block text-[10px] font-semibold text-slate-300 mb-0.5">
+                Gurmukhi Quote / Label
+              </label>
+              <input
+                type="text"
+                lang="pa"
+                value={draftGurmukhi}
+                onChange={(e) => setDraftGurmukhi(e.target.value)}
+                className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 font-gurmukhi text-xs text-white"
+              />
+            </div>
+          )}
+          {(defaults.translation !== undefined || draftTranslation) && (
+            <div>
+              <label className="block text-[10px] font-semibold text-slate-300 mb-0.5">
+                Translation / Quote Meaning
+              </label>
+              <input
+                type="text"
+                value={draftTranslation}
+                onChange={(e) => setDraftTranslation(e.target.value)}
+                className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+              />
+            </div>
+          )}
           <div>
             <label className="block text-[10px] font-semibold text-slate-300 mb-0.5">
               Body / Summary
@@ -532,6 +771,105 @@ export function EditableCardWrapper({
               className="w-full rounded-lg border border-white/20 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
             />
           </div>
+
+          {showIconPicker && (
+            <div className="space-y-2 rounded-xl border border-amber-400/35 bg-slate-900/90 p-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                  Icon / Logo Picker
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftIcon(defaults.icon ?? "");
+                    setDraftIconUrl("");
+                  }}
+                  className="text-[10px] font-semibold text-slate-300 hover:text-amber-300"
+                >
+                  Reset Default
+                </button>
+              </div>
+
+              <div className="grid grid-cols-6 gap-1">
+                {CARD_ICON_SYMBOLS.map((sym) => {
+                  const active = !draftIconUrl && draftIcon === sym;
+                  return (
+                    <button
+                      key={sym}
+                      type="button"
+                      onClick={() => {
+                        setDraftIcon(sym);
+                        setDraftIconUrl("");
+                      }}
+                      className={`h-8 rounded-lg border font-gurmukhi text-base flex items-center justify-center transition ${
+                        active
+                          ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                          : "border-white/10 bg-white/5 text-white hover:border-amber-400/60"
+                      }`}
+                    >
+                      {sym}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-6 gap-1">
+                {CARD_LUCIDE_ICONS.map(({ id, label, Icon }) => {
+                  const active = !draftIconUrl && draftIcon === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      title={label}
+                      aria-label={label}
+                      onClick={() => {
+                        setDraftIcon(id);
+                        setDraftIconUrl("");
+                      }}
+                      className={`h-8 rounded-lg border flex items-center justify-center transition ${
+                        active
+                          ? "border-amber-400 bg-amber-400/20 text-amber-300"
+                          : "border-white/10 bg-white/5 text-slate-200 hover:border-amber-400/60"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="url"
+                  value={draftIconUrl}
+                  onChange={(e) => setDraftIconUrl(e.target.value)}
+                  placeholder="Custom logo image URL (https://...)"
+                  className="flex-1 min-w-[140px] rounded-lg border border-white/20 bg-slate-950 px-2.5 py-1 text-[11px] text-white"
+                />
+                <label className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/25">
+                  {uploadingIcon ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Upload className="h-3 w-3" />
+                  )}
+                  <span>{uploadingIcon ? "Uploading…" : "Upload"}</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    disabled={uploadingIcon}
+                    onChange={(e) => void handleUploadCardIcon(e)}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              {iconUploadError && (
+                <p className="text-[10px] font-semibold text-red-400">
+                  {iconUploadError}
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -543,11 +881,33 @@ export function EditableCardWrapper({
             <button
               type="button"
               onClick={() => {
-                onSaveText({
+                const patch: {
+                  title: string;
+                  subtitle?: string;
+                  body?: string;
+                  gurmukhi?: string;
+                  translation?: string;
+                  icon?: string;
+                  iconUrl?: string;
+                } = {
                   title: draftTitle.trim() || defaults.title,
                   subtitle: draftSubtitle.trim(),
                   body: draftBody.trim(),
-                });
+                };
+                if (defaults.gurmukhi !== undefined || draftGurmukhi.trim()) {
+                  patch.gurmukhi = draftGurmukhi.trim();
+                }
+                if (
+                  defaults.translation !== undefined ||
+                  draftTranslation.trim()
+                ) {
+                  patch.translation = draftTranslation.trim();
+                }
+                if (showIconPicker) {
+                  patch.icon = draftIcon.trim();
+                  patch.iconUrl = draftIconUrl.trim();
+                }
+                onSaveText(patch);
                 setIsEditingText(false);
               }}
               style={{ color: "#14120F" }}

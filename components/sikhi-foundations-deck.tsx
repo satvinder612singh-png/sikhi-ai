@@ -6,7 +6,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSlideVariants } from "@/lib/motion-presets";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { ModalPortal } from "@/components/ui/modal-portal";
-import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
+import {
+  EditableCardGrid,
+  EditableCardIcon,
+} from "@/components/admin/editable-card-wrapper";
+import { usePageLayout } from "@/lib/page-layout-store";
 import {
   COMMONS_ART,
   ChitrakariCardHeader,
@@ -495,7 +499,10 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
 /* ----------------------------- SLIDE 1 ----------------------------------- */
 function SlideWho() {
   const [expandedScholarIds, setExpandedScholarIds] = useState<string[]>([]);
-  const [activePillarIdx, setActivePillarIdx] = useState<number>(0);
+  const [activePillarId, setActivePillarId] = useState<string>(
+    "foundations-pillar-naam-japna"
+  );
+  const { layout: foundationsLayout } = usePageLayout("foundations");
 
   const toggleScholar = (id: string) => {
     setExpandedScholarIds((prev) =>
@@ -505,6 +512,8 @@ function SlideWho() {
 
   const whoDimensions = [
     {
+      id: "foundations-concept-etymology",
+      defaultIcon: "📖",
       badge: "੧ · Etymology & Gurbani Definition",
       title: "Sikh (ਸਿੱਖ) — The Lifelong Learner & Disciple of Truth",
       gurmukhi: "ਸੋ ਸਿਖੁ ਸਖਾ ਬੰਧਪੁ ਹੈ ਭਾਈ ਜਿ ਗੁਰ ਕੇ ਭਾਣੇ ਵਿਚਿ ਆਵੈ ॥ (ਅੰਗ ੬੦੧)",
@@ -512,6 +521,8 @@ function SlideWho() {
         "Derived from the Sanskrit 'Śiṣya' (disciple/student) and Punjabi verb 'Sikhna' (to learn), a Sikh is defined in Sri Guru Granth Sahib Ji not by birth, caste, or ritual priesthood, but by an active, lifelong commitment to learning from the Shabad Guru and walking in Hukam (Divine Will).",
     },
     {
+      id: "foundations-concept-ikonkar",
+      defaultIcon: "ੴ",
       badge: "੨ · Metaphysical Foundation",
       title: "Ik Onkar (ੴ) — Radical Oneness & Fearless Dignity",
       gurmukhi: "ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ਨਿਰਭਉ ਨਿਰਵੈਰੁ ਅਕਾਲ ਮੂਰਤਿ ਅਜੂਨੀ ਸੈਭੰ ਗੁਰ ਪ੍ਰਸਾਦਿ ॥",
@@ -519,6 +530,8 @@ function SlideWho() {
         "Guru Nanak Dev Ji opened Sri Guru Granth Sahib Ji with the Mool Mantar: there is One all-pervading Creator (Ik Onkar) whose light dwells equally within every being (Sabudh Meh Jot). Because the One is Nirbhau (without fear) and Nirvair (without enmity), a Sikh refuses both to intimidate anyone and to bow before tyranny.",
     },
     {
+      id: "foundations-concept-grihasth",
+      defaultIcon: "⚔️",
       badge: "੩ · Grihasth Marg & Sant-Sipahi",
       title: "The Householder's Path & Saint-Soldier Balance",
       gurmukhi: "ਅੰਜਨ ਮਾਹਿ ਨਿਰੰਜਨਿ ਰਹੀਐ ਜੋਗ ਜੁਗਤਿ ਇਵ ਪਾਈਐ ॥ (ਅੰਗ ੭੩੦)",
@@ -526,6 +539,8 @@ function SlideWho() {
         "Sikhi rejects ascetic withdrawal into caves or forests. Instead, the Gurus taught Grihasth Marg—living purely amid family and civic duties like a lotus flower untouched by muddy water—culminating in the Sant-Sipahi (Saint-Soldier) ideal of Guru Hargobind Sahib Ji (Miri-Piri) and Guru Gobind Singh Ji's Khalsa.",
     },
     {
+      id: "foundations-concept-shabad-guru",
+      defaultIcon: "☬",
       badge: "੪ · Shabad Guru & Sadh Sangat",
       title: "Guided by the Eternal Living Guru in Community",
       gurmukhi: "ਬਾਣੀ ਗੁਰੂ ਗੁਰੂ ਹੈ ਬਾਣੀ ਵਿਚਿ ਬਾਣੀ ਅੰਮ੍ਰਿਤੁ ਸਾਰੇ ॥ (ਅੰਗ ੯੮੨)",
@@ -535,6 +550,7 @@ function SlideWho() {
   ];
 
   const pillars: {
+    id: string;
     icon: SikhiIconName;
     name: string;
     gurmukhi: string;
@@ -550,6 +566,7 @@ function SlideWho() {
     secondaryQuoteTranslation: string;
   }[] = [
     {
+      id: "foundations-pillar-naam-japna",
       icon: "ikonkar",
       name: "Naam Japna",
       gurmukhi: "ਨਾਮ ਜਪਣਾ",
@@ -575,6 +592,7 @@ function SlideWho() {
         "One who calls themselves a Sikh of the True Guru shall rise in the early morning hours and meditate on the Divine Name (Guru Ram Das Ji, SGGS Ang 305).",
     },
     {
+      id: "foundations-pillar-kirat-karni",
       icon: "dhaal",
       name: "Kirat Karni",
       gurmukhi: "ਕਿਰਤ ਕਰਨੀ",
@@ -600,6 +618,7 @@ function SlideWho() {
         "To usurp what rightfully belongs to another, O Nanak, is like forbidden meat; the Guru stands by one only when they do not consume the proceeds of exploitation (SGGS Ang 141).",
     },
     {
+      id: "foundations-pillar-vand-chhakna",
       icon: "lotus-dome",
       name: "Vand Chhakna",
       gurmukhi: "ਵੰਡ ਛਕਣਾ",
@@ -626,7 +645,17 @@ function SlideWho() {
     },
   ];
 
-  const activePillar = pillars[activePillarIdx] || pillars[0];
+  const activePillarIndex = Math.max(
+    0,
+    pillars.findIndex((p) => p.id === activePillarId)
+  );
+  const rawActivePillar = pillars[activePillarIndex] || pillars[0];
+  const activePillarOv = foundationsLayout.cardOverrides[rawActivePillar.id] || {};
+  const activePillar = {
+    ...rawActivePillar,
+    name: activePillarOv.title || rawActivePillar.name,
+    subtitle: activePillarOv.subtitle || rawActivePillar.subtitle,
+  };
 
   return (
     <div className="space-y-5">
@@ -666,31 +695,72 @@ function SlideWho() {
             </div>
           </div>
 
-          {/* 4 Foundational Dimensions of Sikh Identity */}
-          <div className="grid gap-4 md:grid-cols-2 pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-            {whoDimensions.map((dim) => (
-              <div
-                key={dim.title}
-                className="rounded-2xl border p-4 space-y-2"
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-              >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
-                  {dim.badge}
-                </span>
-                <h4 className="font-serif text-base font-bold" style={{ color: "var(--text-primary)" }}>
-                  {dim.title}
-                </h4>
-                <p lang="pa" className="font-gurmukhi text-xs leading-relaxed text-[#C59B27]">
-                  {dim.gurmukhi}
-                </p>
-                <p className="text-xs leading-relaxed" style={muted}>
-                  {dim.body}
-                </p>
-              </div>
-            ))}
+          {/* 4 Foundational Dimensions of Sikh Identity (Live Editable + Icon Picker) */}
+          <div className="pt-3 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+            <EditableCardGrid
+              pageSlug="foundations"
+              items={whoDimensions}
+              getId={(dim) => dim.id}
+              getDefaults={(dim) => ({
+                title: dim.title,
+                subtitle: dim.badge,
+                gurmukhi: dim.gurmukhi,
+                translation: "",
+                body: dim.body,
+                icon: dim.defaultIcon,
+                enableIconPicker: true,
+              })}
+              defaultGridClassName="grid gap-4 md:grid-cols-2 items-stretch"
+              showToolbar={true}
+              showCustomRows={true}
+              includeCustomInMainGrid={true}
+              renderItem={(dim, ov) => (
+                <div
+                  className="h-full rounded-2xl border p-4 space-y-2.5 flex flex-col justify-between"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-3">
+                      <EditableCardIcon
+                        icon={ov.icon ?? dim.defaultIcon}
+                        iconUrl={ov.iconUrl}
+                        size={34}
+                      />
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                          {ov.subtitle ?? dim.badge}
+                        </span>
+                        <h4
+                          className="font-serif text-base font-bold leading-snug"
+                          style={{ color: "var(--text-primary)" }}
+                        >
+                          {ov.title ?? dim.title}
+                        </h4>
+                      </div>
+                    </div>
+                    {(ov.gurmukhi ?? dim.gurmukhi) && (
+                      <p
+                        lang="pa"
+                        className="font-gurmukhi text-xs leading-relaxed text-[#C59B27]"
+                      >
+                        {ov.gurmukhi ?? dim.gurmukhi}
+                      </p>
+                    )}
+                    {ov.translation && (
+                      <p className="text-xs italic leading-relaxed" style={muted}>
+                        &ldquo;{ov.translation}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed" style={muted}>
+                    {ov.body ?? dim.body}
+                  </p>
+                </div>
+              )}
+            />
           </div>
         </div>
       </GodModeBox>
@@ -711,22 +781,37 @@ function SlideWho() {
             </span>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-3 items-stretch">
-            {pillars.map((p, idx) => {
-              const isSelected = activePillarIdx === idx;
+          <EditableCardGrid
+            pageSlug="foundations"
+            items={pillars}
+            getId={(p) => p.id}
+            getDefaults={(p) => ({
+              title: p.name,
+              subtitle: p.subtitle,
+              gurmukhi: p.pangti,
+              translation: p.translation,
+              body: p.commentary,
+              enableIconPicker: true,
+            })}
+            defaultGridClassName="grid gap-5 md:grid-cols-3 items-stretch"
+            showToolbar={false}
+            showCustomRows={false}
+            includeCustomInMainGrid={false}
+            renderItem={(p, ov) => {
+              const pillarIdx = pillars.findIndex((item) => item.id === p.id);
+              const isSelected = activePillarId === p.id;
               return (
                 <div
-                  key={p.name}
                   role="button"
                   tabIndex={0}
-                  onClick={() => setActivePillarIdx(idx)}
+                  onClick={() => setActivePillarId(p.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setActivePillarIdx(idx);
+                      setActivePillarId(p.id);
                     }
                   }}
-                  className="rounded-2xl border p-5 space-y-3 flex flex-col justify-between cursor-pointer transition-all"
+                  className="h-full rounded-2xl border p-5 space-y-3 flex flex-col justify-between cursor-pointer transition-all"
                   style={{
                     ...card,
                     borderColor: isSelected ? "#C59B27" : "var(--border-subtle)",
@@ -735,42 +820,49 @@ function SlideWho() {
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <SikhiIcon name={p.icon} size={38} />
-                        <div>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <EditableCardIcon
+                          icon={ov.icon}
+                          iconUrl={ov.iconUrl}
+                          fallback={<SikhiIcon name={p.icon} size={38} />}
+                          size={38}
+                        />
+                        <div className="min-w-0">
                           <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27]">
                             {p.gurmukhi}
                           </p>
-                          <h4 className="font-serif text-lg font-bold">{p.name}</h4>
+                          <h4 className="font-serif text-lg font-bold truncate">
+                            {ov.title ?? p.name}
+                          </h4>
                         </div>
                       </div>
                       <span
-                        className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border"
+                        className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border"
                         style={{
                           backgroundColor: isSelected ? "rgba(197, 155, 39, 0.16)" : "var(--bg-tertiary)",
                           borderColor: isSelected ? "#C59B27" : "var(--border-subtle)",
                           color: isSelected ? "#C59B27" : "var(--theme-text-muted)",
                         }}
                       >
-                        {isSelected ? "Active Study" : `Pillar ${idx + 1}`}
+                        {isSelected ? "Active Study" : `Pillar ${pillarIdx + 1}`}
                       </span>
                     </div>
                     <p className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
-                      {p.subtitle}
+                      {ov.subtitle ?? p.subtitle}
                     </p>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-[#D97706]">
                       {p.citation}
                     </p>
                     <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-[#C59B27] pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                      {p.pangti}
+                      {ov.gurmukhi ?? p.pangti}
                     </p>
                     <p className="text-xs italic leading-relaxed" style={muted}>
-                      &ldquo;{p.translation}&rdquo;
+                      &ldquo;{ov.translation ?? p.translation}&rdquo;
                     </p>
                   </div>
                   <div className="pt-2 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
                     <p className="text-xs leading-relaxed">
-                      {p.commentary}
+                      {ov.body ?? p.commentary}
                     </p>
                     <span className="inline-block text-[11px] font-bold text-[#C59B27]">
                       {isSelected ? "Viewing Deep Study Below ↓" : "Inspect Deep Study →"}
@@ -778,8 +870,8 @@ function SlideWho() {
                   </div>
                 </div>
               );
-            })}
-          </div>
+            }}
+          />
 
           {/* Expanded Deep-Dive Workbench for the Active Pillar */}
           <div
@@ -792,7 +884,7 @@ function SlideWho() {
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
-                  In-Depth Pillar Study • Pillar {activePillarIdx + 1} of 3
+                  In-Depth Pillar Study • Pillar {activePillarIndex + 1} of 3
                 </span>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold mt-0.5">
                   <span lang="pa" className="font-gurmukhi text-[#C59B27] mr-2">
@@ -802,29 +894,33 @@ function SlideWho() {
                 </h3>
               </div>
               <div className="flex flex-wrap gap-2">
-                {pillars.map((p, idx) => (
-                  <button
-                    key={p.name}
-                    type="button"
-                    onClick={() => setActivePillarIdx(idx)}
-                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
-                      activePillarIdx === idx
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
-                        : ""
-                    }`}
-                    style={
-                      activePillarIdx === idx
-                        ? { color: "#14120F" }
-                        : {
-                            backgroundColor: "var(--bg-tertiary)",
-                            borderColor: "var(--border-subtle)",
-                            color: "var(--text-primary)",
-                          }
-                    }
-                  >
-                    {idx + 1}. {p.name}
-                  </button>
-                ))}
+                {pillars.map((p, idx) => {
+                  const pOv = foundationsLayout.cardOverrides[p.id];
+                  const isActiveTab = activePillarId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setActivePillarId(p.id)}
+                      className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
+                        isActiveTab
+                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
+                          : ""
+                      }`}
+                      style={
+                        isActiveTab
+                          ? { color: "#14120F" }
+                          : {
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--border-subtle)",
+                              color: "var(--text-primary)",
+                            }
+                      }
+                    >
+                      {idx + 1}. {pOv?.title || p.name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

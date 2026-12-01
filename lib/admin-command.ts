@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   collection,
   doc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -13,11 +15,13 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
-import { normalizeFlyerTimestamp } from "@/lib/samagam-flyers";
+import { useAuth } from "@/components/auth-provider";
+import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/samagam-flyers";
 
 export const SANGAT_ROLES = [
   "founder",
   "sevadar",
+  "page_editor",
   "verified_organizer",
   "scholar",
   "member",
@@ -37,12 +41,17 @@ export const ROLE_META: Record<
   sevadar: {
     label: "Sevadar",
     colorClass: "border-emerald-400/50 bg-emerald-500/15 text-emerald-400",
-    description: "Community moderation, reports & appearance",
+    description: "Community moderation, reports & flyers",
+  },
+  page_editor: {
+    label: "Page & Content Editor",
+    colorClass: "border-cyan-400/50 bg-cyan-500/15 text-cyan-300",
+    description: "Edit page cards, icons/logos, layouts & Samagam flyers",
   },
   verified_organizer: {
-    label: "Verified Organizer",
+    label: "Flyer Uploader / Organizer",
     colorClass: "border-sky-400/50 bg-sky-500/15 text-sky-400",
-    description: "Trusted Gurdwara & Samagam event organizer",
+    description: "Upload & manage verified Gurdwara Samagam flyers",
   },
   scholar: {
     label: "Scholar",
@@ -119,6 +128,7 @@ export function normalizeRole(raw: unknown): SangatRole {
   if (
     val === "founder" ||
     val === "sevadar" ||
+    val === "page_editor" ||
     val === "verified_organizer" ||
     val === "scholar" ||
     val === "member"
@@ -126,6 +136,89 @@ export function normalizeRole(raw: unknown): SangatRole {
     return val;
   }
   return "member";
+}
+
+export interface CurrentUserRoleState {
+  role: SangatRole;
+  isAdmin: boolean;
+  isPageEditor: boolean;
+  canLiveEdit: boolean;
+  canManageFlyers: boolean;
+  loaded: boolean;
+}
+
+export function useCurrentUserRole(): CurrentUserRoleState {
+  const { user } = useAuth();
+  const [profileRole, setProfileRole] = useState<SangatRole>("member");
+  const [loaded, setLoaded] = useState(false);
+
+  const emailAdmin = Boolean(user && isOfficialAdminEmail(user.email));
+
+  useEffect(() => {
+    if (!user?.id) {
+      setProfileRole("member");
+      setLoaded(true);
+      return;
+    }
+
+    const db = getFirebaseDb();
+    if (!db) {
+      setProfileRole(emailAdmin ? "founder" : "member");
+      setLoaded(true);
+      return;
+    }
+
+    setLoaded(false);
+    const unsub = onSnapshot(
+      doc(db, "profiles", user.id),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Record<string, unknown>;
+          setProfileRole(normalizeRole(data.role));
+        } else {
+          setProfileRole("member");
+        }
+        setLoaded(true);
+      },
+      () => {
+        setProfileRole("member");
+        setLoaded(true);
+      }
+    );
+
+    return () => unsub();
+  }, [user?.id, emailAdmin]);
+
+  if (!user) {
+    return {
+      role: "member",
+      isAdmin: false,
+      isPageEditor: false,
+      canLiveEdit: false,
+      canManageFlyers: false,
+      loaded: true,
+    };
+  }
+
+  const resolvedRole: SangatRole = emailAdmin ? "founder" : profileRole;
+  const isAdmin = emailAdmin;
+  const isPageEditor = !isAdmin && resolvedRole === "page_editor";
+  const canLiveEdit = isAdmin || isPageEditor;
+  const canManageFlyers =
+    isAdmin ||
+    resolvedRole === "founder" ||
+    resolvedRole === "sevadar" ||
+    resolvedRole === "page_editor" ||
+    resolvedRole === "verified_organizer";
+
+  return {
+    role: resolvedRole,
+    isAdmin,
+    isPageEditor,
+    canLiveEdit,
+    canManageFlyers,
+    loaded,
+  };
 }
 
 export function normalizeNullableIso(val: unknown): string | null {

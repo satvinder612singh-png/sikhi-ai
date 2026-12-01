@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/components/auth-provider";
+import { useCurrentUserRole } from "@/lib/admin-command";
 import {
   useAdminEditMode,
   useCmsSiteState,
@@ -223,6 +224,7 @@ export function useDevicePreviewViewport(): [
 
 export function useVerifiedLiveEdit(): boolean {
   const { user } = useAuth();
+  const { canLiveEdit, loaded } = useCurrentUserRole();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -236,12 +238,17 @@ export function useVerifiedLiveEdit(): boolean {
         }
         return;
       }
-      if (isStealthAdminEmail(user.email)) {
+      if (isStealthAdminEmail(user.email) || canLiveEdit) {
         if (active) setIsAdmin(true);
         return;
       }
       const ok = await checkVerifiedAdminStatus();
-      if (active) setIsAdmin(ok);
+      if (active) {
+        setIsAdmin(ok);
+        if (!ok && loaded && liveEditMode) {
+          setLiveEditMode(false);
+        }
+      }
     };
     void sync();
     const onChange = () => void sync();
@@ -254,9 +261,9 @@ export function useVerifiedLiveEdit(): boolean {
       window.removeEventListener("focus", onChange);
       window.removeEventListener("learnsikhi-admin-change", onChange);
     };
-  }, [user, liveEditMode, setLiveEditMode]);
+  }, [user, canLiveEdit, loaded, liveEditMode, setLiveEditMode]);
 
-  return Boolean(user && isAdmin && liveEditMode);
+  return Boolean(user && (isAdmin || canLiveEdit) && liveEditMode);
 }
 
 export async function toggleCmsArchiveItem(

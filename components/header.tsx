@@ -29,6 +29,7 @@ import {
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
+import { useCurrentUserRole } from "@/lib/admin-command";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
@@ -89,6 +90,11 @@ const focusRing =
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
   const {
+    isAdmin: isRoleAdmin,
+    isPageEditor,
+    canLiveEdit,
+  } = useCurrentUserRole();
+  const {
     myProfile,
     openInbox,
     totalBadgeCount,
@@ -148,7 +154,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
     return id;
   };
 
-  const hasAdminAccess = Boolean(user && isStealthAdmin);
+  const hasFullAdminAccess = Boolean(user && (isStealthAdmin || isRoleAdmin));
+  const hasPageEditorAccess = Boolean(
+    user && !hasFullAdminAccess && isPageEditor
+  );
+  const hasAdminAccess = hasFullAdminAccess;
+  const canShowEditStrip = hasFullAdminAccess || hasPageEditorAccess;
 
   useEffect(() => {
     if (!hasAdminAccess || typeof window === "undefined") return;
@@ -317,7 +328,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    if (hasAdminAccess && liveEditMode) {
+    if ((hasFullAdminAccess || canLiveEdit) && liveEditMode) {
       document.body.classList.add("god-mode-active");
     } else {
       document.body.classList.remove("god-mode-active");
@@ -325,7 +336,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
     return () => {
       document.body.classList.remove("god-mode-active");
     };
-  }, [hasAdminAccess, liveEditMode]);
+  }, [hasFullAdminAccess, canLiveEdit, liveEditMode]);
 
   useEffect(() => {
     try {
@@ -372,13 +383,19 @@ export function Header({ solid = false }: { solid?: boolean }) {
           : "sticky top-0 z-30"
       }
     >
-      {hasAdminAccess && (
+      {canShowEditStrip && (
         <div className="border-b border-amber-400/35 bg-[#090D16]/95 text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/40 px-2 py-0.5 font-extrabold uppercase tracking-wider text-amber-300">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-extrabold uppercase tracking-wider ${
+                  hasFullAdminAccess
+                    ? "bg-amber-400/15 border-amber-400/40 text-amber-300"
+                    : "bg-cyan-500/15 border-cyan-400/40 text-cyan-300"
+                }`}
+              >
                 <Shield className="h-3 w-3" />
-                Admin
+                {hasFullAdminAccess ? "Admin" : "Page Editor"}
               </span>
               <button
                 type="button"
@@ -423,40 +440,67 @@ export function Header({ solid = false }: { solid?: boolean }) {
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0">
-              {hiddenLayoutCards.length + archivedIds.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsAdminBarOpen(true);
-                    setIsHiddenDrawerOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-200 hover:bg-amber-500/25"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>
-                    Hidden ({hiddenLayoutCards.length + archivedIds.length})
-                  </span>
-                </button>
+              {hasFullAdminAccess ? (
+                <>
+                  {hiddenLayoutCards.length + archivedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAdminBarOpen(true);
+                        setIsHiddenDrawerOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-200 hover:bg-amber-500/25"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>
+                        Hidden ({hiddenLayoutCards.length + archivedIds.length})
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-expanded={isAdminBarOpen}
+                    onClick={() => setIsAdminBarOpen((v) => !v)}
+                    className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-bold uppercase tracking-wider border transition ${
+                      isAdminBarOpen
+                        ? "border-amber-400 bg-amber-400 text-[#090D16]"
+                        : "border-white/20 bg-white/5 text-slate-200 hover:border-amber-400/60"
+                    } ${focusRing}`}
+                  >
+                    Admin Studio {isAdminBarOpen ? "▲" : "▼"}
+                  </button>
+                  <Link
+                    href="/admin"
+                    title="Open Security & Moderation Vault (/admin)"
+                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 py-0.5 font-bold text-amber-200 hover:border-amber-400"
+                  >
+                    Vault
+                  </Link>
+                </>
+              ) : (
+                <>
+                  {hiddenLayoutCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void mutateLayout((curr) =>
+                          applyRestoreAllHiddenCards(curr)
+                        )
+                      }
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 font-bold text-amber-200 hover:bg-amber-500/25"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Restore Hidden ({hiddenLayoutCards.length})</span>
+                    </button>
+                  )}
+                  <Link
+                    href="/news#samagam-board"
+                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 py-0.5 font-bold text-cyan-200 hover:border-cyan-400"
+                  >
+                    Flyer Board
+                  </Link>
+                </>
               )}
-              <button
-                type="button"
-                aria-expanded={isAdminBarOpen}
-                onClick={() => setIsAdminBarOpen((v) => !v)}
-                className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-bold uppercase tracking-wider border transition ${
-                  isAdminBarOpen
-                    ? "border-amber-400 bg-amber-400 text-[#090D16]"
-                    : "border-white/20 bg-white/5 text-slate-200 hover:border-amber-400/60"
-                } ${focusRing}`}
-              >
-                Admin Studio {isAdminBarOpen ? "▲" : "▼"}
-              </button>
-              <Link
-                href="/admin"
-                title="Open Security & Moderation Vault (/admin)"
-                className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 py-0.5 font-bold text-amber-200 hover:border-amber-400"
-              >
-                Vault
-              </Link>
             </div>
           </div>
         </div>
@@ -849,7 +893,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </Link>
             )}
           </li>
-          {hasAdminAccess && (
+          {canShowEditStrip && (
             <li className="space-y-1">
               <button
                 type="button"
@@ -861,16 +905,18 @@ export function Header({ solid = false }: { solid?: boolean }) {
               >
                 ✏️ Live Edit Mode {liveEditMode ? "(ON)" : "(OFF)"}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setIsAdminBarOpen((v) => !v);
-                }}
-                className="w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
-              >
-                Admin Studio Bar {isAdminBarOpen ? "▲" : "▼"}
-              </button>
+              {hasFullAdminAccess && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setIsAdminBarOpen((v) => !v);
+                  }}
+                  className="w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
+                >
+                  Admin Studio Bar {isAdminBarOpen ? "▲" : "▼"}
+                </button>
+              )}
             </li>
           )}
         </ul>

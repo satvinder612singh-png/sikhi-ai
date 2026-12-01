@@ -31,6 +31,28 @@ service cloud.firestore {
       return isAdmin() || isSevadar();
     }
 
+    function isPageEditor() {
+      return isSignedIn()
+        && isNotMutedOrBanned()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('role', 'member') == 'page_editor';
+    }
+
+    function isFlyerContributor() {
+      return isAdmin()
+        || (
+          isSignedIn()
+          && isNotMutedOrBanned()
+          && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('role', 'member') in [
+            'founder',
+            'sevadar',
+            'page_editor',
+            'verified_organizer'
+          ]
+        );
+    }
+
     function callerProfileRole() {
       return exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
         ? get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('role', 'member')
@@ -226,6 +248,7 @@ service cloud.firestore {
           || request.resource.data.role in [
             'founder',
             'sevadar',
+            'page_editor',
             'verified_organizer',
             'scholar',
             'member'
@@ -426,13 +449,12 @@ service cloud.firestore {
     }
 
     // 6. lib/samagam-flyers.ts — Global Samagam & Program Flyers
-    //    - Public read; authenticated create with strict field & length validation
-    //    - Only admins may set/toggle `is_verified_organizer`; owner or admin may delete
+    //    - Public read; restricted to verified organizers, page editors, sevadars & founders
+    //    - Trusted contributors / page editors / moderators may create, edit, and curate flyers
     match /samagam_flyers/{flyerId} {
       allow read: if true;
 
-      allow create: if isSignedIn()
-        && isNotMutedOrBanned()
+      allow create: if isFlyerContributor()
         && request.resource.data.keys().hasOnly([
           'id',
           'title',
@@ -500,20 +522,18 @@ service cloud.firestore {
         )
         && request.resource.data.notes is string
         && request.resource.data.notes.size() <= 800
-        && request.resource.data.is_verified_organizer is bool
-        && (
-          request.resource.data.is_verified_organizer == false
-          || isModerator()
-        );
+        && request.resource.data.is_verified_organizer is bool;
 
       allow update: if (
-        isModerator()
+        (isModerator() || isPageEditor())
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_verified_organizer'])
         && request.resource.data.is_verified_organizer is bool
       ) || (
-        isSignedIn()
-        && isNotMutedOrBanned()
-        && resource.data.created_by_uid == request.auth.uid
+        (
+          isModerator()
+          || isPageEditor()
+          || (isFlyerContributor() && resource.data.created_by_uid == request.auth.uid)
+        )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'title',
           'venue',
@@ -524,9 +544,23 @@ service cloud.firestore {
           'category',
           'organizer_name',
           'tags',
+          'image_url',
+          'is_verified_organizer',
           'notes',
           'edited_at'
         ])
+        && (
+          !('is_verified_organizer' in request.resource.data.diff(resource.data).affectedKeys())
+          || ((isModerator() || isPageEditor()) && request.resource.data.is_verified_organizer is bool)
+        )
+        && (
+          !('image_url' in request.resource.data.diff(resource.data).affectedKeys())
+          || (
+            request.resource.data.image_url is string
+            && request.resource.data.image_url.size() >= 1
+            && request.resource.data.image_url.size() <= 1000
+          )
+        )
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 140
@@ -562,10 +596,11 @@ service cloud.firestore {
         && request.resource.data.notes.size() <= 800
       );
 
-      allow delete: if isSignedIn()
-        && (
-          resource.data.created_by_uid == request.auth.uid
-          || isModerator()
+      allow delete: if isModerator()
+        || isPageEditor()
+        || (
+          isFlyerContributor()
+          && resource.data.created_by_uid == request.auth.uid
         );
     }
 
@@ -813,11 +848,12 @@ service cloud.firestore {
 
     // 12. lib/page-layout-store.ts — Live visual card & grid layouts
     //     - Public read so all visitors see published layout overrides & custom cards
-    //     - Admin-only create/update/delete (strictly gated by isAdmin())
+    //     - Create/update allowed for Admins (Founders) & assigned Page Editors (`page_editor`)
+    //     - Delete strictly locked to Admins (`isAdmin()`)
     match /site_layouts/{pageSlug} {
       allow read: if true;
 
-      allow create, update: if isAdmin()
+      allow create, update: if (isAdmin() || isPageEditor())
         && pageSlug.size() >= 1
         && pageSlug.size() <= 80
         && request.resource.data.keys().hasOnly([
