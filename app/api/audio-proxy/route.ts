@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import {
   AUDIO_PROXY_ALLOWED_HOSTS,
+  createByteLimitedStream,
   isExcessiveContentLength,
   MAX_PROXY_MEDIA_BYTES,
   safeFetchWithRedirectValidation,
@@ -142,7 +143,12 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    return new Response(upstreamRes.body, {
+    const safeBody = createByteLimitedStream(
+      upstreamRes.body,
+      MAX_PROXY_MEDIA_BYTES
+    );
+
+    return new Response(safeBody, {
       status: upstreamRes.status === 206 ? 206 : 200,
       headers: responseHeaders,
     });

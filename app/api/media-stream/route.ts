@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import {
+  createByteLimitedStream,
   isExcessiveContentLength,
   MAX_PROXY_MEDIA_BYTES,
   MEDIA_STREAM_ALLOWED_HOSTS,
@@ -24,6 +25,9 @@ function extractGoogleDriveFileId(input: string): string | null {
 
   try {
     const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") {
+      return null;
+    }
     const host = parsed.hostname.toLowerCase();
     if (
       host !== "drive.google.com" &&
@@ -148,7 +152,12 @@ export async function GET(req: NextRequest) {
           ? 206
           : 200;
 
-    return new Response(upstreamRes.body, {
+    const safeBody = createByteLimitedStream(
+      upstreamRes.body,
+      MAX_PROXY_MEDIA_BYTES
+    );
+
+    return new Response(safeBody, {
       status,
       headers,
     });

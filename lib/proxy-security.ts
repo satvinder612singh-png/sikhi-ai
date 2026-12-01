@@ -1,7 +1,12 @@
+import dns from "node:dns/promises";
+import net from "node:net";
+
 /**
- * SSRF & redirect-hardening helpers for media and audio proxy routes.
+ * SSRF, DNS-rebinding, redirect, and streamed-size hardening helpers for media
+ * and audio proxy routes.
  * Enforces HTTPS-only URLs, explicit hostname allowlists, private/metadata IP
- * blocking, manual redirect validation, request timeouts, and size caps.
+ * blocking (both literal and post-DNS resolution), manual redirect validation,
+ * request timeouts, and hard streamed byte limits even without Content-Length.
  */
 
 export const MAX_PROXY_MEDIA_BYTES = 100 * 1024 * 1024; // 100 MB
@@ -26,6 +31,56 @@ export const AUDIO_PROXY_ALLOWED_HOSTS = [
 ] as const;
 
 const IPV4_RE = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+export function isPrivateOrReservedIp(rawIp: string): boolean {
+  const ip = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!ip) return true;
+
+  // Handle IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1 or ::ffff:169.254.169.254)
+  if (ip.startsWith("::ffff:")) {
+    const mapped = ip.slice(7);
+    if (net.isIPv4(mapped)) {
+      return isPrivateOrReservedIp(mapped);
+    }
+    return true;
+  }
+
+  if (net.isIPv4(ip)) {
+    const parts = ip.split(".").map((n) => Number(n));
+    if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+      return true;
+    }
+    const [a, b] = parts;
+    if (a === 0) return true; // 0.0.0.0/8 (unspecified)
+    if (a === 10) return true; // 10.0.0.0/8 (RFC1918)
+    if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 (CGNAT)
+    if (a === 127) return true; // 127.0.0.0/8 (loopback)
+    if (a === 169 && b === 254) return true; // 169.254.0.0/16 (link-local / cloud metadata)
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 (RFC1918)
+    if (a === 192 && b === 0 && parts[2] === 0) return true; // 192.0.0.0/24
+    if (a === 192 && b === 168) return true; // 192.168.0.0/16 (RFC1918)
+    if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 (benchmark)
+    if (a >= 224) return true; // multicast & reserved
+    return false;
+  }
+
+  if (net.isIPv6(ip)) {
+    if (ip === "::" || ip === "::1") return true; // unspecified / loopback
+    if (ip.startsWith("fc") || ip.startsWith("fd")) return true; // fc00::/7 (unique local)
+    if (
+      ip.startsWith("fe8") ||
+      ip.startsWith("fe9") ||
+      ip.startsWith("fea") ||
+      ip.startsWith("feb")
+    ) {
+      return true; // fe80::/10 (link-local)
+    }
+    if (ip.startsWith("ff")) return true; // multicast
+    return false;
+  }
+
+  return true;
+}
 
 export function isBlockedHostOrIp(rawHostname: string): boolean {
   const host = rawHostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -96,6 +151,25 @@ export function validateProxyUrl(
   return parsed;
 }
 
+/**
+ * Resolves DNS for a validated allowlisted hostname and rejects if ANY resolved
+ * address falls into private, loopback, link-local, metadata, or reserved ranges.
+ */
+export async function verifyResolvedHostIsPublic(
+  hostname: string,
+  lookupFn: typeof dns.lookup = dns.lookup
+): Promise<void> {
+  const records = await lookupFn(hostname, { all: true, verbatim: true });
+  if (!Array.isArray(records) || records.length === 0) {
+    throw new Error("DNS resolution returned no addresses");
+  }
+  for (const rec of records) {
+    if (isPrivateOrReservedIp(rec.address)) {
+      throw new Error("Resolved IP address is private or reserved");
+    }
+  }
+}
+
 export function isExcessiveContentLength(
   res: Response,
   maxBytes = MAX_PROXY_MEDIA_BYTES
@@ -106,6 +180,51 @@ export function isExcessiveContentLength(
   return Number.isFinite(parsed) && parsed > maxBytes;
 }
 
+/**
+ * Wraps a ReadableStream to enforce a strict maximum streamed byte cap even
+ * when upstream omits `Content-Length` (e.g. chunked transfer encoding).
+ */
+export function createByteLimitedStream(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes = MAX_PROXY_MEDIA_BYTES
+): ReadableStream<Uint8Array> | null {
+  if (!body) return null;
+  let totalBytes = 0;
+  const reader = body.getReader();
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          controller.close();
+          return;
+        }
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel("Streamed media exceeded maximum allowed size");
+            controller.error(
+              new Error("Streamed media exceeded maximum allowed size")
+            );
+            return;
+          }
+          controller.enqueue(value);
+        }
+      } catch (err) {
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      try {
+        await reader.cancel(reason);
+      } catch {
+        // ignore cancel errors
+      }
+    },
+  });
+}
+
 export async function safeFetchWithRedirectValidation(
   initialUrl: string,
   options: {
@@ -114,6 +233,7 @@ export async function safeFetchWithRedirectValidation(
     method?: "GET" | "HEAD";
     timeoutMs?: number;
     maxRedirects?: number;
+    lookupFn?: typeof dns.lookup;
   }
 ): Promise<Response> {
   const {
@@ -122,6 +242,7 @@ export async function safeFetchWithRedirectValidation(
     method = "GET",
     timeoutMs = 15_000,
     maxRedirects = 3,
+    lookupFn = dns.lookup,
   } = options;
 
   let currentUrl = validateProxyUrl(initialUrl, allowedHosts);
@@ -130,6 +251,8 @@ export async function safeFetchWithRedirectValidation(
   }
 
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
+    await verifyResolvedHostIsPublic(currentUrl.hostname, lookupFn);
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     let res: Response;
