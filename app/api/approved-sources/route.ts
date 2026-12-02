@@ -11,16 +11,16 @@ import {
 } from "@/lib/articles-store";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import {
-  getPublicCached,
+  getEpochValidatedPublicCache,
   invalidatePublicContentCache,
-  setPublicCached,
+  setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const cached = getPublicCached<{
+  const { hit: cached, epoch } = await getEpochValidatedPublicCache<{
     ok: true;
     backend: string;
     count: number;
@@ -29,7 +29,7 @@ export async function GET() {
   if (cached) {
     return NextResponse.json(cached, {
       headers: {
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        "Cache-Control": "no-store, max-age=0",
       },
     });
   }
@@ -41,10 +41,10 @@ export async function GET() {
     count: sources.length,
     sources,
   };
-  setPublicCached("sources", "list", payload, 60_000);
+  setEpochValidatedPublicCache("sources", "list", payload, epoch, 60_000);
   return NextResponse.json(payload, {
     headers: {
-      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      "Cache-Control": "no-store, max-age=0",
     },
   });
 }

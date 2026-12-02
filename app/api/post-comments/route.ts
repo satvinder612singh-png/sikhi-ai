@@ -8,9 +8,8 @@ import {
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import {
-  getPublicCached,
-  invalidatePublicContentCache,
-  setPublicCached,
+  getEpochValidatedPublicCache,
+  setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
@@ -68,16 +67,15 @@ export async function GET(req: NextRequest) {
   const { db } = getSafeAdminDb();
 
   if (countsOnly) {
-    const cachedCounts = getPublicCached<Record<string, number>>(
-      "comments_counts",
-      "all"
-    );
+    const { hit: cachedCounts, epoch } = await getEpochValidatedPublicCache<
+      Record<string, number>
+    >("comments_counts", "all");
     if (cachedCounts) {
       return NextResponse.json(
         { ok: true, counts: cachedCounts },
         {
           headers: {
-            "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+            "Cache-Control": "no-store, max-age=0",
           },
         }
       );
@@ -109,7 +107,7 @@ export async function GET(req: NextRequest) {
           const c = Number(doc.data()?.comments_count || 0);
           if (c > 0) counts[doc.id] = c;
         }
-        setPublicCached("comments_counts", "all", counts, 30_000);
+        setEpochValidatedPublicCache("comments_counts", "all", counts, epoch, 30_000);
       } catch {
         // Non-fatal
       }
@@ -118,7 +116,7 @@ export async function GET(req: NextRequest) {
       { ok: true, counts },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "no-store, max-age=0",
         },
       }
     );

@@ -67,7 +67,7 @@ export async function DELETE(
         );
       }
       await postRef.delete();
-      invalidatePublicContentCache("sikhinterest", "comments_counts");
+      await invalidatePublicContentCache("sikhinterest", "comments_counts");
 
       if (typeof dedicatedPost.image_url === "string") {
         try {

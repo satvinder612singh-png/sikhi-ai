@@ -419,7 +419,7 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
     );
     await batch.commit();
 
-    invalidatePublicContentCache("articles", "comments_counts");
+    await invalidatePublicContentCache("articles", "comments_counts");
     return { ok: true, article, backend: "firestore" };
   } catch (err) {
     return {
@@ -511,7 +511,7 @@ export async function updateArticleFieldsByAuthor(params: {
       edited_at: nowIso,
     };
 
-    invalidatePublicContentCache("articles", "comments_counts");
+    await invalidatePublicContentCache("articles", "comments_counts");
     return { ok: true, status: 200, article: updatedArticle };
   } catch (err) {
     return {
@@ -540,7 +540,7 @@ export async function deleteArticleBySlugOrId(
       batch.delete(db.collection("article_slugs").doc(found.slug));
     }
     await batch.commit();
-    invalidatePublicContentCache("articles", "comments_counts");
+    await invalidatePublicContentCache("articles", "comments_counts");
     return { ok: true };
   } catch (err) {
     return {

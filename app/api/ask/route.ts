@@ -8,7 +8,7 @@ import {
   SIKHI_SOURCES,
 } from "@/lib/deepseek";
 import { MAX_PROMPT, MIN_PROMPT } from "@/lib/answer";
-import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
+import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -104,17 +104,18 @@ export async function POST(req: NextRequest) {
   });
 
   try {
-    // Only cache eligible unauthenticated/public questions; never cache personal authenticated queries
+    // AI-generated religious & historical answers are NOT cached until Phase 3 citation verification.
     const result = await generateAnswer(apiKey, trimmedQuestion, {
-      allowPublicCache: !user,
       forceLocalFallback: !quota.allowed,
       fallbackReason: !quota.allowed ? "daily quota reached" : undefined,
-      onFallbackAttempt: () =>
-        recordExtraAiAttempt({
+      beforeFallbackAttempt: async () => {
+        const extra = await reserveDailyAiQuota({
           feature: "ask",
           uid: user?.id ?? null,
           ip: clientIp,
-        }),
+        });
+        return extra.allowed;
+      },
     });
     return Response.json(result, {
       status: 200,

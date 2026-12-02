@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
+import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import {
   getVerifiedSessionUser,
   isAdminEmail,
@@ -373,8 +373,13 @@ async function queryGeminiArchitect(
       temperature: 0.35,
       timeoutMs: 14000,
       maxModelsToTry: 2,
-      onFallbackAttempt: () =>
-        recordExtraAiAttempt({ feature: "architect", uid: adminEmail }),
+      beforeFallbackAttempt: async () => {
+        const extra = await reserveDailyAiQuota({
+          feature: "architect",
+          uid: adminEmail,
+        });
+        return extra.allowed;
+      },
     });
     const rawText = seq?.text || "";
     if (!rawText) return null;

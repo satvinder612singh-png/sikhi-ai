@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
+import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import {
   getSafeAdminDb,
   getVerifiedUserWithRole,
@@ -129,11 +129,13 @@ export async function POST(req: Request) {
       temperature: 0.1,
       timeoutMs: 6000,
       maxModelsToTry: 2,
-      onFallbackAttempt: () =>
-        recordExtraAiAttempt({
+      beforeFallbackAttempt: async () => {
+        const extra = await reserveDailyAiQuota({
           feature: "moderate",
           uid: auth.user!.id,
-        }),
+        });
+        return extra.allowed;
+      },
     });
 
     const raw = (seq?.text || "").trim();

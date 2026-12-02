@@ -259,12 +259,14 @@ function buildLocalScholarlySynthesis(question: string, matchedSources: SourceIt
 }
 
 export interface GenerateAnswerOptions {
-  /** Only true for unauthenticated/public canonical queries — never cache personal authenticated queries. */
-  allowPublicCache?: boolean;
   /** Skip cloud Gemini call (e.g. when daily quota is exhausted) and return local grounded synthesis. */
   forceLocalFallback?: boolean;
   fallbackReason?: string;
-  onFallbackAttempt?: (modelName: string, attemptIndex: number) => Promise<void> | void;
+  /** Reserves quota atomically BEFORE any fallback Gemini model call; return false to abort fallback. */
+  beforeFallbackAttempt?: (
+    modelName: string,
+    attemptIndex: number
+  ) => Promise<boolean> | boolean;
 }
 
 export async function generateAnswer(
@@ -274,23 +276,15 @@ export async function generateAnswer(
 ) {
   const startTime = Date.now();
   const matchedSources = matchSourcesForQuestion(question);
-  const cacheKey = options.allowPublicCache ? buildPublicAskCacheKey(question) : null;
 
+  // Caching of AI-generated religious & historical answers is intentionally disabled
+  // until Phase 3 implements BaniDB source & citation verification.
   let answerText = "";
   let usedModel = "";
-  let cached = false;
+  const cached = false;
   let attempts = 0;
 
-  if (cacheKey) {
-    const hit = publicAskCache.get(cacheKey);
-    if (hit) {
-      answerText = hit.answer;
-      usedModel = `${hit.model} (cached)`;
-      cached = true;
-    }
-  }
-
-  if (!answerText && !options.forceLocalFallback && apiKey.trim()) {
+  if (!options.forceLocalFallback && apiKey.trim()) {
     const sourceContext = matchedSources
       .map((s) => "- " + s.title + " (" + s.reference + "): " + s.excerpt)
       .join("\n");
@@ -310,17 +304,13 @@ export async function generateAnswer(
       maxOutputTokens: 750,
       timeoutMs: 8500,
       maxModelsToTry: 2,
-      onFallbackAttempt: options.onFallbackAttempt,
+      beforeFallbackAttempt: options.beforeFallbackAttempt,
     });
 
     if (seqResult?.text) {
       answerText = seqResult.text;
       usedModel = seqResult.model;
       attempts = seqResult.attempts;
-      // Only cache successful, verified cloud responses for eligible public queries
-      if (cacheKey) {
-        publicAskCache.set(cacheKey, { answer: answerText, model: usedModel });
-      }
     }
   }
 

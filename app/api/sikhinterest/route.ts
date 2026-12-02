@@ -8,9 +8,9 @@ import {
   serializeTimestamp,
 } from "@/lib/firebase/admin";
 import {
-  getPublicCached,
+  getEpochValidatedPublicCache,
   invalidatePublicContentCache,
-  setPublicCached,
+  setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
@@ -72,17 +72,19 @@ export async function GET(req: NextRequest) {
 
   const isPublicFeed = !authorId;
   const cacheKey = `feed:${pageSize}:${cursorId || "start"}`;
+  let cacheEpoch: number | null = null;
   if (isPublicFeed) {
-    const cached = getPublicCached<{
+    const { hit, epoch } = await getEpochValidatedPublicCache<{
       ok: true;
       posts: SikhInterestPostRecord[];
       nextCursor: string | null;
       hasMore: boolean;
     }>("sikhinterest", cacheKey);
-    if (cached) {
-      return NextResponse.json(cached, {
+    cacheEpoch = epoch;
+    if (hit) {
+      return NextResponse.json(hit, {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "no-store, max-age=0",
         },
       });
     }
@@ -119,13 +121,13 @@ export async function GET(req: NextRequest) {
 
     const payload = { ok: true as const, posts, nextCursor, hasMore };
     if (isPublicFeed) {
-      setPublicCached("sikhinterest", cacheKey, payload, 60_000);
+      setEpochValidatedPublicCache("sikhinterest", cacheKey, payload, cacheEpoch, 60_000);
     }
 
     return NextResponse.json(payload, {
       headers: {
         "Cache-Control": isPublicFeed
-          ? "public, s-maxage=30, stale-while-revalidate=60"
+          ? "no-store, max-age=0"
           : "private, no-store, max-age=0",
       },
     });
@@ -216,7 +218,7 @@ export async function POST(req: NextRequest) {
         { merge: true }
       );
 
-    invalidatePublicContentCache("sikhinterest", "comments_counts");
+    await invalidatePublicContentCache("sikhinterest", "comments_counts");
 
     try {
       revalidatePath("/");

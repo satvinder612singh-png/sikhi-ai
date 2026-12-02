@@ -135,7 +135,15 @@ export interface SequentialGenerateOptions {
   responseMimeType?: "text/plain" | "application/json";
   timeoutMs?: number;
   maxModelsToTry?: number;
-  onFallbackAttempt?: (modelName: string, attemptIndex: number) => Promise<void> | void;
+  /**
+   * Called BEFORE each fallback model attempt (attemptIndex >= 1).
+   * Must return `true` only if quota was atomically reserved; returning `false`
+   * stops further Gemini calls immediately so daily ceilings cannot be exceeded.
+   */
+  beforeFallbackAttempt?: (
+    modelName: string,
+    attemptIndex: number
+  ) => Promise<boolean> | boolean;
 }
 
 export interface SequentialGenerateResult {
@@ -160,7 +168,7 @@ export async function generateWithSequentialFallback(
     responseMimeType,
     timeoutMs = 9000,
     maxModelsToTry = 2,
-    onFallbackAttempt,
+    beforeFallbackAttempt,
   } = options;
 
   const cleanKey = apiKey.trim();
@@ -176,8 +184,9 @@ export async function generateWithSequentialFallback(
 
   for (let i = 0; i < models.length; i += 1) {
     const modelName = models[i];
-    if (i > 0 && onFallbackAttempt) {
-      await onFallbackAttempt(modelName, i);
+    if (i > 0 && beforeFallbackAttempt) {
+      const allowed = await beforeFallbackAttempt(modelName, i);
+      if (!allowed) break;
     }
     attempts += 1;
 

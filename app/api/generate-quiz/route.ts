@@ -10,7 +10,7 @@ import {
   type GeneratedQuizQuestion,
   type GeneratedScenarioItem,
 } from "@/lib/games-fallback-bank";
-import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
+import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import { BoundedTtlCache } from "@/lib/bounded-cache";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { generateWithSequentialFallback } from "@/lib/gemini-client";
@@ -661,12 +661,14 @@ export async function POST(req: Request) {
       temperature: Math.min(0.9, 0.65 + (roundNumber - 1) * 0.05),
       timeoutMs: 9500,
       maxModelsToTry: 2,
-      onFallbackAttempt: () =>
-        recordExtraAiAttempt({
+      beforeFallbackAttempt: async () => {
+        const extra = await reserveDailyAiQuota({
           feature: "quiz",
           uid: user?.id ?? null,
           ip: clientIp,
-        }),
+        });
+        return extra.allowed;
+      },
     });
 
     const rawText = (seq?.text || "").trim();

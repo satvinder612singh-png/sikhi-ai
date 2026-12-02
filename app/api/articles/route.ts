@@ -14,9 +14,9 @@ import {
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import {
-  getPublicCached,
+  getEpochValidatedPublicCache,
   invalidatePublicContentCache,
-  setPublicCached,
+  setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
@@ -57,8 +57,9 @@ export async function GET(req: Request) {
   const pageLimit = limitParam ? Number(limitParam) : 50;
   const cacheKey = `published:${pageLimit}:${cursorParam || "start"}`;
 
+  let cacheEpoch: number | null = null;
   if (isPublicPublishedQuery) {
-    const cached = getPublicCached<{
+    const { hit, epoch } = await getEpochValidatedPublicCache<{
       ok: true;
       backend: "firestore";
       count: number;
@@ -66,10 +67,11 @@ export async function GET(req: Request) {
       nextCursor: string | null;
       hasMore: boolean;
     }>("articles", cacheKey);
-    if (cached) {
-      return NextResponse.json(cached, {
+    cacheEpoch = epoch;
+    if (hit) {
+      return NextResponse.json(hit, {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "no-store, max-age=0",
         },
       });
     }
@@ -93,13 +95,13 @@ export async function GET(req: Request) {
   };
 
   if (isPublicPublishedQuery) {
-    setPublicCached("articles", cacheKey, payload, 60_000);
+    setEpochValidatedPublicCache("articles", cacheKey, payload, cacheEpoch, 60_000);
   }
 
   return NextResponse.json(payload, {
     headers: {
       "Cache-Control": isPublicPublishedQuery
-        ? "public, s-maxage=30, stale-while-revalidate=60"
+        ? "no-store, max-age=0"
         : "private, no-store, no-cache, must-revalidate",
     },
   });
@@ -428,7 +430,7 @@ export async function DELETE(req: Request) {
     );
   }
 
-  invalidatePublicContentCache("articles", "comments_counts");
+  await invalidatePublicContentCache("articles", "comments_counts");
   const res = await wipeAllArticlesAndFeeds();
   try {
     revalidatePath("/articles");
