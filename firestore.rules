@@ -995,8 +995,8 @@ service cloud.firestore {
 
     // Default deny: all other collections (articles, revisions, scholar_reviews,
     // sikhinterest_posts, comments, comment_votes, sangat_questions, answers,
-    // qna_votes, qna_bookmarks, hidden_vichaars, reshares, site_state,
-    // approved_sources, chitrakari_artworks, etc.)
+    // qna_votes, qna_bookmarks, puratan_library, hidden_vichaars, reshares,
+    // site_state, approved_sources, chitrakari_artworks, etc.)
     // are accessed exclusively server-side via Firebase Admin SDK.
     match /{document=**} {
       allow read, write: if false;

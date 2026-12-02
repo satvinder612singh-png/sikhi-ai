@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { BookOpen, Plus, Trash2 } from "lucide-react";
 import { BaniDbCitationPicker } from "@/components/articles/banidb-citation-picker";
+import { LibraryCitationPicker } from "@/components/library/library-citation-picker";
 import {
   CITATION_TYPE_LABELS,
   type CitationSourceType,
@@ -21,6 +22,7 @@ export function CitationsEditor({
   onInsertMarkdown,
 }: Props) {
   const [showBaniPicker, setShowBaniPicker] = useState(false);
+  const [showLibPicker, setShowLibPicker] = useState(false);
   const [showManualForm, setShowManualForm] = useState(false);
 
   const [type, setType] = useState<CitationSourceType>("puratan_granth");
@@ -91,6 +93,7 @@ export function CitationsEditor({
             type="button"
             onClick={() => {
               setShowBaniPicker((v) => !v);
+              setShowLibPicker(false);
               setShowManualForm(false);
             }}
             className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-[#C59B27] hover:bg-amber-400/25"
@@ -100,8 +103,20 @@ export function CitationsEditor({
           <button
             type="button"
             onClick={() => {
+              setShowLibPicker((v) => !v);
+              setShowBaniPicker(false);
+              setShowManualForm(false);
+            }}
+            className="rounded-lg border border-purple-400/50 bg-purple-500/15 px-2.5 py-1 text-[11px] font-bold text-purple-300 hover:bg-purple-500/25"
+          >
+            + Puratan Library
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setShowManualForm((v) => !v);
               setShowBaniPicker(false);
+              setShowLibPicker(false);
             }}
             style={{
               backgroundColor: "var(--bg-tertiary)",
@@ -122,6 +137,18 @@ export function CitationsEditor({
               onInsertMarkdown(`\n\n${snippet}\n\n`);
             }
             setShowBaniPicker(false);
+          }}
+        />
+      )}
+
+      {showLibPicker && (
+        <LibraryCitationPicker
+          onSelectCitation={(cit, snippet) => {
+            onChange([...citations, cit]);
+            if (onInsertMarkdown) {
+              onInsertMarkdown(` ${snippet} `);
+            }
+            setShowLibPicker(false);
           }}
         />
       )}

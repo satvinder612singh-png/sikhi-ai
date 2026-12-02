@@ -75,6 +75,7 @@ import {
 } from "@/lib/samagam-flyers";
 import type { ArticleRecord } from "@/lib/articles-store";
 import type { RoleApplicationRecord } from "@/app/api/role-applications/route";
+import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 
 type CommandSection =
   | "overview"
@@ -201,6 +202,7 @@ export default function AdminCommandCenterPage() {
   const [reports, setReports] = useState<ModerationReportRecord[]>([]);
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
   const [flyers, setFlyers] = useState<SamagamFlyerRecord[]>([]);
+  const [libraryWorks, setLibraryWorks] = useState<PuratanLibraryWorkRecord[]>([]);
   const [roleApps, setRoleApps] = useState<RoleApplicationRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<ModerationLogRecord[]>([]);
   const [appearance, setAppearance] = useState<SiteAppearanceSettings>(
@@ -290,6 +292,7 @@ export default function AdminCommandCenterPage() {
         appearanceSnap,
         appsRes,
         logsList,
+        libRes,
       ] = await Promise.all([
         isModRole
           ? fetchManagedUsers().catch(() => [] as ManagedUserProfile[])
@@ -326,6 +329,12 @@ export default function AdminCommandCenterPage() {
         isModRole
           ? fetchModerationLogs(80).catch(() => [] as ModerationLogRecord[])
           : Promise.resolve([] as ModerationLogRecord[]),
+        fetch("/api/library?status=all&limit=50", {
+          cache: "no-store",
+          credentials: "include",
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
       ]);
 
       setUsers(usersList);
@@ -333,6 +342,9 @@ export default function AdminCommandCenterPage() {
       setAuditLogs(logsList);
       if (appsRes?.ok && Array.isArray(appsRes.applications)) {
         setRoleApps(appsRes.applications as RoleApplicationRecord[]);
+      }
+      if (libRes?.ok && Array.isArray(libRes.works)) {
+        setLibraryWorks(libRes.works as PuratanLibraryWorkRecord[]);
       }
 
       if (articlesRes?.ok && Array.isArray(articlesRes.articles)) {
@@ -2021,6 +2033,7 @@ export default function AdminCommandCenterPage() {
 
               {/* EDITORIAL REVIEW QUEUE (Scholars, Sevadars, Founders — separate from moderation) */}
               {section === "editorial" && (
+                <div className="space-y-6">
                 <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
                   <div>
                     <h2 className="font-serif text-xl font-bold">
@@ -2145,6 +2158,290 @@ export default function AdminCommandCenterPage() {
                     </div>
                   )}
                 </section>
+
+                {/* Puratan Digital Library Editorial Queue */}
+                <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold">
+                      Puratan Digital Library Review ({libraryWorks.length})
+                    </h2>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs"
+                    >
+                      Approve pending scholar library submissions and editions.
+                      Submitters cannot approve their own entries.
+                    </p>
+                  </div>
+                  <div className="space-y-2.5">
+                    {libraryWorks.map((wk) => {
+                      const isOwnSub = Boolean(
+                        user?.id &&
+                          wk.submitted_by_uid &&
+                          wk.submitted_by_uid === user.id
+                      );
+                      const pendingRev = wk.pending_revision || null;
+                      const isOwnRev = Boolean(
+                        user?.id &&
+                          pendingRev?.submitted_by_uid &&
+                          pendingRev.submitted_by_uid === user.id
+                      );
+                      const busy = busyKey === `lib-${wk.id}`;
+                      return (
+                        <div
+                          key={wk.id}
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-bold truncate">
+                                {wk.title_english}
+                              </span>
+                              <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase">
+                                {wk.status.replace("_", " ")}
+                              </span>
+                              {wk.review_kind === "independent_scholarly_review" && (
+                                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                                  Independently Reviewed
+                                </span>
+                              )}
+                              {wk.review_kind === "administrative_publication" && (
+                                <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-400">
+                                  Administratively Published
+                                </span>
+                              )}
+                              {pendingRev && (
+                                <span className="rounded-full border border-amber-400/50 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                                  Pending{" "}
+                                  {pendingRev.kind === "add_edition"
+                                    ? "Edition"
+                                    : "Metadata Revision"}
+                                </span>
+                              )}
+                            </div>
+                            <p
+                              style={{ color: "var(--theme-text-muted)" }}
+                              className="text-xs truncate"
+                            >
+                              {wk.author} • {wk.category} • {wk.editions.length} edition(s)
+                            </p>
+                            {pendingRev && (
+                              <p className="text-[11px] text-amber-300/90">
+                                Proposed by {pendingRev.submitted_by_name}:{" "}
+                                {pendingRev.kind === "add_edition"
+                                  ? `Add edition "${pendingRev.proposed_edition?.label || "Untitled"}"`
+                                  : pendingRev.change_note || "Metadata update"}{" "}
+                                (live work remains published)
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {wk.status === "pending_review" &&
+                              (!isOwnSub || isFounder) && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    setBusyKey(`lib-${wk.id}`);
+                                    try {
+                                      const res = await fetch(
+                                        `/api/library/${encodeURIComponent(wk.id)}`,
+                                        {
+                                          method: "PATCH",
+                                          credentials: "include",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ action: "approve" }),
+                                        }
+                                      );
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.ok)
+                                        throw new Error(data?.error || "Approval failed.");
+                                      setLibraryWorks((prev) =>
+                                        prev.map((x) =>
+                                          x.id === wk.id
+                                            ? (data.work as PuratanLibraryWorkRecord)
+                                            : x
+                                        )
+                                      );
+                                      showToast(
+                                        "ok",
+                                        isOwnSub
+                                          ? "Published administratively (not marked independently reviewed)."
+                                          : "Library work independently reviewed & approved!"
+                                      );
+                                    } catch (err) {
+                                      showToast(
+                                        "err",
+                                        err instanceof Error
+                                          ? err.message
+                                          : "Could not approve work."
+                                      );
+                                    } finally {
+                                      setBusyKey(null);
+                                    }
+                                  }}
+                                  className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
+                                >
+                                  {isOwnSub
+                                    ? "Publish Administratively"
+                                    : "Approve (Independent Review)"}
+                                </button>
+                              )}
+                            {wk.status === "approved" && pendingRev && (
+                              <>
+                                {(!isOwnRev || isFounder) && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={async () => {
+                                      setBusyKey(`lib-${wk.id}`);
+                                      try {
+                                        const res = await fetch(
+                                          `/api/library/${encodeURIComponent(wk.id)}`,
+                                          {
+                                            method: "PATCH",
+                                            credentials: "include",
+                                            headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify({
+                                              action: "approve_revision",
+                                            }),
+                                          }
+                                        );
+                                        const data = await res.json().catch(() => null);
+                                        if (!res.ok || !data?.ok)
+                                          throw new Error(
+                                            data?.error || "Revision approval failed."
+                                          );
+                                        setLibraryWorks((prev) =>
+                                          prev.map((x) =>
+                                            x.id === wk.id
+                                              ? (data.work as PuratanLibraryWorkRecord)
+                                              : x
+                                          )
+                                        );
+                                        showToast("ok", "Pending revision approved & merged!");
+                                      } catch (err) {
+                                        showToast(
+                                          "err",
+                                          err instanceof Error
+                                            ? err.message
+                                            : "Could not approve revision."
+                                        );
+                                      } finally {
+                                        setBusyKey(null);
+                                      }
+                                    }}
+                                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
+                                  >
+                                    {isOwnRev
+                                      ? "Publish Revision Administratively"
+                                      : "Approve Revision"}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={async () => {
+                                    setBusyKey(`lib-${wk.id}`);
+                                    try {
+                                      const res = await fetch(
+                                        `/api/library/${encodeURIComponent(wk.id)}`,
+                                        {
+                                          method: "PATCH",
+                                          credentials: "include",
+                                          headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({
+                                            action: "reject_revision",
+                                            reason: "Declined in editorial review",
+                                          }),
+                                        }
+                                      );
+                                      const data = await res.json().catch(() => null);
+                                      if (!res.ok || !data?.ok)
+                                        throw new Error("Could not reject revision.");
+                                      setLibraryWorks((prev) =>
+                                        prev.map((x) =>
+                                          x.id === wk.id
+                                            ? { ...x, pending_revision: null }
+                                            : x
+                                        )
+                                      );
+                                      showToast("ok", "Pending revision declined; live work unchanged.");
+                                    } catch {
+                                      showToast("err", "Could not decline revision.");
+                                    } finally {
+                                      setBusyKey(null);
+                                    }
+                                  }}
+                                  className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/20 disabled:opacity-50"
+                                >
+                                  Decline Revision
+                                </button>
+                              </>
+                            )}
+                            {(isFounder || myRole === "sevadar") && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={async () => {
+                                  setBusyKey(`lib-${wk.id}`);
+                                  const nextAction =
+                                    wk.status === "hidden" ? "restore" : "hide";
+                                  try {
+                                    const res = await fetch(
+                                      `/api/library/${encodeURIComponent(wk.id)}`,
+                                      {
+                                        method: "PATCH",
+                                        credentials: "include",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({
+                                          action: nextAction,
+                                          reason: "Editorial / moderation review",
+                                        }),
+                                      }
+                                    );
+                                    if (!res.ok) throw new Error("Update failed.");
+                                    setLibraryWorks((prev) =>
+                                      prev.map((x) =>
+                                        x.id === wk.id
+                                          ? {
+                                              ...x,
+                                              status:
+                                                nextAction === "hide"
+                                                  ? "hidden"
+                                                  : "approved",
+                                            }
+                                          : x
+                                      )
+                                    );
+                                    showToast(
+                                      "ok",
+                                      nextAction === "hide"
+                                        ? "Library work reversibly hidden."
+                                        : "Library work restored."
+                                    );
+                                  } catch {
+                                    showToast("err", "Could not update work.");
+                                  } finally {
+                                    setBusyKey(null);
+                                  }
+                                }}
+                                className="rounded-xl border border-red-500/40 px-2.5 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                              >
+                                {wk.status === "hidden" ? "Restore" : "Hide"}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+                </div>
               )}
 
               {/* PRIVATE ROLE APPLICATIONS (Founder-only) */}

@@ -19,6 +19,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { BaniDbCitationPicker } from "@/components/articles/banidb-citation-picker";
+import { LibraryCitationPicker } from "@/components/library/library-citation-picker";
 import { QNA_CATEGORIES, type StructuredCitation } from "@/lib/citations";
 import type { SangatQuestionRecord } from "@/app/api/qna/route";
 import type { SangatAnswerRecord } from "@/app/api/qna/[id]/route";
@@ -66,6 +67,7 @@ export function SangatQnaHub() {
     []
   );
   const [showAnsBaniPicker, setShowAnsBaniPicker] = useState(false);
+  const [showAnsLibPicker, setShowAnsLibPicker] = useState(false);
   const [ansBusy, setAnsBusy] = useState(false);
   const [detailMsg, setDetailMsg] = useState<string | null>(null);
 
@@ -565,10 +567,23 @@ export function SangatQnaHub() {
                   )}
                   <button
                     type="button"
-                    onClick={() => setShowAnsBaniPicker((v) => !v)}
+                    onClick={() => {
+                      setShowAnsBaniPicker((v) => !v);
+                      setShowAnsLibPicker(false);
+                    }}
                     className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-[#C59B27]"
                   >
                     + Insert Gurbani (BaniDB)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAnsLibPicker((v) => !v);
+                      setShowAnsBaniPicker(false);
+                    }}
+                    className="rounded-lg border border-purple-400/50 bg-purple-500/15 px-2.5 py-1 text-[11px] font-bold text-purple-300"
+                  >
+                    + Cite Puratan Library
                   </button>
                 </div>
               </div>
@@ -579,6 +594,16 @@ export function SangatQnaHub() {
                     setAnswerCitations((prev) => [...prev, cit]);
                     setAnswerBody((prev) => `${prev}${prev ? "\n\n" : ""}${snippet}\n\n`);
                     setShowAnsBaniPicker(false);
+                  }}
+                />
+              )}
+
+              {showAnsLibPicker && (
+                <LibraryCitationPicker
+                  onSelectCitation={(cit, snippet) => {
+                    setAnswerCitations((prev) => [...prev, cit]);
+                    setAnswerBody((prev) => `${prev}${prev ? " " : ""}${snippet} `);
+                    setShowAnsLibPicker(false);
                   }}
                 />
               )}
