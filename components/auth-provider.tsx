@@ -25,9 +25,13 @@ export type AuthUser = {
 
 type AuthContextValue = {
   user: AuthUser | null;
+  /** False while Firebase Auth is still resolving initial client session state. */
+  authReady: boolean;
   /** False when Firebase env vars are missing (auth cannot work). */
   configured: boolean;
-  signOut: () => Promise<void>;
+  /** Reloads Firebase Auth user, forces a fresh ID token, and re-syncs the __session cookie. */
+  refreshSession: () => Promise<AuthUser | null>;
+  signOut: (redirectTo?: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -71,14 +75,34 @@ export function AuthProvider({
 }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(initialUser);
+  const [authReady, setAuthReady] = useState<boolean>(!configured);
   const lastId = useRef<string | null>(initialUser?.id ?? null);
   const initializedRef = useRef(false);
+  const reloadedUnverifiedUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     const auth = getFirebaseAuth();
-    if (!auth) return;
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
 
     const unsubscribe = onIdTokenChanged(auth, async (fbUser) => {
+      // If a user recently verified their email in another tab/email client,
+      // refresh their Firebase Auth record once so emailVerified isn't stale.
+      if (
+        fbUser &&
+        !fbUser.emailVerified &&
+        reloadedUnverifiedUidRef.current !== fbUser.uid
+      ) {
+        reloadedUnverifiedUidRef.current = fbUser.uid;
+        try {
+          await fbUser.reload();
+        } catch {
+          // Non-fatal
+        }
+      }
+
       const next: AuthUser | null = fbUser
         ? {
             id: fbUser.uid,
@@ -88,10 +112,11 @@ export function AuthProvider({
         : null;
 
       setUser(next);
+      setAuthReady(true);
 
       if (fbUser) {
         try {
-          const idToken = await fbUser.getIdToken();
+          const idToken = await fbUser.getIdToken(Boolean(fbUser.emailVerified));
           await fetch("/api/auth/session", {
             method: "POST",
             credentials: "include",
@@ -103,10 +128,14 @@ export function AuthProvider({
           // Ignore transient session sync failures
         }
       } else {
+        reloadedUnverifiedUidRef.current = null;
         clearCachedAdminSession();
         if (initializedRef.current && lastId.current !== null) {
           try {
-            await fetch("/api/auth/session", { method: "DELETE" });
+            await fetch("/api/auth/session", {
+              method: "DELETE",
+              credentials: "include",
+            });
           } catch {
             // Ignore
           }
@@ -126,27 +155,63 @@ export function AuthProvider({
     return () => unsubscribe();
   }, [router]);
 
-  const signOut = useCallback(async () => {
-    clearCachedAdminSession();
+  const refreshSession = useCallback(async (): Promise<AuthUser | null> => {
     const auth = getFirebaseAuth();
-    if (auth) {
-      await firebaseSignOut(auth);
+    const fbUser = auth?.currentUser;
+    if (!fbUser) {
+      setUser(null);
+      return null;
     }
     try {
-      await fetch("/api/auth/session", { method: "DELETE" });
+      await fbUser.reload();
     } catch {
-      // Ignore
+      // ignore transient reload error
     }
-    clearCachedAdminSession();
-    setUser(null);
-    lastId.current = null;
-    router.push("/");
-    router.refresh();
-  }, [router]);
+    const idToken = await fbUser.getIdToken(true);
+    await fetch("/api/auth/session", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken }),
+    });
+    const refreshed: AuthUser = {
+      id: fbUser.uid,
+      email: fbUser.email ?? null,
+      emailVerified: fbUser.emailVerified,
+    };
+    setUser(refreshed);
+    window.dispatchEvent(new Event("learnsikhi-session-synced"));
+    window.dispatchEvent(new Event("learnsikhi-admin-change"));
+    return refreshed;
+  }, []);
+
+  const signOut = useCallback(
+    async (redirectTo = "/") => {
+      clearCachedAdminSession();
+      const auth = getFirebaseAuth();
+      if (auth) {
+        await firebaseSignOut(auth);
+      }
+      try {
+        await fetch("/api/auth/session", {
+          method: "DELETE",
+          credentials: "include",
+        });
+      } catch {
+        // Ignore
+      }
+      clearCachedAdminSession();
+      setUser(null);
+      lastId.current = null;
+      router.push(redirectTo);
+      router.refresh();
+    },
+    [router]
+  );
 
   const value = useMemo(
-    () => ({ user, configured, signOut }),
-    [user, configured, signOut]
+    () => ({ user, authReady, configured, refreshSession, signOut }),
+    [user, authReady, configured, refreshSession, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

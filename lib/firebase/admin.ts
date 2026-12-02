@@ -250,11 +250,12 @@ export function verifyAdminToken(token: string): string | null {
 export function isAdminEmail(email?: string | null): boolean {
   const clean = (email || "").trim().toLowerCase();
   if (!clean) return false;
+  if (clean === "satvinder612singh@gmail.com") return true;
   if (clean.endsWith("student1313@learnsikhi.com")) return true;
   const configured = (
     process.env.FOUNDER_ADMIN_EMAIL ||
     process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL ||
-    "satvinder612singh@gmail.com"
+    ""
   )
     .split(",")
     .map((e) => e.trim().toLowerCase())
