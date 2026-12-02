@@ -95,6 +95,25 @@ function AskContent() {
             Ask a question grounded in Sri Guru Granth Sahib Ji, classical
             Kavis, Nirmale scholarship, and traditional Sikh historians.
           </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
+            <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 font-semibold text-[#C59B27]">
+              AI-Assisted Supporting Tool (Private)
+            </span>
+            <Link
+              href={
+                question.trim()
+                  ? `/qna?draftTitle=${encodeURIComponent(question.trim())}`
+                  : "/qna"
+              }
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="rounded-full border px-3.5 py-1 font-bold hover:border-[var(--accent-primary)] transition-colors"
+            >
+              Ask the Sangat &amp; Verified Scholars Instead →
+            </Link>
+          </div>
         </div>
 
         <div

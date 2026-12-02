@@ -399,17 +399,46 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, comment: updated });
     }
 
-    const delta = Number(payload?.delta ?? 1);
-    const step = delta < 0 ? -1 : 1;
-    const nextVotes = Math.max(0, Number(currentData.upvotes || 0) + step);
-    await targetSnap.ref.set({ upvotes: nextVotes }, { merge: true });
+    // Atomic server-side per-user vote deduplication (prevents duplicate/spoofed votes)
+    const voteDocRef = db
+      .collection("comment_votes")
+      .doc(`${targetSnap.id}_${currentUser.id}`);
+
+    const voteResult = await db.runTransaction(async (tx) => {
+      const [commentFresh, voteSnap] = await Promise.all([
+        tx.get(targetSnap!.ref),
+        tx.get(voteDocRef),
+      ]);
+      const baseVotes = Math.max(
+        0,
+        Number(commentFresh.data()?.upvotes ?? currentData.upvotes ?? 0)
+      );
+      if (voteSnap.exists) {
+        const nextVotes = Math.max(0, baseVotes - 1);
+        tx.delete(voteDocRef);
+        tx.set(targetSnap!.ref, { upvotes: nextVotes }, { merge: true });
+        return { nextVotes, voted: false };
+      }
+      const nextVotes = baseVotes + 1;
+      tx.create(voteDocRef, {
+        comment_id: targetSnap!.id,
+        user_id: currentUser.id,
+        created_at: Timestamp.now(),
+      });
+      tx.set(targetSnap!.ref, { upvotes: nextVotes }, { merge: true });
+      return { nextVotes, voted: true };
+    });
 
     const updated = docToComment(targetSnap.id, {
       ...currentData,
-      upvotes: nextVotes,
+      upvotes: voteResult.nextVotes,
     });
 
-    return NextResponse.json({ ok: true, comment: updated });
+    return NextResponse.json({
+      ok: true,
+      voted: voteResult.voted,
+      comment: updated,
+    });
   } catch (err) {
     return NextResponse.json(
       {

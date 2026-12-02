@@ -21,6 +21,7 @@ export type PublicCacheScope =
   | "sources"
   | "directory"
   | "comments_counts"
+  | "qna"
   | "banidb";
 
 const EPOCH_DOC_ID = "public_cache_epochs";

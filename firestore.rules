@@ -993,8 +993,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Default deny: all other collections (articles, sikhinterest_posts,
-    // comments, reshares, site_state, approved_sources, chitrakari_artworks, etc.)
+    // Default deny: all other collections (articles, revisions, scholar_reviews,
+    // sikhinterest_posts, comments, comment_votes, sangat_questions, answers,
+    // qna_votes, qna_bookmarks, hidden_vichaars, reshares, site_state,
+    // approved_sources, chitrakari_artworks, etc.)
     // are accessed exclusively server-side via Firebase Admin SDK.
     match /{document=**} {
       allow read, write: if false;

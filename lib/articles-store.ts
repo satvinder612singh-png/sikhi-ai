@@ -9,6 +9,10 @@ import {
   clearLocalPublicContentCache,
   invalidatePublicContentCache,
 } from "@/lib/public-content-cache";
+import {
+  sanitizeCitationsList,
+  type StructuredCitation,
+} from "@/lib/citations";
 
 export { verifyFounderAdminHeader };
 
@@ -30,6 +34,8 @@ export interface ArticleRecord {
   author_name: string;
   source_name: string;
   source_url: string | null;
+  citations?: StructuredCitation[];
+  current_revision_number?: number;
   category: string;
   tags: string[];
   status: ArticleStatus;
@@ -135,22 +141,48 @@ export const DEFAULT_APPROVED_SOURCES: ApprovedSourceRecord[] = [
   },
 ];
 
+export interface ArticleRevisionRecord {
+  id: string;
+  revision_number: number;
+  title: string;
+  summary_short: string;
+  source_name: string;
+  source_url: string | null;
+  citations_count: number;
+  author_id: string | null;
+  author_name: string;
+  created_at: string;
+}
+
 export function hasSubstantiveArticleEdit(
   existing: Pick<
     ArticleRecord,
-    "title" | "summary_short" | "content_markdown" | "source_name" | "source_url"
+    | "title"
+    | "summary_short"
+    | "content_markdown"
+    | "source_name"
+    | "source_url"
+    | "citations"
   >,
   next: Pick<
     ArticleRecord,
-    "title" | "summary_short" | "content_markdown" | "source_name" | "source_url"
+    | "title"
+    | "summary_short"
+    | "content_markdown"
+    | "source_name"
+    | "source_url"
+    | "citations"
   >
 ): boolean {
+  const prevCits = JSON.stringify(existing.citations || []);
+  const nextCits = JSON.stringify(next.citations || []);
   return (
     existing.title.trim() !== next.title.trim() ||
     existing.summary_short.trim() !== next.summary_short.trim() ||
     existing.content_markdown.trim() !== next.content_markdown.trim() ||
     existing.source_name.trim() !== next.source_name.trim() ||
-    (existing.source_url || "").trim() !== (next.source_url || "").trim()
+    (existing.source_url || "").trim() !== (next.source_url || "").trim() ||
+    prevCits !== nextCits
   );
 }
 
@@ -216,6 +248,12 @@ function docToArticle(
     author_name: String(data.author_name || "Sangat Contributor"),
     source_name: String(data.source_name || "SikhStacks Original"),
     source_url: typeof data.source_url === "string" ? data.source_url : null,
+    citations: sanitizeCitationsList(data.citations),
+    current_revision_number:
+      Number.isInteger(Number(data.current_revision_number)) &&
+      Number(data.current_revision_number) >= 1
+        ? Number(data.current_revision_number)
+        : 1,
     category: String(data.category || "Research & Essay"),
     tags,
     status,
@@ -453,6 +491,13 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       new Date(article.updated_at || Date.now())
     );
 
+    const revNumber =
+      Number.isInteger(Number(article.current_revision_number)) &&
+      Number(article.current_revision_number) >= 1
+        ? Number(article.current_revision_number)
+        : 1;
+    const safeCitations = sanitizeCitationsList(article.citations);
+
     const batch = db.batch();
     batch.set(
       docRef,
@@ -470,6 +515,8 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
         author_name: article.author_name,
         source_name: article.source_name,
         source_url: article.source_url,
+        citations: safeCitations,
+        current_revision_number: revNumber,
         category: article.category,
         tags: article.tags,
         status: article.status,
@@ -503,11 +550,38 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       },
       { merge: true }
     );
+    // Lightweight revision snapshot (preserves original authorship & citation trail)
+    batch.set(
+      docRef.collection("revisions").doc(`rev_${revNumber}`),
+      {
+        id: `rev_${revNumber}`,
+        revision_number: revNumber,
+        title: article.title,
+        summary_short: article.summary_short,
+        content_markdown: article.content_markdown,
+        source_name: article.source_name,
+        source_url: article.source_url,
+        citations: safeCitations,
+        citations_count: safeCitations.length,
+        author_id: article.author_id,
+        author_name: article.author_name,
+        created_at: updatedTs,
+      },
+      { merge: true }
+    );
     addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
     await batch.commit();
 
     clearLocalPublicContentCache("articles", "comments_counts");
-    return { ok: true, article, backend: "firestore" };
+    return {
+      ok: true,
+      article: {
+        ...article,
+        citations: safeCitations,
+        current_revision_number: revNumber,
+      },
+      backend: "firestore",
+    };
   } catch (err) {
     return {
       ok: false,
@@ -515,6 +589,40 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       backend: "firestore",
       error: err instanceof Error ? err.message : "Failed to save article.",
     };
+  }
+}
+
+export async function listArticleRevisions(
+  articleId: string,
+  maxItems = 15
+): Promise<ArticleRevisionRecord[]> {
+  const { db } = getSafeAdminDb();
+  if (!db || !articleId) return [];
+  try {
+    const snap = await db
+      .collection("articles")
+      .doc(articleId)
+      .collection("revisions")
+      .orderBy("revision_number", "desc")
+      .limit(Math.min(30, Math.max(1, maxItems)))
+      .get();
+    return snap.docs.map((d) => {
+      const data = (d.data() || {}) as Record<string, unknown>;
+      return {
+        id: d.id,
+        revision_number: Number(data.revision_number || 1),
+        title: String(data.title || "Untitled"),
+        summary_short: String(data.summary_short || ""),
+        source_name: String(data.source_name || "SikhStacks Original"),
+        source_url: typeof data.source_url === "string" ? data.source_url : null,
+        citations_count: Number(data.citations_count || 0),
+        author_id: typeof data.author_id === "string" ? data.author_id : null,
+        author_name: String(data.author_name || "Sangat Contributor"),
+        created_at: serializeTimestamp(data.created_at),
+      };
+    });
+  } catch {
+    return [];
   }
 }
 

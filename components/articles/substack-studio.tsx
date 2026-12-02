@@ -12,10 +12,14 @@ import {
   getVerifiedAdminToken,
 } from "@/components/editable-heritage-image";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
+import { CitationsEditor } from "@/components/articles/citations-editor";
+import { useCurrentUserRole } from "@/lib/admin-command";
+import type { StructuredCitation } from "@/lib/citations";
 import type {
   ApprovedSourceRecord,
   ArticleRecord,
   ArticleStatus,
+  PublicationTier,
 } from "@/lib/articles-store";
 
 const CATEGORIES = [
@@ -35,6 +39,10 @@ export function SubstackPublishingStudio() {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [isAdmin, setIsAdmin] = useState(false);
+  const { isScholar } = useCurrentUserRole();
+  const [citations, setCitations] = useState<StructuredCitation[]>([]);
+  const [publicationTier, setPublicationTier] =
+    useState<PublicationTier>("community");
   const [approvedSources, setApprovedSources] = useState<ApprovedSourceRecord[]>(
     []
   );
@@ -126,6 +134,10 @@ export function SubstackPublishingStudio() {
     setSourceUrl(art.source_url || "");
     setCategory(art.category || CATEGORIES[0]);
     setTagsInput((art.tags || []).join(", "));
+    setCitations(Array.isArray(art.citations) ? art.citations : []);
+    setPublicationTier(
+      art.publication_tier === "scholarly" ? "scholarly" : "community"
+    );
     setStatusMessage(null);
   }, []);
 
@@ -245,6 +257,8 @@ export function SubstackPublishingStudio() {
           author_name: authorName.trim() || "Learn Sikhi Contributor",
           source_name: sourceName.trim() || "Learn Sikhi Original",
           source_url: sourceUrl.trim() || null,
+          citations,
+          publication_tier: isScholar || isAdmin ? publicationTier : "community",
           category,
           tags: tagsInput,
           status: targetStatus,
@@ -299,6 +313,8 @@ export function SubstackPublishingStudio() {
     setCoverImageUrl("");
     setSourceName("Learn Sikhi Original");
     setSourceUrl("");
+    setCitations([]);
+    setPublicationTier("community");
     setTagsInput("");
     setStatusMessage(null);
     setUploadError(null);
@@ -677,6 +693,48 @@ export function SubstackPublishingStudio() {
 
             {/* Right Sidebar: Verified Citation Metadata + Writer's Drafts */}
             <aside className="lg:col-span-4 space-y-6">
+              <CitationsEditor
+                citations={citations}
+                onChange={setCitations}
+                onInsertMarkdown={insertSnippet}
+              />
+
+              {(isScholar || isAdmin) && (
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="sanctuary-glass rounded-[var(--radius-card)] border p-4 space-y-2"
+                >
+                  <label className="block text-xs font-bold uppercase tracking-wider">
+                    Publication Classification
+                  </label>
+                  <select
+                    value={publicationTier}
+                    onChange={(e) =>
+                      setPublicationTier(e.target.value as PublicationTier)
+                    }
+                    style={{
+                      backgroundColor: "var(--theme-card-darker)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-xl border px-3 py-2 text-xs font-semibold"
+                  >
+                    <option value="community">Community Publication</option>
+                    <option value="scholarly">Scholarly Publication</option>
+                  </select>
+                  <p
+                    style={{ color: "var(--theme-text-muted)" }}
+                    className="text-[11px] leading-snug"
+                  >
+                    Scholarly publications are not automatically marked
+                    independently reviewed; another Verified Scholar must review
+                    them.
+                  </p>
+                </div>
+              )}
+
               <div
                 style={{
                   backgroundColor: "var(--bg-surface)",
