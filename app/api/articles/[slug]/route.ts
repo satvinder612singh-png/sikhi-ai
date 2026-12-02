@@ -15,6 +15,7 @@ import {
   getVerifiedUserWithRole,
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
+import { sanitizeCitationsList } from "@/lib/citations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -280,6 +281,10 @@ export async function PATCH(
         ? body.source_url.trim()
         : null
       : existing.source_url;
+  const nextCitations =
+    canEditContent && body.citations !== undefined
+      ? sanitizeCitationsList(body.citations)
+      : existing.citations || [];
 
   const substantiveChange = hasSubstantiveArticleEdit(existing, {
     title: nextTitle,
@@ -287,7 +292,10 @@ export async function PATCH(
     content_markdown: nextContent,
     source_name: nextSourceName,
     source_url: nextSourceUrl,
+    citations: nextCitations,
   });
+  const nextRevisionNumber =
+    (existing.current_revision_number || 1) + (substantiveChange ? 1 : 0);
 
   // Substantive edits to an independently reviewed article ALWAYS invalidate
   // the prior independent review until another independent scholar reviews it.
@@ -319,6 +327,8 @@ export async function PATCH(
         : existing.cover_image_url,
     source_name: nextSourceName,
     source_url: nextSourceUrl,
+    citations: nextCitations,
+    current_revision_number: nextRevisionNumber,
     category:
       canEditContent && typeof body.category === "string" && body.category.trim()
         ? body.category.trim()

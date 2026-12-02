@@ -1,12 +1,14 @@
 "use client";
 
 import React from "react";
+import { sanitizeMarkdownHref } from "@/lib/citations";
 
 const GURMUKHI_RE = /[\u0A00-\u0A7F]/;
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  const tokenRe = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+  const tokenRe =
+    /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]\n]+\]\([^)\s]+\)|\[\^[a-zA-Z0-9_-]{1,20}\])/g;
   let lastIdx = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -41,6 +43,43 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
           {token.slice(1, -1)}
         </code>
       );
+    } else if (token.startsWith("[^") && token.endsWith("]")) {
+      const fnId = token.slice(2, -1);
+      parts.push(
+        <sup key={`fn-${key++}`} className="mx-0.5">
+          <a
+            href={`#fn-${encodeURIComponent(fnId)}`}
+            id={`fnref-${encodeURIComponent(fnId)}`}
+            style={{ color: "var(--accent-text, var(--accent-primary))" }}
+            className="font-bold hover:underline"
+          >
+            [{fnId}]
+          </a>
+        </sup>
+      );
+    } else if (token.startsWith("[") && token.includes("](") && token.endsWith(")")) {
+      const splitIdx = token.indexOf("](");
+      const label = token.slice(1, splitIdx);
+      const rawUrl = token.slice(splitIdx + 2, -1);
+      const safeHref = sanitizeMarkdownHref(rawUrl);
+      if (safeHref) {
+        const isExternal = /^https?:\/\//i.test(safeHref);
+        parts.push(
+          <a
+            key={`a-${key++}`}
+            href={safeHref}
+            target={isExternal ? "_blank" : undefined}
+            rel={isExternal ? "noopener noreferrer nofollow" : undefined}
+            style={{ color: "var(--accent-text, var(--accent-primary))" }}
+            className="underline underline-offset-2 hover:opacity-80 break-words"
+          >
+            {label}
+          </a>
+        );
+      } else {
+        // Unsafe URL scheme (e.g., javascript:, data:) rendered strictly as plain text
+        parts.push(label);
+      }
     }
     lastIdx = match.index + token.length;
   }
@@ -52,7 +91,19 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
 }
 
 export function ArticleMarkdownRenderer({ content }: { content: string }) {
-  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const rawLines = content.replace(/\r\n/g, "\n").split("\n");
+  const footnotes: { id: string; text: string }[] = [];
+  const lines: string[] = [];
+
+  // Extract Markdown footnote definitions (`[^1]: Footnote text`)
+  for (const line of rawLines) {
+    const fnMatch = line.match(/^\[\^([a-zA-Z0-9_-]{1,20})\]:\s*(.+)$/);
+    if (fnMatch) {
+      footnotes.push({ id: fnMatch[1], text: fnMatch[2].trim() });
+    } else {
+      lines.push(line);
+    }
+  }
   const blocks: React.ReactNode[] = [];
   let i = 0;
   let blockKey = 0;
@@ -320,5 +371,38 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
     );
   }
 
-  return <div className="space-y-4 prose-reading min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{blocks}</div>;
+  return (
+    <div className="space-y-4 prose-reading min-w-0 max-w-full break-words [overflow-wrap:anywhere]">
+      {blocks}
+      {footnotes.length > 0 && (
+        <section
+          aria-label="Footnotes"
+          style={{ borderColor: "var(--border-subtle)" }}
+          className="mt-8 pt-5 border-t space-y-2"
+        >
+          <p className="text-xs font-extrabold uppercase tracking-wider opacity-70">
+            Footnotes
+          </p>
+          <ol className="space-y-1.5 text-xs sm:text-sm leading-relaxed">
+            {footnotes.map((fn) => (
+              <li
+                key={fn.id}
+                id={`fn-${encodeURIComponent(fn.id)}`}
+                className="flex items-start gap-2"
+              >
+                <a
+                  href={`#fnref-${encodeURIComponent(fn.id)}`}
+                  style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                  className="font-bold shrink-0 hover:underline"
+                >
+                  [{fn.id}]
+                </a>
+                <span>{renderInlineMarkdown(fn.text)}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
 }

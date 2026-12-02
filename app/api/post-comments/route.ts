@@ -9,6 +9,7 @@ import {
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
+import { rateLimit } from "@/lib/rate-limit";
 import {
   addCacheEpochBumpToBatch,
   clearLocalPublicContentCache,
@@ -139,6 +140,20 @@ export async function GET(req: NextRequest) {
 
   try {
     const parentCol = await resolveParentCollection(db, postId);
+    // Do not expose comments belonging to hidden or unpublished articles
+    if (parentCol === "articles") {
+      const artSnap = await db.collection("articles").doc(postId).get();
+      const artStatus = String(artSnap.data()?.status || "published");
+      if (artStatus !== "published") {
+        const auth = await getVerifiedUserWithRole(req);
+        if (!auth.isModerator && !auth.isAdmin) {
+          return NextResponse.json(
+            { ok: false, error: "Article not found." },
+            { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+          );
+        }
+      }
+    }
     const snap = parentCol
       ? await db
           .collection(parentCol)
@@ -292,6 +307,14 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
+  const rl = rateLimit(`comment_patch:${currentUser.id}`, 30, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
+
   const { db, error } = getSafeAdminDb();
   if (!db) {
     return NextResponse.json({ ok: false, error }, { status: 500 });
@@ -399,17 +422,46 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ ok: true, comment: updated });
     }
 
-    const delta = Number(payload?.delta ?? 1);
-    const step = delta < 0 ? -1 : 1;
-    const nextVotes = Math.max(0, Number(currentData.upvotes || 0) + step);
-    await targetSnap.ref.set({ upvotes: nextVotes }, { merge: true });
+    // Atomic server-side per-user vote deduplication (prevents duplicate/spoofed votes)
+    const voteDocRef = db
+      .collection("comment_votes")
+      .doc(`${targetSnap.id}_${currentUser.id}`);
+
+    const voteResult = await db.runTransaction(async (tx) => {
+      const [commentFresh, voteSnap] = await Promise.all([
+        tx.get(targetSnap!.ref),
+        tx.get(voteDocRef),
+      ]);
+      const baseVotes = Math.max(
+        0,
+        Number(commentFresh.data()?.upvotes ?? currentData.upvotes ?? 0)
+      );
+      if (voteSnap.exists) {
+        const nextVotes = Math.max(0, baseVotes - 1);
+        tx.delete(voteDocRef);
+        tx.set(targetSnap!.ref, { upvotes: nextVotes }, { merge: true });
+        return { nextVotes, voted: false };
+      }
+      const nextVotes = baseVotes + 1;
+      tx.create(voteDocRef, {
+        comment_id: targetSnap!.id,
+        user_id: currentUser.id,
+        created_at: Timestamp.now(),
+      });
+      tx.set(targetSnap!.ref, { upvotes: nextVotes }, { merge: true });
+      return { nextVotes, voted: true };
+    });
 
     const updated = docToComment(targetSnap.id, {
       ...currentData,
-      upvotes: nextVotes,
+      upvotes: voteResult.nextVotes,
     });
 
-    return NextResponse.json({ ok: true, comment: updated });
+    return NextResponse.json({
+      ok: true,
+      voted: voteResult.voted,
+      comment: updated,
+    });
   } catch (err) {
     return NextResponse.json(
       {

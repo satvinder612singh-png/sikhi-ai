@@ -7,6 +7,7 @@ import { MotionConfig, motion } from "framer-motion";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
+import { ScholarReviewsPanel } from "@/components/articles/scholar-reviews-panel";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
@@ -307,6 +308,15 @@ export default function ArticleReaderPage() {
                 </footer>
               </div>
             </motion.article>
+          )}
+
+          {article && (
+            <ScholarReviewsPanel
+              articleSlug={article.slug}
+              articleAuthorId={article.author_id}
+              citations={article.citations || []}
+              currentRevision={article.current_revision_number || 1}
+            />
           )}
 
           {article && <ThreadedComments postId={article.id} />}

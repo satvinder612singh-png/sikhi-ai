@@ -2232,6 +2232,14 @@ function SangatHubContent() {
                 </button>
               );
             })}
+            <Link
+              href="/qna"
+              style={{ color: "var(--accent-text, var(--accent-primary))" }}
+              className="shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors duration-150 inline-flex items-center gap-1.5 hover:opacity-85"
+            >
+              <MessageSquare className="w-4 h-4" />
+              Ask the Sangat
+            </Link>
           </div>
         </div>
 

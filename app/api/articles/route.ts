@@ -27,6 +27,7 @@ import {
   invalidatePublicContentCache,
   setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
+import { sanitizeCitationsList } from "@/lib/citations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -250,6 +251,10 @@ export async function POST(req: Request) {
 
   const nextSourceName =
     String(body.source_name || "").trim() || "Learn Sikhi Original";
+  const nextCitations =
+    body.citations !== undefined
+      ? sanitizeCitationsList(body.citations)
+      : existingArticle?.citations || [];
   const substantiveEdit = existingArticle
     ? hasSubstantiveArticleEdit(existingArticle, {
         title,
@@ -257,11 +262,15 @@ export async function POST(req: Request) {
         content_markdown: contentMarkdown,
         source_name: nextSourceName,
         source_url: validatedSourceUrl,
+        citations: nextCitations,
       })
     : false;
   const reviewInvalidated = Boolean(
     existingArticle?.review_status === "independently_reviewed" && substantiveEdit
   );
+  const nextRevisionNumber = existingArticle
+    ? (existingArticle.current_revision_number || 1) + (substantiveEdit ? 1 : 0)
+    : 1;
 
   const reviewStatus: EditorialReviewStatus =
     finalStatus === "pending_review"
@@ -294,6 +303,8 @@ export async function POST(req: Request) {
       "Learn Sikhi Contributor",
     source_name: nextSourceName,
     source_url: validatedSourceUrl,
+    citations: nextCitations,
+    current_revision_number: nextRevisionNumber,
     category: String(body.category || "").trim() || "Gurbani Research",
     tags,
     status: finalStatus,
