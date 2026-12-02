@@ -47,6 +47,38 @@ export const LICENSING_LABELS: Record<LicensingStatus, string> = {
 
 export type LibraryWorkStatus = "approved" | "pending_review" | "hidden";
 
+export type LibraryReviewKind =
+  | "independent_scholarly_review"
+  | "administrative_publication";
+
+export interface PuratanPendingRevision {
+  id: string;
+  kind: "add_edition" | "update_metadata";
+  proposed_edition?: PuratanEditionRecord | null;
+  proposed_metadata?: {
+    title_english?: string;
+    title_gurmukhi?: string;
+    author?: string;
+    category?: LibraryCategory;
+    composition_date?: string;
+    edition_publication_date?: string;
+    publisher?: string;
+    language_script?: string;
+    manuscript_archive_ref?: string;
+    source_url?: string | null;
+    source_kind?: LibrarySourceKind;
+    licensing_status?: LicensingStatus;
+    summary?: string;
+    historical_context?: string;
+    scholarly_notes?: string;
+    disputed_notes?: string;
+  } | null;
+  change_note?: string | null;
+  submitted_by_uid: string;
+  submitted_by_name: string;
+  submitted_at: string;
+}
+
 export interface PuratanChapterSample {
   title: string;
   reference: string;
@@ -104,8 +136,26 @@ export interface PuratanLibraryWorkRecord {
   reviewed_by_uid?: string | null;
   reviewed_by_name?: string | null;
   reviewed_at?: string | null;
+  review_kind?: LibraryReviewKind | null;
+  independently_reviewed?: boolean;
+  pending_revision?: PuratanPendingRevision | null;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * Strips unapproved pending revisions before returning a library work on any
+ * public endpoint, ensuring approved resources stay live without leaking
+ * unreviewed edits.
+ */
+export function stripPrivateLibraryFields(
+  work: PuratanLibraryWorkRecord
+): PuratanLibraryWorkRecord {
+  if (!work.pending_revision) return work;
+  return {
+    ...work,
+    pending_revision: null,
+  };
 }
 
 const VALID_SOURCE_KINDS = new Set<LibrarySourceKind>([

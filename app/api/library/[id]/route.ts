@@ -18,9 +18,12 @@ import {
   normalizeSourceKind,
   sanitizeArchiveEmbedUrl,
   sanitizeEditionsList,
+  stripPrivateLibraryFields,
+  type LibraryReviewKind,
   type LibraryWorkStatus,
   type PuratanEditionRecord,
   type PuratanLibraryWorkRecord,
+  type PuratanPendingRevision,
 } from "@/lib/puratan-library";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -85,6 +88,18 @@ async function loadWorkById(
           reviewed_at: data.reviewed_at
             ? serializeTimestamp(data.reviewed_at)
             : null,
+          review_kind:
+            data.review_kind === "independent_scholarly_review" ||
+            data.review_kind === "administrative_publication"
+              ? (data.review_kind as LibraryReviewKind)
+              : null,
+          independently_reviewed:
+            data.review_kind === "independent_scholarly_review" ||
+            data.independently_reviewed === true,
+          pending_revision:
+            data.pending_revision && typeof data.pending_revision === "object"
+              ? (data.pending_revision as PuratanPendingRevision)
+              : null,
           created_at: serializeTimestamp(data.created_at),
           updated_at: serializeTimestamp(data.updated_at || data.created_at),
         },
@@ -131,8 +146,16 @@ export async function GET(
     );
   }
 
+  const canSeePendingRevision =
+    auth.canReviewEditorial ||
+    (Boolean(auth.user?.id) &&
+      work.pending_revision?.submitted_by_uid === auth.user?.id);
+
   return NextResponse.json(
-    { ok: true, work },
+    {
+      ok: true,
+      work: canSeePendingRevision ? work : stripPrivateLibraryFields(work),
+    },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
 }
@@ -194,15 +217,96 @@ export async function PATCH(
   const nowTs = Timestamp.now();
   const docRef = db.collection("puratan_library").doc(work.id);
 
-  // 1. Editorial Approval (independent reviewer only — blocks self-approval!)
-  if (action === "approve") {
+  // 1. Editorial Approval (new entry OR pending revision on an already-approved work)
+  // - Non-Founder submitters are strictly blocked from self-approving (403).
+  // - Founder self-approval records `administrative_publication` (`independently_reviewed: false`),
+  //   NEVER `independent_scholarly_review`.
+  if (action === "approve" || action === "approve_revision") {
     if (!auth.canReviewEditorial) {
       return NextResponse.json(
         { ok: false, error: "Forbidden: Editorial review privileges required." },
         { status: 403 }
       );
     }
-    if (work.submitted_by_uid && work.submitted_by_uid === auth.user.id && !auth.isAdmin) {
+
+    // Case A: Approving a pending revision while the approved work stayed live
+    if (work.status === "approved" && work.pending_revision) {
+      const rev = work.pending_revision;
+      const isSelfApproval =
+        Boolean(rev.submitted_by_uid) && rev.submitted_by_uid === auth.user.id;
+      if (isSelfApproval && !auth.isAdmin) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Forbidden: Submitters cannot approve their own pending library revision.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const reviewKind: LibraryReviewKind = isSelfApproval
+        ? "administrative_publication"
+        : "independent_scholarly_review";
+      const independentlyReviewed = reviewKind === "independent_scholarly_review";
+
+      let mergedWork: PuratanLibraryWorkRecord = { ...work };
+      if (rev.kind === "add_edition" && rev.proposed_edition) {
+        mergedWork = {
+          ...mergedWork,
+          editions: [...mergedWork.editions, rev.proposed_edition].slice(0, 15),
+        };
+      } else if (rev.kind === "update_metadata" && rev.proposed_metadata) {
+        mergedWork = {
+          ...mergedWork,
+          ...rev.proposed_metadata,
+        };
+      }
+
+      const finalizedWork: PuratanLibraryWorkRecord = {
+        ...mergedWork,
+        status: "approved",
+        pending_revision: null,
+        reviewed_by_uid: auth.user.id,
+        reviewed_by_name: actorName,
+        reviewed_at: nowTs.toDate().toISOString(),
+        review_kind: reviewKind,
+        independently_reviewed: independentlyReviewed,
+        updated_at: nowTs.toDate().toISOString(),
+      };
+
+      const batch = db.batch();
+      batch.set(
+        docRef,
+        {
+          ...finalizedWork,
+          reviewed_at: nowTs,
+          updated_at: nowTs,
+        },
+        { merge: true }
+      );
+      addCacheEpochBumpToBatch(db, batch, "library");
+      await batch.commit();
+      clearLocalPublicContentCache("library");
+
+      await writeServerModerationLog({
+        action: "library_approve_revision",
+        targetType: "puratan_library",
+        targetId: work.id,
+        reason: `Approved pending ${rev.kind} revision for "${work.title_english}" (${reviewKind})`,
+        moderatorUid: auth.user.id,
+        moderatorName: actorName,
+        moderatorRole: auth.role,
+        reversible: true,
+      });
+
+      return NextResponse.json({ ok: true, work: finalizedWork });
+    }
+
+    // Case B: Approving a brand-new pending_review submission
+    const isSelfApproval =
+      Boolean(work.submitted_by_uid) && work.submitted_by_uid === auth.user.id;
+    if (isSelfApproval && !auth.isAdmin) {
       return NextResponse.json(
         {
           ok: false,
@@ -213,15 +317,23 @@ export async function PATCH(
       );
     }
 
+    const reviewKind: LibraryReviewKind = isSelfApproval
+      ? "administrative_publication"
+      : "independent_scholarly_review";
+    const independentlyReviewed = reviewKind === "independent_scholarly_review";
+
     const batch = db.batch();
     batch.set(
       docRef,
       {
         ...work,
         status: "approved",
+        pending_revision: null,
         reviewed_by_uid: auth.user.id,
         reviewed_by_name: actorName,
         reviewed_at: nowTs,
+        review_kind: reviewKind,
+        independently_reviewed: independentlyReviewed,
         updated_at: nowTs,
       },
       { merge: true }
@@ -234,7 +346,7 @@ export async function PATCH(
       action: "library_approve_work",
       targetType: "puratan_library",
       targetId: work.id,
-      reason: `Approved library entry "${work.title_english}"`,
+      reason: `Approved library entry "${work.title_english}" (${reviewKind})`,
       moderatorUid: auth.user.id,
       moderatorName: actorName,
       moderatorRole: auth.role,
@@ -246,10 +358,56 @@ export async function PATCH(
       work: {
         ...work,
         status: "approved",
+        pending_revision: null,
         reviewed_by_uid: auth.user.id,
         reviewed_by_name: actorName,
         reviewed_at: nowTs.toDate().toISOString(),
+        review_kind: reviewKind,
+        independently_reviewed: independentlyReviewed,
       },
+    });
+  }
+
+  // 1b. Reject Pending Revision without affecting the live approved work
+  if (action === "reject_revision") {
+    if (!auth.canReviewEditorial) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Editorial review privileges required." },
+        { status: 403 }
+      );
+    }
+    const reason = String(body.reason || "Revision declined during editorial review")
+      .trim()
+      .slice(0, 400);
+
+    const batch = db.batch();
+    batch.set(
+      docRef,
+      {
+        ...work,
+        pending_revision: null,
+        updated_at: nowTs,
+      },
+      { merge: true }
+    );
+    addCacheEpochBumpToBatch(db, batch, "library");
+    await batch.commit();
+    clearLocalPublicContentCache("library");
+
+    await writeServerModerationLog({
+      action: "library_reject_revision",
+      targetType: "puratan_library",
+      targetId: work.id,
+      reason,
+      moderatorUid: auth.user.id,
+      moderatorName: actorName,
+      moderatorRole: auth.role,
+      reversible: true,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      work: { ...work, pending_revision: null },
     });
   }
 
@@ -355,18 +513,68 @@ export async function PATCH(
           : null,
     };
 
-    const nextEditions = [...work.editions, newEdition].slice(0, 15);
-    const nextStatus: LibraryWorkStatus = auth.isAdmin
-      ? work.status
-      : "pending_review";
+    // If the work is already approved, keep it LIVE and store the proposed edition
+    // in `pending_revision` so published resources are never interrupted while awaiting review.
+    if (work.status === "approved") {
+      const pendingRevision: PuratanPendingRevision = {
+        id: `rev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: "add_edition",
+        proposed_edition: newEdition,
+        proposed_metadata: null,
+        change_note:
+          typeof body.change_note === "string" && body.change_note.trim()
+            ? body.change_note.trim().slice(0, 300)
+            : `Proposed additional edition: ${label}`,
+        submitted_by_uid: auth.user.id,
+        submitted_by_name: actorName,
+        submitted_at: nowTs.toDate().toISOString(),
+      };
 
+      const batch = db.batch();
+      batch.set(
+        docRef,
+        {
+          ...work,
+          status: "approved",
+          pending_revision: pendingRevision,
+          updated_at: nowTs,
+        },
+        { merge: true }
+      );
+      addCacheEpochBumpToBatch(db, batch, "library");
+      await batch.commit();
+      clearLocalPublicContentCache("library");
+
+      await writeServerModerationLog({
+        action: "library_propose_edition",
+        targetType: "puratan_library",
+        targetId: work.id,
+        reason: `Proposed edition "${label}" (stored as pending_revision; live work preserved)`,
+        moderatorUid: auth.user.id,
+        moderatorName: actorName,
+        moderatorRole: auth.role,
+        reversible: true,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        work: {
+          ...work,
+          status: "approved",
+          pending_revision: pendingRevision,
+        },
+      });
+    }
+
+    // For a not-yet-published pending_review work, append directly to editions
+    const nextEditions = [...work.editions, newEdition].slice(0, 15);
     const batch = db.batch();
     batch.set(
       docRef,
       {
         ...work,
         editions: nextEditions,
-        status: nextStatus,
+        status: work.status,
         submitted_by_uid: auth.user.id,
         submitted_by_name: actorName,
         updated_at: nowTs,
@@ -381,7 +589,7 @@ export async function PATCH(
       action: "library_add_edition",
       targetType: "puratan_library",
       targetId: work.id,
-      reason: `Added edition "${label}" (${nextStatus})`,
+      reason: `Added edition "${label}" to draft (${work.status})`,
       moderatorUid: auth.user.id,
       moderatorName: actorName,
       moderatorRole: auth.role,
@@ -390,7 +598,7 @@ export async function PATCH(
 
     return NextResponse.json({
       ok: true,
-      work: { ...work, editions: nextEditions, status: nextStatus },
+      work: { ...work, editions: nextEditions, status: work.status },
     });
   }
 
@@ -406,64 +614,121 @@ export async function PATCH(
       );
     }
 
+    const proposedMetadata: NonNullable<PuratanPendingRevision["proposed_metadata"]> = {};
+    if (typeof body.title_english === "string" && body.title_english.trim()) {
+      proposedMetadata.title_english = body.title_english.trim().slice(0, 220);
+    }
+    if (typeof body.title_gurmukhi === "string") {
+      proposedMetadata.title_gurmukhi = body.title_gurmukhi.trim().slice(0, 220);
+    }
+    if (typeof body.author === "string" && body.author.trim()) {
+      proposedMetadata.author = body.author.trim().slice(0, 180);
+    }
+    if (typeof body.category === "string" && body.category.trim()) {
+      proposedMetadata.category = normalizeLibraryCategory(body.category);
+    }
+    if (typeof body.composition_date === "string") {
+      proposedMetadata.composition_date = body.composition_date.trim().slice(0, 120);
+    }
+    if (typeof body.edition_publication_date === "string") {
+      proposedMetadata.edition_publication_date = body.edition_publication_date
+        .trim()
+        .slice(0, 120);
+    }
+    if (typeof body.publisher === "string") {
+      proposedMetadata.publisher = body.publisher.trim().slice(0, 180);
+    }
+    if (typeof body.language_script === "string") {
+      proposedMetadata.language_script = body.language_script.trim().slice(0, 140);
+    }
+    if (typeof body.manuscript_archive_ref === "string") {
+      proposedMetadata.manuscript_archive_ref = body.manuscript_archive_ref
+        .trim()
+        .slice(0, 220);
+    }
+    if (body.source_url !== undefined) {
+      proposedMetadata.source_url = sanitizeSafeExternalUrl(body.source_url);
+    }
+    if (body.source_kind) {
+      proposedMetadata.source_kind = normalizeSourceKind(body.source_kind);
+    }
+    if (body.licensing_status) {
+      proposedMetadata.licensing_status = normalizeLicensingStatus(
+        body.licensing_status
+      );
+    }
+    if (typeof body.summary === "string" && body.summary.trim()) {
+      proposedMetadata.summary = body.summary.trim().slice(0, 1200);
+    }
+    if (typeof body.historical_context === "string") {
+      proposedMetadata.historical_context = body.historical_context
+        .trim()
+        .slice(0, 1500);
+    }
+    if (typeof body.scholarly_notes === "string") {
+      proposedMetadata.scholarly_notes = body.scholarly_notes
+        .trim()
+        .slice(0, 1500);
+    }
+    if (typeof body.disputed_notes === "string") {
+      proposedMetadata.disputed_notes = body.disputed_notes.trim().slice(0, 1500);
+    }
+
+    // Keep already-approved works LIVE and store metadata proposals in `pending_revision`
+    if (work.status === "approved") {
+      const pendingRevision: PuratanPendingRevision = {
+        id: `rev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: "update_metadata",
+        proposed_edition: null,
+        proposed_metadata: proposedMetadata,
+        change_note:
+          typeof body.change_note === "string" && body.change_note.trim()
+            ? body.change_note.trim().slice(0, 300)
+            : "Proposed bibliographic metadata update",
+        submitted_by_uid: auth.user.id,
+        submitted_by_name: actorName,
+        submitted_at: nowTs.toDate().toISOString(),
+      };
+
+      const batch = db.batch();
+      batch.set(
+        docRef,
+        {
+          ...work,
+          status: "approved",
+          pending_revision: pendingRevision,
+          updated_at: nowTs,
+        },
+        { merge: true }
+      );
+      addCacheEpochBumpToBatch(db, batch, "library");
+      await batch.commit();
+      clearLocalPublicContentCache("library");
+
+      await writeServerModerationLog({
+        action: "library_propose_metadata_update",
+        targetType: "puratan_library",
+        targetId: work.id,
+        reason: `Proposed metadata revision (stored as pending_revision; live work preserved)`,
+        moderatorUid: auth.user.id,
+        moderatorName: actorName,
+        moderatorRole: auth.role,
+        reversible: true,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        work: {
+          ...work,
+          status: "approved",
+          pending_revision: pendingRevision,
+        },
+      });
+    }
+
     const nextWork: PuratanLibraryWorkRecord = {
       ...work,
-      title_english:
-        typeof body.title_english === "string" && body.title_english.trim()
-          ? body.title_english.trim().slice(0, 220)
-          : work.title_english,
-      title_gurmukhi:
-        typeof body.title_gurmukhi === "string"
-          ? body.title_gurmukhi.trim().slice(0, 220)
-          : work.title_gurmukhi,
-      author:
-        typeof body.author === "string" && body.author.trim()
-          ? body.author.trim().slice(0, 180)
-          : work.author,
-      composition_date:
-        typeof body.composition_date === "string"
-          ? body.composition_date.trim().slice(0, 120)
-          : work.composition_date,
-      edition_publication_date:
-        typeof body.edition_publication_date === "string"
-          ? body.edition_publication_date.trim().slice(0, 120)
-          : work.edition_publication_date,
-      publisher:
-        typeof body.publisher === "string"
-          ? body.publisher.trim().slice(0, 180)
-          : work.publisher,
-      language_script:
-        typeof body.language_script === "string"
-          ? body.language_script.trim().slice(0, 140)
-          : work.language_script,
-      manuscript_archive_ref:
-        typeof body.manuscript_archive_ref === "string"
-          ? body.manuscript_archive_ref.trim().slice(0, 220)
-          : work.manuscript_archive_ref,
-      source_url:
-        body.source_url !== undefined
-          ? sanitizeSafeExternalUrl(body.source_url)
-          : work.source_url,
-      source_kind: body.source_kind
-        ? normalizeSourceKind(body.source_kind)
-        : work.source_kind,
-      licensing_status: body.licensing_status
-        ? normalizeLicensingStatus(body.licensing_status)
-        : work.licensing_status,
-      historical_context:
-        typeof body.historical_context === "string"
-          ? body.historical_context.trim().slice(0, 1500)
-          : work.historical_context,
-      scholarly_notes:
-        typeof body.scholarly_notes === "string"
-          ? body.scholarly_notes.trim().slice(0, 1500)
-          : work.scholarly_notes,
-      disputed_notes:
-        typeof body.disputed_notes === "string"
-          ? body.disputed_notes.trim().slice(0, 1500)
-          : work.disputed_notes,
-      // Significant metadata changes by non-Founder scholars require editorial re-approval
-      status: auth.isAdmin ? work.status : "pending_review",
+      ...proposedMetadata,
       submitted_by_uid: auth.user.id,
       submitted_by_name: actorName,
       updated_at: nowTs.toDate().toISOString(),
@@ -486,7 +751,7 @@ export async function PATCH(
       action: "library_update_metadata",
       targetType: "puratan_library",
       targetId: work.id,
-      reason: `Updated bibliographic metadata (${nextWork.status})`,
+      reason: `Updated draft bibliographic metadata (${nextWork.status})`,
       moderatorUid: auth.user.id,
       moderatorName: actorName,
       moderatorRole: auth.role,

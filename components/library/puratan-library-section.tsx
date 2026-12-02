@@ -54,6 +54,164 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
 
   // Scholar submission form state
   const [showSubmit, setShowSubmit] = useState(false);
+
+  // Per-card Scholar inline panel ("add_edition" | "update_metadata")
+  const [cardPanel, setCardPanel] = useState<{
+    workId: string;
+    mode: "add_edition" | "update_metadata";
+  } | null>(null);
+  const [edLabel, setEdLabel] = useState("");
+  const [edKind, setEdKind] = useState<LibrarySourceKind>("translation");
+  const [edDate, setEdDate] = useState("");
+  const [edPublisher, setEdPublisher] = useState("");
+  const [edLang, setEdLang] = useState("");
+  const [edTranslator, setEdTranslator] = useState("");
+  const [edRef, setEdRef] = useState("");
+  const [edUrl, setEdUrl] = useState("");
+  const [edEmbedUrl, setEdEmbedUrl] = useState("");
+  const [edLicensing, setEdLicensing] =
+    useState<LicensingStatus>("public_domain");
+  const [edNotes, setEdNotes] = useState("");
+  const [metaCompDate, setMetaCompDate] = useState("");
+  const [metaEdDate, setMetaEdDate] = useState("");
+  const [metaPublisher, setMetaPublisher] = useState("");
+  const [metaLang, setMetaLang] = useState("");
+  const [metaRef, setMetaRef] = useState("");
+  const [metaUrl, setMetaUrl] = useState("");
+  const [metaContext, setMetaContext] = useState("");
+  const [metaNotes, setMetaNotes] = useState("");
+  const [metaDisputed, setMetaDisputed] = useState("");
+  const [metaChangeNote, setMetaChangeNote] = useState("");
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardMsg, setCardMsg] = useState<{
+    workId: string;
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const openAddEditionPanel = (work: PuratanLibraryWorkRecord) => {
+    setCardMsg(null);
+    setEdLabel("");
+    setEdKind("translation");
+    setEdDate("");
+    setEdPublisher("");
+    setEdLang("");
+    setEdTranslator("");
+    setEdRef("");
+    setEdUrl("");
+    setEdEmbedUrl("");
+    setEdLicensing("public_domain");
+    setEdNotes("");
+    setCardPanel({ workId: work.id, mode: "add_edition" });
+  };
+
+  const openMetadataPanel = (work: PuratanLibraryWorkRecord) => {
+    setCardMsg(null);
+    setMetaCompDate(work.composition_date || "");
+    setMetaEdDate(work.edition_publication_date || "");
+    setMetaPublisher(work.publisher || "");
+    setMetaLang(work.language_script || "");
+    setMetaRef(work.manuscript_archive_ref || "");
+    setMetaUrl(work.source_url || "");
+    setMetaContext(work.historical_context || "");
+    setMetaNotes(work.scholarly_notes || "");
+    setMetaDisputed(work.disputed_notes || "");
+    setMetaChangeNote("");
+    setCardPanel({ workId: work.id, mode: "update_metadata" });
+  };
+
+  const handleSubmitEdition = async (
+    e: React.FormEvent,
+    work: PuratanLibraryWorkRecord
+  ) => {
+    e.preventDefault();
+    setCardBusy(true);
+    setCardMsg(null);
+    try {
+      const res = await fetch(`/api/library/${encodeURIComponent(work.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "add_edition",
+          edition: {
+            label: edLabel,
+            source_kind: edKind,
+            edition_date: edDate,
+            publisher: edPublisher,
+            language_script: edLang,
+            translator_or_editor: edTranslator,
+            archive_reference: edRef,
+            source_url: edUrl,
+            embed_url: edEmbedUrl || undefined,
+            licensing_status: edLicensing,
+            notes: edNotes,
+          },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setCardMsg({
+          workId: work.id,
+          type: "err",
+          text: data?.error || "Could not submit proposed edition.",
+        });
+        return;
+      }
+      setCardPanel(null);
+      setCardMsg({
+        workId: work.id,
+        type: "ok",
+        text: "Proposed edition queued for independent editorial review. The published work and existing editions remain live.",
+      });
+    } finally {
+      setCardBusy(false);
+    }
+  };
+
+  const handleSubmitMetadata = async (
+    e: React.FormEvent,
+    work: PuratanLibraryWorkRecord
+  ) => {
+    e.preventDefault();
+    setCardBusy(true);
+    setCardMsg(null);
+    try {
+      const res = await fetch(`/api/library/${encodeURIComponent(work.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_metadata",
+          composition_date: metaCompDate,
+          edition_publication_date: metaEdDate,
+          publisher: metaPublisher,
+          language_script: metaLang,
+          manuscript_archive_ref: metaRef,
+          source_url: metaUrl || null,
+          historical_context: metaContext,
+          scholarly_notes: metaNotes,
+          disputed_notes: metaDisputed,
+          change_note: metaChangeNote,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setCardMsg({
+          workId: work.id,
+          type: "err",
+          text: data?.error || "Could not submit metadata proposal.",
+        });
+        return;
+      }
+      setCardPanel(null);
+      setCardMsg({
+        workId: work.id,
+        type: "ok",
+        text: "Proposed metadata revision queued for independent editorial review. Existing approved metadata remains live until approved.",
+      });
+    } finally {
+      setCardBusy(false);
+    }
+  };
   const [subTitleEn, setSubTitleEn] = useState("");
   const [subTitlePa, setSubTitlePa] = useState("");
   const [subAuthor, setSubAuthor] = useState("");
@@ -523,7 +681,7 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
 
       {/* Search & Filter Controls */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-0 w-full sm:w-auto sm:min-w-[210px]">
+        <div className="relative basis-full sm:basis-auto sm:flex-1 sm:min-w-[210px]">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-60" />
           <input
             type="search"
@@ -637,6 +795,16 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
                     <span className="rounded-full border border-zinc-500/40 px-2 py-0.5 font-semibold opacity-80">
                       {LICENSING_LABELS[work.licensing_status]}
                     </span>
+                    {work.review_kind === "independent_scholarly_review" && (
+                      <span className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-300">
+                        Independently Reviewed
+                      </span>
+                    )}
+                    {work.review_kind === "administrative_publication" && (
+                      <span className="rounded-full border border-sky-400/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
+                        Administratively Published
+                      </span>
+                    )}
                   </div>
 
                   <div>
@@ -833,7 +1001,401 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
                     <PenLine className="w-3 h-3" />
                     Cite in SikhStacks
                   </Link>
+                  {canSubmit && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          cardPanel?.workId === work.id &&
+                          cardPanel.mode === "add_edition"
+                            ? setCardPanel(null)
+                            : openAddEditionPanel(work)
+                        }
+                        style={{ borderColor: "var(--border-subtle)" }}
+                        className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-semibold text-[#C59B27] hover:border-[var(--accent-primary)]"
+                      >
+                        <Plus className="w-3 h-3" />
+                        Add Edition
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          cardPanel?.workId === work.id &&
+                          cardPanel.mode === "update_metadata"
+                            ? setCardPanel(null)
+                            : openMetadataPanel(work)
+                        }
+                        style={{ borderColor: "var(--border-subtle)" }}
+                        className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-semibold hover:border-[var(--accent-primary)]"
+                      >
+                        <PenLine className="w-3 h-3" />
+                        Propose Metadata Update
+                      </button>
+                    </>
+                  )}
                 </div>
+
+                {cardMsg && cardMsg.workId === work.id && (
+                  <p
+                    className={`text-xs font-semibold ${
+                      cardMsg.type === "ok"
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {cardMsg.text}
+                  </p>
+                )}
+
+                {canSubmit &&
+                  cardPanel?.workId === work.id &&
+                  cardPanel.mode === "add_edition" && (
+                    <form
+                      onSubmit={(e) => void handleSubmitEdition(e, work)}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="rounded-xl border p-3.5 space-y-2.5 text-xs"
+                    >
+                      <p className="font-bold text-[#C59B27]">
+                        Add Edition / Translation (Pending Independent Review)
+                      </p>
+                      <p className="text-[11px] opacity-75">
+                        The live work and existing editions remain available while
+                        this addition awaits editorial review.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          required
+                          value={edLabel}
+                          onChange={(e) => setEdLabel(e.target.value)}
+                          placeholder="Edition label * (e.g. 1998 English Translation)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <select
+                          value={edKind}
+                          onChange={(e) =>
+                            setEdKind(e.target.value as LibrarySourceKind)
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        >
+                          {(
+                            Object.entries(SOURCE_KIND_LABELS) as [
+                              LibrarySourceKind,
+                              string,
+                            ][]
+                          ).map(([k, l]) => (
+                            <option key={k} value={k}>
+                              {l}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          required
+                          type="url"
+                          value={edUrl}
+                          onChange={(e) => setEdUrl(e.target.value)}
+                          placeholder="External source URL * (https://...)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          type="url"
+                          value={edEmbedUrl}
+                          onChange={(e) => setEdEmbedUrl(e.target.value)}
+                          placeholder="Archive.org BookReader embed URL (optional)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={edDate}
+                          onChange={(e) => setEdDate(e.target.value)}
+                          placeholder="Publication date (e.g. 1967)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={edPublisher}
+                          onChange={(e) => setEdPublisher(e.target.value)}
+                          placeholder="Publisher / Archive institution"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={edLang}
+                          onChange={(e) => setEdLang(e.target.value)}
+                          placeholder="Language & script (e.g. English / Gurmukhi)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={edTranslator}
+                          onChange={(e) => setEdTranslator(e.target.value)}
+                          placeholder="Translator / Editor (optional)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={edRef}
+                          onChange={(e) => setEdRef(e.target.value)}
+                          placeholder="Manuscript / Archive call number"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <select
+                          value={edLicensing}
+                          onChange={(e) =>
+                            setEdLicensing(e.target.value as LicensingStatus)
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        >
+                          {(
+                            Object.entries(LICENSING_LABELS) as [
+                              LicensingStatus,
+                              string,
+                            ][]
+                          ).map(([k, l]) => (
+                            <option key={k} value={k}>
+                              {l}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={edNotes}
+                        onChange={(e) => setEdNotes(e.target.value)}
+                        placeholder="Edition notes (e.g. foliation, translation methodology)"
+                        style={{
+                          backgroundColor: "var(--bg-secondary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={cardBusy}
+                          style={{
+                            backgroundColor: "var(--accent-primary)",
+                            color: "var(--cta-text)",
+                          }}
+                          className="rounded-lg px-3.5 py-1.5 text-xs font-bold disabled:opacity-50"
+                        >
+                          {cardBusy ? "Submitting…" : "Propose Edition"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCardPanel(null)}
+                          className="px-2.5 py-1.5 text-xs opacity-70 hover:opacity-100"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                {canSubmit &&
+                  cardPanel?.workId === work.id &&
+                  cardPanel.mode === "update_metadata" && (
+                    <form
+                      onSubmit={(e) => void handleSubmitMetadata(e, work)}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="rounded-xl border p-3.5 space-y-2.5 text-xs"
+                    >
+                      <p className="font-bold text-[#C59B27]">
+                        Propose Metadata Update (Pending Independent Review)
+                      </p>
+                      <p className="text-[11px] opacity-75">
+                        Approved bibliographic details remain live until your
+                        proposed revision is reviewed.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          value={metaCompDate}
+                          onChange={(e) => setMetaCompDate(e.target.value)}
+                          placeholder="Approx. composition date"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={metaEdDate}
+                          onChange={(e) => setMetaEdDate(e.target.value)}
+                          placeholder="Edition / publication date"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={metaPublisher}
+                          onChange={(e) => setMetaPublisher(e.target.value)}
+                          placeholder="Publisher"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={metaLang}
+                          onChange={(e) => setMetaLang(e.target.value)}
+                          placeholder="Language & script"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          value={metaRef}
+                          onChange={(e) => setMetaRef(e.target.value)}
+                          placeholder="Manuscript / archive reference"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                        <input
+                          type="url"
+                          value={metaUrl}
+                          onChange={(e) => setMetaUrl(e.target.value)}
+                          placeholder="External source URL (https://...)"
+                          style={{
+                            backgroundColor: "var(--bg-secondary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
+                          }}
+                          className="rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={metaContext}
+                        onChange={(e) => setMetaContext(e.target.value)}
+                        placeholder="Historical context"
+                        style={{
+                          backgroundColor: "var(--bg-secondary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                      />
+                      <textarea
+                        rows={2}
+                        value={metaNotes}
+                        onChange={(e) => setMetaNotes(e.target.value)}
+                        placeholder="Scholarly notes"
+                        style={{
+                          backgroundColor: "var(--bg-secondary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                      />
+                      <textarea
+                        rows={2}
+                        value={metaDisputed}
+                        onChange={(e) => setMetaDisputed(e.target.value)}
+                        placeholder="Disputed authorship, dating, or alternative interpretations"
+                        style={{
+                          backgroundColor: "var(--bg-secondary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                      />
+                      <input
+                        value={metaChangeNote}
+                        onChange={(e) => setMetaChangeNote(e.target.value)}
+                        placeholder="Brief summary of proposed changes (for reviewers)"
+                        style={{
+                          backgroundColor: "var(--bg-secondary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-2.5 py-1.5 text-sm sm:text-xs"
+                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="submit"
+                          disabled={cardBusy}
+                          style={{
+                            backgroundColor: "var(--accent-primary)",
+                            color: "var(--cta-text)",
+                          }}
+                          className="rounded-lg px-3.5 py-1.5 text-xs font-bold disabled:opacity-50"
+                        >
+                          {cardBusy ? "Submitting…" : "Propose Revision"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCardPanel(null)}
+                          className="px-2.5 py-1.5 text-xs opacity-70 hover:opacity-100"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  )}
               </article>
             );
           })}

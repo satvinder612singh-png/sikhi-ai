@@ -20,8 +20,11 @@ import {
   normalizeLicensingStatus,
   normalizeSourceKind,
   sanitizeEditionsList,
+  stripPrivateLibraryFields,
+  type LibraryReviewKind,
   type LibraryWorkStatus,
   type PuratanLibraryWorkRecord,
+  type PuratanPendingRevision,
 } from "@/lib/puratan-library";
 import { rateLimit } from "@/lib/rate-limit";
 
@@ -80,6 +83,18 @@ function docToLibraryWork(
     reviewed_by_name:
       typeof data.reviewed_by_name === "string" ? data.reviewed_by_name : null,
     reviewed_at: data.reviewed_at ? serializeTimestamp(data.reviewed_at) : null,
+    review_kind:
+      data.review_kind === "independent_scholarly_review" ||
+      data.review_kind === "administrative_publication"
+        ? (data.review_kind as LibraryReviewKind)
+        : null,
+    independently_reviewed:
+      data.review_kind === "independent_scholarly_review" ||
+      data.independently_reviewed === true,
+    pending_revision:
+      data.pending_revision && typeof data.pending_revision === "object"
+        ? (data.pending_revision as PuratanPendingRevision)
+        : null,
     created_at: serializeTimestamp(data.created_at),
     updated_at: serializeTimestamp(data.updated_at || data.created_at),
   };
@@ -126,64 +141,99 @@ export async function GET(req: NextRequest) {
     isModerator = auth.isModerator;
   }
 
-  const isPublicDefault =
-    !wantsNonPublic && !category && !authorFilter && !sourceKind && !searchQ;
-  const cacheKey = `feed:${pageSize}:${cursorId || "start"}`;
-  let cacheEpoch: number | null = null;
+  const isPublicRequest = !wantsNonPublic;
+  let list: PuratanLibraryWorkRecord[] = [];
 
-  if (isPublicDefault) {
-    const { hit, epoch } = await getEpochValidatedPublicCache<{
-      ok: true;
-      works: PuratanLibraryWorkRecord[];
-      authors: string[];
-      nextCursor: string | null;
-      hasMore: boolean;
-    }>("library", cacheKey);
-    cacheEpoch = epoch;
+  if (isPublicRequest) {
+    // Bounded, epoch-validated catalogue snapshot cache: serves public browse,
+    // search, filtering, and cursor pagination with 0 Firestore reads on warm hits,
+    // and uses a bounded indexed status query on cold misses.
+    const { hit, epoch } = await getEpochValidatedPublicCache<
+      PuratanLibraryWorkRecord[]
+    >("library", "__approved_catalog_snapshot__");
+
     if (hit) {
-      return NextResponse.json(hit, {
-        headers: { "Cache-Control": "no-store, max-age=0" },
-      });
-    }
-  }
-
-  // Merge seeded baseline works with Firestore `puratan_library` records
-  const merged = new Map<string, PuratanLibraryWorkRecord>();
-  for (const w of DEFAULT_PURATAN_WORKS) {
-    merged.set(w.id, w);
-  }
-
-  const { db } = getSafeAdminDb();
-  if (db) {
-    try {
-      const snap = await db
-        .collection("puratan_library")
-        .orderBy("created_at", "desc")
-        .limit(200)
-        .get();
-      for (const doc of snap.docs) {
-        const rec = docToLibraryWork(
-          doc.id,
-          doc.data() as Record<string, unknown>
-        );
-        merged.set(rec.id, rec);
+      list = hit;
+    } else {
+      const merged = new Map<string, PuratanLibraryWorkRecord>();
+      for (const w of DEFAULT_PURATAN_WORKS) {
+        merged.set(w.id, stripPrivateLibraryFields(w));
       }
-    } catch {
-      // Fallback to seeded defaults if Firestore read fails
+
+      const { db } = getSafeAdminDb();
+      if (db) {
+        try {
+          const snap = await db
+            .collection("puratan_library")
+            .where("status", "in", ["approved", "hidden"])
+            .limit(150)
+            .get();
+          for (const doc of snap.docs) {
+            const rec = docToLibraryWork(
+              doc.id,
+              doc.data() as Record<string, unknown>
+            );
+            merged.set(rec.id, stripPrivateLibraryFields(rec));
+          }
+        } catch {
+          // Fallback to seeded defaults if Firestore read fails
+        }
+      }
+
+      list = Array.from(merged.values()).filter((w) => w.status === "approved");
+      setEpochValidatedPublicCache(
+        "library",
+        "__approved_catalog_snapshot__",
+        list,
+        epoch,
+        300_000
+      );
     }
-  }
-
-  let list = Array.from(merged.values());
-
-  // Enforce status visibility
-  if (statusParam === "pending_review" && isEditorialReviewer) {
-    list = list.filter((w) => w.status === "pending_review");
-  } else if (statusParam === "hidden" && isModerator) {
-    list = list.filter((w) => w.status === "hidden");
-  } else if (statusParam === "all" && isEditorialReviewer) {
-    list = list.filter((w) => isModerator || w.status !== "hidden");
   } else {
-    list = list.filter((w) => w.status === "approved");
+    // Authenticated editorial/moderation queue query (never cached publicly)
+    const merged = new Map<string, PuratanLibraryWorkRecord>();
+    for (const w of DEFAULT_PURATAN_WORKS) {
+      merged.set(w.id, w);
+    }
+
+    const { db } = getSafeAdminDb();
+    if (db) {
+      try {
+        const snap = await db
+          .collection("puratan_library")
+          .orderBy("updated_at", "desc")
+          .limit(150)
+          .get();
+        for (const doc of snap.docs) {
+          const rec = docToLibraryWork(
+            doc.id,
+            doc.data() as Record<string, unknown>
+          );
+          merged.set(rec.id, rec);
+        }
+      } catch {
+        // Fallback to seeded defaults if Firestore read fails
+      }
+    }
+
+    const allWorks = Array.from(merged.values());
+
+    if (statusParam === "pending_review" && isEditorialReviewer) {
+      // Include both brand-new pending submissions AND live approved works with a pending revision
+      list = allWorks.filter(
+        (w) =>
+          w.status === "pending_review" ||
+          (w.status === "approved" && Boolean(w.pending_revision))
+      );
+    } else if (statusParam === "hidden" && isModerator) {
+      list = allWorks.filter((w) => w.status === "hidden");
+    } else if (statusParam === "all" && isEditorialReviewer) {
+      list = allWorks.filter((w) => isModerator || w.status !== "hidden");
+    } else {
+      list = allWorks
+        .filter((w) => w.status === "approved")
+        .map(stripPrivateLibraryFields);
+    }
   }
 
   const authors = Array.from(
@@ -232,9 +282,6 @@ export async function GET(req: NextRequest) {
     hasMore && works.length > 0 ? works[works.length - 1].id : null;
 
   const payload = { ok: true as const, works, authors, nextCursor, hasMore };
-  if (isPublicDefault) {
-    setEpochValidatedPublicCache("library", cacheKey, payload, cacheEpoch, 60_000);
-  }
 
   return NextResponse.json(payload, {
     headers: {
@@ -378,6 +425,10 @@ export async function POST(req: NextRequest) {
     reviewed_by_uid: initialStatus === "approved" ? auth.user.id : null,
     reviewed_by_name: initialStatus === "approved" ? submitterName : null,
     reviewed_at: initialStatus === "approved" ? nowTs.toDate().toISOString() : null,
+    review_kind:
+      initialStatus === "approved" ? "administrative_publication" : null,
+    independently_reviewed: false,
+    pending_revision: null,
     created_at: nowTs.toDate().toISOString(),
     updated_at: nowTs.toDate().toISOString(),
   };
