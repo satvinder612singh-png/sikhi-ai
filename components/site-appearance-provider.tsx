@@ -8,11 +8,28 @@ import {
   type SiteAppearanceSettings,
   type SiteDefaultThemeId,
 } from "@/lib/admin-command";
+import {
+  BG_EFFECT_CHANGED_EVENT,
+  BG_EFFECT_STORAGE_KEY,
+} from "@/components/ambient-background";
 
 const APPEARANCE_CACHE_KEY = "learnsikhi_site_appearance_v1";
 const APPEARANCE_SYNC_KEY = "learnsikhi_site_appearance_sync_v1";
 const THEME_STORAGE_KEY = "learn_sikhi_theme_v2";
-const VALID_THEMES: SiteDefaultThemeId[] = ["ivory", "indigo", "obsidian"];
+const VALID_THEMES: SiteDefaultThemeId[] = [
+  "ivory",
+  "parchment",
+  "indigo",
+  "emerald",
+  "sapphire",
+  "obsidian",
+];
+const DARK_THEMES = new Set<SiteDefaultThemeId>([
+  "indigo",
+  "emerald",
+  "sapphire",
+  "obsidian",
+]);
 export const SITE_APPEARANCE_UPDATED_EVENT = "learnsikhi-appearance-updated";
 export const SITE_THEME_CHANGED_EVENT = "learnsikhi-theme-changed";
 
@@ -41,6 +58,43 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
     "data-page-transition",
     settings.page_transition || "fade"
   );
+  root.setAttribute("data-ui-font", settings.ui_font || "sans");
+  root.setAttribute("data-heading-font", settings.heading_font || "serif");
+  root.setAttribute("data-reading-font", settings.reading_font || "serif");
+  root.setAttribute("data-gurmukhi-font", settings.gurmukhi_font || "noto");
+
+  const defaultBg = settings.background_effect || "watermark";
+  root.setAttribute("data-site-default-bg", defaultBg);
+  root.setAttribute(
+    "data-watermark-pos",
+    settings.watermark_position || "center"
+  );
+  root.setAttribute(
+    "data-bg-intensity",
+    settings.effect_intensity || "subtle"
+  );
+  if (typeof settings.watermark_opacity === "number") {
+    root.style.setProperty(
+      "--watermark-opacity",
+      String(settings.watermark_opacity)
+    );
+  }
+  if (typeof settings.watermark_scale === "number") {
+    root.style.setProperty(
+      "--watermark-scale",
+      String(settings.watermark_scale)
+    );
+  }
+  let userBgOverride: string | null = null;
+  try {
+    userBgOverride = window.localStorage.getItem(BG_EFFECT_STORAGE_KEY);
+  } catch {
+    userBgOverride = null;
+  }
+  if (!userBgOverride) {
+    root.setAttribute("data-bg-effect", defaultBg);
+    window.dispatchEvent(new Event(BG_EFFECT_CHANGED_EVENT));
+  }
 
   // Single authoritative theme precedence:
   // User's explicit personal preference (`learn_sikhi_theme_v2`) overrides the
@@ -63,8 +117,7 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
     userOverride && VALID_THEMES.includes(userOverride as SiteDefaultThemeId)
       ? (userOverride as SiteDefaultThemeId)
       : adminDefault;
-  const activeIsDark =
-    effectiveTheme === "indigo" || effectiveTheme === "obsidian";
+  const activeIsDark = DARK_THEMES.has(effectiveTheme);
 
   if (!userOverride || !VALID_THEMES.includes(userOverride as SiteDefaultThemeId)) {
     root.setAttribute("data-theme", adminDefault);

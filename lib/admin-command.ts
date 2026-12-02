@@ -90,9 +90,26 @@ export interface ModerationReportRecord {
 
 export type CardSurfaceStyle = "glass" | "solid" | "subtle-border";
 export type FeaturedAccentId = "gold" | "indigo" | "emerald" | "saffron" | "crimson";
-export type SiteDefaultThemeId = "ivory" | "indigo" | "obsidian";
+export type SiteDefaultThemeId =
+  | "ivory"
+  | "parchment"
+  | "indigo"
+  | "emerald"
+  | "sapphire"
+  | "obsidian";
 export type SiteFontScaleId = "compact" | "standard" | "comfortable";
 export type SitePageTransitionId = "fade" | "slide" | "none";
+export type BackgroundEffectId =
+  | "minimal"
+  | "aurora"
+  | "watermark"
+  | "ambient_glow"
+  | "pure_oled"
+  | "off";
+export type WatermarkPositionId = "center" | "top_right" | "bottom_right";
+export type EffectIntensityId = "subtle" | "balanced" | "rich";
+export type FontStyleId = "sans" | "serif";
+export type GurmukhiFontId = "noto" | "classic";
 
 export interface SiteAppearanceSettings {
   announcement_enabled: boolean;
@@ -103,6 +120,15 @@ export interface SiteAppearanceSettings {
   default_theme?: SiteDefaultThemeId;
   font_scale?: SiteFontScaleId;
   page_transition?: SitePageTransitionId;
+  background_effect?: BackgroundEffectId;
+  watermark_opacity?: number;
+  watermark_scale?: number;
+  watermark_position?: WatermarkPositionId;
+  effect_intensity?: EffectIntensityId;
+  ui_font?: FontStyleId;
+  heading_font?: FontStyleId;
+  reading_font?: FontStyleId;
+  gurmukhi_font?: GurmukhiFontId;
   custom_bg_color?: string | null;
   custom_card_color?: string | null;
   custom_text_color?: string | null;
@@ -120,6 +146,15 @@ export const DEFAULT_SITE_APPEARANCE: SiteAppearanceSettings = {
   default_theme: "ivory",
   font_scale: "standard",
   page_transition: "fade",
+  background_effect: "watermark",
+  watermark_opacity: 0.12,
+  watermark_scale: 1.0,
+  watermark_position: "center",
+  effect_intensity: "subtle",
+  ui_font: "sans",
+  heading_font: "serif",
+  reading_font: "serif",
+  gurmukhi_font: "noto",
   custom_bg_color: null,
   custom_card_color: null,
   custom_text_color: null,

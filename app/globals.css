@@ -85,7 +85,130 @@ html[data-theme="terracotta"] {
   --watermark-text: #141413;
 }
 
-/* 2. Dark — Deep Neutral Charcoal (#0F1115 canvas, translucent Apple glass surfaces) */
+/* 1b. Puratan Parchment — Warm Archival Manuscript (Light) */
+html[data-theme="parchment"] {
+  color-scheme: light;
+  --bg-primary: #F3EAD8;
+  --bg-surface: rgba(251, 246, 234, 0.86);
+  --bg-secondary: #FAF3E3;
+  --bg-tertiary: rgba(235, 224, 202, 0.78);
+  --card-bg: rgba(251, 246, 234, 0.86);
+  --card-border: rgba(122, 86, 40, 0.22);
+  --card-hover: rgba(253, 249, 240, 0.96);
+  --card-backdrop: blur(10px) saturate(120%);
+  --card-highlight: inset 0 1px 0 rgba(255, 252, 242, 0.88), 0 4px 18px -10px rgba(74, 48, 16, 0.14);
+  --modal-bg: rgba(251, 246, 234, 0.95);
+  --modal-border: rgba(122, 86, 40, 0.28);
+  --modal-highlight: inset 0 1px 0 rgba(255, 252, 242, 0.95), 0 24px 64px -18px rgba(34, 22, 8, 0.28);
+  --text-primary: #1F160C;
+  --text-on-surface: #1F160C;
+  --theme-text-primary: #1F160C;
+  --theme-text-muted: #52412D;
+  --border-subtle: rgba(122, 86, 40, 0.22);
+  --accent-primary: #9A4E0B;
+  --accent-text: #7C3D06;
+  --theme-accent-gold: #9A4E0B;
+  --theme-accent-bright: #854106;
+  --theme-accent-highlight: #6D3404;
+  --cta-from: #B45309;
+  --cta-to: #92400E;
+  --cta-text: #FFFFFF;
+  --brand-pill-bg: rgba(251, 246, 234, 0.9);
+  --brand-pill-bg-scrolled: rgba(251, 246, 234, 0.96);
+  --brand-pill-border: rgba(154, 78, 11, 0.3);
+  --header-glass-bg: rgba(248, 241, 225, 0.9);
+  --header-glass-bg-scrolled: rgba(248, 241, 225, 0.96);
+  --header-glass-shadow: 0 12px 30px -14px rgba(54, 34, 12, 0.16);
+  --watermark-opacity: 0.13;
+  --watermark-glow: rgba(154, 78, 11, 0.14);
+  --watermark-gold-glow: rgba(180, 83, 9, 0.18);
+  --watermark-accent: #9A4E0B;
+  --watermark-text: #1F160C;
+}
+
+/* 2a. Emerald Sanctuary — Deep Forest & Warm Gold (Dark) */
+html[data-theme="emerald"] {
+  color-scheme: dark;
+  --bg-primary: #09130F;
+  --bg-surface: rgba(16, 32, 25, 0.78);
+  --bg-secondary: #102019;
+  --bg-tertiary: rgba(22, 44, 35, 0.72);
+  --card-bg: rgba(16, 32, 25, 0.78);
+  --card-border: rgba(180, 214, 194, 0.16);
+  --card-hover: rgba(22, 44, 35, 0.88);
+  --card-backdrop: blur(12px) saturate(135%);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --modal-bg: rgba(12, 25, 20, 0.94);
+  --modal-border: rgba(180, 214, 194, 0.22);
+  --modal-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 64px -18px rgba(0, 0, 0, 0.72);
+  --text-primary: #F2F7F4;
+  --text-on-surface: #F2F7F4;
+  --theme-text-primary: #F2F7F4;
+  --theme-text-muted: #A9C0B4;
+  --border-subtle: rgba(180, 214, 194, 0.16);
+  --accent-primary: #D9B158;
+  --accent-text: #E6C77A;
+  --theme-accent-gold: #D9B158;
+  --theme-accent-bright: #E6C77A;
+  --theme-accent-highlight: #F3DBA1;
+  --cta-from: #D9B158;
+  --cta-to: #B88E36;
+  --cta-text: #09130F;
+  --brand-pill-bg: rgba(14, 29, 23, 0.86);
+  --brand-pill-bg-scrolled: rgba(14, 29, 23, 0.95);
+  --brand-pill-border: rgba(217, 177, 88, 0.34);
+  --header-glass-bg: rgba(9, 19, 15, 0.84);
+  --header-glass-bg-scrolled: rgba(9, 19, 15, 0.94);
+  --header-glass-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.65);
+  --watermark-opacity: 0.12;
+  --watermark-glow: rgba(16, 185, 129, 0.16);
+  --watermark-gold-glow: rgba(217, 177, 88, 0.18);
+  --watermark-accent: #D9B158;
+  --watermark-text: #F2F7F4;
+}
+
+/* 2b. Royal Sapphire — Deep Indigo Navy & Antique Gold (Dark) */
+html[data-theme="sapphire"] {
+  color-scheme: dark;
+  --bg-primary: #0A1120;
+  --bg-surface: rgba(17, 29, 52, 0.76);
+  --bg-secondary: #111D34;
+  --bg-tertiary: rgba(24, 41, 72, 0.7);
+  --card-bg: rgba(17, 29, 52, 0.76);
+  --card-border: rgba(168, 196, 240, 0.18);
+  --card-hover: rgba(24, 41, 72, 0.88);
+  --card-backdrop: blur(12px) saturate(135%);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px -12px rgba(0, 0, 0, 0.58);
+  --modal-bg: rgba(13, 22, 41, 0.94);
+  --modal-border: rgba(168, 196, 240, 0.24);
+  --modal-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 64px -18px rgba(0, 0, 0, 0.75);
+  --text-primary: #F1F5FC;
+  --text-on-surface: #F1F5FC;
+  --theme-text-primary: #F1F5FC;
+  --theme-text-muted: #A9B8D4;
+  --border-subtle: rgba(168, 196, 240, 0.18);
+  --accent-primary: #E0B45A;
+  --accent-text: #EDC97D;
+  --theme-accent-gold: #E0B45A;
+  --theme-accent-bright: #EDC97D;
+  --theme-accent-highlight: #F6DDA4;
+  --cta-from: #E0B45A;
+  --cta-to: #BF8F34;
+  --cta-text: #0A1120;
+  --brand-pill-bg: rgba(15, 25, 46, 0.86);
+  --brand-pill-bg-scrolled: rgba(15, 25, 46, 0.95);
+  --brand-pill-border: rgba(224, 180, 90, 0.34);
+  --header-glass-bg: rgba(10, 17, 32, 0.84);
+  --header-glass-bg-scrolled: rgba(10, 17, 32, 0.94);
+  --header-glass-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.65);
+  --watermark-opacity: 0.12;
+  --watermark-glow: rgba(59, 130, 246, 0.18);
+  --watermark-gold-glow: rgba(224, 180, 90, 0.18);
+  --watermark-accent: #E0B45A;
+  --watermark-text: #F1F5FC;
+}
+
+/* 2. Midnight Heritage — Deep Neutral Charcoal (#0F1115 canvas, translucent glass surfaces) */
 html[data-theme="indigo"] {
   color-scheme: dark;
   --bg-primary: #0F1115;
@@ -1225,6 +1348,64 @@ html[data-theme="obsidian"] .dark-img-frame {
 }
 
 /* Live Admin Appearance Controls (`site_settings/appearance`) */
+/* Independent Typography & Unified Motion System */
+html[data-ui-font="sans"] body {
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+html[data-ui-font="serif"] body {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+html[data-heading-font="sans"] h1,
+html[data-heading-font="sans"] h2,
+html[data-heading-font="sans"] h3 {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+html[data-heading-font="serif"] h1,
+html[data-heading-font="serif"] h2,
+html[data-heading-font="serif"] h3 {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+html[data-reading-font="sans"] article p,
+html[data-reading-font="sans"] .prose p {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  line-height: 1.72;
+}
+html[data-reading-font="serif"] article p,
+html[data-reading-font="serif"] .prose p {
+  font-family: var(--font-playfair), Georgia, serif;
+  line-height: 1.78;
+}
+html[data-gurmukhi-font="classic"] [lang="pa"],
+html[data-gurmukhi-font="classic"] .font-gurmukhi {
+  letter-spacing: 0.01em;
+  line-height: 1.9;
+}
+
+body {
+  transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+
+@keyframes skeletonShimmer {
+  0% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+  100% { opacity: 0.45; }
+}
+.skeleton-pulse {
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+  background-color: var(--bg-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  .theme-card,
+  .glass-card,
+  .skeleton-pulse {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 html[data-font-scale="compact"] {
   font-size: 94%;
 }
