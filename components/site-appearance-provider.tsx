@@ -16,6 +16,15 @@ const VALID_THEMES: SiteDefaultThemeId[] = ["ivory", "indigo", "obsidian"];
 export const SITE_APPEARANCE_UPDATED_EVENT = "learnsikhi-appearance-updated";
 export const SITE_THEME_CHANGED_EVENT = "learnsikhi-theme-changed";
 
+function hexLuminance(hex: string): number | null {
+  const clean = hex.trim();
+  if (!/^#[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const r = parseInt(clean.slice(1, 3), 16) / 255;
+  const g = parseInt(clean.slice(3, 5), 16) / 255;
+  const b = parseInt(clean.slice(5, 7), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
@@ -32,25 +41,6 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
     "data-page-transition",
     settings.page_transition || "fade"
   );
-
-  // Apply or clear optional validated custom color overrides
-  if (settings.custom_bg_color) {
-    root.style.setProperty("--bg-primary", settings.custom_bg_color);
-  } else {
-    root.style.removeProperty("--bg-primary");
-  }
-  if (settings.custom_card_color) {
-    root.style.setProperty("--card-bg", settings.custom_card_color);
-    root.style.setProperty("--bg-surface", settings.custom_card_color);
-  } else {
-    root.style.removeProperty("--card-bg");
-    root.style.removeProperty("--bg-surface");
-  }
-  if (settings.custom_text_color) {
-    root.style.setProperty("--text-primary", settings.custom_text_color);
-  } else {
-    root.style.removeProperty("--text-primary");
-  }
 
   // Single authoritative theme precedence:
   // User's explicit personal preference (`learn_sikhi_theme_v2`) overrides the
@@ -69,16 +59,57 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
     userOverride = null;
   }
 
+  const effectiveTheme =
+    userOverride && VALID_THEMES.includes(userOverride as SiteDefaultThemeId)
+      ? (userOverride as SiteDefaultThemeId)
+      : adminDefault;
+  const activeIsDark =
+    effectiveTheme === "indigo" || effectiveTheme === "obsidian";
+
   if (!userOverride || !VALID_THEMES.includes(userOverride as SiteDefaultThemeId)) {
     root.setAttribute("data-theme", adminDefault);
-    const isDark = adminDefault === "indigo" || adminDefault === "obsidian";
-    root.classList.toggle("dark", isDark);
-    root.style.colorScheme = isDark ? "dark" : "light";
+    root.classList.toggle("dark", activeIsDark);
+    root.style.colorScheme = activeIsDark ? "dark" : "light";
     window.dispatchEvent(
       new CustomEvent(SITE_THEME_CHANGED_EVENT, {
         detail: { theme: adminDefault, source: "site_default" },
       })
     );
+  }
+
+  // Polarity-safe custom color overrides: NEVER let a saved dark custom color
+  // turn a Light theme black (or a light custom color wash out a Dark theme).
+  const bgLum = settings.custom_bg_color ? hexLuminance(settings.custom_bg_color) : null;
+  const bgCompatible =
+    bgLum !== null && (activeIsDark ? bgLum < 0.35 : bgLum > 0.65);
+  if (settings.custom_bg_color && bgCompatible) {
+    root.style.setProperty("--bg-primary", settings.custom_bg_color);
+  } else {
+    root.style.removeProperty("--bg-primary");
+  }
+
+  const cardLum = settings.custom_card_color
+    ? hexLuminance(settings.custom_card_color)
+    : null;
+  const cardCompatible =
+    cardLum !== null && (activeIsDark ? cardLum < 0.38 : cardLum > 0.62);
+  if (settings.custom_card_color && cardCompatible) {
+    root.style.setProperty("--card-bg", settings.custom_card_color);
+    root.style.setProperty("--bg-surface", settings.custom_card_color);
+  } else {
+    root.style.removeProperty("--card-bg");
+    root.style.removeProperty("--bg-surface");
+  }
+
+  const textLum = settings.custom_text_color
+    ? hexLuminance(settings.custom_text_color)
+    : null;
+  const textCompatible =
+    textLum !== null && (activeIsDark ? textLum > 0.6 : textLum < 0.35);
+  if (settings.custom_text_color && textCompatible) {
+    root.style.setProperty("--text-primary", settings.custom_text_color);
+  } else {
+    root.style.removeProperty("--text-primary");
   }
 }
 

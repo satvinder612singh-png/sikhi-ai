@@ -472,8 +472,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
       }}
       className={
         isAdminBarOpen
-          ? "sticky top-0 z-[99999]"
-          : "sticky top-0 z-30"
+          ? "sticky top-0 z-[50]"
+          : "sticky top-0 z-[35]"
       }
     >
       {user && isStealthAdminEmail(user.email) && !user.emailVerified && !canShowEditStrip && (
@@ -641,7 +641,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             />
           </div>
 
-        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
+        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0">
           {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
@@ -650,7 +650,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   href={l.href}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
-                  className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-xs 2xl:text-[13px] transition hover:bg-black/5 ${
+                  className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-[11.5px] 2xl:text-[13px] transition hover:bg-black/5 dark:hover:bg-white/5 ${
                     active ? "font-bold" : "font-medium opacity-85 hover:opacity-100"
                   } ${focusRing}`}
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
@@ -1354,18 +1354,17 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       void applyAdminLayoutPatch(
                         {
                           defaultSiteTheme: "indigo",
-                          pageBgColor: "#0B101B",
-                          cardBgColor: "#141B2D",
-                          headingTextColor: "#FAF7F0",
-                          bodyTextColor: "#D6D3CD",
-                          accentColor: "#E5C158",
+                          pageBgColor: undefined,
+                          cardBgColor: undefined,
+                          headingTextColor: undefined,
+                          bodyTextColor: undefined,
                         },
-                        "Dark Theme"
+                        "Midnight Heritage Theme"
                       )
                     }
                     className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
                   >
-                    🌙 Dark
+                    Midnight Heritage
                   </button>
                   <button
                     type="button"
@@ -1373,18 +1372,17 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       void applyAdminLayoutPatch(
                         {
                           defaultSiteTheme: "ivory",
-                          pageBgColor: "#FAF7F0",
-                          cardBgColor: "#FFFFFF",
-                          headingTextColor: "#18181B",
-                          bodyTextColor: "#3F3F46",
-                          accentColor: "#9A7418",
+                          pageBgColor: undefined,
+                          cardBgColor: undefined,
+                          headingTextColor: undefined,
+                          bodyTextColor: undefined,
                         },
-                        "Light Theme"
+                        "Ivory Editorial Theme"
                       )
                     }
                     className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
                   >
-                    ☀️ Light
+                    Ivory Editorial
                   </button>
                   <button
                     type="button"
@@ -1392,37 +1390,35 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       void applyAdminLayoutPatch(
                         {
                           defaultSiteTheme: "obsidian",
-                          pageBgColor: "#000000",
-                          cardBgColor: "#0A0A0A",
-                          headingTextColor: "#FFFFFF",
-                          bodyTextColor: "#D4D4D8",
-                          accentColor: "#F5C451",
+                          pageBgColor: undefined,
+                          cardBgColor: undefined,
+                          headingTextColor: undefined,
+                          bodyTextColor: undefined,
                         },
-                        "OLED Theme"
+                        "Titanium OLED Theme"
                       )
                     }
                     className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
                   >
-                    ⚫ OLED
+                    Titanium OLED
                   </button>
                   <button
                     type="button"
                     onClick={() =>
                       void applyAdminLayoutPatch(
                         {
-                          defaultSiteTheme: "terracotta",
-                          pageBgColor: "#F2E9D8",
-                          cardBgColor: "#FBF6EC",
-                          headingTextColor: "#2C1D0C",
-                          bodyTextColor: "#4A3621",
-                          accentColor: "#B45309",
+                          defaultSiteTheme: "parchment",
+                          pageBgColor: undefined,
+                          cardBgColor: undefined,
+                          headingTextColor: undefined,
+                          bodyTextColor: undefined,
                         },
                         "Puratan Parchment Theme"
                       )
                     }
                     className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
                   >
-                    📜 Puratan Parchment
+                    Puratan Parchment
                   </button>
                 </div>
               </div>

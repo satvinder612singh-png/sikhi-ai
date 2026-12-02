@@ -636,42 +636,85 @@ a:focus-visible,
   outline-offset: 2px;
 }
 
-/* Light-theme secondary text contrast guard */
+/* ============================================================================
+   DOCUMENTED LAYER HIERARCHY (Z-INDEX SCALE)
+   --z-ambient: 0        Ambient background & emblem watermark
+   --z-content: 1        Page content & cards (canvas hover/drag capped <= 22)
+   --z-sticky-header: 35 Sticky navigation header
+   --z-member-rail: 38   Sangat member drawer
+   --z-mini-player: 40   Persistent Kirtan mini-player
+   --z-dropdown: 45      Dropdown menus & popovers
+   --z-khoj-ai: 48       Khoj AI floating assistant
+   --z-admin-toolbar: 50 Expanded Admin Studio inspector/toolbar
+   --z-modal: 60         Modal dialogs (portaled)
+   --z-toast: 70         Toast notifications
+============================================================================ */
+:root {
+  --z-ambient: 0;
+  --z-content: 1;
+  --z-sticky-header: 35;
+  --z-member-rail: 38;
+  --z-mini-player: 40;
+  --z-dropdown: 45;
+  --z-khoj-ai: 48;
+  --z-admin-toolbar: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+}
+
+/* Light-theme secondary text contrast guard (WCAG 2.2 AA >= 4.5:1) */
 :root:not([data-theme]) :where(.text-sky-200, .text-sky-300, .text-blue-200, .text-blue-300, .text-cyan-200, .text-cyan-300, .text-indigo-200, .text-indigo-300),
-html[data-theme="ivory"] :where(.text-sky-200, .text-sky-300, .text-blue-200, .text-blue-300, .text-cyan-200, .text-cyan-300, .text-indigo-200, .text-indigo-300) {
+html[data-theme="ivory"] :where(.text-sky-200, .text-sky-300, .text-blue-200, .text-blue-300, .text-cyan-200, .text-cyan-300, .text-indigo-200, .text-indigo-300),
+html[data-theme="parchment"] :where(.text-sky-200, .text-sky-300, .text-blue-200, .text-blue-300, .text-cyan-200, .text-cyan-300, .text-indigo-200, .text-indigo-300) {
   color: #1E3A5F;
 }
 
-:root:not([data-theme]) :where(.text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-gray-400, .text-stone-400, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]),
-html[data-theme="ivory"] :where(.text-slate-300, .text-slate-400, .text-zinc-400, .text-neutral-400, .text-gray-400, .text-stone-400, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]) {
-  color: #57534E;
+:root:not([data-theme]) :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-zinc-200, .text-zinc-300, .text-zinc-400, .text-neutral-400, .text-gray-400, .text-stone-400, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]),
+html[data-theme="ivory"] :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-zinc-200, .text-zinc-300, .text-zinc-400, .text-neutral-400, .text-gray-400, .text-stone-400, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]),
+html[data-theme="parchment"] :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-zinc-200, .text-zinc-300, .text-zinc-400, .text-neutral-400, .text-gray-400, .text-stone-400, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]) {
+  color: #44403C;
+}
+
+:root:not([data-theme]) :where(.text-amber-100, .text-amber-200, .text-amber-300),
+html[data-theme="ivory"] :where(.text-amber-100, .text-amber-200, .text-amber-300),
+html[data-theme="parchment"] :where(.text-amber-100, .text-amber-200, .text-amber-300) {
+  color: #92400E;
 }
 
 /* Dark & OLED dark-text contrast guard (prevents dark slate/zinc text on dark surfaces) */
 html[data-theme="indigo"] :where(.text-slate-700, .text-slate-800, .text-slate-900, .text-zinc-700, .text-zinc-800, .text-zinc-900, .text-gray-700, .text-gray-800, .text-gray-900, .text-stone-700, .text-stone-800, .text-stone-900),
-html[data-theme="obsidian"] :where(.text-slate-700, .text-slate-800, .text-slate-900, .text-zinc-700, .text-zinc-800, .text-zinc-900, .text-gray-700, .text-gray-800, .text-gray-900, .text-stone-700, .text-stone-800, .text-stone-900) {
+html[data-theme="obsidian"] :where(.text-slate-700, .text-slate-800, .text-slate-900, .text-zinc-700, .text-zinc-800, .text-zinc-900, .text-gray-700, .text-gray-800, .text-gray-900, .text-stone-700, .text-stone-800, .text-stone-900),
+html[data-theme="emerald"] :where(.text-slate-700, .text-slate-800, .text-slate-900, .text-zinc-700, .text-zinc-800, .text-zinc-900, .text-gray-700, .text-gray-800, .text-gray-900, .text-stone-700, .text-stone-800, .text-stone-900),
+html[data-theme="sapphire"] :where(.text-slate-700, .text-slate-800, .text-slate-900, .text-zinc-700, .text-zinc-800, .text-zinc-900, .text-gray-700, .text-gray-800, .text-gray-900, .text-stone-700, .text-stone-800, .text-stone-900) {
   color: var(--text-primary) !important;
 }
 
 html[data-theme="indigo"] :where(.text-slate-500, .text-slate-600, .text-zinc-500, .text-zinc-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600),
-html[data-theme="obsidian"] :where(.text-slate-500, .text-slate-600, .text-zinc-500, .text-zinc-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600) {
+html[data-theme="obsidian"] :where(.text-slate-500, .text-slate-600, .text-zinc-500, .text-zinc-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600),
+html[data-theme="emerald"] :where(.text-slate-500, .text-slate-600, .text-zinc-500, .text-zinc-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600),
+html[data-theme="sapphire"] :where(.text-slate-500, .text-slate-600, .text-zinc-500, .text-zinc-600, .text-gray-500, .text-gray-600, .text-stone-500, .text-stone-600) {
   color: var(--theme-text-muted) !important;
 }
 
-:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) :where(.text-sky-200, .text-sky-300, .text-blue-200, .text-blue-300) {
+/* Preserve crisp light text inside intentionally dark containers */
+:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#090D16\], [class*="bg-[#090"], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) :where(.text-sky-200, .text-sky-300, .text-blue-200, .text-blue-300) {
   color: #BAE6FD;
 }
 
-:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) :where(.text-slate-300, .text-slate-400, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]) {
+:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#090D16\], [class*="bg-[#090"], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-zinc-200, .text-zinc-300, .text-\[\#CBD5E1\], .text-\[\#E2E8F0\]) {
   color: #E4E4E7;
 }
 
-:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) .text-zinc-400 {
+:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#090D16\], [class*="bg-[#090"], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) :where(.text-amber-100, .text-amber-200, .text-amber-300) {
+  color: #FDE68A;
+}
+
+:where(.dark-surface, .admin-studio-ui, .bg-\[\#090d16\], .bg-\[\#090D16\], [class*="bg-[#090"], .bg-\[\#0B101B\], .bg-slate-900, .bg-slate-950, .bg-black) .text-zinc-400 {
   color: #D4D4D8;
 }
 
 /* ============================================================================
-   6. GOD MODE & ADMIN STUDIO UTILITIES
+   6. VISUAL STUDIO CANVAS UTILITIES (STRICTLY CAPPED BELOW STICKY HEADER)
 ============================================================================ */
 .god-mode-text-editable {
   box-sizing: border-box;
@@ -687,7 +730,7 @@ html[data-theme="obsidian"] :where(.text-slate-500, .text-slate-600, .text-zinc-
 [data-edit-mode="true"].god-mode-text-editable:hover {
   outline-color: #d4af37;
   background-color: rgba(212, 175, 55, 0.1);
-  z-index: 999 !important;
+  z-index: 18 !important;
   position: relative;
 }
 
@@ -709,7 +752,7 @@ html[data-theme="obsidian"] :where(.text-slate-500, .text-slate-600, .text-zinc-
   will-change: transform, width, height;
   user-select: none !important;
   -webkit-user-select: none !important;
-  z-index: 999 !important;
+  z-index: 22 !important;
 }
 
 .god-mode-box-active {
@@ -730,12 +773,12 @@ body.god-mode-active [data-god-card="true"] {
 [data-edit-mode="true"].god-mode-box:hover,
 .god-mode-hover,
 .god-mode-selected {
-  z-index: 999 !important;
+  z-index: 18 !important;
 }
 
 .god-mode-box-dragging {
   transition: none !important;
-  z-index: 999 !important;
+  z-index: 22 !important;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
   outline: 2px solid #d4af37;
 }

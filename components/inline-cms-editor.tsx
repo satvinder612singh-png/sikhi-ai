@@ -4195,11 +4195,15 @@ export function SlidePresentationCanvas({
     return Math.max(0, Math.min((curZ ?? 20) - 10, minZ - 1));
   };
 
+  // Strictly cap canvas/card z-index below sticky header (--z-sticky-header: 35)
+  // so hovered, selected, or reordered page cards & Kirtan blocks NEVER overlap the header.
+  const clampedCurZ =
+    typeof curZ === "number" ? Math.min(20, Math.max(0, curZ)) : undefined;
   const activeZ = isFloatingWidget
-    ? Math.max(95, typeof curZ === "number" ? curZ : 95)
+    ? 48
     : showHandles && (selected || hovered || inspectorOpen || activeOp !== "idle")
-      ? Math.max(999, typeof curZ === "number" ? curZ : 999)
-      : curZ;
+      ? 22
+      : clampedCurZ;
 
   // Cross-device viewport clamping for free-form desktop transforms & fixed widths
   const effectiveViewportW =

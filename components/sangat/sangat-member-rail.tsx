@@ -475,7 +475,7 @@ export function SangatMemberRail() {
               borderColor: "var(--card-border)",
               color: "var(--theme-text-primary)",
             }}
-            className="hidden xl:flex fixed top-0 right-0 bottom-0 z-40 w-[260px] flex-col border-l shadow-sm"
+            className="hidden xl:flex fixed top-0 right-0 bottom-0 z-[38] w-[260px] flex-col border-l shadow-sm"
           >
             {renderRailBody()}
           </motion.aside>

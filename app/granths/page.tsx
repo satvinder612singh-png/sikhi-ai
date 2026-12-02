@@ -1352,9 +1352,9 @@ export default function GranthsAndKirtanPage() {
                       "Puratan Raag Darbar & Interactive Granths"
                     }
                     style={{
-                      color: heroOv?.textColor || layoutCfg.headingTextColor || undefined,
+                      color: "var(--text-primary)",
                     }}
-                    className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight text-[#FAF6EE] leading-tight`}
+                    className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight leading-tight`}
                   />
                   <GodModeText
                     id="granths-hero-subtitle"
@@ -1385,7 +1385,7 @@ export default function GranthsAndKirtanPage() {
                       className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                         activeTab === "kirtan"
                           ? "text-[#18181B]"
-                          : "text-[#CBD5E1] hover:text-white"
+                          : "text-[var(--theme-text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {activeTab === "kirtan" && (
@@ -1412,7 +1412,7 @@ export default function GranthsAndKirtanPage() {
                       className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                         activeTab === "granths"
                           ? "text-[#18181B]"
-                          : "text-[#CBD5E1] hover:text-white"
+                          : "text-[var(--theme-text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {activeTab === "granths" && (
@@ -1461,25 +1461,46 @@ export default function GranthsAndKirtanPage() {
                 </div>
               </div>
               {shuffledRaag && (
-                <div className="mt-4 rounded-2xl border border-amber-400/55 bg-[#090d16]/90 px-4 py-3 text-xs text-[#FAF6EE] flex flex-wrap items-center justify-between gap-3">
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--accent-primary)",
+                    color: "var(--text-primary)",
+                  }}
+                  className="mt-4 rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3"
+                >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#090d16] font-extrabold text-[10px] uppercase">
-                      🎲 Spotlight Raag
+                    <span
+                      style={{
+                        backgroundColor: "var(--accent-primary)",
+                        color: "var(--cta-text)",
+                      }}
+                      className="px-2 py-0.5 rounded-full font-extrabold text-[10px] uppercase"
+                    >
+                      Spotlight Raag
                     </span>
-                    <span className="font-serif text-sm font-bold text-white">
+                    <span className="font-serif text-sm font-bold text-[var(--text-primary)]">
                       Raag {shuffledRaag.name}
                     </span>
-                    <span lang="pa" className="font-gurmukhi text-amber-300 font-bold">
+                    <span
+                      lang="pa"
+                      style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                      className="font-gurmukhi font-bold"
+                    >
                       {shuffledRaag.gurmukhi}
                     </span>
-                    <span className="text-slate-300">
+                    <span style={{ color: "var(--theme-text-muted)" }}>
                       • {shuffledRaag.pehar} ({shuffledRaag.timeWindow}) • Ang {shuffledRaag.angRange} — {shuffledRaag.ras}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShuffledRaag(null)}
-                    className="px-2 py-0.5 rounded border border-white/20 text-[11px] text-slate-300 hover:text-white"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--theme-text-muted)",
+                    }}
+                    className="px-2 py-0.5 rounded border text-[11px] hover:text-[var(--text-primary)]"
                   >
                     ✕
                   </button>

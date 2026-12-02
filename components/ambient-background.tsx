@@ -18,7 +18,7 @@ export function AmbientBackground() {
         contain: "strict",
         transform: "translate3d(0, 0, 0)",
       }}
-      className="pointer-events-none fixed inset-0 z-[1] flex flex-col items-center justify-center overflow-hidden select-none"
+      className="pointer-events-none fixed inset-0 z-0 flex flex-col items-center justify-center overflow-hidden select-none"
     >
       <div className="relative flex items-center justify-center">
         {/* Subtle luminous radial aura behind the emblem (pure gradient, no blur filter) */}

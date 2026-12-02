@@ -177,20 +177,23 @@ export function SubstackPublishingStudio() {
     setUploadingCover(true);
     setUploadError(null);
     try {
+      const { getFreshAuthHeaders } = await import("@/lib/admin-command");
+      const freshHeaders = await getFreshAuthHeaders();
       const token = await getVerifiedAdminToken();
       const form = new FormData();
       form.append("file", file);
       form.append("folder", "article-covers");
       form.append("recordId", editingSlug || title || "essay");
 
-      const headers: Record<string, string> = {};
-      if (token) {
+      const headers: Record<string, string> = { ...freshHeaders };
+      if (!headers.Authorization && token) {
         headers.Authorization = `Bearer ${token}`;
         headers["x-admin-token"] = token;
       }
 
       const res = await fetch("/api/upload-image", {
         method: "POST",
+        credentials: "include",
         headers,
         body: form,
         cache: "no-store",

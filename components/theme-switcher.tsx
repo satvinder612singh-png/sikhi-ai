@@ -61,6 +61,7 @@ function applyThemeToDocument(nextTheme: SikhiThemeId) {
   // Clear any stale inline CSS variable overrides so data-theme tokens govern
   root.style.removeProperty("--bg-primary");
   root.style.removeProperty("--bg-surface");
+  root.style.removeProperty("--card-bg");
   root.style.removeProperty("--text-primary");
 }
 
