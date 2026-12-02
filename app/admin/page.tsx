@@ -43,7 +43,8 @@ import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import { useAdminEditMode } from "@/components/editable-heritage-image";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { sendEmailVerification } from "firebase/auth";
 import {
   appendModerationLog,
   DEFAULT_SITE_APPEARANCE,
@@ -195,8 +196,15 @@ const SURFACE_CHOICES: {
 ];
 
 export default function AdminCommandCenterPage() {
-  const { user } = useAuth();
+  const { user, authReady, refreshSession, signOut } = useAuth();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
+  const [verifyingEmailAction, setVerifyingEmailAction] = useState<string | null>(
+    null
+  );
+  const [verifyFeedback, setVerifyFeedback] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
 
   const [section, setSection] = useState<CommandSection>("overview");
   const [accessChecked, setAccessChecked] = useState(false);
@@ -242,9 +250,13 @@ export default function AdminCommandCenterPage() {
     }, 3500);
   }, []);
 
-  // Verify whether signed-in user is Founder Admin or Sevadar
+  // Verify whether signed-in user is Founder Admin, Sevadar, Page Editor, or Scholar
   useEffect(() => {
     let active = true;
+
+    if (!authReady) {
+      return;
+    }
 
     const verifyAccess = async () => {
       if (!user) {
@@ -252,34 +264,65 @@ export default function AdminCommandCenterPage() {
           setHasAdminAccess(false);
           setIsFounder(false);
           setMyRole("member");
+          setUnverifiedAdminWarning(false);
           setAccessChecked(true);
         }
         return;
       }
 
       const emailAdmin = isOfficialAdminEmail(user.email);
-      const verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
+      let verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
       let resolvedRole: SangatRole = verifiedEmailAdmin ? "founder" : "member";
 
+      // Check authoritative server role & emailVerified via /api/admin/overview first
       try {
-        const db = getFirebaseDb();
-        if (db && user.id) {
-          const snap = await getDoc(doc(db, "profiles", user.id));
-          if (snap.exists()) {
-            const r = normalizeRole(
-              (snap.data() as Record<string, unknown>).role
-            );
-            // Never elevate to Founder based solely on a client-editable profile or unverified email
+        const authHeaders = await getFreshAuthHeaders();
+        const srvRes = await fetch("/api/admin/overview", {
+          cache: "no-store",
+          credentials: "include",
+          headers: authHeaders,
+        });
+        const srvData = (await srvRes.json().catch(() => null)) as {
+          ok?: boolean;
+          permissions?: {
+            role?: string;
+            isFounder?: boolean;
+            emailVerified?: boolean;
+          };
+        } | null;
+        if (srvData?.permissions) {
+          if (srvData.permissions.isFounder) {
+            verifiedEmailAdmin = true;
+            resolvedRole = "founder";
+          } else if (srvData.permissions.role) {
+            const r = normalizeRole(srvData.permissions.role);
             if (r !== "member" && r !== "founder") resolvedRole = r;
-            if (verifiedEmailAdmin) resolvedRole = "founder";
           }
         }
       } catch {
-        // Fallback to verifiedEmailAdmin check
+        // Fallback to client Firestore role read below
+      }
+
+      if (!verifiedEmailAdmin && resolvedRole === "member") {
+        try {
+          const db = getFirebaseDb();
+          if (db && user.id) {
+            const snap = await getDoc(doc(db, "profiles", user.id));
+            if (snap.exists()) {
+              const r = normalizeRole(
+                (snap.data() as Record<string, unknown>).role
+              );
+              // Never elevate to Founder based solely on a client-editable profile or unverified email
+              if (r !== "member" && r !== "founder") resolvedRole = r;
+            }
+          }
+        } catch {
+          // Non-fatal
+        }
       }
 
       if (active) {
-        setUnverifiedAdminWarning(emailAdmin && !user.emailVerified);
+        setUnverifiedAdminWarning(emailAdmin && !verifiedEmailAdmin);
         const founderFlag = verifiedEmailAdmin;
         setMyRole(resolvedRole);
         setIsFounder(founderFlag);
@@ -300,7 +343,7 @@ export default function AdminCommandCenterPage() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, authReady]);
 
   // Fetch all Command Center collections (fixed stale closure + Bearer auth headers)
   const refreshAllData = useCallback(async () => {
@@ -1057,28 +1100,155 @@ export default function AdminCommandCenterPage() {
               className="text-xs sm:text-sm leading-relaxed"
             >
               {unverifiedAdminWarning
-                ? "Your Founder email address is not yet verified in Firebase Auth. For platform security, please verify your email address and sign back in to unlock Founder Command Center controls."
-                : "This workspace is restricted to verified LearnSikhi Founders, Sevadars, Page Editors, and Scholars. Please sign in with an authorized account to continue."}
+                ? `Signed in as ${user?.email}, but Firebase Auth reports this email is not yet verified (email_verified: false). For platform security, verify your email address below and then refresh your session to unlock the Founder Command Center.`
+                : user
+                  ? `Signed in as ${user.email || user.id}, which does not currently have verified Founder, Sevadar, Page Editor, or Scholar access.`
+                  : "This workspace is restricted to verified LearnSikhi Founders, Sevadars, Page Editors, and Scholars. Please sign in with an authorized account to continue."}
             </p>
-            <div className="flex justify-center gap-3 pt-2">
-              <Link
-                href="/login?next=%2Fadmin"
-                style={{
-                  background:
-                    "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
-                  color: "var(--cta-text)",
-                }}
-                className="rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider shadow-sm hover:brightness-105"
+            {verifyFeedback && (
+              <p
+                className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                  verifyFeedback.kind === "ok"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-red-500/40 bg-red-500/10 text-red-300"
+                }`}
               >
-                Sign In with Admin Account
-              </Link>
-              <Link
-                href="/"
-                style={{ borderColor: "var(--card-border)" }}
-                className="rounded-xl border px-4 py-2.5 text-xs font-bold"
-              >
-                Return Home
-              </Link>
+                {verifyFeedback.text}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {unverifiedAdminWarning ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={verifyingEmailAction !== null}
+                    onClick={async () => {
+                      setVerifyingEmailAction("send");
+                      setVerifyFeedback(null);
+                      try {
+                        const fbUser = getFirebaseAuth()?.currentUser;
+                        if (!fbUser) {
+                          throw new Error("No active Firebase session found.");
+                        }
+                        await sendEmailVerification(fbUser);
+                        setVerifyFeedback({
+                          kind: "ok",
+                          text: `Verification email sent to ${fbUser.email}. Click the link in your inbox, then click "I've Verified — Refresh Session" below.`,
+                        });
+                      } catch (err) {
+                        setVerifyFeedback({
+                          kind: "err",
+                          text:
+                            err instanceof Error
+                              ? err.message
+                              : "Could not send verification email.",
+                        });
+                      } finally {
+                        setVerifyingEmailAction(null);
+                      }
+                    }}
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                      color: "var(--cta-text)",
+                    }}
+                    className="rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider shadow-sm hover:brightness-105 disabled:opacity-50"
+                  >
+                    {verifyingEmailAction === "send"
+                      ? "Sending…"
+                      : "Send Verification Email"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={verifyingEmailAction !== null}
+                    onClick={async () => {
+                      setVerifyingEmailAction("refresh");
+                      setVerifyFeedback(null);
+                      try {
+                        const refreshed = await refreshSession();
+                        if (refreshed?.emailVerified) {
+                          setVerifyFeedback({
+                            kind: "ok",
+                            text: "Email verified! Unlocking Founder Command Center…",
+                          });
+                        } else {
+                          setVerifyFeedback({
+                            kind: "err",
+                            text: "Firebase Auth still reports this email as unverified. Please click the verification link in your inbox first, then try again.",
+                          });
+                        }
+                      } catch (err) {
+                        setVerifyFeedback({
+                          kind: "err",
+                          text:
+                            err instanceof Error
+                              ? err.message
+                              : "Could not refresh session.",
+                        });
+                      } finally {
+                        setVerifyingEmailAction(null);
+                      }
+                    }}
+                    style={{ borderColor: "var(--accent-primary)" }}
+                    className="rounded-xl border px-4 py-2.5 text-xs font-bold hover:bg-amber-400/10 disabled:opacity-50"
+                  >
+                    {verifyingEmailAction === "refresh"
+                      ? "Refreshing…"
+                      : "I've Verified — Refresh Session"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void signOut("/login?next=%2Fadmin")}
+                    style={{ borderColor: "var(--card-border)" }}
+                    className="rounded-xl border px-4 py-2.5 text-xs font-bold opacity-85 hover:opacity-100"
+                  >
+                    Sign Out &amp; Switch Account
+                  </button>
+                </>
+              ) : user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void signOut("/login?next=%2Fadmin")}
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                      color: "var(--cta-text)",
+                    }}
+                    className="rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider shadow-sm hover:brightness-105"
+                  >
+                    Sign Out &amp; Switch Account
+                  </button>
+                  <Link
+                    href="/"
+                    style={{ borderColor: "var(--card-border)" }}
+                    className="rounded-xl border px-4 py-2.5 text-xs font-bold"
+                  >
+                    Return Home
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login?next=%2Fadmin"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, var(--cta-from), var(--cta-to))",
+                      color: "var(--cta-text)",
+                    }}
+                    className="rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider shadow-sm hover:brightness-105"
+                  >
+                    Sign In with Admin Account
+                  </Link>
+                  <Link
+                    href="/"
+                    style={{ borderColor: "var(--card-border)" }}
+                    className="rounded-xl border px-4 py-2.5 text-xs font-bold"
+                  >
+                    Return Home
+                  </Link>
+                </>
+              )}
             </div>
           </section>
         ) : (

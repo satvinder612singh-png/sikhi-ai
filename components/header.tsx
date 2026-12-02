@@ -395,7 +395,17 @@ export function Header({ solid = false }: { solid?: boolean }) {
         return;
       }
       if (isStealthAdminEmail(user.email)) {
-        if (active) setIsStealthAdmin(true);
+        // Stay consistent with /admin, firestore.rules, and server APIs:
+        // require verified email before enabling Admin Studio controls.
+        const verified = Boolean(user.emailVerified);
+        if (active) {
+          setIsStealthAdmin(verified);
+          if (!verified) {
+            setIsAdminBarOpen(false);
+            setIsHiddenDrawerOpen(false);
+            setLiveEditMode(false);
+          }
+        }
         return;
       }
       const ok = await checkVerifiedAdminStatus();
@@ -466,6 +476,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
           : "sticky top-0 z-30"
       }
     >
+      {user && isStealthAdminEmail(user.email) && !user.emailVerified && !canShowEditStrip && (
+        <div className="border-b border-amber-400/40 bg-[#090D16]/95 text-amber-200 px-3 sm:px-6 py-1.5 text-[11px]">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold">
+              Signed in as {user.email} — verify your email address in Firebase Auth to unlock Founder Admin &amp; Studio controls.
+            </span>
+            <Link
+              href="/admin"
+              className="rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-0.5 font-extrabold text-amber-200 hover:bg-amber-400/25"
+            >
+              Verify Email in /admin →
+            </Link>
+          </div>
+        </div>
+      )}
       {canShowEditStrip && (
         <div className="border-b border-amber-400/35 bg-[#090D16]/95 text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
