@@ -168,6 +168,15 @@ export function ScholarReviewsPanel({
                   <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase opacity-80">
                     {CITATION_TYPE_LABELS[cit.type]}
                   </span>
+                  {cit.verification_source === "banidb_verified" ? (
+                    <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                      BaniDB Text Retrieved
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-zinc-500/40 bg-zinc-500/10 px-2 py-0.5 text-[10px] font-semibold opacity-75">
+                      Author-Submitted (Unverified)
+                    </span>
+                  )}
                   <span className="font-bold">{cit.title}</span>
                 </div>
                 {cit.gurmukhi_quote && (

@@ -117,6 +117,12 @@ export async function GET(
         { status: 404 }
       );
     }
+    if (qData.is_hidden === true && !auth.isModerator && !auth.isAdmin) {
+      return NextResponse.json(
+        { ok: false, error: "Question not found." },
+        { status: 404 }
+      );
+    }
 
     const [answersSnap, bmSnap] = await Promise.all([
       qRef
@@ -327,6 +333,14 @@ export async function PATCH(
     );
   }
 
+  const rl = rateLimit(`qna_patch:${auth.user.id}`, 30, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many actions. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
+
   const { id } = await context.params;
   const { db, error } = getSafeAdminDb();
   if (!db) {
@@ -356,6 +370,12 @@ export async function PATCH(
       );
     }
     const qData = (qSnap.data() || {}) as Record<string, unknown>;
+    if (qData.is_hidden === true && !auth.isModerator && !auth.isAdmin) {
+      return NextResponse.json(
+        { ok: false, error: "Question not found." },
+        { status: 404 }
+      );
+    }
 
     // 1. Toggle private bookmark
     if (action === "toggle_bookmark") {

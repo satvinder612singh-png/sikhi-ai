@@ -77,6 +77,7 @@ function resolveDefaultThemeId(raw?: string, pageBg?: string): string | null {
  */
 const LINKS: { href: string; title: string; sub?: string }[] = [
   { href: "/", title: "Home", sub: "SikhStacks & SikhInterest" },
+  { href: "/qna", title: "Ask the Sangat", sub: "Human-Led Q&A & Scholars" },
   { href: "/foundations", title: "Foundations", sub: "Foundations of Sikhi" },
   { href: "/granths", title: "Granths & Kirtan", sub: "Scriptures, Nitnem & Raag Kirtan" },
   { href: "/matriarchs", title: "Sikh Women", sub: "Matriarchs & Kaur Heritage" },

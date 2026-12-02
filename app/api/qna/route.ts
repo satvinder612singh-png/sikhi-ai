@@ -193,7 +193,15 @@ export async function GET(req: NextRequest) {
     const nextCursor =
       hasMore && questions.length > 0 ? questions[questions.length - 1].id : null;
 
-    const payload = { ok: true as const, questions, nextCursor, hasMore };
+    const payload = {
+      ok: true as const,
+      questions,
+      nextCursor,
+      hasMore,
+      searchScope: isSimplePublicFeed
+        ? { mode: "full_cursor_paginated" as const, maxScanned: pageSize }
+        : { mode: "recent_window" as const, maxScanned: 100 },
+    };
     if (isSimplePublicFeed) {
       setEpochValidatedPublicCache("qna", cacheKey, payload, cacheEpoch, 60_000);
     }

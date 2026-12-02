@@ -29,9 +29,12 @@ export const CITATION_TYPE_LABELS: Record<CitationSourceType, string> = {
   historical_archive: "Historical Archive",
 };
 
+export type CitationVerificationSource = "banidb_verified" | "user_submitted";
+
 export interface StructuredCitation {
   id: string;
   type: CitationSourceType;
+  verification_source?: CitationVerificationSource;
   title: string;
   author?: string | null;
   edition?: string | null;
@@ -111,12 +114,31 @@ export function sanitizeCitationsList(
     const angNum = Number(rec.ang);
     const shabadNum = Number(rec.shabad_id);
 
+    const angVal =
+      Number.isInteger(angNum) && angNum >= 1 && angNum <= 1430 ? angNum : null;
+    const shabadVal =
+      Number.isInteger(shabadNum) && shabadNum >= 1 && shabadNum <= 999999
+        ? shabadNum
+        : null;
+    const quoteVal =
+      typeof rec.gurmukhi_quote === "string" && rec.gurmukhi_quote.trim()
+        ? rec.gurmukhi_quote.trim().slice(0, 600)
+        : null;
+    const isBaniDbVerified =
+      rec.verification_source === "banidb_verified" &&
+      type === "gurbani" &&
+      Boolean(quoteVal) &&
+      Boolean(angVal || shabadVal);
+
     out.push({
       id:
         typeof rec.id === "string" && rec.id.trim()
           ? rec.id.trim().slice(0, 64)
           : `cit_${i + 1}`,
       type,
+      verification_source: isBaniDbVerified
+        ? "banidb_verified"
+        : "user_submitted",
       title,
       author:
         typeof rec.author === "string" && rec.author.trim()
@@ -136,18 +158,9 @@ export function sanitizeCitationsList(
         typeof rec.page === "string" && rec.page.trim()
           ? rec.page.trim().slice(0, 60)
           : null,
-      ang:
-        Number.isInteger(angNum) && angNum >= 1 && angNum <= 1430
-          ? angNum
-          : null,
-      shabad_id:
-        Number.isInteger(shabadNum) && shabadNum >= 1 && shabadNum <= 999999
-          ? shabadNum
-          : null,
-      gurmukhi_quote:
-        typeof rec.gurmukhi_quote === "string" && rec.gurmukhi_quote.trim()
-          ? rec.gurmukhi_quote.trim().slice(0, 600)
-          : null,
+      ang: angVal,
+      shabad_id: shabadVal,
+      gurmukhi_quote: quoteVal,
       url: sanitizeSafeExternalUrl(rec.url),
       notes:
         typeof rec.notes === "string" && rec.notes.trim()

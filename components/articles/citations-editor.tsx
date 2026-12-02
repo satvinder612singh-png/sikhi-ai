@@ -42,6 +42,7 @@ export function CitationsEditor({
     const nextCit: StructuredCitation = {
       id: `cit_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       type,
+      verification_source: "user_submitted",
       title: cleanTitle,
       author: author.trim() || null,
       edition: edition.trim() || null,

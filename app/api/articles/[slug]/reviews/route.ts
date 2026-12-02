@@ -15,6 +15,7 @@ import {
   sanitizeCitationsList,
   type StructuredCitation,
 } from "@/lib/citations";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -177,6 +178,14 @@ export async function POST(
           "Forbidden: Only Verified Scholars or Founders can publish scholarly review notes.",
       },
       { status: 403 }
+    );
+  }
+
+  const rl = rateLimit(`scholar_review:${auth.user.id}`, 10, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many review submissions. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
     );
   }
 

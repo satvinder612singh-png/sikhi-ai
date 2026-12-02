@@ -389,16 +389,26 @@ export function SangatQnaHub() {
                     <ArticleMarkdownRenderer content={ans.body} />
 
                     {ans.scholar_endorsements.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {ans.scholar_endorsements.map((end, idx) => (
-                          <span
-                            key={`${end.scholar_uid}-${idx}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-purple-400/40 bg-purple-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-purple-300"
-                          >
-                            <BadgeCheck className="w-3 h-3" />
-                            Endorsed by {end.scholar_name}
-                          </span>
-                        ))}
+                      <div className="space-y-1 pt-1">
+                        <div className="flex flex-wrap gap-1.5">
+                          {ans.scholar_endorsements.map((end, idx) => (
+                            <span
+                              key={`${end.scholar_uid}-${idx}`}
+                              className="inline-flex items-center gap-1 rounded-full border border-purple-400/40 bg-purple-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-purple-300"
+                            >
+                              <BadgeCheck className="w-3 h-3" />
+                              Endorsed by {end.scholar_name}
+                            </span>
+                          ))}
+                        </div>
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-[10px]"
+                        >
+                          Scholar endorsements reflect an individual scholar&apos;s
+                          review of sources, not universal religious or historical
+                          agreement.
+                        </p>
                       </div>
                     )}
 
@@ -825,22 +835,32 @@ export function SangatQnaHub() {
           ))}
         </select>
 
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-60" />
           <input
             type="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search questions..."
+            placeholder="Search recent questions..."
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
               color: "var(--text-primary)",
             }}
-            className="w-full rounded-full border pl-8 pr-3 py-1.5 text-xs"
+            className="w-full rounded-full border pl-8 pr-3 py-1.5 text-sm sm:text-xs"
           />
         </div>
       </div>
+
+      {(searchText.trim() || category || filter === "unanswered" || filter === "scholar_answered") && (
+        <p
+          style={{ color: "var(--theme-text-muted)" }}
+          className="text-[11px]"
+        >
+          Searching/filtering the 100 most recent questions. Clear filters to
+          browse older questions via full cursor pagination.
+        </p>
+      )}
 
       {/* Question Cards */}
       {loading ? (

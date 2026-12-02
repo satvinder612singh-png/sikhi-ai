@@ -74,6 +74,7 @@ export function BaniDbCitationPicker({ onSelectCitation }: Props) {
     const citation: StructuredCitation = {
       id: `gurbani_${v.shabadId || "ang"}_${v.verseId || Date.now()}`,
       type: "gurbani",
+      verification_source: "banidb_verified",
       title: `Sri Guru Granth Sahib Ji — Ang ${v.pageNo}${v.raag ? ` (${v.raag})` : ""}`,
       author: v.writer || "Sri Guru Granth Sahib Ji",
       ang: v.pageNo || null,

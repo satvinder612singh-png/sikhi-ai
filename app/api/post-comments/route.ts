@@ -9,6 +9,7 @@ import {
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
+import { rateLimit } from "@/lib/rate-limit";
 import {
   addCacheEpochBumpToBatch,
   clearLocalPublicContentCache,
@@ -139,6 +140,20 @@ export async function GET(req: NextRequest) {
 
   try {
     const parentCol = await resolveParentCollection(db, postId);
+    // Do not expose comments belonging to hidden or unpublished articles
+    if (parentCol === "articles") {
+      const artSnap = await db.collection("articles").doc(postId).get();
+      const artStatus = String(artSnap.data()?.status || "published");
+      if (artStatus !== "published") {
+        const auth = await getVerifiedUserWithRole(req);
+        if (!auth.isModerator && !auth.isAdmin) {
+          return NextResponse.json(
+            { ok: false, error: "Article not found." },
+            { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+          );
+        }
+      }
+    }
     const snap = parentCol
       ? await db
           .collection(parentCol)
@@ -289,6 +304,14 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required." },
       { status: 401 }
+    );
+  }
+
+  const rl = rateLimit(`comment_patch:${currentUser.id}`, 30, 60_000);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
     );
   }
 
