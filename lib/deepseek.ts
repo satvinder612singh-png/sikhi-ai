@@ -1,4 +1,45 @@
+import { BoundedTtlCache } from "@/lib/bounded-cache";
+import { generateWithSequentialFallback } from "@/lib/gemini-client";
+
 export type ErrorCode = string | number;
+
+export const ASK_PROMPT_VERSION = "v2-sequential";
+export const ASK_SOURCE_VERSION = "sources-v1";
+
+const publicAskCache = new BoundedTtlCache<{
+  answer: string;
+  model: string;
+}>({
+  maxEntries: 80,
+  defaultTtlMs: 30 * 60 * 1000, // 30 minutes
+});
+
+export function getPublicAskCacheStats() {
+  return publicAskCache.stats();
+}
+
+export function clearPublicAskCache() {
+  publicAskCache.clear();
+}
+
+function stableStringHash(input: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193);
+    h2 = Math.imul(h2 ^ ch, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+function buildPublicAskCacheKey(question: string): string {
+  const normalized = question.trim().toLowerCase().replace(/\s+/g, " ");
+  const digest = stableStringHash(
+    `${ASK_PROMPT_VERSION}|${ASK_SOURCE_VERSION}|${normalized}`
+  );
+  return `ask:${digest}`;
+}
 
 export type SourceItem = {
   id: string;
@@ -199,113 +240,6 @@ export function createDeepSeek(options: { apiKey: string }) {
   };
 }
 
-async function getCandidateModels(apiKey: string): Promise<string[]> {
-  if (globalForState.cachedModels && globalForState.cachedModels.length > 0) {
-    return globalForState.cachedModels;
-  }
-
-  const defaults = [
-    "gemini-3.8-flash-lite",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-flash-lite-latest",
-    "gemini-flash-latest",
-  ];
-
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey),
-      { signal: controller.signal, cache: "no-store" }
-    );
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const data = await res.json();
-      const available: string[] = (data?.models || [])
-        .filter(
-          (m: any) =>
-            Array.isArray(m.supportedGenerationMethods) &&
-            m.supportedGenerationMethods.includes("generateContent") &&
-            typeof m.name === "string" &&
-            m.name.includes("gemini") &&
-            !m.name.includes("tts") &&
-            !m.name.includes("image") &&
-            !m.name.includes("vision") &&
-            !m.name.includes("embedding")
-        )
-        .map((m: any) => String(m.name).replace(/^models\//, ""));
-
-      // Prioritize "lite" and "flash" models because they respond in ~1s and rarely hit high-demand 503 errors
-      const sorted = available.sort((a, b) => {
-        const score = (name: string) =>
-          (name.includes("lite") ? 10 : 0) +
-          (name.includes("flash") ? 5 : 0) +
-          (name.includes("3.8") ? 3 : 0);
-        return score(b) - score(a);
-      });
-
-      if (sorted.length > 0) {
-        globalForState.cachedModels = sorted.slice(0, 5);
-        return globalForState.cachedModels;
-      }
-    }
-  } catch {}
-
-  return defaults;
-}
-
-async function callSingleGeminiModel(
-  apiKey: string,
-  modelName: string,
-  systemInstruction: string,
-  question: string
-): Promise<{ text: string; model: string }> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8500); // Fast 8.5s timeout per model
-
-  try {
-    const url =
-      "https://generativelanguage.googleapis.com/v1beta/models/" +
-      modelName +
-      ":generateContent?key=" +
-      encodeURIComponent(apiKey);
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: "user", parts: [{ text: question }] }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 750,
-        },
-      }),
-    });
-
-    clearTimeout(timeout);
-    const data = await res.json().catch(() => null);
-
-    if (res.ok && data?.candidates?.[0]?.content?.parts) {
-      const text = data.candidates[0].content.parts
-        .map((p: { text?: string }) => p.text || "")
-        .join("")
-        .trim();
-      if (text) {
-        return { text, model: modelName };
-      }
-    }
-
-    throw new Error(data?.error?.message || "HTTP " + res.status);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 function buildLocalScholarlySynthesis(question: string, matchedSources: SourceItem[]): string {
   const primary = matchedSources[0];
   const secondary = matchedSources[1];
@@ -324,50 +258,68 @@ function buildLocalScholarlySynthesis(question: string, matchedSources: SourceIt
   return paragraphs.join("\n\n");
 }
 
-export async function generateAnswer(apiKey: string, question: string) {
+export interface GenerateAnswerOptions {
+  /** Skip cloud Gemini call (e.g. when daily quota is exhausted) and return local grounded synthesis. */
+  forceLocalFallback?: boolean;
+  fallbackReason?: string;
+  /** Reserves quota atomically BEFORE any fallback Gemini model call; return false to abort fallback. */
+  beforeFallbackAttempt?: (
+    modelName: string,
+    attemptIndex: number
+  ) => Promise<boolean> | boolean;
+}
+
+export async function generateAnswer(
+  apiKey: string,
+  question: string,
+  options: GenerateAnswerOptions = {}
+) {
   const startTime = Date.now();
   const matchedSources = matchSourcesForQuestion(question);
 
-  const sourceContext = matchedSources
-    .map((s) => "- " + s.title + " (" + s.reference + "): " + s.excerpt)
-    .join("\n");
-
-  const systemInstruction =
-    "You are Learn Sikhi, a scholarly and accurate assistant specializing in Sikh philosophy, Gurbani, and history, while also answering general questions clearly.\n" +
-    "Ground your response in these authentic Sikh sources when relevant:\n" +
-    sourceContext +
-    "\nWrite 2 to 3 clear, insightful paragraphs.";
-
-  const candidateModels = await getCandidateModels(apiKey);
+  // Caching of AI-generated religious & historical answers is intentionally disabled
+  // until Phase 3 implements BaniDB source & citation verification.
   let answerText = "";
   let usedModel = "";
+  const cached = false;
+  let attempts = 0;
 
-  // 1. Race the top 2 fastest models in parallel so whichever responds first wins immediately
-  const primaryBatch = candidateModels.slice(0, 2);
-  try {
-    const winner = await Promise.any(
-      primaryBatch.map((m) => callSingleGeminiModel(apiKey, m, systemInstruction, question))
-    );
-    answerText = winner.text;
-    usedModel = winner.model;
-  } catch {
-    // 2. If the first batch was busy, try remaining models sequentially
-    for (const backupModel of candidateModels.slice(2)) {
-      try {
-        const res = await callSingleGeminiModel(apiKey, backupModel, systemInstruction, question);
-        answerText = res.text;
-        usedModel = res.model;
-        break;
-      } catch {
-        continue;
-      }
+  if (!options.forceLocalFallback && apiKey.trim()) {
+    const sourceContext = matchedSources
+      .map((s) => "- " + s.title + " (" + s.reference + "): " + s.excerpt)
+      .join("\n");
+
+    const systemInstruction =
+      "You are Learn Sikhi, a scholarly and accurate assistant specializing in Sikh philosophy, Gurbani, and history, while also answering general questions clearly.\n" +
+      "Ground your response in these authentic Sikh sources when relevant:\n" +
+      sourceContext +
+      "\nWrite 2 to 3 clear, insightful paragraphs.";
+
+    // Sequential primary -> backup fallback (1 Gemini request at a time; zero parallel racing)
+    const seqResult = await generateWithSequentialFallback({
+      apiKey,
+      contents: question,
+      systemInstruction,
+      temperature: 0.3,
+      maxOutputTokens: 750,
+      timeoutMs: 8500,
+      maxModelsToTry: 2,
+      beforeFallbackAttempt: options.beforeFallbackAttempt,
+    });
+
+    if (seqResult?.text) {
+      answerText = seqResult.text;
+      usedModel = seqResult.model;
+      attempts = seqResult.attempts;
     }
   }
 
-  // 3. Zero-downtime fallback: if all Google free-tier servers are experiencing high demand, synthesize immediately from our local Gurbani engine
+  // Zero-downtime local fallback (never cached)
   if (!answerText) {
     answerText = buildLocalScholarlySynthesis(question, matchedSources);
-    usedModel = "sikhi-grounded-engine (cloud busy fallback)";
+    usedModel = options.fallbackReason
+      ? `sikhi-grounded-engine (${options.fallbackReason})`
+      : "sikhi-grounded-engine (cloud busy fallback)";
   }
 
   const durationMs = Date.now() - startTime;
@@ -389,6 +341,8 @@ export async function generateAnswer(apiKey: string, question: string) {
     ok: true,
     question,
     model: usedModel,
+    cached,
+    attempts,
     durationMs,
     answer: answerText,
     content: answerText,

@@ -7,6 +7,12 @@ import {
   getVerifiedSessionUser,
   serializeTimestamp,
 } from "@/lib/firebase/admin";
+import {
+  addCacheEpochBumpToBatch,
+  clearLocalPublicContentCache,
+  getEpochValidatedPublicCache,
+  setEpochValidatedPublicCache,
+} from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,12 +58,38 @@ export async function GET(req: NextRequest) {
   const { db } = getSafeAdminDb();
   if (!db) {
     return NextResponse.json(
-      { ok: true, posts: [] },
+      { ok: true, posts: [], nextCursor: null, hasMore: false },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   }
 
   const authorId = (req.nextUrl.searchParams.get("authorId") || "").trim();
+  const limitParam = req.nextUrl.searchParams.get("limit");
+  const cursorId = (req.nextUrl.searchParams.get("cursor") || "").trim();
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Math.floor(Number(limitParam) || 50))
+  );
+
+  const isPublicFeed = !authorId;
+  const cacheKey = `feed:${pageSize}:${cursorId || "start"}`;
+  let cacheEpoch: number | null = null;
+  if (isPublicFeed) {
+    const { hit, epoch } = await getEpochValidatedPublicCache<{
+      ok: true;
+      posts: SikhInterestPostRecord[];
+      nextCursor: string | null;
+      hasMore: boolean;
+    }>("sikhinterest", cacheKey);
+    cacheEpoch = epoch;
+    if (hit) {
+      return NextResponse.json(hit, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      });
+    }
+  }
 
   try {
     let query: FirebaseFirestore.Query = db.collection("sikhinterest_posts");
@@ -68,15 +100,38 @@ export async function GET(req: NextRequest) {
     } else {
       query = query.orderBy("created_at", "desc");
     }
-    const snap = await query.get();
-    const posts = snap.docs.map((doc) =>
+
+    if (cursorId) {
+      const cursorSnap = await db
+        .collection("sikhinterest_posts")
+        .doc(cursorId)
+        .get();
+      if (cursorSnap.exists) {
+        query = query.startAfter(cursorSnap);
+      }
+    }
+
+    const snap = await query.limit(pageSize + 1).get();
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    const nextCursor =
+      hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
+    const posts = pageDocs.map((doc) =>
       docToPost(doc.id, doc.data() as Record<string, unknown>)
     );
 
-    return NextResponse.json(
-      { ok: true, posts },
-      { headers: { "Cache-Control": "no-store, max-age=0" } }
-    );
+    const payload = { ok: true as const, posts, nextCursor, hasMore };
+    if (isPublicFeed) {
+      setEpochValidatedPublicCache("sikhinterest", cacheKey, payload, cacheEpoch, 60_000);
+    }
+
+    return NextResponse.json(payload, {
+      headers: {
+        "Cache-Control": isPublicFeed
+          ? "no-store, max-age=0"
+          : "private, no-store, max-age=0",
+      },
+    });
   } catch (err) {
     return NextResponse.json(
       {
@@ -151,18 +206,21 @@ export async function POST(req: NextRequest) {
       created_at: nowIso,
     };
 
-    await db
-      .collection("sikhinterest_posts")
-      .doc(id)
-      .set(
-        {
-          ...record,
-          author_ref: db.collection("profiles").doc(currentUser.id),
-          comments_count: 0,
-          created_at: Timestamp.fromDate(new Date(nowIso)),
-        },
-        { merge: true }
-      );
+    const batch = db.batch();
+    batch.set(
+      db.collection("sikhinterest_posts").doc(id),
+      {
+        ...record,
+        author_ref: db.collection("profiles").doc(currentUser.id),
+        comments_count: 0,
+        created_at: Timestamp.fromDate(new Date(nowIso)),
+      },
+      { merge: true }
+    );
+    addCacheEpochBumpToBatch(db, batch, "sikhinterest", "comments_counts");
+    await batch.commit();
+
+    clearLocalPublicContentCache("sikhinterest", "comments_counts");
 
     try {
       revalidatePath("/");

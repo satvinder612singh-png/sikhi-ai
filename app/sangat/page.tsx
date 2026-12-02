@@ -494,6 +494,9 @@ function SangatHubContent() {
 
   // Mode 2: SikhInterest Visual Pinboard State
   const [pins, setPins] = useState<SangatVisualPin[]>(INITIAL_PINS);
+  const [pinsNextCursor, setPinsNextCursor] = useState<string | null>(null);
+  const [hasMorePins, setHasMorePins] = useState(false);
+  const [loadingMorePins, setLoadingMorePins] = useState(false);
   const [selectedPinCategory, setSelectedPinCategory] = useState<string>("All");
   const [savedPinIds, setSavedPinIds] = useState<string[]>([]);
   const [isPinComposerOpen, setIsPinComposerOpen] = useState(false);
@@ -667,7 +670,7 @@ function SangatHubContent() {
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     void Promise.all([
-      fetch(`/api/sikhinterest?t=${Date.now()}`, {
+      fetch(`/api/sikhinterest?limit=50&t=${Date.now()}`, {
         cache: "no-store",
         signal: controller.signal,
       }).then((r) => (r.ok ? r.json() : null)),
@@ -763,12 +766,98 @@ function SangatHubContent() {
         } else {
           setPins(dbPins.length > 0 ? dbPins : STARTER_SIKHINTEREST_PINS);
         }
+        setPinsNextCursor(
+          typeof sikhInterestData?.nextCursor === "string"
+            ? sikhInterestData.nextCursor
+            : null
+        );
+        setHasMorePins(
+          Boolean(sikhInterestData?.hasMore && sikhInterestData?.nextCursor)
+        );
       })
       .catch(() => {
         // Starter pins remain visible if offline or aborted
       })
       .finally(() => window.clearTimeout(timeoutId));
   }, []);
+
+  const loadMorePins = async () => {
+    if (!pinsNextCursor || loadingMorePins) return;
+    setLoadingMorePins(true);
+    try {
+      const res = await fetch(
+        `/api/sikhinterest?limit=50&cursor=${encodeURIComponent(pinsNextCursor)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json().catch(() => null);
+      if (data?.ok && Array.isArray(data.posts)) {
+        const incoming: SangatVisualPin[] = (
+          data.posts as {
+            id?: string;
+            author_name?: string;
+            author_handle?: string;
+            title?: string;
+            description?: string;
+            category?: string;
+            gurmukhi_calligraphy?: string | null;
+            image_url?: string | null;
+            likes_count?: number;
+            created_at?: string;
+          }[]
+        )
+          .filter((row): row is NonNullable<typeof row> & { id: string } =>
+            Boolean(row?.id)
+          )
+          .map((row) => ({
+            id: row.id,
+            authorName: row.author_name || "Sangat Artist",
+            authorHandle: row.author_handle || "sangat_artist",
+            authorRole: "Sangat Member",
+            authorBio: "",
+            authorInterests: [],
+            authorAvatarPreset: "lotus-amritsar",
+            title: row.title || "Untitled Artwork",
+            description: row.description || "",
+            category:
+              (row.category as SangatVisualPin["category"]) ||
+              "Sikh Art & Miniature",
+            gurmukhiCalligraphy: row.gurmukhi_calligraphy || "ੴ",
+            visualPalette: "darbar-gold",
+            imageDataUrl: row.image_url || null,
+            availableToCoordinate: false,
+            artistContactNote: "",
+            savesCount: Number(row.likes_count || 0),
+            createdAt: row.created_at
+              ? new Date(row.created_at).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })
+              : "Recent",
+            isUserCreated: true,
+          }));
+        setPins((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          const merged = [...prev];
+          for (const pin of incoming) {
+            if (!seen.has(pin.id)) {
+              seen.add(pin.id);
+              merged.push(pin);
+            }
+          }
+          return merged;
+        });
+        setPinsNextCursor(
+          typeof data.nextCursor === "string" ? data.nextCursor : null
+        );
+        setHasMorePins(Boolean(data.hasMore && data.nextCursor));
+      }
+    } catch {
+      // non-fatal
+    } finally {
+      setLoadingMorePins(false);
+    }
+  };
 
   const pushSiteSync = async (payload: Record<string, unknown>): Promise<boolean> => {
     try {
@@ -2872,6 +2961,25 @@ function SangatHubContent() {
                   </div>
                 </section>
                 </GodModeBox>
+              </div>
+            )}
+            {hasMorePins && (
+              <div className="flex justify-center pt-4">
+                <button
+                  type="button"
+                  onClick={() => void loadMorePins()}
+                  disabled={loadingMorePins}
+                  style={{
+                    borderColor: "var(--border-subtle)",
+                    backgroundColor: "var(--bg-surface)",
+                    color: "var(--text-primary)",
+                  }}
+                  className="rounded-full border px-5 py-2 text-xs font-semibold transition hover:border-[#C59B27] disabled:opacity-50"
+                >
+                  {loadingMorePins
+                    ? "Loading older artworks..."
+                    : "Load older artworks"}
+                </button>
               </div>
             )}
           </div>

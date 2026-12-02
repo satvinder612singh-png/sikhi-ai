@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { getPublicCached, setPublicCached } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -751,6 +752,16 @@ export async function GET(req: NextRequest) {
   // 0. Live Ang-by-Ang Lookup (1–1430) with Prof. Sahib Singh Darpan Teeka: GET /api/banidb?ang=...
   if (angParam) {
     const angNum = Math.max(1, Math.min(1430, Number(angParam) || 1));
+    const angCacheKey = `ang:${angNum}`;
+    const cachedAng = getPublicCached<Record<string, unknown>>("banidb", angCacheKey);
+    if (cachedAng) {
+      return Response.json(cachedAng, {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
+      });
+    }
+
     const data = await fetchBaniDbJson(
       `https://api.banidb.com/v2/angs/${angNum}`,
       7500
@@ -774,7 +785,7 @@ export async function GET(req: NextRequest) {
         .filter((v: NormalizedVerse) => Boolean(v.gurmukhiUnicode));
 
       if (verses.length > 0) {
-        return Response.json({
+        const angPayload = {
           ok: true,
           source: "banidb-live",
           ang: angNum,
@@ -782,6 +793,12 @@ export async function GET(req: NextRequest) {
           raag: verses[0]?.raag || "Sri Guru Granth Sahib Ji",
           writer: verses[0]?.writer || "Sikh Gurus & Bhagats",
           verses,
+        };
+        setPublicCached("banidb", angCacheKey, angPayload, 30 * 60 * 1000);
+        return Response.json(angPayload, {
+          headers: {
+            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+          },
         });
       }
     }

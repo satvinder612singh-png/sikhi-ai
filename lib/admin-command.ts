@@ -559,4 +559,10 @@ export async function saveSiteAppearanceSettings(
     },
     { merge: true }
   );
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("learnsikhi-appearance-updated", { detail: settings })
+    );
+  }
 }

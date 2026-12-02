@@ -15,6 +15,7 @@ import {
   uploadBytes,
 } from "firebase/storage";
 import { getFirebaseAuth, getFirebaseDb, getFirebaseStorage } from "@/lib/firebase/client";
+import { compressUploadImage } from "@/lib/client-image-compress";
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
 
 export const FLYER_COUNTRIES = [
@@ -132,9 +133,10 @@ export async function uploadSamagamFlyerImage(
     throw new Error("Sign in as an authorized organizer or editor to upload flyers.");
   }
 
+  const preparedFile = await compressUploadImage(file, "flyer");
   const idToken = await currentUser.getIdToken();
   const fd = new FormData();
-  fd.append("file", file);
+  fd.append("file", preparedFile);
   fd.append("folder", "flyers");
   fd.append("recordId", flyerId);
 

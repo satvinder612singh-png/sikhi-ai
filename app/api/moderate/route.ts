@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import { FieldValue } from "firebase-admin/firestore";
+import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import {
   getSafeAdminDb,
   getVerifiedUserWithRole,
 } from "@/lib/firebase/admin";
+import { generateWithSequentialFallback } from "@/lib/gemini-client";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -104,23 +105,49 @@ export async function POST(req: Request) {
     });
   }
 
-  try {
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: `${SYSTEM_PROMPT}\n\nSubmission to evaluate:\nTitle: ${title || "(none)"}\nBody:\n${text}`,
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Moderation timeout")), 6000)
-      ),
-    ]);
+  const quota = await reserveDailyAiQuota({
+    feature: "moderate",
+    uid: auth.user.id,
+  });
+  if (!quota.allowed) {
+    return NextResponse.json({
+      ok: true,
+      flagged: false,
+      category: "safe" as ModerationCategory,
+      confidence: 0,
+      quotaExhausted: true,
+      reason:
+        "AI moderation daily quota reached; human Sevadar moderation and member reporting remain active.",
+    });
+  }
 
-    const raw = (response.text || "").trim();
+  try {
+    const seq = await generateWithSequentialFallback({
+      apiKey,
+      contents: `${SYSTEM_PROMPT}\n\nSubmission to evaluate:\nTitle: ${title || "(none)"}\nBody:\n${text}`,
+      responseMimeType: "application/json",
+      temperature: 0.1,
+      timeoutMs: 6000,
+      maxModelsToTry: 2,
+      beforeFallbackAttempt: async () => {
+        const extra = await reserveDailyAiQuota({
+          feature: "moderate",
+          uid: auth.user!.id,
+        });
+        return extra.allowed;
+      },
+    });
+
+    const raw = (seq?.text || "").trim();
+    if (!raw) {
+      return NextResponse.json({
+        ok: true,
+        flagged: false,
+        category: "safe" as ModerationCategory,
+        confidence: 0,
+        reason: "Moderation check unavailable; allowed by default with human review active.",
+      });
+    }
     const cleaned = raw
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")

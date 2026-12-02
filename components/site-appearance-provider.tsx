@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Megaphone, X } from "lucide-react";
-import { doc, onSnapshot } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import {
   DEFAULT_SITE_APPEARANCE,
@@ -11,6 +11,10 @@ import {
   type FeaturedAccentId,
   type SiteAppearanceSettings,
 } from "@/lib/admin-command";
+
+const APPEARANCE_CACHE_KEY = "learnsikhi_site_appearance_v1";
+const APPEARANCE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+export const SITE_APPEARANCE_UPDATED_EVENT = "learnsikhi-appearance-updated";
 
 function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
   if (typeof document === "undefined") return;
@@ -37,17 +41,45 @@ export function SiteAppearanceProvider() {
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
 
   useEffect(() => {
-    applyAppearanceToDocument(DEFAULT_SITE_APPEARANCE);
+    let active = true;
 
-    const db = getFirebaseDb();
-    if (!db) return;
+    const applyNext = (next: SiteAppearanceSettings) => {
+      if (!active) return;
+      setSettings(next);
+      applyAppearanceToDocument(next);
+    };
 
-    const unsub = onSnapshot(
-      doc(db, "site_settings", "appearance"),
-      (snap) => {
+    // Hydrate from sessionStorage cache first to avoid an always-on real-time listener on every route
+    let freshCacheHit = false;
+    try {
+      const raw = window.sessionStorage.getItem(APPEARANCE_CACHE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          ts?: number;
+          data?: SiteAppearanceSettings;
+        };
+        if (parsed?.data) {
+          applyNext(parsed.data);
+          if (
+            typeof parsed.ts === "number" &&
+            Date.now() - parsed.ts < APPEARANCE_CACHE_TTL_MS
+          ) {
+            freshCacheHit = true;
+          }
+        }
+      }
+    } catch {
+      applyAppearanceToDocument(DEFAULT_SITE_APPEARANCE);
+    }
+
+    const fetchAppearance = async () => {
+      const db = getFirebaseDb();
+      if (!db) return;
+      try {
+        const snap = await getDoc(doc(db, "site_settings", "appearance"));
+        if (!active) return;
         if (!snap.exists()) {
-          setSettings(DEFAULT_SITE_APPEARANCE);
-          applyAppearanceToDocument(DEFAULT_SITE_APPEARANCE);
+          applyNext(DEFAULT_SITE_APPEARANCE);
           return;
         }
         const d = snap.data() as Record<string, unknown>;
@@ -73,15 +105,50 @@ export function SiteAppearanceProvider() {
           featured_accent: accent,
           card_surface_style: surface,
         };
-        setSettings(next);
-        applyAppearanceToDocument(next);
-      },
-      () => {
-        // Keep defaults on transient listener error
+        applyNext(next);
+        try {
+          window.sessionStorage.setItem(
+            APPEARANCE_CACHE_KEY,
+            JSON.stringify({ ts: Date.now(), data: next })
+          );
+        } catch {
+          // ignore storage quota errors
+        }
+      } catch {
+        // Keep defaults / cached appearance on transient error
       }
-    );
+    };
 
-    return () => unsub();
+    if (!freshCacheHit) {
+      void fetchAppearance();
+    }
+
+    // Immediate refresh when Admin updates site appearance in this tab
+    const onAppearanceUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<SiteAppearanceSettings>).detail;
+      if (detail) {
+        applyNext(detail);
+        try {
+          window.sessionStorage.setItem(
+            APPEARANCE_CACHE_KEY,
+            JSON.stringify({ ts: Date.now(), data: detail })
+          );
+        } catch {
+          // ignore
+        }
+      } else {
+        void fetchAppearance();
+      }
+    };
+    window.addEventListener(SITE_APPEARANCE_UPDATED_EVENT, onAppearanceUpdated);
+
+    return () => {
+      active = false;
+      window.removeEventListener(
+        SITE_APPEARANCE_UPDATED_EVENT,
+        onAppearanceUpdated
+      );
+    };
   }, []);
 
   const bannerKey = `${settings.announcement_text}|${settings.announcement_link}`;

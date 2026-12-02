@@ -372,8 +372,8 @@ export default function AdminCommandCenterPage() {
       } else if (action === "hide") {
         if (report.target_type === "sikhstacks" && report.target_id) {
           await fetch(
-            `/api/articles?id=${encodeURIComponent(report.target_id)}`,
-            { method: "DELETE" }
+            `/api/articles/${encodeURIComponent(report.target_id)}`,
+            { method: "DELETE", credentials: "include" }
           ).catch(() => null);
           setArticles((prev) => prev.filter((a) => a.id !== report.target_id));
         } else if (report.target_type === "samagam_flyer" && report.target_id) {

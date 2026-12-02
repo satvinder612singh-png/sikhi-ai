@@ -4,6 +4,11 @@ import {
   serializeTimestamp,
   verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
+import {
+  addCacheEpochBumpToBatch,
+  clearLocalPublicContentCache,
+  invalidatePublicContentCache,
+} from "@/lib/public-content-cache";
 
 export { verifyFounderAdminHeader };
 
@@ -192,11 +197,24 @@ export async function listArticles(options?: {
   includeAllStatuses?: boolean;
   status?: ArticleStatus;
   authorId?: string | null;
-}): Promise<{ articles: ArticleRecord[]; backend: "firestore" }> {
+  limit?: number;
+  cursor?: string | null;
+}): Promise<{
+  articles: ArticleRecord[];
+  backend: "firestore";
+  nextCursor: string | null;
+  hasMore: boolean;
+}> {
   const { db } = getSafeAdminDb();
   if (!db) {
-    return { articles: [], backend: "firestore" };
+    return { articles: [], backend: "firestore", nextCursor: null, hasMore: false };
   }
+
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Math.floor(Number(options?.limit) || 50))
+  );
+  const cursorId = (options?.cursor || "").trim();
 
   try {
     let query: FirebaseFirestore.Query = db.collection("articles");
@@ -217,8 +235,20 @@ export async function listArticles(options?: {
       query = query.orderBy("created_at", "desc");
     }
 
-    const snap = await query.get();
-    let articles = snap.docs.map((doc) =>
+    if (cursorId) {
+      const cursorSnap = await db.collection("articles").doc(cursorId).get();
+      if (cursorSnap.exists) {
+        query = query.startAfter(cursorSnap);
+      }
+    }
+
+    const snap = await query.limit(pageSize + 1).get();
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    const nextCursor =
+      hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
+
+    let articles = pageDocs.map((doc) =>
       docToArticle(doc.id, doc.data() as Record<string, unknown>)
     );
 
@@ -230,12 +260,12 @@ export async function listArticles(options?: {
       }
     }
 
-    return { articles, backend: "firestore" };
+    return { articles, backend: "firestore", nextCursor, hasMore };
   } catch {
-    // Fallback unordered scan if composite index is still building
+    // Fallback bounded scan if composite index is still building
     try {
-      const snap = await db.collection("articles").get();
-      const articles = snap.docs
+      const snap = await db.collection("articles").limit(200).get();
+      const sorted = snap.docs
         .map((doc) =>
           docToArticle(doc.id, doc.data() as Record<string, unknown>)
         )
@@ -254,9 +284,19 @@ export async function listArticles(options?: {
           return true;
         })
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-      return { articles, backend: "firestore" };
+
+      const startIdx = cursorId
+        ? Math.max(0, sorted.findIndex((a) => a.id === cursorId) + 1)
+        : 0;
+      const slice = sorted.slice(startIdx, startIdx + pageSize + 1);
+      const hasMore = slice.length > pageSize;
+      const articles = hasMore ? slice.slice(0, pageSize) : slice;
+      const nextCursor =
+        hasMore && articles.length > 0 ? articles[articles.length - 1].id : null;
+
+      return { articles, backend: "firestore", nextCursor, hasMore };
     } catch {
-      return { articles: [], backend: "firestore" };
+      return { articles: [], backend: "firestore", nextCursor: null, hasMore: false };
     }
   }
 }
@@ -381,8 +421,10 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       },
       { merge: true }
     );
+    addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
     await batch.commit();
 
+    clearLocalPublicContentCache("articles", "comments_counts");
     return { ok: true, article, backend: "firestore" };
   } catch (err) {
     return {
@@ -451,7 +493,9 @@ export async function updateArticleFieldsByAuthor(params: {
     const nowIso = nowDate.toISOString();
     const nowTs = Timestamp.fromDate(nowDate);
 
-    await docRef.set(
+    const batch = db.batch();
+    batch.set(
+      docRef,
       {
         title: params.patch.title,
         summary_short: params.patch.summary_short,
@@ -466,6 +510,8 @@ export async function updateArticleFieldsByAuthor(params: {
       },
       { merge: true }
     );
+    addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
+    await batch.commit();
 
     const updatedArticle: ArticleRecord = {
       ...existing,
@@ -474,6 +520,7 @@ export async function updateArticleFieldsByAuthor(params: {
       edited_at: nowIso,
     };
 
+    clearLocalPublicContentCache("articles", "comments_counts");
     return { ok: true, status: 200, article: updatedArticle };
   } catch (err) {
     return {
@@ -501,7 +548,9 @@ export async function deleteArticleBySlugOrId(
     if (found.slug) {
       batch.delete(db.collection("article_slugs").doc(found.slug));
     }
+    addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
     await batch.commit();
+    clearLocalPublicContentCache("articles", "comments_counts");
     return { ok: true };
   } catch (err) {
     return {
@@ -578,18 +627,20 @@ export async function saveApprovedSource(
   }
 
   try {
-    await db
-      .collection("approved_sources")
-      .doc(source.id)
-      .set(
-        {
-          ...source,
-          created_at: Timestamp.fromDate(
-            new Date(source.created_at || Date.now())
-          ),
-        },
-        { merge: true }
-      );
+    const batch = db.batch();
+    batch.set(
+      db.collection("approved_sources").doc(source.id),
+      {
+        ...source,
+        created_at: Timestamp.fromDate(
+          new Date(source.created_at || Date.now())
+        ),
+      },
+      { merge: true }
+    );
+    addCacheEpochBumpToBatch(db, batch, "sources");
+    await batch.commit();
+    clearLocalPublicContentCache("sources");
     return { ok: true, source };
   } catch (err) {
     return {
@@ -611,7 +662,11 @@ export async function removeApprovedSource(
     const byId = db.collection("approved_sources").doc(idOrDomain);
     const snap = await byId.get();
     if (snap.exists) {
-      await byId.delete();
+      const batch = db.batch();
+      batch.delete(byId);
+      addCacheEpochBumpToBatch(db, batch, "sources");
+      await batch.commit();
+      clearLocalPublicContentCache("sources");
       return { ok: true };
     }
     const byDomain = await db
@@ -621,7 +676,9 @@ export async function removeApprovedSource(
     if (!byDomain.empty) {
       const batch = db.batch();
       byDomain.docs.forEach((d) => batch.delete(d.ref));
+      addCacheEpochBumpToBatch(db, batch, "sources");
       await batch.commit();
+      clearLocalPublicContentCache("sources");
     }
     return { ok: true };
   } catch (err) {

@@ -195,9 +195,10 @@ export function SangatMemberRail() {
     };
   }, []);
 
-  // Real-time Firestore listener when signed in (within <= 30 query cap)
+  // Real-time Firestore listener ONLY when signed in AND the member rail is open
+  // (avoids 30 Firestore reads on every page load while the rail is collapsed)
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id || !memberRailOpen) return;
     const db = getFirebaseDb();
     if (!db) return;
 
@@ -227,7 +228,7 @@ export function SangatMemberRail() {
       }
     );
     return () => unsub();
-  }, [user?.id]);
+  }, [user?.id, memberRailOpen]);
 
   // Close mobile drawer on Escape
   useEffect(() => {

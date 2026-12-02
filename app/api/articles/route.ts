@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import {
+  deleteArticleBySlugOrId,
   listArticles,
   slugifyArticleTitle,
   updateArticleFieldsByAuthor,
@@ -11,8 +12,16 @@ import {
   type ArticleRecord,
   type ArticleStatus,
 } from "@/lib/articles-store";
-import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import {
+  getVerifiedSessionUser,
+  getVerifiedUserWithRole,
+} from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
+import {
+  getEpochValidatedPublicCache,
+  invalidatePublicContentCache,
+  setEpochValidatedPublicCache,
+} from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +30,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const statusParam = searchParams.get("status") as ArticleStatus | "all" | null;
   const authorId = searchParams.get("authorId");
+  const limitParam = searchParams.get("limit");
+  const cursorParam = searchParams.get("cursor");
   const { user: currentUser, isAdmin: isSessionAdmin } =
     await getVerifiedSessionUser(req);
   const isAdmin = isSessionAdmin || verifyFounderAdminHeader(req);
@@ -42,25 +53,62 @@ export async function GET(req: Request) {
     ? "published"
     : statusFilter;
 
-  const { articles, backend } = await listArticles({
+  const isPublicPublishedQuery =
+    !currentUser &&
+    !isAdmin &&
+    !authorId &&
+    (!statusParam || statusParam === "published");
+  const pageLimit = limitParam ? Number(limitParam) : 50;
+  const cacheKey = `published:${pageLimit}:${cursorParam || "start"}`;
+
+  let cacheEpoch: number | null = null;
+  if (isPublicPublishedQuery) {
+    const { hit, epoch } = await getEpochValidatedPublicCache<{
+      ok: true;
+      backend: "firestore";
+      count: number;
+      articles: ArticleRecord[];
+      nextCursor: string | null;
+      hasMore: boolean;
+    }>("articles", cacheKey);
+    cacheEpoch = epoch;
+    if (hit) {
+      return NextResponse.json(hit, {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      });
+    }
+  }
+
+  const { articles, backend, nextCursor, hasMore } = await listArticles({
     includeAllStatuses,
     status: safeStatus,
     authorId: authorId || undefined,
+    limit: pageLimit,
+    cursor: cursorParam,
   });
 
-  return NextResponse.json(
-    {
-      ok: true,
-      backend,
-      count: articles.length,
-      articles,
+  const payload = {
+    ok: true as const,
+    backend,
+    count: articles.length,
+    articles,
+    nextCursor,
+    hasMore,
+  };
+
+  if (isPublicPublishedQuery) {
+    setEpochValidatedPublicCache("articles", cacheKey, payload, cacheEpoch, 60_000);
+  }
+
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": isPublicPublishedQuery
+        ? "no-store, max-age=0"
+        : "private, no-store, no-cache, must-revalidate",
     },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate",
-      },
-    }
-  );
+  });
 }
 
 export async function POST(req: Request) {
@@ -372,9 +420,35 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   const { searchParams } = new URL(req.url);
+  const singleId = (searchParams.get("id") || "").trim();
+
+  if (singleId) {
+    const auth = await getVerifiedUserWithRole(req);
+    const isAllowed =
+      auth.isAdmin || auth.isModerator || verifyFounderAdminHeader(req);
+    if (!isAllowed) {
+      return NextResponse.json(
+        { ok: false, error: "Moderator or Admin authentication required." },
+        { status: 403 }
+      );
+    }
+    const delRes = await deleteArticleBySlugOrId(singleId);
+    try {
+      revalidatePath("/articles");
+      revalidatePath("/sangat");
+      revalidatePath("/admin");
+    } catch {
+      // ignore
+    }
+    return NextResponse.json(delRes, {
+      status: delRes.ok ? 200 : 500,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  }
+
   if (searchParams.get("wipe") !== "true") {
     return NextResponse.json(
-      { ok: false, error: "Specify ?wipe=true to truncate articles & feeds." },
+      { ok: false, error: "Specify ?id=<id> or ?wipe=true to delete articles." },
       { status: 400 }
     );
   }
@@ -387,6 +461,7 @@ export async function DELETE(req: Request) {
   }
 
   const res = await wipeAllArticlesAndFeeds();
+  await invalidatePublicContentCache("articles", "comments_counts");
   try {
     revalidatePath("/articles");
     revalidatePath("/sangat");

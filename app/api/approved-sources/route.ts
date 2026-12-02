@@ -10,25 +10,43 @@ import {
   type ApprovedSourceRecord,
 } from "@/lib/articles-store";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import {
+  getEpochValidatedPublicCache,
+  invalidatePublicContentCache,
+  setEpochValidatedPublicCache,
+} from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { sources, backend } = await listApprovedSources();
-  return NextResponse.json(
-    {
-      ok: true,
-      backend,
-      count: sources.length,
-      sources,
-    },
-    {
+  const { hit: cached, epoch } = await getEpochValidatedPublicCache<{
+    ok: true;
+    backend: string;
+    count: number;
+    sources: ApprovedSourceRecord[];
+  }>("sources", "list");
+  if (cached) {
+    return NextResponse.json(cached, {
       headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "Cache-Control": "no-store, max-age=0",
       },
-    }
-  );
+    });
+  }
+
+  const { sources, backend } = await listApprovedSources();
+  const payload = {
+    ok: true as const,
+    backend,
+    count: sources.length,
+    sources,
+  };
+  setEpochValidatedPublicCache("sources", "list", payload, epoch, 60_000);
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": "no-store, max-age=0",
+    },
+  });
 }
 
 export async function POST(req: Request) {
@@ -89,6 +107,7 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+  invalidatePublicContentCache("sources");
 
   try {
     revalidatePath("/articles");
@@ -130,6 +149,7 @@ export async function DELETE(req: Request) {
       { status: 500 }
     );
   }
+  invalidatePublicContentCache("sources");
 
   try {
     revalidatePath("/articles");

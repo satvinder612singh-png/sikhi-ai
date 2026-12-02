@@ -649,13 +649,17 @@ export function SikhStacksHub() {
     }
   }, [isComposerOpen, isMobileViewport]);
 
+  const [articlesNextCursor, setArticlesNextCursor] = useState<string | null>(null);
+  const [hasMoreArticles, setHasMoreArticles] = useState(false);
+  const [loadingMoreArticles, setLoadingMoreArticles] = useState(false);
+
   const loadPostsAndCounts = useCallback(async () => {
     setLoading(true);
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     try {
       const [articlesRes, countsRes] = await Promise.all([
-        fetch("/api/articles", { cache: "no-store", signal: controller.signal }),
+        fetch("/api/articles?limit=50", { cache: "no-store", signal: controller.signal }),
         fetch("/api/post-comments?counts=true", {
           cache: "no-store",
           signal: controller.signal,
@@ -670,6 +674,10 @@ export function SikhStacksHub() {
             Boolean(p?.id)
           )
         );
+        setArticlesNextCursor(
+          typeof articlesData.nextCursor === "string" ? articlesData.nextCursor : null
+        );
+        setHasMoreArticles(Boolean(articlesData.hasMore && articlesData.nextCursor));
       }
       if (countsData?.ok && countsData.counts && typeof countsData.counts === "object") {
         setCommentCounts(countsData.counts as Record<string, number>);
@@ -681,6 +689,42 @@ export function SikhStacksHub() {
       setLoading(false);
     }
   }, []);
+
+  const loadMoreArticles = useCallback(async () => {
+    if (!articlesNextCursor || loadingMoreArticles) return;
+    setLoadingMoreArticles(true);
+    try {
+      const res = await fetch(
+        `/api/articles?limit=50&cursor=${encodeURIComponent(articlesNextCursor)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json().catch(() => null);
+      if (data?.ok && Array.isArray(data.articles)) {
+        const incoming = (data.articles as ArticleRecord[]).filter((p) =>
+          Boolean(p?.id)
+        );
+        setDbPosts((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          const merged = [...prev];
+          for (const item of incoming) {
+            if (!seen.has(item.id)) {
+              seen.add(item.id);
+              merged.push(item);
+            }
+          }
+          return merged;
+        });
+        setArticlesNextCursor(
+          typeof data.nextCursor === "string" ? data.nextCursor : null
+        );
+        setHasMoreArticles(Boolean(data.hasMore && data.nextCursor));
+      }
+    } catch {
+      // non-fatal
+    } finally {
+      setLoadingMoreArticles(false);
+    }
+  }, [articlesNextCursor, loadingMoreArticles]);
 
   useEffect(() => {
     void loadPostsAndCounts();
@@ -2086,6 +2130,26 @@ export function SikhStacksHub() {
             />
           )}
         />
+      )}
+
+      {!loading && hasMoreArticles && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => void loadMoreArticles()}
+            disabled={loadingMoreArticles}
+            style={{
+              borderColor: "var(--border-subtle)",
+              backgroundColor: "var(--bg-surface)",
+              color: "var(--text-primary)",
+            }}
+            className="rounded-full border px-5 py-2 text-xs font-semibold transition hover:border-[#C59B27] disabled:opacity-50"
+          >
+            {loadingMoreArticles
+              ? "Loading older publications..."
+              : "Load older publications"}
+          </button>
+        </div>
       )}
 
       {/* Minimalistic Open-Source Community Platform Note */}
