@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import {
   deleteArticleBySlugOrId,
+  getArticleBySlug,
   listArticles,
   slugifyArticleTitle,
   updateArticleFieldsByAuthor,
@@ -11,10 +12,13 @@ import {
   wipeAllArticlesAndFeeds,
   type ArticleRecord,
   type ArticleStatus,
+  type EditorialReviewStatus,
+  type PublicationTier,
 } from "@/lib/articles-store";
 import {
   getVerifiedSessionUser,
   getVerifiedUserWithRole,
+  writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import {
@@ -32,23 +36,25 @@ export async function GET(req: Request) {
   const authorId = searchParams.get("authorId");
   const limitParam = searchParams.get("limit");
   const cursorParam = searchParams.get("cursor");
-  const { user: currentUser, isAdmin: isSessionAdmin } =
-    await getVerifiedSessionUser(req);
-  const isAdmin = isSessionAdmin || verifyFounderAdminHeader(req);
+  const auth = await getVerifiedUserWithRole(req);
+  const currentUser = auth.user;
+  const isAdmin = auth.isAdmin || verifyFounderAdminHeader(req);
+  const canReviewEditorial = auth.canReviewEditorial || isAdmin;
   const isOwnAuthorQuery = Boolean(
     authorId && currentUser && currentUser.id === authorId
   );
 
-  const canViewNonPublished = isAdmin || isOwnAuthorQuery;
+  const canViewNonPublished = canReviewEditorial || isOwnAuthorQuery;
   const includeAllStatuses = statusParam === "all" && canViewNonPublished;
   const statusFilter: ArticleStatus | undefined =
     statusParam === "draft" ||
     statusParam === "pending_review" ||
-    statusParam === "published"
+    statusParam === "published" ||
+    statusParam === "hidden"
       ? statusParam
       : undefined;
 
-  // Non-admins querying without matching authenticated authorId only see published articles
+  // Non-reviewers querying without matching authenticated authorId only see published articles
   const safeStatus: ArticleStatus | undefined = !canViewNonPublished
     ? "published"
     : statusFilter;
@@ -112,9 +118,10 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const { user: currentUser, isAdmin: isSessionAdmin } =
-    await getVerifiedSessionUser(req);
+  const auth = await getVerifiedUserWithRole(req);
+  const currentUser = auth.user;
   const isHeaderAdmin = verifyFounderAdminHeader(req);
+  const isAdmin = auth.isAdmin || isHeaderAdmin;
   if (!currentUser && !isHeaderAdmin) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to publish on SikhStacks." },
@@ -122,7 +129,7 @@ export async function POST(req: Request) {
     );
   }
 
-  if (currentUser && !isSessionAdmin && !isHeaderAdmin) {
+  if (currentUser && !isAdmin) {
     const sanction = await checkUserPostingAllowed(currentUser.id);
     if (!sanction.allowed) {
       return NextResponse.json(
@@ -156,7 +163,6 @@ export async function POST(req: Request) {
     );
   }
 
-  const isAdmin = isHeaderAdmin || isSessionAdmin;
   const requestedStatus = String(body.status || "draft") as ArticleStatus;
   let finalStatus: ArticleStatus =
     requestedStatus === "draft" ||
@@ -165,7 +171,6 @@ export async function POST(req: Request) {
       ? requestedStatus
       : "draft";
 
-  // Allow direct publishing for admins or signed-in writers when requested
   if (finalStatus === "published" && !isAdmin && body.requireReview === true) {
     finalStatus = "pending_review";
   }
@@ -173,10 +178,35 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
   const existingId =
     typeof body.id === "string" && body.id.trim() ? body.id.trim() : null;
+  const existingArticle = existingId
+    ? await getArticleBySlug(existingId, true)
+    : null;
+
+  if (existingArticle) {
+    const isOwner = Boolean(
+      currentUser?.id &&
+        existingArticle.author_id &&
+        existingArticle.author_id === currentUser.id
+    );
+    if (!isOwner && !isAdmin) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Only the original author can update this article." },
+        { status: 403 }
+      );
+    }
+    if (existingArticle.status === "hidden" && !isAdmin) {
+      return NextResponse.json(
+        { ok: false, error: "This article is currently hidden by moderation." },
+        { status: 403 }
+      );
+    }
+  }
+
   const rawSlug =
-    typeof body.slug === "string" && body.slug.trim()
+    existingArticle?.slug ||
+    (typeof body.slug === "string" && body.slug.trim()
       ? slugifyArticleTitle(body.slug)
-      : `${slugifyArticleTitle(title)}-${Date.now().toString(36).slice(-4)}`;
+      : `${slugifyArticleTitle(title)}-${Date.now().toString(36).slice(-4)}`);
 
   const rawSourceUrl = String(body.source_url || "").trim();
   let validatedSourceUrl: string | null = null;
@@ -208,8 +238,24 @@ export async function POST(req: Request) {
           .slice(0, 8)
       : [];
 
+  // Publication tier: Verified Scholars or Founders may tag scholarly essays,
+  // but NEVER automatically mark an article as `independently_reviewed`.
+  const requestedTier = String(body.publication_tier || "").toLowerCase();
+  const publicationTier: PublicationTier =
+    existingArticle?.publication_tier ||
+    (requestedTier === "scholarly" && (auth.isScholar || isAdmin)
+      ? "scholarly"
+      : "community");
+
+  const reviewStatus: EditorialReviewStatus =
+    finalStatus === "pending_review"
+      ? "pending_review"
+      : existingArticle?.review_status === "independently_reviewed"
+        ? "independently_reviewed"
+        : "unreviewed";
+
   const record: ArticleRecord = {
-    id: existingId || crypto.randomUUID(),
+    id: existingArticle?.id || existingId || crypto.randomUUID(),
     slug: rawSlug,
     title,
     summary_short: summaryShort.slice(0, 420),
@@ -218,23 +264,38 @@ export async function POST(req: Request) {
       typeof body.cover_image_url === "string" && body.cover_image_url.trim()
         ? body.cover_image_url.trim()
         : null,
+    // Always preserve original authorship when updating an existing article
     author_id:
-      currentUser?.id ||
-      (typeof body.author_id === "string" && body.author_id.trim()
-        ? body.author_id.trim()
-        : null),
+      existingArticle?.author_id ??
+      (currentUser?.id ||
+        (typeof body.author_id === "string" && body.author_id.trim()
+          ? body.author_id.trim()
+          : null)),
     author_name:
-      String(body.author_name || "").trim() || "Learn Sikhi Contributor",
+      existingArticle?.author_name ||
+      String(body.author_name || "").trim() ||
+      "Learn Sikhi Contributor",
     source_name:
       String(body.source_name || "").trim() || "Learn Sikhi Original",
     source_url: validatedSourceUrl,
     category: String(body.category || "").trim() || "Gurbani Research",
     tags,
     status: finalStatus,
+    publication_tier: publicationTier,
+    review_status: reviewStatus,
+    reviewed_by_uid: existingArticle?.reviewed_by_uid ?? null,
+    reviewed_by_name: existingArticle?.reviewed_by_name ?? null,
+    reviewed_at: existingArticle?.reviewed_at ?? null,
+    review_note: existingArticle?.review_note ?? null,
+    is_featured: existingArticle?.is_featured ?? false,
+    hidden_reason: existingArticle?.hidden_reason ?? null,
+    hidden_by: existingArticle?.hidden_by ?? null,
+    hidden_at: existingArticle?.hidden_at ?? null,
     created_at:
-      typeof body.created_at === "string" && body.created_at
+      existingArticle?.created_at ||
+      (typeof body.created_at === "string" && body.created_at
         ? body.created_at
-        : now,
+        : now),
     updated_at: now,
   };
 

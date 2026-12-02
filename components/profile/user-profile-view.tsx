@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   AtSign,
+  BadgeCheck,
   BookOpen,
   Briefcase,
   Check,
@@ -24,6 +25,7 @@ import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { RoleApplicationCard } from "@/components/profile/role-application-card";
 import { summaryToSnapshot } from "@/lib/sangat-social";
 import {
   clearProfileAvatar,
@@ -81,6 +83,11 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
   const [xUrl, setXUrl] = useState("");
   const [substackUrl, setSubstackUrl] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
+  const [researchInterests, setResearchInterests] = useState("");
+  const [academicAffiliations, setAcademicAffiliations] = useState("");
+  const [traditionalEducation, setTraditionalEducation] = useState("");
+  const [languagesScripts, setLanguagesScripts] = useState("");
+  const [publishedWorksText, setPublishedWorksText] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -115,6 +122,17 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
         setXUrl(loadedProf.x_url || "");
         setSubstackUrl(loadedProf.substack_url || "");
         setWebsiteUrl(loadedProf.website_url || "");
+        setResearchInterests(loadedProf.research_interests || "");
+        setAcademicAffiliations(loadedProf.academic_affiliations || "");
+        setTraditionalEducation(loadedProf.traditional_education || "");
+        setLanguagesScripts(loadedProf.languages_scripts || "");
+        setPublishedWorksText(
+          Array.isArray(loadedProf.published_works)
+            ? loadedProf.published_works
+                .map((w) => `${w.title} | ${w.url}`)
+                .join("\n")
+            : ""
+        );
         setAvatarUrl(
           loadedProf.avatar_url ||
             loadedProf.sangat_profile?.custom_avatar_data_url ||
@@ -222,6 +240,18 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
     setSaving(true);
     setSaveMessage(null);
     try {
+      const parsedWorks = publishedWorksText
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [rawTitle, rawUrl] = line.includes("|")
+            ? line.split("|").map((s) => s.trim())
+            : [line, line];
+          return { title: rawTitle || rawUrl, url: rawUrl || rawTitle };
+        })
+        .filter((w) => w.title && w.url);
+
       const res = await fetch("/api/profiles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -235,6 +265,11 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
           x_url: xUrl,
           substack_url: substackUrl,
           website_url: websiteUrl,
+          research_interests: researchInterests,
+          academic_affiliations: academicAffiliations,
+          traditional_education: traditionalEducation,
+          languages_scripts: languagesScripts,
+          published_works: parsedWorks,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -398,9 +433,40 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     />
                   </button>
                   <div className="space-y-1">
-                    <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
-                      {profile?.display_name || "Sangat Member"}
-                    </h1>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+                        {profile?.display_name || "Sangat Member"}
+                      </h1>
+                      {profile?.role === "scholar" && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-purple-400/50 bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-bold text-purple-300">
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Verified Scholar
+                        </span>
+                      )}
+                      {profile?.role === "founder" && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-400">
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Founder
+                        </span>
+                      )}
+                      {profile?.role === "sevadar" && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Sevadar
+                        </span>
+                      )}
+                      {profile?.role === "verified_organizer" && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/50 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-bold text-sky-400">
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Verified Organiser
+                        </span>
+                      )}
+                      {profile?.role === "page_editor" && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-bold text-cyan-300">
+                          Page Editor
+                        </span>
+                      )}
+                    </div>
                     {profile?.username && (
                       <p
                         style={{ color: "var(--theme-text-muted)" }}
@@ -631,6 +697,90 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                 </div>
               )}
 
+              {/* Optional Scholarly & Research Background */}
+              {!isEditing &&
+                (profile?.research_interests ||
+                  profile?.academic_affiliations ||
+                  profile?.traditional_education ||
+                  profile?.languages_scripts ||
+                  (profile?.published_works && profile.published_works.length > 0)) && (
+                  <div
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="rounded-xl border p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"
+                  >
+                    {profile?.research_interests && (
+                      <div>
+                        <span className="font-semibold opacity-75 block">
+                          Research Interests
+                        </span>
+                        <p className="mt-0.5 leading-relaxed">
+                          {profile.research_interests}
+                        </p>
+                      </div>
+                    )}
+                    {profile?.traditional_education && (
+                      <div>
+                        <span className="font-semibold opacity-75 block">
+                          Traditional Sikh Education & Experience
+                        </span>
+                        <p className="mt-0.5 leading-relaxed">
+                          {profile.traditional_education}
+                        </p>
+                      </div>
+                    )}
+                    {profile?.academic_affiliations && (
+                      <div>
+                        <span className="font-semibold opacity-75 block">
+                          Academic / Institutional Affiliations
+                        </span>
+                        <p className="mt-0.5 leading-relaxed">
+                          {profile.academic_affiliations}
+                        </p>
+                      </div>
+                    )}
+                    {profile?.languages_scripts && (
+                      <div>
+                        <span className="font-semibold opacity-75 block">
+                          Languages & Scripts
+                        </span>
+                        <p className="mt-0.5 leading-relaxed">
+                          {profile.languages_scripts}
+                        </p>
+                      </div>
+                    )}
+                    {profile?.published_works &&
+                      profile.published_works.length > 0 && (
+                        <div className="sm:col-span-2">
+                          <span className="font-semibold opacity-75 block mb-1">
+                            Published Works & Research Links
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {profile.published_works.map((w, idx) => (
+                              <a
+                                key={`${w.url}-${idx}`}
+                                href={w.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  backgroundColor: "var(--bg-secondary)",
+                                  borderColor: "var(--border-subtle)",
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 hover:border-[var(--accent-primary)]"
+                              >
+                                <BookOpen className="w-3 h-3 opacity-70" />
+                                <span>{w.title}</span>
+                                <ArrowUpRight className="w-3 h-3 opacity-60" />
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                )}
+
               {saveMessage && (
                 <p
                   style={{ color: "var(--accent-text)" }}
@@ -810,6 +960,78 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     />
                   </div>
 
+                  {/* Optional Scholarly & Research Background Fields */}
+                  <div
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="pt-3 border-t space-y-3"
+                  >
+                    <p className="text-xs font-semibold opacity-80">
+                      Optional Research & Sikh Study Background
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={researchInterests}
+                        onChange={(e) => setResearchInterests(e.target.value)}
+                        placeholder="Research interests (e.g., Gurbani grammar, Janamsakhis)"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={languagesScripts}
+                        onChange={(e) => setLanguagesScripts(e.target.value)}
+                        placeholder="Languages & scripts (e.g., Gurmukhi, Braj, Persian, English)"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={traditionalEducation}
+                        onChange={(e) => setTraditionalEducation(e.target.value)}
+                        placeholder="Traditional Sikh education (Santhiya, Vidyala, Katha, independent)"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={academicAffiliations}
+                        onChange={(e) => setAcademicAffiliations(e.target.value)}
+                        placeholder="Academic / institutional affiliations (optional)"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={publishedWorksText}
+                      onChange={(e) => setPublishedWorksText(e.target.value)}
+                      placeholder="Published works & research links (one per line: Title | https://...)"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="w-full rounded-lg border px-3 py-2 text-sm"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       type="url"
@@ -890,6 +1112,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                 </form>
               )}
             </section>
+
+            {isOwnProfile && user && (
+              <RoleApplicationCard
+                currentRole={profile?.role || "member"}
+                defaultName={profile?.display_name || displayName || ""}
+              />
+            )}
 
             {/* 3 Clean Profile Tabs: SikhStacks | SikhInterest | Reshares */}
             <div

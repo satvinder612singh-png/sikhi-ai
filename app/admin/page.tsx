@@ -36,6 +36,7 @@ import {
   orderBy,
   query,
   Timestamp,
+  updateDoc,
 } from "firebase/firestore";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
@@ -44,8 +45,10 @@ import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import { useAdminEditMode } from "@/components/editable-heritage-image";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import {
+  appendModerationLog,
   DEFAULT_SITE_APPEARANCE,
   fetchManagedUsers,
+  fetchModerationLogs,
   fetchModerationReports,
   isCurrentlyMuted,
   normalizeRole,
@@ -57,6 +60,7 @@ import {
   type CardSurfaceStyle,
   type FeaturedAccentId,
   type ManagedUserProfile,
+  type ModerationLogRecord,
   type ModerationReportRecord,
   type SangatRole,
   type SiteAppearanceSettings,
@@ -70,49 +74,80 @@ import {
   type SamagamFlyerRecord,
 } from "@/lib/samagam-flyers";
 import type { ArticleRecord } from "@/lib/articles-store";
+import type { RoleApplicationRecord } from "@/app/api/role-applications/route";
 
 type CommandSection =
   | "overview"
+  | "editorial"
   | "moderation"
+  | "applications"
   | "users"
   | "appearance"
-  | "content";
+  | "content"
+  | "audit";
 
 const NAV_ITEMS: {
   id: CommandSection;
   label: string;
   description: string;
   icon: React.ReactNode;
+  roles: ("founder" | "sevadar" | "scholar")[];
 }[] = [
   {
     id: "overview",
     label: "Overview",
     description: "Live sanctuary pulse & metrics",
     icon: <LayoutDashboard className="h-4 w-4" />,
+    roles: ["founder", "sevadar"],
+  },
+  {
+    id: "editorial",
+    label: "Editorial Review",
+    description: "Pending & independent reviews",
+    icon: <BadgeCheck className="h-4 w-4" />,
+    roles: ["founder", "sevadar", "scholar"],
   },
   {
     id: "moderation",
     label: "Moderation Queue",
     description: "AI flags & community reports",
     icon: <ShieldAlert className="h-4 w-4" />,
+    roles: ["founder", "sevadar"],
+  },
+  {
+    id: "applications",
+    label: "Role Applications",
+    description: "Private scholar & Seva requests",
+    icon: <Sparkles className="h-4 w-4" />,
+    roles: ["founder"],
   },
   {
     id: "users",
     label: "Users & Roles",
     description: "Assign roles, mute or ban",
     icon: <Users className="h-4 w-4" />,
+    roles: ["founder", "sevadar"],
   },
   {
     id: "appearance",
     label: "Appearance & Cards",
     description: "Banners, accents & surfaces",
     icon: <Palette className="h-4 w-4" />,
+    roles: ["founder"],
   },
   {
     id: "content",
     label: "Flyer & Content",
     description: "Verify flyers & feature posts",
     icon: <FileText className="h-4 w-4" />,
+    roles: ["founder", "sevadar"],
+  },
+  {
+    id: "audit",
+    label: "Audit Log",
+    description: "Append-only moderation trail",
+    icon: <Shield className="h-4 w-4" />,
+    roles: ["founder", "sevadar"],
   },
 ];
 
@@ -166,6 +201,8 @@ export default function AdminCommandCenterPage() {
   const [reports, setReports] = useState<ModerationReportRecord[]>([]);
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
   const [flyers, setFlyers] = useState<SamagamFlyerRecord[]>([]);
+  const [roleApps, setRoleApps] = useState<RoleApplicationRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<ModerationLogRecord[]>([]);
   const [appearance, setAppearance] = useState<SiteAppearanceSettings>(
     DEFAULT_SITE_APPEARANCE
   );
@@ -219,11 +256,15 @@ export default function AdminCommandCenterPage() {
       }
 
       if (active) {
+        const founderFlag = emailAdmin || resolvedRole === "founder";
         setMyRole(resolvedRole);
-        setIsFounder(emailAdmin || resolvedRole === "founder");
+        setIsFounder(founderFlag);
         setHasAdminAccess(
-          emailAdmin || resolvedRole === "founder" || resolvedRole === "sevadar"
+          founderFlag || resolvedRole === "sevadar" || resolvedRole === "scholar"
         );
+        if (resolvedRole === "scholar" && !founderFlag) {
+          setSection("editorial");
+        }
         setAccessChecked(true);
       }
     };
@@ -240,29 +281,59 @@ export default function AdminCommandCenterPage() {
     try {
       const db = getFirebaseDb();
 
-      const [usersList, reportsList, articlesRes, flyersSnap, appearanceSnap] =
-        await Promise.all([
-          fetchManagedUsers().catch(() => [] as ManagedUserProfile[]),
-          fetchModerationReports().catch(() => [] as ModerationReportRecord[]),
-          fetch("/api/articles?all=1", { cache: "no-store" })
-            .then((r) => (r.ok ? r.json() : null))
-            .catch(() => null),
-          db
-            ? getDocs(
-                query(
-                  collection(db, "samagam_flyers"),
-                  orderBy("created_at", "desc"),
-                  limit(80)
-                )
-              ).catch(() => null)
-            : Promise.resolve(null),
-          db
-            ? getDoc(doc(db, "site_settings", "appearance")).catch(() => null)
-            : Promise.resolve(null),
-        ]);
+      const isModRole = isFounder || myRole === "sevadar";
+      const [
+        usersList,
+        reportsList,
+        articlesRes,
+        flyersSnap,
+        appearanceSnap,
+        appsRes,
+        logsList,
+      ] = await Promise.all([
+        isModRole
+          ? fetchManagedUsers().catch(() => [] as ManagedUserProfile[])
+          : Promise.resolve([] as ManagedUserProfile[]),
+        isModRole
+          ? fetchModerationReports().catch(() => [] as ModerationReportRecord[])
+          : Promise.resolve([] as ModerationReportRecord[]),
+        fetch("/api/articles?status=all", {
+          cache: "no-store",
+          credentials: "include",
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+        isModRole && db
+          ? getDocs(
+              query(
+                collection(db, "samagam_flyers"),
+                orderBy("created_at", "desc"),
+                limit(80)
+              )
+            ).catch(() => null)
+          : Promise.resolve(null),
+        isFounder && db
+          ? getDoc(doc(db, "site_settings", "appearance")).catch(() => null)
+          : Promise.resolve(null),
+        isFounder
+          ? fetch("/api/role-applications?scope=all", {
+              cache: "no-store",
+              credentials: "include",
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
+          : Promise.resolve(null),
+        isModRole
+          ? fetchModerationLogs(80).catch(() => [] as ModerationLogRecord[])
+          : Promise.resolve([] as ModerationLogRecord[]),
+      ]);
 
       setUsers(usersList);
       setReports(reportsList);
+      setAuditLogs(logsList);
+      if (appsRes?.ok && Array.isArray(appsRes.applications)) {
+        setRoleApps(appsRes.applications as RoleApplicationRecord[]);
+      }
 
       if (articlesRes?.ok && Array.isArray(articlesRes.articles)) {
         setArticles(articlesRes.articles as ArticleRecord[]);
@@ -365,17 +436,52 @@ export default function AdminCommandCenterPage() {
           actor,
           "Approved as respectful discussion"
         );
+        if (user?.id) {
+          await appendModerationLog({
+            action: "dismiss_report",
+            target_type: report.target_type,
+            target_id: report.target_id,
+            reason: "Approved as respectful discussion",
+            moderator_uid: user.id,
+            moderator_name: actor,
+            moderator_role: myRole,
+            reversible: true,
+          });
+        }
         setReports((prev) =>
           prev.map((r) => (r.id === report.id ? { ...r, status: "approved" } : r))
         );
         showToast("ok", "Report dismissed — content approved.");
       } else if (action === "hide") {
         if (report.target_type === "sikhstacks" && report.target_id) {
-          await fetch(
+          const hideRes = await fetch(
             `/api/articles/${encodeURIComponent(report.target_id)}`,
+            {
+              method: "PATCH",
+              credentials: "include",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                status: "hidden",
+                hidden_reason: report.reason || "Hidden by community moderation",
+              }),
+            }
+          ).catch(() => null);
+          if (!hideRes?.ok) {
+            throw new Error("Could not hide reported SikhStacks article.");
+          }
+          setArticles((prev) =>
+            prev.map((a) =>
+              a.id === report.target_id ? { ...a, status: "hidden" } : a
+            )
+          );
+        } else if (report.target_type === "comment" && report.target_id) {
+          const hideRes = await fetch(
+            `/api/post-comments?commentId=${encodeURIComponent(report.target_id)}&reason=${encodeURIComponent(report.reason || "Hidden by moderation")}`,
             { method: "DELETE", credentials: "include" }
           ).catch(() => null);
-          setArticles((prev) => prev.filter((a) => a.id !== report.target_id));
+          if (!hideRes?.ok) {
+            throw new Error("Could not hide reported comment.");
+          }
         } else if (report.target_type === "samagam_flyer" && report.target_id) {
           const matchedFlyer = flyers.find((f) => f.id === report.target_id);
           if (matchedFlyer) {
@@ -384,16 +490,35 @@ export default function AdminCommandCenterPage() {
           }
         } else if (report.target_type === "vichaar" && report.target_id) {
           const db = getFirebaseDb();
-          if (db) {
-            await deleteDoc(doc(db, "vichaars", report.target_id)).catch(() => null);
+          if (db && user?.id) {
+            await updateDoc(doc(db, "vichaars", report.target_id), {
+              is_hidden: true,
+              hidden_reason: report.reason || "Hidden by community moderation",
+              hidden_by: user.id,
+              hidden_at: Timestamp.now(),
+            }).catch(() =>
+              deleteDoc(doc(db, "vichaars", report.target_id)).catch(() => null)
+            );
           }
         }
         await updateModerationReportStatus(
           report.id,
           "hidden",
           actor,
-          "Content removed by moderator"
+          "Content reversibly hidden by moderator"
         );
+        if (user?.id) {
+          await appendModerationLog({
+            action: `hide_${report.target_type}`,
+            target_type: report.target_type,
+            target_id: report.target_id,
+            reason: report.reason || "Hidden by community moderation",
+            moderator_uid: user.id,
+            moderator_name: actor,
+            moderator_role: myRole,
+            reversible: true,
+          });
+        }
         setReports((prev) =>
           prev.map((r) => (r.id === report.id ? { ...r, status: "hidden" } : r))
         );
@@ -602,27 +727,31 @@ export default function AdminCommandCenterPage() {
 
   const handleToggleFeatureArticle = async (article: ArticleRecord) => {
     setBusyKey(`art-${article.id}`);
-    const tags = Array.isArray(article.tags) ? article.tags : [];
-    const isFeatured = tags.includes("Featured");
-    const nextTags = isFeatured
-      ? tags.filter((t) => t !== "Featured")
-      : ["Featured", ...tags];
+    const isFeatured =
+      article.is_featured === true ||
+      (Array.isArray(article.tags) && article.tags.includes("Featured"));
     try {
-      const res = await fetch("/api/articles", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...article,
-          tags: nextTags,
-        }),
-      });
-      if (!res.ok) throw new Error("Could not update article.");
+      const res = await fetch(
+        `/api/articles/${encodeURIComponent(article.id)}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_featured: !isFeatured }),
+        }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Could not update article.");
+      }
       setArticles((prev) =>
-        prev.map((a) => (a.id === article.id ? { ...a, tags: nextTags } : a))
+        prev.map((a) => (a.id === article.id ? (data.article as ArticleRecord) : a))
       );
       showToast(
         "ok",
-        isFeatured ? "Article unfeatured." : "Article marked as Featured!"
+        isFeatured
+          ? "Article unfeatured (author preserved)."
+          : "Article marked as Featured (author preserved)!"
       );
     } catch (err) {
       showToast(
@@ -634,21 +763,143 @@ export default function AdminCommandCenterPage() {
     }
   };
 
-  const handleDeleteArticle = async (article: ArticleRecord) => {
-    if (!window.confirm(`Permanently remove "${article.title}"?`)) return;
+  const handleToggleHideArticle = async (article: ArticleRecord) => {
+    const isHidden = article.status === "hidden";
+    const reason = isHidden
+      ? "Restored by moderator"
+      : window.prompt(
+          `Reason for reversibly hiding "${article.title}" (logged in audit trail):`,
+          "Policy review / moderation hold"
+        );
+    if (!isHidden && reason === null) return;
     setBusyKey(`art-${article.id}`);
     try {
       const res = await fetch(
-        `/api/articles?id=${encodeURIComponent(article.id)}`,
-        { method: "DELETE" }
+        `/api/articles/${encodeURIComponent(article.id)}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: isHidden ? "published" : "hidden",
+            hidden_reason: isHidden ? null : reason || "Hidden by moderation",
+          }),
+        }
       );
-      if (!res.ok) throw new Error("Could not delete article.");
-      setArticles((prev) => prev.filter((a) => a.id !== article.id));
-      showToast("ok", "Article removed from SikhStacks.");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Could not update article status.");
+      }
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? (data.article as ArticleRecord) : a))
+      );
+      showToast(
+        "ok",
+        isHidden ? "Article restored to published." : "Article reversibly hidden."
+      );
     } catch (err) {
       showToast(
         "err",
-        err instanceof Error ? err.message : "Could not delete article."
+        err instanceof Error ? err.message : "Could not update article."
+      );
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleEditorialReview = async (
+    article: ArticleRecord,
+    action: "approve" | "independent_review" | "request_revisions"
+  ) => {
+    setBusyKey(`ed-${article.id}`);
+    try {
+      const payload: Record<string, unknown> =
+        action === "approve"
+          ? { status: "published", review_status: "unreviewed" }
+          : action === "independent_review"
+            ? {
+                status: "published",
+                review_status: "independently_reviewed",
+                review_note: "Independently reviewed for scholarly accuracy and citations.",
+              }
+            : {
+                status: "draft",
+                review_status: "unreviewed",
+                review_note: "Returned to draft for author revisions.",
+              };
+
+      const res = await fetch(
+        `/api/articles/${encodeURIComponent(article.id)}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Editorial action failed.");
+      }
+      setArticles((prev) =>
+        prev.map((a) => (a.id === article.id ? (data.article as ArticleRecord) : a))
+      );
+      showToast(
+        "ok",
+        action === "independent_review"
+          ? "Marked as Independently Reviewed."
+          : action === "approve"
+            ? "Article approved and published."
+            : "Returned to draft for revisions."
+      );
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error ? err.message : "Editorial action failed."
+      );
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReviewApplication = async (
+    app: RoleApplicationRecord,
+    status: "approved" | "declined"
+  ) => {
+    const note = window.prompt(
+      `Optional note for ${app.applicant_name} (${status}):`,
+      status === "approved"
+        ? `Welcome as ${app.requested_role.replace("_", " ")} on Learn Sikhi!`
+        : ""
+    );
+    if (note === null) return;
+    setBusyKey(`app-${app.id}`);
+    try {
+      const res = await fetch("/api/role-applications", {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: app.id, status, review_note: note }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error || "Could not review application.");
+      }
+      setRoleApps((prev) =>
+        prev.map((a) =>
+          a.id === app.id ? (data.application as RoleApplicationRecord) : a
+        )
+      );
+      showToast(
+        "ok",
+        status === "approved"
+          ? `Approved ${app.applicant_name} as ${app.requested_role.replace("_", " ")}.`
+          : `Declined application for ${app.applicant_name}.`
+      );
+    } catch (err) {
+      showToast(
+        "err",
+        err instanceof Error ? err.message : "Could not update application."
       );
     } finally {
       setBusyKey(null);
@@ -738,7 +989,14 @@ export default function AdminCommandCenterPage() {
                   aria-label="Admin sections"
                   className="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar lg:overflow-visible pb-1 lg:pb-0 max-w-full"
                 >
-                  {NAV_ITEMS.map((item) => {
+                  {NAV_ITEMS.filter((item) => {
+                    const effectiveRole = isFounder
+                      ? "founder"
+                      : myRole === "sevadar"
+                        ? "sevadar"
+                        : "scholar";
+                    return item.roles.includes(effectiveRole);
+                  }).map((item) => {
                     const active = section === item.id;
                     return (
                       <button
@@ -789,17 +1047,19 @@ export default function AdminCommandCenterPage() {
                 </nav>
 
                 <div className="pt-3 border-t border-[var(--card-border)] flex flex-wrap lg:flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setLiveEditMode(!liveEditMode)}
-                    className={`w-full rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                      liveEditMode
-                        ? "bg-emerald-600 text-white border-emerald-500"
-                        : "border-[var(--card-border)] hover:border-[var(--accent-primary)]"
-                    }`}
-                  >
-                    ✏️ Live Page Edit: {liveEditMode ? "ON" : "OFF"}
-                  </button>
+                  {isFounder && (
+                    <button
+                      type="button"
+                      onClick={() => setLiveEditMode(!liveEditMode)}
+                      className={`w-full rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                        liveEditMode
+                          ? "bg-emerald-600 text-white border-emerald-500"
+                          : "border-[var(--card-border)] hover:border-[var(--accent-primary)]"
+                      }`}
+                    >
+                      ✏️ Live Page Edit: {liveEditMode ? "ON" : "OFF"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={loadingData}
@@ -1741,11 +2001,11 @@ export default function AdminCommandCenterPage() {
                                 <button
                                   type="button"
                                   disabled={busy}
-                                  onClick={() => void handleDeleteArticle(art)}
+                                  onClick={() => void handleToggleHideArticle(art)}
                                   className="inline-flex items-center gap-1 rounded-xl border border-red-500/40 px-2.5 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                  Remove
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                  {art.status === "hidden" ? "Restore" : "Hide"}
                                 </button>
                               </div>
                             </div>
@@ -1755,6 +2015,314 @@ export default function AdminCommandCenterPage() {
                     )}
                   </section>
                 </div>
+              )}
+
+              {/* EDITORIAL REVIEW QUEUE (Scholars, Sevadars, Founders — separate from moderation) */}
+              {section === "editorial" && (
+                <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold">
+                      SikhStacks Editorial Review ({articles.length})
+                    </h2>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs"
+                    >
+                      Review pending submissions and mark independent scholarly
+                      reviews. Authors cannot independently review their own work.
+                    </p>
+                  </div>
+                  {articles.length === 0 ? (
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs py-6 text-center"
+                    >
+                      No articles found in the editorial queue.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {articles.map((art) => {
+                        const busy = busyKey === `ed-${art.id}`;
+                        const isOwn = Boolean(
+                          user?.id && art.author_id && user.id === art.author_id
+                        );
+                        const canIndependentReview =
+                          (isFounder || myRole === "scholar") && !isOwn;
+                        return (
+                          <div
+                            key={art.id}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--card-border)",
+                            }}
+                            className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Link
+                                  href={`/articles/${encodeURIComponent(art.slug)}`}
+                                  className="text-sm font-bold hover:underline truncate"
+                                >
+                                  {art.title}
+                                </Link>
+                                <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase">
+                                  {art.status.replace("_", " ")}
+                                </span>
+                                <span className="rounded-full border border-purple-400/40 bg-purple-500/10 px-2 py-0.5 text-[10px] font-bold text-purple-300">
+                                  {art.publication_tier === "scholarly"
+                                    ? "Scholarly"
+                                    : "Community"}
+                                </span>
+                                {art.review_status === "independently_reviewed" && (
+                                  <span className="rounded-full border border-emerald-400/50 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+                                    Independently Reviewed
+                                  </span>
+                                )}
+                              </div>
+                              <p
+                                style={{ color: "var(--theme-text-muted)" }}
+                                className="text-xs truncate"
+                              >
+                                By {art.author_name} • {art.category}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              {art.status === "pending_review" && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleEditorialReview(art, "approve")
+                                    }
+                                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
+                                  >
+                                    Approve & Publish
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleEditorialReview(
+                                        art,
+                                        "request_revisions"
+                                      )
+                                    }
+                                    className="rounded-xl border border-amber-500/40 px-3 py-1.5 text-xs font-bold text-amber-400 hover:bg-amber-500/10 disabled:opacity-50"
+                                  >
+                                    Request Revisions
+                                  </button>
+                                </>
+                              )}
+                              {canIndependentReview &&
+                                art.status !== "hidden" &&
+                                art.review_status !== "independently_reviewed" && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleEditorialReview(
+                                        art,
+                                        "independent_review"
+                                      )
+                                    }
+                                    className="rounded-xl border border-purple-400/50 bg-purple-500/15 px-3 py-1.5 text-xs font-bold text-purple-300 hover:bg-purple-500/25 disabled:opacity-50"
+                                  >
+                                    Mark Independently Reviewed
+                                  </button>
+                                )}
+                              {isOwn && (
+                                <span className="text-[11px] opacity-60">
+                                  Own article (cannot self-review)
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* PRIVATE ROLE APPLICATIONS (Founder-only) */}
+              {section === "applications" && isFounder && (
+                <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold">
+                      Private Role Applications ({roleApps.length})
+                    </h2>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs"
+                    >
+                      Confidential applications for Verified Scholar, Sevadar, and
+                      Verified Organiser roles. Visible to Founders only.
+                    </p>
+                  </div>
+                  {roleApps.length === 0 ? (
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs py-6 text-center"
+                    >
+                      No role applications submitted yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {roleApps.map((app) => {
+                        const busy = busyKey === `app-${app.id}`;
+                        return (
+                          <div
+                            key={app.id}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--card-border)",
+                            }}
+                            className="rounded-2xl border p-4 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold">
+                                  {app.applicant_name}
+                                </span>
+                                <span className="rounded-full border border-purple-400/40 bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-bold text-purple-300 capitalize">
+                                  {app.requested_role.replace("_", " ")}
+                                </span>
+                                <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase">
+                                  {app.status}
+                                </span>
+                              </div>
+                              {app.status === "pending" && (
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleReviewApplication(app, "approved")
+                                    }
+                                    className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
+                                  >
+                                    Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      void handleReviewApplication(app, "declined")
+                                    }
+                                    className="rounded-xl border border-red-500/40 px-3 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                            <p className="text-xs leading-relaxed">
+                              {app.statement}
+                            </p>
+                            <div
+                              style={{ color: "var(--theme-text-muted)" }}
+                              className="text-[11px] space-y-0.5"
+                            >
+                              {app.traditional_education && (
+                                <p>
+                                  <strong>Traditional Education:</strong>{" "}
+                                  {app.traditional_education}
+                                </p>
+                              )}
+                              {app.academic_affiliations && (
+                                <p>
+                                  <strong>Affiliations:</strong>{" "}
+                                  {app.academic_affiliations}
+                                </p>
+                              )}
+                              {app.research_interests && (
+                                <p>
+                                  <strong>Research Interests:</strong>{" "}
+                                  {app.research_interests}
+                                </p>
+                              )}
+                              {app.languages_scripts && (
+                                <p>
+                                  <strong>Languages & Scripts:</strong>{" "}
+                                  {app.languages_scripts}
+                                </p>
+                              )}
+                              {app.contact_note && (
+                                <p>
+                                  <strong>Private Note:</strong> {app.contact_note}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* APPEND-ONLY MODERATION AUDIT LOG (Founders & Sevadars) */}
+              {section === "audit" && (isFounder || myRole === "sevadar") && (
+                <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold">
+                      Moderation & Governance Audit Log ({auditLogs.length})
+                    </h2>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs"
+                    >
+                      Append-only accountability trail. Entries cannot be edited
+                      or deleted.
+                    </p>
+                  </div>
+                  {auditLogs.length === 0 ? (
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs py-6 text-center"
+                    >
+                      No moderation or governance actions logged yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {auditLogs.map((log) => (
+                        <div
+                          key={log.id}
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold">{log.action}</span>
+                              <span className="opacity-60">
+                                ({log.target_type}: {log.target_id.slice(0, 20)})
+                              </span>
+                              <span className="rounded-full border px-2 py-0.5 text-[10px]">
+                                {log.reversible ? "Reversible" : "Permanent"}
+                              </span>
+                            </div>
+                            <p style={{ color: "var(--theme-text-muted)" }}>
+                              {log.reason}
+                            </p>
+                          </div>
+                          <div
+                            style={{ color: "var(--theme-text-muted)" }}
+                            className="text-[11px] text-right"
+                          >
+                            <p className="font-semibold">
+                              {log.moderator_name} ({log.moderator_role})
+                            </p>
+                            <p>{new Date(log.created_at).toLocaleString()}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
               )}
             </div>
           </div>

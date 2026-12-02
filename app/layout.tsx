@@ -10,6 +10,7 @@ import { PageTransitionShell } from "@/components/page-transition-shell";
 import { SangatSocialProvider } from "@/components/social/sangat-social-provider";
 import { SangatMemberRail } from "@/components/sangat/sangat-member-rail";
 import { SevaConcierge } from "@/components/seva-concierge";
+import { WelcomeOnboardingModal } from "@/components/social/welcome-onboarding-modal";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
 
@@ -98,6 +99,7 @@ export default function RootLayout({
                 </div>
                 <SangatMemberRail />
                 <SevaConcierge />
+                <WelcomeOnboardingModal />
               </KirtanPlayerProvider>
             </KirtanAudioProvider>
           </SangatSocialProvider>
