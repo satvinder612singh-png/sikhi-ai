@@ -4,7 +4,11 @@ import {
   serializeTimestamp,
   verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
-import { invalidatePublicContentCache } from "@/lib/public-content-cache";
+import {
+  addCacheEpochBumpToBatch,
+  clearLocalPublicContentCache,
+  invalidatePublicContentCache,
+} from "@/lib/public-content-cache";
 
 export { verifyFounderAdminHeader };
 
@@ -417,9 +421,10 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       },
       { merge: true }
     );
+    addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
     await batch.commit();
 
-    await invalidatePublicContentCache("articles", "comments_counts");
+    clearLocalPublicContentCache("articles", "comments_counts");
     return { ok: true, article, backend: "firestore" };
   } catch (err) {
     return {
@@ -488,7 +493,9 @@ export async function updateArticleFieldsByAuthor(params: {
     const nowIso = nowDate.toISOString();
     const nowTs = Timestamp.fromDate(nowDate);
 
-    await docRef.set(
+    const batch = db.batch();
+    batch.set(
+      docRef,
       {
         title: params.patch.title,
         summary_short: params.patch.summary_short,
@@ -503,6 +510,8 @@ export async function updateArticleFieldsByAuthor(params: {
       },
       { merge: true }
     );
+    addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
+    await batch.commit();
 
     const updatedArticle: ArticleRecord = {
       ...existing,
@@ -511,7 +520,7 @@ export async function updateArticleFieldsByAuthor(params: {
       edited_at: nowIso,
     };
 
-    await invalidatePublicContentCache("articles", "comments_counts");
+    clearLocalPublicContentCache("articles", "comments_counts");
     return { ok: true, status: 200, article: updatedArticle };
   } catch (err) {
     return {
@@ -539,8 +548,9 @@ export async function deleteArticleBySlugOrId(
     if (found.slug) {
       batch.delete(db.collection("article_slugs").doc(found.slug));
     }
+    addCacheEpochBumpToBatch(db, batch, "articles", "comments_counts");
     await batch.commit();
-    await invalidatePublicContentCache("articles", "comments_counts");
+    clearLocalPublicContentCache("articles", "comments_counts");
     return { ok: true };
   } catch (err) {
     return {
@@ -617,19 +627,20 @@ export async function saveApprovedSource(
   }
 
   try {
-    await db
-      .collection("approved_sources")
-      .doc(source.id)
-      .set(
-        {
-          ...source,
-          created_at: Timestamp.fromDate(
-            new Date(source.created_at || Date.now())
-          ),
-        },
-        { merge: true }
-      );
-    invalidatePublicContentCache("sources");
+    const batch = db.batch();
+    batch.set(
+      db.collection("approved_sources").doc(source.id),
+      {
+        ...source,
+        created_at: Timestamp.fromDate(
+          new Date(source.created_at || Date.now())
+        ),
+      },
+      { merge: true }
+    );
+    addCacheEpochBumpToBatch(db, batch, "sources");
+    await batch.commit();
+    clearLocalPublicContentCache("sources");
     return { ok: true, source };
   } catch (err) {
     return {
@@ -651,8 +662,11 @@ export async function removeApprovedSource(
     const byId = db.collection("approved_sources").doc(idOrDomain);
     const snap = await byId.get();
     if (snap.exists) {
-      await byId.delete();
-      invalidatePublicContentCache("sources");
+      const batch = db.batch();
+      batch.delete(byId);
+      addCacheEpochBumpToBatch(db, batch, "sources");
+      await batch.commit();
+      clearLocalPublicContentCache("sources");
       return { ok: true };
     }
     const byDomain = await db
@@ -662,7 +676,9 @@ export async function removeApprovedSource(
     if (!byDomain.empty) {
       const batch = db.batch();
       byDomain.docs.forEach((d) => batch.delete(d.ref));
+      addCacheEpochBumpToBatch(db, batch, "sources");
       await batch.commit();
+      clearLocalPublicContentCache("sources");
     }
     return { ok: true };
   } catch (err) {

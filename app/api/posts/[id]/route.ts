@@ -7,7 +7,10 @@ import {
   getVerifiedSessionUser,
   verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
-import { invalidatePublicContentCache } from "@/lib/public-content-cache";
+import {
+  addCacheEpochBumpToBatch,
+  clearLocalPublicContentCache,
+} from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,8 +69,11 @@ export async function DELETE(
           { status: 403 }
         );
       }
-      await postRef.delete();
-      await invalidatePublicContentCache("sikhinterest", "comments_counts");
+      const batch = db.batch();
+      batch.delete(postRef);
+      addCacheEpochBumpToBatch(db, batch, "sikhinterest", "comments_counts");
+      await batch.commit();
+      clearLocalPublicContentCache("sikhinterest", "comments_counts");
 
       if (typeof dedicatedPost.image_url === "string") {
         try {

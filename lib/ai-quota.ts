@@ -31,27 +31,27 @@ export function getFeatureQuotaConfig(feature: AiFeatureName): FeatureQuotaConfi
   switch (feature) {
     case "ask":
       return {
-        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ASK_AUTH_DAILY, 40),
-        guestDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ASK_GUEST_DAILY, 10),
-        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ASK_GLOBAL_DAILY, 800),
+        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ASK_AUTH_DAILY, 20),
+        guestDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ASK_GUEST_DAILY, 5),
+        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ASK_GLOBAL_DAILY, 250),
       };
     case "quiz":
       return {
-        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_QUIZ_AUTH_DAILY, 50),
-        guestDailyLimit: parsePositiveInt(process.env.AI_QUOTA_QUIZ_GUEST_DAILY, 15),
-        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_QUIZ_GLOBAL_DAILY, 1000),
+        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_QUIZ_AUTH_DAILY, 25),
+        guestDailyLimit: parsePositiveInt(process.env.AI_QUOTA_QUIZ_GUEST_DAILY, 8),
+        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_QUIZ_GLOBAL_DAILY, 200),
       };
     case "moderate":
       return {
-        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_MODERATE_AUTH_DAILY, 100),
+        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_MODERATE_AUTH_DAILY, 50),
         guestDailyLimit: 0,
-        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_MODERATE_GLOBAL_DAILY, 2000),
+        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_MODERATE_GLOBAL_DAILY, 400),
       };
     case "architect":
       return {
-        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ARCHITECT_AUTH_DAILY, 60),
+        authDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ARCHITECT_AUTH_DAILY, 30),
         guestDailyLimit: 0,
-        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ARCHITECT_GLOBAL_DAILY, 200),
+        globalDailyLimit: parsePositiveInt(process.env.AI_QUOTA_ARCHITECT_GLOBAL_DAILY, 50),
       };
   }
 }

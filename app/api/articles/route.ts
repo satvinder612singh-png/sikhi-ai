@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import {
+  deleteArticleBySlugOrId,
   listArticles,
   slugifyArticleTitle,
   updateArticleFieldsByAuthor,
@@ -11,7 +12,10 @@ import {
   type ArticleRecord,
   type ArticleStatus,
 } from "@/lib/articles-store";
-import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import {
+  getVerifiedSessionUser,
+  getVerifiedUserWithRole,
+} from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import {
   getEpochValidatedPublicCache,
@@ -416,9 +420,35 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   const { searchParams } = new URL(req.url);
+  const singleId = (searchParams.get("id") || "").trim();
+
+  if (singleId) {
+    const auth = await getVerifiedUserWithRole(req);
+    const isAllowed =
+      auth.isAdmin || auth.isModerator || verifyFounderAdminHeader(req);
+    if (!isAllowed) {
+      return NextResponse.json(
+        { ok: false, error: "Moderator or Admin authentication required." },
+        { status: 403 }
+      );
+    }
+    const delRes = await deleteArticleBySlugOrId(singleId);
+    try {
+      revalidatePath("/articles");
+      revalidatePath("/sangat");
+      revalidatePath("/admin");
+    } catch {
+      // ignore
+    }
+    return NextResponse.json(delRes, {
+      status: delRes.ok ? 200 : 500,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  }
+
   if (searchParams.get("wipe") !== "true") {
     return NextResponse.json(
-      { ok: false, error: "Specify ?wipe=true to truncate articles & feeds." },
+      { ok: false, error: "Specify ?id=<id> or ?wipe=true to delete articles." },
       { status: 400 }
     );
   }
@@ -430,8 +460,8 @@ export async function DELETE(req: Request) {
     );
   }
 
-  await invalidatePublicContentCache("articles", "comments_counts");
   const res = await wipeAllArticlesAndFeeds();
+  await invalidatePublicContentCache("articles", "comments_counts");
   try {
     revalidatePath("/articles");
     revalidatePath("/sangat");

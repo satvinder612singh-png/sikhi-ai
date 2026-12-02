@@ -8,8 +8,9 @@ import {
   serializeTimestamp,
 } from "@/lib/firebase/admin";
 import {
+  addCacheEpochBumpToBatch,
+  clearLocalPublicContentCache,
   getEpochValidatedPublicCache,
-  invalidatePublicContentCache,
   setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
 
@@ -205,20 +206,21 @@ export async function POST(req: NextRequest) {
       created_at: nowIso,
     };
 
-    await db
-      .collection("sikhinterest_posts")
-      .doc(id)
-      .set(
-        {
-          ...record,
-          author_ref: db.collection("profiles").doc(currentUser.id),
-          comments_count: 0,
-          created_at: Timestamp.fromDate(new Date(nowIso)),
-        },
-        { merge: true }
-      );
+    const batch = db.batch();
+    batch.set(
+      db.collection("sikhinterest_posts").doc(id),
+      {
+        ...record,
+        author_ref: db.collection("profiles").doc(currentUser.id),
+        comments_count: 0,
+        created_at: Timestamp.fromDate(new Date(nowIso)),
+      },
+      { merge: true }
+    );
+    addCacheEpochBumpToBatch(db, batch, "sikhinterest", "comments_counts");
+    await batch.commit();
 
-    await invalidatePublicContentCache("sikhinterest", "comments_counts");
+    clearLocalPublicContentCache("sikhinterest", "comments_counts");
 
     try {
       revalidatePath("/");

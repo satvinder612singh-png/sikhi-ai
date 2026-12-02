@@ -100,16 +100,48 @@ export function setEpochValidatedPublicCache<T>(
 }
 
 /**
+ * Adds an atomic epoch increment into an existing Firestore WriteBatch so the
+ * content mutation and cross-instance cache invalidation commit together.
+ */
+export function addCacheEpochBumpToBatch(
+  db: FirebaseFirestore.Firestore,
+  batch: FirebaseFirestore.WriteBatch,
+  ...scopes: PublicCacheScope[]
+): void {
+  if (scopes.length === 0) return;
+  const patch: Record<string, unknown> = {
+    updated_at: FieldValue.serverTimestamp(),
+  };
+  for (const scope of scopes) {
+    patch[scope] = FieldValue.increment(1);
+  }
+  batch.set(db.collection("site_state").doc(EPOCH_DOC_ID), patch, {
+    merge: true,
+  });
+}
+
+/**
+ * Clears local in-memory cache entries for the specified scopes.
+ * Pair with `addCacheEpochBumpToBatch` after committing an atomic WriteBatch.
+ */
+export function clearLocalPublicContentCache(
+  ...scopes: PublicCacheScope[]
+): number {
+  let total = 0;
+  for (const scope of scopes) {
+    total += publicCache.deleteByPrefix(`${scope}:`);
+  }
+  return total;
+}
+
+/**
  * Immediately clears local memory cache AND atomically bumps the shared Firestore
  * epoch counter so every other Cloud Run instance invalidates on its next request.
  */
 export async function invalidatePublicContentCache(
   ...scopes: PublicCacheScope[]
 ): Promise<number> {
-  let total = 0;
-  for (const scope of scopes) {
-    total += publicCache.deleteByPrefix(`${scope}:`);
-  }
+  const total = clearLocalPublicContentCache(...scopes);
 
   const { db } = getSafeAdminDb();
   if (db && scopes.length > 0) {

@@ -8,6 +8,8 @@ import {
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import {
+  addCacheEpochBumpToBatch,
+  clearLocalPublicContentCache,
   getEpochValidatedPublicCache,
   setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
@@ -262,7 +264,9 @@ export async function POST(req: NextRequest) {
         { merge: true }
       );
     }
+    addCacheEpochBumpToBatch(db, batch, "comments_counts");
     await batch.commit();
+    clearLocalPublicContentCache("comments_counts");
 
     return NextResponse.json({ ok: true, comment: record }, { status: 201 });
   } catch (err) {
