@@ -9,6 +9,8 @@ import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
+import { PuratanLibrarySection } from "@/components/library/puratan-library-section";
+import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 import {
   EditableHeritageImage,
   useCmsSiteState,
@@ -2642,6 +2644,44 @@ export default function GranthsAndKirtanPage() {
               })}
             </div>
             </SlidePresentationCanvas>
+
+            {/* Firestore-Backed Puratan Digital Research Library (Search, Filters, Editions & Scholar Submissions) */}
+            <div className="pt-8 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <PuratanLibrarySection
+                onOpenReader={(work: PuratanLibraryWorkRecord, mode) => {
+                  const adapted: GranthVolume = {
+                    id: work.id,
+                    numeral: work.numeral || "✦",
+                    category:
+                      work.category === "Scriptural Teeka & Manuscript" ||
+                      work.category === "Historical Chronicle" ||
+                      work.category === "Gurmat Musicology & Rehit" ||
+                      work.category === "Canonical Bani & Lexicon"
+                        ? work.category
+                        : "Historical Chronicle",
+                    title: work.title_english,
+                    gurmukhiTitle: work.title_gurmukhi,
+                    author: work.author,
+                    period: work.composition_date,
+                    volumesCount: work.volumes_count || work.edition_publication_date || "",
+                    summary: work.summary,
+                    significance: work.scholarly_notes || work.historical_context || work.summary,
+                    supportsLiveAngReader: work.supports_live_ang_reader,
+                    defaultAng: work.default_ang,
+                    editions: work.editions
+                      .filter((e) => Boolean(e.embed_url))
+                      .map((e) => ({
+                        label: e.label,
+                        embedUrl: e.embed_url!,
+                        archiveDetailsUrl: e.source_url,
+                      })),
+                    gurmatVeecharUrl: work.gurmat_veechar_url || work.source_url || "",
+                    chapters: work.chapters || [],
+                  };
+                  openGranthModal(adapted, mode);
+                }}
+              />
+            </div>
           </motion.div>
         )}
         </AnimatePresence>
