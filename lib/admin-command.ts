@@ -90,6 +90,9 @@ export interface ModerationReportRecord {
 
 export type CardSurfaceStyle = "glass" | "solid" | "subtle-border";
 export type FeaturedAccentId = "gold" | "indigo" | "emerald" | "saffron" | "crimson";
+export type SiteDefaultThemeId = "ivory" | "indigo" | "obsidian";
+export type SiteFontScaleId = "compact" | "standard" | "comfortable";
+export type SitePageTransitionId = "fade" | "slide" | "none";
 
 export interface SiteAppearanceSettings {
   announcement_enabled: boolean;
@@ -97,6 +100,13 @@ export interface SiteAppearanceSettings {
   announcement_link: string;
   featured_accent: FeaturedAccentId;
   card_surface_style: CardSurfaceStyle;
+  default_theme?: SiteDefaultThemeId;
+  font_scale?: SiteFontScaleId;
+  page_transition?: SitePageTransitionId;
+  custom_bg_color?: string | null;
+  custom_card_color?: string | null;
+  custom_text_color?: string | null;
+  version?: number;
   updated_at?: string;
   updated_by?: string;
 }
@@ -107,7 +117,31 @@ export const DEFAULT_SITE_APPEARANCE: SiteAppearanceSettings = {
   announcement_link: "",
   featured_accent: "gold",
   card_surface_style: "glass",
+  default_theme: "ivory",
+  font_scale: "standard",
+  page_transition: "fade",
+  custom_bg_color: null,
+  custom_card_color: null,
+  custom_text_color: null,
+  version: 0,
 };
+
+/**
+ * Returns fresh Firebase Auth Bearer headers when signed in so authenticated
+ * admin/editor API requests never fail due to __session cookie sync races.
+ */
+export async function getFreshAuthHeaders(): Promise<Record<string, string>> {
+  try {
+    const auth = getFirebaseAuth();
+    const token = await auth?.currentUser?.getIdToken();
+    if (token) {
+      return { Authorization: `Bearer ${token}` };
+    }
+  } catch {
+    // Fallback to HTTP-only cookie
+  }
+  return {};
+}
 
 export interface ManagedUserProfile {
   uid: string;
@@ -302,10 +336,13 @@ export function useCurrentUserRole(): CurrentUserRoleState {
     };
   }
 
-  const resolvedRole: SangatRole = emailAdmin ? "founder" : storeSnap.profileRole;
-  const isAdmin = emailAdmin;
-  const isModerator =
-    isAdmin || resolvedRole === "founder" || resolvedRole === "sevadar";
+  const verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
+  const resolvedRole: SangatRole = verifiedEmailAdmin
+    ? "founder"
+    : storeSnap.profileRole;
+  // Never grant Founder privileges on an unverified email or client-editable profile alone
+  const isAdmin = verifiedEmailAdmin;
+  const isModerator = isAdmin || resolvedRole === "sevadar";
   const isScholar = !isAdmin && resolvedRole === "scholar";
   const canReviewEditorial = isModerator || isScholar;
   const isPageEditor = !isAdmin && resolvedRole === "page_editor";
@@ -550,32 +587,92 @@ export async function updateModerationReportStatus(
   });
 }
 
+export interface SaveAppearanceResult {
+  ok: boolean;
+  verified?: boolean;
+  conflict?: boolean;
+  settings?: SiteAppearanceSettings;
+  latestSettings?: SiteAppearanceSettings;
+  error?: string;
+}
+
+/**
+ * Persists site appearance via the authenticated Founder-only server API
+ * (`POST /api/admin/appearance`) with optimistic concurrency control (`expectedVersion`)
+ * and Firestore read-back verification. Broadcasts updates across all open tabs.
+ */
 export async function saveSiteAppearanceSettings(
   settings: SiteAppearanceSettings,
-  updatedBy: string
-): Promise<void> {
-  const db = getFirebaseDb();
-  if (!db) throw new Error("Firebase is not configured.");
-
-  await setDoc(
-    doc(db, "site_settings", "appearance"),
-    {
-      announcement_enabled: Boolean(settings.announcement_enabled),
-      announcement_text: settings.announcement_text.trim().slice(0, 280),
-      announcement_link: settings.announcement_link.trim().slice(0, 300),
-      featured_accent: settings.featured_accent,
-      card_surface_style: settings.card_surface_style,
-      updated_by: updatedBy,
-      updated_at: serverTimestamp(),
+  _updatedBy: string
+): Promise<SaveAppearanceResult> {
+  const authHeaders = await getFreshAuthHeaders();
+  const res = await fetch("/api/admin/appearance", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders,
     },
-    { merge: true }
-  );
+    body: JSON.stringify({
+      ...settings,
+      expectedVersion:
+        typeof settings.version === "number" ? settings.version : undefined,
+    }),
+  });
+
+  const data = (await res.json().catch(() => null)) as SaveAppearanceResult | null;
+  if (res.status === 409 && data?.conflict) {
+    return {
+      ok: false,
+      conflict: true,
+      latestSettings: data.latestSettings,
+      error:
+        data.error ||
+        "Another administrator updated appearance settings while you were editing. Loaded the latest saved settings.",
+    };
+  }
+
+  if (!res.ok || !data?.ok || !data.settings) {
+    return {
+      ok: false,
+      error:
+        data?.error ||
+        `Failed to save appearance settings to Firebase (HTTP ${res.status}).`,
+    };
+  }
 
   if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(
+        "learnsikhi_site_appearance_v1",
+        JSON.stringify({ ts: Date.now(), data: data.settings })
+      );
+      window.localStorage.setItem(
+        "learnsikhi_site_appearance_sync_v1",
+        JSON.stringify({ ts: Date.now(), data: data.settings })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
     window.dispatchEvent(
-      new CustomEvent("learnsikhi-appearance-updated", { detail: settings })
+      new CustomEvent("learnsikhi-appearance-updated", { detail: data.settings })
     );
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        const ch = new BroadcastChannel("learnsikhi-site-sync");
+        ch.postMessage({ type: "appearance-updated", settings: data.settings });
+        ch.close();
+      }
+    } catch {
+      // ignore unsupported BroadcastChannel
+    }
   }
+
+  return {
+    ok: true,
+    verified: Boolean(data.verified),
+    settings: data.settings,
+  };
 }
 
 export interface ModerationLogRecord {

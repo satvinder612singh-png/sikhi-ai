@@ -180,13 +180,20 @@ export const EMPTY_CMS_STATE: CmsSiteState = {
 export const CMS_CACHE_KEY = "learnsikhi_cms_cache_v1";
 const CMS_UPDATED_EVENT = "learnsikhi-cms-updated";
 
+function sanitizeHex(val: unknown): string | undefined {
+  if (typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim())) {
+    return val.trim();
+  }
+  return undefined;
+}
+
 function sanitizeLayoutColors(cfg?: CmsLayoutConfig): CmsLayoutConfig {
   const next: CmsLayoutConfig = { ...EMPTY_CMS_STATE.layoutConfig, ...(cfg || {}) };
-  // Never allow stored hex overrides to defeat Light / Dark / OLED theme tokens
-  delete next.pageBgColor;
-  delete next.cardBgColor;
-  delete next.headingTextColor;
-  delete next.bodyTextColor;
+  next.pageBgColor = sanitizeHex(next.pageBgColor);
+  next.cardBgColor = sanitizeHex(next.cardBgColor);
+  next.headingTextColor = sanitizeHex(next.headingTextColor);
+  next.bodyTextColor = sanitizeHex(next.bodyTextColor);
+  next.accentColor = sanitizeHex(next.accentColor);
   return next;
 }
 
@@ -386,13 +393,42 @@ export function getPageTransitionClass(transition?: string): string {
   }
 }
 
+export const CMS_SAVE_STATUS_EVENT = "learnsikhi-cms-save-status";
+
+function emitCmsSaveStatus(
+  state: "saving" | "saved" | "failed",
+  error?: string
+) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(
+    new CustomEvent(CMS_SAVE_STATUS_EVENT, { detail: { state, error } })
+  );
+}
+
 export async function pushAdminCmsPatch(
   patch: Partial<CmsSiteState>
 ): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  const previousSnapshot = readCmsCache() || EMPTY_CMS_STATE;
+  const expectedVersion =
+    typeof (previousSnapshot as unknown as Record<string, unknown>).version ===
+    "number"
+      ? ((previousSnapshot as unknown as Record<string, unknown>)
+          .version as number)
+      : undefined;
+
   writeCmsCache(patch);
+  emitCmsSaveStatus("saving");
   try {
-    const token = await getVerifiedAdminToken();
+    let token = await getVerifiedAdminToken();
+    if (!token) {
+      try {
+        const auth = getFirebaseAuth();
+        token = (await auth?.currentUser?.getIdToken()) || null;
+      } catch {
+        token = null;
+      }
+    }
     const xToken =
       window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
     const headers: Record<string, string> = {
@@ -403,17 +439,53 @@ export async function pushAdminCmsPatch(
 
     const res = await fetch("/api/site-frames", {
       method: "POST",
+      credentials: "include",
       headers,
-      body: JSON.stringify(patch),
+      body: JSON.stringify({
+        ...patch,
+        ...(typeof expectedVersion === "number" ? { expectedVersion } : {}),
+      }),
       cache: "no-store",
     });
     const data = await res.json().catch(() => null);
-    if (res.ok && data && typeof data === "object") {
+    if (
+      res.ok &&
+      data &&
+      typeof data === "object" &&
+      data.ok === true &&
+      data.storageMode === "firestore"
+    ) {
       writeCmsCache(data as Partial<CmsSiteState>);
+      emitCmsSaveStatus("saved");
+      try {
+        if (typeof BroadcastChannel !== "undefined") {
+          const ch = new BroadcastChannel("learnsikhi-site-sync");
+          ch.postMessage({ type: "cms-updated", data });
+          ch.close();
+        }
+      } catch {
+        // ignore
+      }
       return true;
     }
+
+    // Roll back optimistic cache to last confirmed Firebase state (or latestState on 409)
+    if (res.status === 409 && data?.latestState) {
+      writeCmsCache(data.latestState as Partial<CmsSiteState>);
+    } else {
+      writeCmsCache(previousSnapshot);
+    }
+    const errMsg =
+      (data && typeof data.error === "string" && data.error) ||
+      `Save failed (HTTP ${res.status}). Restored previous confirmed settings.`;
+    emitCmsSaveStatus("failed", errMsg);
     return false;
-  } catch {
+  } catch (err) {
+    writeCmsCache(previousSnapshot);
+    emitCmsSaveStatus(
+      "failed",
+      err instanceof Error ? err.message : "Network error while saving to Firebase."
+    );
     return false;
   }
 }
@@ -1208,6 +1280,7 @@ export function EditableHeritageImage({
 
       const uploadRes = await fetch("/api/upload-image", {
         method: "POST",
+        credentials: "include",
         headers,
         body: formData,
         cache: "no-store",
@@ -1230,23 +1303,13 @@ export function EditableHeritageImage({
         return;
       }
 
-      // Surface real Firebase Storage error visibly instead of failing silently
+      // Surface real Firebase Storage error visibly — NEVER write large base64 blobs into Firestore
       const storageErr =
         uploadJson?.error ||
-        `Storage upload failed (HTTP ${uploadRes.status}).`;
+        `Storage upload failed (HTTP ${uploadRes.status}). Image was not saved.`;
       console.error("[EditableHeritageImage] Storage upload failed:", storageErr);
-
-      // Fallback compression so the admin still gets immediate visual feedback + error details
-      const compressed = await compressImageFile(file, 1000, 0.72);
-      setNaturalRatio(null);
-      updateSettings({
-        src: compressed,
-        orientation: "natural",
-        fitMode: "contain-museum",
-        hidden: false,
-      });
       setSyncStatus("error");
-      setSyncMessage(`Fallback saved locally — ${storageErr}`);
+      setSyncMessage(storageErr);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : "Failed to upload image.";

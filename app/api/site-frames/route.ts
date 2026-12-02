@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   getSafeAdminDb,
-  getVerifiedSessionUser,
+  getVerifiedUserWithRole,
   isAdminEmail,
   signAdminToken,
   verifyAdminToken,
@@ -203,10 +203,28 @@ const globalStore = globalThis as unknown as {
 async function verifyAdminRequest(
   req: Request,
   body?: Record<string, unknown>
-): Promise<{ verified: boolean; email: string | null }> {
-  const { user, isAdmin } = await getVerifiedSessionUser(req);
-  if (user && isAdmin && user.email) {
-    return { verified: true, email: user.email.toLowerCase() };
+): Promise<{
+  verified: boolean;
+  isFounder: boolean;
+  isPageEditor: boolean;
+  email: string | null;
+}> {
+  const auth = await getVerifiedUserWithRole(req);
+  if (auth.user && auth.isAdmin && auth.user.email) {
+    return {
+      verified: true,
+      isFounder: true,
+      isPageEditor: false,
+      email: auth.user.email.toLowerCase(),
+    };
+  }
+  if (auth.user && auth.isPageEditor && !auth.isRestricted) {
+    return {
+      verified: true,
+      isFounder: false,
+      isPageEditor: true,
+      email: auth.user.email?.toLowerCase() ?? auth.user.id,
+    };
   }
 
   const authHeader = req.headers.get("authorization") || "";
@@ -218,7 +236,12 @@ async function verifyAdminRequest(
   if (bearer) {
     const localVerified = verifyAdminToken(bearer);
     if (localVerified && isAdminEmail(localVerified)) {
-      return { verified: true, email: localVerified };
+      return {
+        verified: true,
+        isFounder: true,
+        isPageEditor: false,
+        email: localVerified,
+      };
     }
   }
 
@@ -239,11 +262,31 @@ async function verifyAdminRequest(
 
   if (adminEmail && adminPassword && isAdminEmail(adminEmail)) {
     if (verifyFounderAdminPassword(adminPassword)) {
-      return { verified: true, email: adminEmail.toLowerCase() };
+      return {
+        verified: true,
+        isFounder: true,
+        isPageEditor: false,
+        email: adminEmail.toLowerCase(),
+      };
     }
   }
 
-  return { verified: false, email: null };
+  return { verified: false, isFounder: false, isPageEditor: false, email: null };
+}
+
+function containsOversizedBase64Image(val: unknown): boolean {
+  if (typeof val === "string") {
+    return val.startsWith("data:image/") && val.length > 20_000;
+  }
+  if (Array.isArray(val)) {
+    return val.some((item) => containsOversizedBase64Image(item));
+  }
+  if (val && typeof val === "object") {
+    return Object.values(val as Record<string, unknown>).some((v) =>
+      containsOversizedBase64Image(v)
+    );
+  }
+  return false;
 }
 
 function normalizeState(raw: unknown): SiteFramesPayload {
@@ -321,11 +364,15 @@ function normalizeState(raw: unknown): SiteFramesPayload {
       obj.sectionLayoutMap && typeof obj.sectionLayoutMap === "object"
         ? (obj.sectionLayoutMap as Record<string, SectionLayoutEntry>)
         : {},
+    version:
+      typeof obj.version === "number" && Number.isFinite(obj.version)
+        ? obj.version
+        : 0,
     updatedAt:
       typeof obj.updatedAt === "string"
         ? obj.updatedAt
         : new Date().toISOString(),
-  };
+  } as SiteFramesPayload & { version: number };
 }
 
 async function readLocalFallback(): Promise<SiteFramesPayload> {
@@ -621,9 +668,56 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Unauthorized: Admin sign-in (Student1313@learnsikhi.com) required.",
+          error:
+            "Unauthorized: Verified Founder or Page Editor sign-in required.",
         },
         { status: 401 }
+      );
+    }
+
+    // Page Editors can edit authorized page layouts & frames, but NEVER global security settings
+    if (body.securityConfig && !auth.isFounder) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Forbidden: Only verified Founders can modify global security settings.",
+        },
+        { status: 403 }
+      );
+    }
+
+    // Prevent large base64 data URIs from breaching Firestore's 1 MiB document limit
+    if (containsOversizedBase64Image(body)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Large inline base64 images are not allowed in Firestore layout documents. Please upload images via Firebase Storage.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Optimistic concurrency guard: prevent silent overwrites by concurrent editors
+    const currentVersion =
+      typeof (current as unknown as Record<string, unknown>).version === "number"
+        ? ((current as unknown as Record<string, unknown>).version as number)
+        : 0;
+    if (
+      typeof body.expectedVersion === "number" &&
+      Number.isFinite(body.expectedVersion) &&
+      body.expectedVersion !== currentVersion
+    ) {
+      return NextResponse.json(
+        {
+          ok: false,
+          conflict: true,
+          error:
+            "Another editor saved newer layout changes. Reloaded the latest Firebase state.",
+          latestState: current,
+        },
+        { status: 409 }
       );
     }
     const now = new Date().toISOString();
@@ -779,23 +873,49 @@ export async function POST(req: Request) {
       updatedAt: now,
     };
 
-    const { source, dbError } = await writeGlobalState(nextState);
-    const storageMode = source === "firestore" ? "firestore" : "fallback";
-    console.log("[site-frames]", req.method, {
-      storageMode,
-      dbError: dbError || null,
-      frameKeys: Object.keys(
-        (body?.frames && typeof body.frames === "object"
-          ? body.frames
-          : nextState.frames) as Record<string, unknown>
-      ),
-      postCount:
-        nextState.customPosts.links.length +
-        nextState.customPosts.blogs.length +
-        nextState.customPosts.pins.length,
-    });
+    const nextVersion = currentVersion + 1;
+    const stateWithVersion = {
+      ...nextState,
+      version: nextVersion,
+    } as SiteFramesPayload & { version: number };
+
+    const { source, dbError } = await writeGlobalState(stateWithVersion);
+    if (source !== "firestore") {
+      return NextResponse.json(
+        {
+          ok: false,
+          storageMode: "failed",
+          error:
+            dbError ||
+            "Could not persist layout changes to Firebase Firestore.",
+        },
+        { status: 503 }
+      );
+    }
+
+    // Read-back verification from Firestore to confirm persistence
+    const { state: verifiedState, source: readSource } = await readGlobalState();
+    if (readSource !== "firestore") {
+      return NextResponse.json(
+        {
+          ok: false,
+          storageMode: "failed",
+          error:
+            "Saved layout could not be verified on read-back from Firebase Firestore.",
+        },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json(
-      { ok: true, source, storageMode, dbError, ...nextState },
+      {
+        ok: true,
+        verified: true,
+        source: "firestore",
+        storageMode: "firestore",
+        ...verifiedState,
+        version: nextVersion,
+      },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );
   } catch (err) {

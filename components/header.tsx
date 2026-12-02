@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   motion,
   useMotionValueEvent,
@@ -128,6 +128,27 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const [isAdminBarOpen, setIsAdminBarOpen] = useState(false);
   const [isHiddenDrawerOpen, setIsHiddenDrawerOpen] = useState(false);
   const [confirmDrawerDeleteId, setConfirmDrawerDeleteId] = useState<string | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  // Dynamically broadcast the actual sticky header height (collapsed OR full expanded Admin Studio toolbar)
+  // so sticky sidebars (e.g. /admin) always sit cleanly below it with zero overlap.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const el = headerRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--site-header-height", `${h}px`);
+    };
+    syncHeight();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(syncHeight);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", syncHeight);
+    return () => window.removeEventListener("resize", syncHeight);
+  }, [isAdminBarOpen, isHiddenDrawerOpen, open]);
   const [adminSaving, setAdminSaving] = useState<string | null>(null);
   const [aiCommand, setAiCommand] = useState("");
   const [aiBusy, setAiBusy] = useState<string | null>(null);
@@ -185,14 +206,91 @@ export function Header({ solid = false }: { solid?: boolean }) {
     patch: Partial<CmsLayoutConfig>,
     label: string
   ) => {
-    setAdminSaving("Saving...");
+    setAdminSaving("Saving to Firebase...");
     const ok = await pushAdminCmsPatch({
       layoutConfig: { ...layoutCfg, ...patch },
     });
-    setAdminSaving(ok ? `✓ ${label}` : "Saved locally");
+
+    // Also mirror theme/transition/font/color controls into authoritative `site_settings/appearance`
+    // for verified Founders so changes persist across refreshes & independent sessions.
+    let appearanceOk = true;
+    const appearancePayload: Record<string, unknown> = {};
+    if (patch.defaultSiteTheme) {
+      const mapped =
+        patch.defaultSiteTheme === "indigo" ||
+        patch.defaultSiteTheme === "obsidian" ||
+        patch.defaultSiteTheme === "ivory"
+          ? patch.defaultSiteTheme
+          : "ivory";
+      appearancePayload.default_theme = mapped;
+    }
+    if (patch.pageTransition) {
+      appearancePayload.page_transition =
+        patch.pageTransition === "fade"
+          ? "fade"
+          : patch.pageTransition === "none"
+            ? "none"
+            : "slide";
+    }
+    if (patch.bodyScale) {
+      appearancePayload.font_scale =
+        patch.bodyScale === "sm"
+          ? "compact"
+          : patch.bodyScale === "lg" || patch.bodyScale === "xl"
+            ? "comfortable"
+            : "standard";
+    }
+    if (typeof patch.pageBgColor === "string") {
+      appearancePayload.custom_bg_color = patch.pageBgColor;
+    }
+    if (typeof patch.cardBgColor === "string") {
+      appearancePayload.custom_card_color = patch.cardBgColor;
+    }
+    if (typeof patch.bodyTextColor === "string") {
+      appearancePayload.custom_text_color = patch.bodyTextColor;
+    }
+
+    if (
+      hasFullAdminAccess &&
+      Object.keys(appearancePayload).length > 0
+    ) {
+      try {
+        const token = await getVerifiedAdminToken();
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch("/api/admin/appearance", {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: JSON.stringify(appearancePayload),
+        });
+        const data = await res.json().catch(() => null);
+        appearanceOk = Boolean(res.ok && data?.ok);
+        if (appearanceOk && data?.settings && typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("learnsikhi-appearance-updated", {
+              detail: data.settings,
+            })
+          );
+        }
+      } catch {
+        appearanceOk = false;
+      }
+    }
+
+    const fullySaved = ok && appearanceOk;
+    setAdminSaving(
+      fullySaved
+        ? `✓ Saved to Firebase: ${label}`
+        : `✗ Save failed — ${label} was NOT persisted to Firebase`
+    );
     window.setTimeout(() => {
-      setAdminSaving((curr) => (curr === `✓ ${label}` ? null : curr));
-    }, 2500);
+      setAdminSaving((curr) =>
+        curr === `✓ Saved to Firebase: ${label}` ? null : curr
+      );
+    }, 3000);
   };
 
   const runAiArchitect = async (
@@ -216,6 +314,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
       const res = await fetch("/api/ai-architect", {
         method: "POST",
+        credentials: "include",
         headers,
         body: JSON.stringify({
           command: commandText,
@@ -237,7 +336,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
       } | null;
 
       if (!res.ok || !data?.ok) {
-        setAdminSaving(data?.error || "AI Architect request failed");
+        setAdminSaving(
+          `✗ ${data?.error || `AI Architect request failed (HTTP ${res.status})`}`
+        );
         setAiBusy(null);
         return;
       }
@@ -246,8 +347,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
         const applied = await pushAdminCmsPatch(data.updatedStatePatch);
         setAdminSaving(
           applied
-            ? `✓ ${data.summary || "Live layout updated"}`
-            : `Applied locally: ${data.summary || "done"}`
+            ? `✓ Saved to Firebase: ${data.summary || "Live layout updated"}`
+            : `✗ Save failed — ${data.summary || "layout"} was NOT persisted to Firebase`
         );
       } else if (mode === "antigravity-bridge") {
         const copyText = data.wroteTaskFile
@@ -335,25 +436,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
     };
   }, [hasFullAdminAccess, canLiveEdit, liveEditMode]);
 
-  useEffect(() => {
-    try {
-      const manualOverride = window.localStorage.getItem(VISITOR_THEME_KEY);
-      if (manualOverride) return;
-      const cfg = cms.layoutConfig as {
-        defaultSiteTheme?: string;
-        pageBgColor?: string;
-      };
-      const targetTheme = resolveDefaultThemeId(cfg?.defaultSiteTheme, cfg?.pageBgColor);
-      if (targetTheme) {
-        document.documentElement.setAttribute("data-theme", targetTheme);
-        const isDark = targetTheme === "indigo" || targetTheme === "obsidian";
-        document.documentElement.classList.toggle("dark", isDark);
-        document.documentElement.style.colorScheme = isDark ? "dark" : "light";
-      }
-    } catch {
-      // ignore DOM/storage errors
-    }
-  }, [cms.layoutConfig]);
+  // Theme is governed by SiteAppearanceProvider (site default) and ThemeSwitcher (user preference).
+  // Removed duplicate competing cms.layoutConfig.defaultSiteTheme DOM mutation here to eliminate
+  // race conditions and light/dark flashes.
 
   const handleSignOut = async () => {
     clearAdminAuthTokens();
@@ -371,6 +456,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
   return (
     <header
+      ref={headerRef}
       style={{
         color: "var(--text-primary)",
       }}
@@ -521,7 +607,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 lg:px-5"
+          className="mx-auto flex w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 lg:px-5"
         >
           <div className="shrink-0">
             <AdaptiveBrandPill
@@ -530,7 +616,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             />
           </div>
 
-        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0">
+        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
           {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
@@ -539,7 +625,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   href={l.href}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
-                  className={`relative block whitespace-nowrap rounded-lg px-1.5 xl:px-2 2xl:px-2.5 py-1.5 text-[13px] 2xl:text-sm transition hover:bg-black/5 ${
+                  className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-xs 2xl:text-[13px] transition hover:bg-black/5 ${
                     active ? "font-bold" : "font-medium opacity-85 hover:opacity-100"
                   } ${focusRing}`}
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
@@ -680,7 +766,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
           ) : (
             <Link
               href="/login"
-              style={{ backgroundColor: "var(--accent-primary)", color: "#FFFFFF" }}
+              style={{
+                backgroundColor: "var(--accent-primary)",
+                color: "var(--cta-text)",
+              }}
               className={`shrink-0 whitespace-nowrap rounded-full px-3.5 2xl:px-4 py-1.5 text-xs font-bold shadow-sm transition hover:brightness-105 ${focusRing}`}
             >
               Sign in

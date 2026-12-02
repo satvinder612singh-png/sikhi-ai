@@ -771,7 +771,7 @@ function StickyDriveMiniPlayer() {
           seekTo(Math.max(0, currentTime - 10));
         }
       }}
-      className="fixed bottom-0 inset-x-0 z-40 border-t text-[#F5F3EE] backdrop-blur-md pb-[env(safe-area-inset-bottom)] max-w-full overflow-x-clip"
+      className="kirtan-mini-player fixed bottom-0 inset-x-0 z-40 border-t text-[#F5F3EE] backdrop-blur-md pb-[env(safe-area-inset-bottom)] max-w-full overflow-x-clip transition-[right] duration-200"
     >
       {/* Atmospheric Raag-colored top progress filament */}
       <div className="h-[3px] w-full bg-white/10 overflow-hidden">

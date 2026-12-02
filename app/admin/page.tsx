@@ -50,6 +50,7 @@ import {
   fetchManagedUsers,
   fetchModerationLogs,
   fetchModerationReports,
+  getFreshAuthHeaders,
   isCurrentlyMuted,
   normalizeRole,
   ROLE_META,
@@ -64,7 +65,14 @@ import {
   type ModerationReportRecord,
   type SangatRole,
   type SiteAppearanceSettings,
+  type SiteDefaultThemeId,
+  type SiteFontScaleId,
+  type SitePageTransitionId,
 } from "@/lib/admin-command";
+import type {
+  AdminOverviewStats,
+  DashboardStatMetric,
+} from "@/app/api/admin/overview/route";
 import {
   deleteSamagamFlyerDoc,
   formatEventDateLabel,
@@ -195,9 +203,14 @@ export default function AdminCommandCenterPage() {
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [isFounder, setIsFounder] = useState(false);
   const [myRole, setMyRole] = useState<SangatRole>("member");
+  const [unverifiedAdminWarning, setUnverifiedAdminWarning] = useState(false);
 
   // Data state
   const [loadingData, setLoadingData] = useState(false);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const [overviewStats, setOverviewStats] = useState<AdminOverviewStats | null>(
+    null
+  );
   const [users, setUsers] = useState<ManagedUserProfile[]>([]);
   const [reports, setReports] = useState<ModerationReportRecord[]>([]);
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
@@ -208,6 +221,12 @@ export default function AdminCommandCenterPage() {
   const [appearance, setAppearance] = useState<SiteAppearanceSettings>(
     DEFAULT_SITE_APPEARANCE
   );
+  const [lastConfirmedAppearance, setLastConfirmedAppearance] =
+    useState<SiteAppearanceSettings>(DEFAULT_SITE_APPEARANCE);
+  const [appearanceSaveState, setAppearanceSaveState] = useState<
+    "idle" | "unsaved" | "saving" | "saved" | "failed"
+  >("idle");
+  const [appearanceError, setAppearanceError] = useState<string | null>(null);
 
   // Filters & busy indicators
   const [reportFilter, setReportFilter] = useState<"pending" | "resolved" | "all">("pending");
@@ -239,7 +258,8 @@ export default function AdminCommandCenterPage() {
       }
 
       const emailAdmin = isOfficialAdminEmail(user.email);
-      let resolvedRole: SangatRole = emailAdmin ? "founder" : "member";
+      const verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
+      let resolvedRole: SangatRole = verifiedEmailAdmin ? "founder" : "member";
 
       try {
         const db = getFirebaseDb();
@@ -249,20 +269,25 @@ export default function AdminCommandCenterPage() {
             const r = normalizeRole(
               (snap.data() as Record<string, unknown>).role
             );
-            if (r !== "member") resolvedRole = r;
-            if (emailAdmin) resolvedRole = "founder";
+            // Never elevate to Founder based solely on a client-editable profile or unverified email
+            if (r !== "member" && r !== "founder") resolvedRole = r;
+            if (verifiedEmailAdmin) resolvedRole = "founder";
           }
         }
       } catch {
-        // Fallback to emailAdmin check
+        // Fallback to verifiedEmailAdmin check
       }
 
       if (active) {
-        const founderFlag = emailAdmin || resolvedRole === "founder";
+        setUnverifiedAdminWarning(emailAdmin && !user.emailVerified);
+        const founderFlag = verifiedEmailAdmin;
         setMyRole(resolvedRole);
         setIsFounder(founderFlag);
         setHasAdminAccess(
-          founderFlag || resolvedRole === "sevadar" || resolvedRole === "scholar"
+          founderFlag ||
+            resolvedRole === "sevadar" ||
+            resolvedRole === "scholar" ||
+            resolvedRole === "page_editor"
         );
         if (resolvedRole === "scholar" && !founderFlag) {
           setSection("editorial");
@@ -277,32 +302,50 @@ export default function AdminCommandCenterPage() {
     };
   }, [user]);
 
-  // Fetch all Command Center collections
+  // Fetch all Command Center collections (fixed stale closure + Bearer auth headers)
   const refreshAllData = useCallback(async () => {
     setLoadingData(true);
+    setDataError(null);
     try {
       const db = getFirebaseDb();
-
+      const authHeaders = await getFreshAuthHeaders();
       const isModRole = isFounder || myRole === "sevadar";
+      const errors: string[] = [];
+
       const [
+        overviewRes,
         usersList,
         reportsList,
         articlesRes,
         flyersSnap,
-        appearanceSnap,
+        appearanceRes,
         appsRes,
         logsList,
         libRes,
       ] = await Promise.all([
+        fetch("/api/admin/overview?fresh=1", {
+          cache: "no-store",
+          credentials: "include",
+          headers: authHeaders,
+        })
+          .then((r) => r.json().catch(() => null))
+          .catch(() => null),
         isModRole
-          ? fetchManagedUsers().catch(() => [] as ManagedUserProfile[])
+          ? fetchManagedUsers().catch((e) => {
+              errors.push(`Members list: ${e instanceof Error ? e.message : "denied"}`);
+              return [] as ManagedUserProfile[];
+            })
           : Promise.resolve([] as ManagedUserProfile[]),
         isModRole
-          ? fetchModerationReports().catch(() => [] as ModerationReportRecord[])
+          ? fetchModerationReports().catch((e) => {
+              errors.push(`Reports: ${e instanceof Error ? e.message : "denied"}`);
+              return [] as ModerationReportRecord[];
+            })
           : Promise.resolve([] as ModerationReportRecord[]),
         fetch("/api/articles?status=all", {
           cache: "no-store",
           credentials: "include",
+          headers: authHeaders,
         })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
@@ -315,13 +358,20 @@ export default function AdminCommandCenterPage() {
               )
             ).catch(() => null)
           : Promise.resolve(null),
-        isFounder && db
-          ? getDoc(doc(db, "site_settings", "appearance")).catch(() => null)
+        isFounder
+          ? fetch("/api/admin/appearance?fresh=1", {
+              cache: "no-store",
+              credentials: "include",
+              headers: authHeaders,
+            })
+              .then((r) => (r.ok ? r.json() : null))
+              .catch(() => null)
           : Promise.resolve(null),
         isFounder
           ? fetch("/api/role-applications?scope=all", {
               cache: "no-store",
               credentials: "include",
+              headers: authHeaders,
             })
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null)
@@ -332,10 +382,17 @@ export default function AdminCommandCenterPage() {
         fetch("/api/library?status=all&limit=50", {
           cache: "no-store",
           credentials: "include",
+          headers: authHeaders,
         })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null),
       ]);
+
+      if (overviewRes?.ok && overviewRes.stats) {
+        setOverviewStats(overviewRes.stats as AdminOverviewStats);
+      } else if (overviewRes?.error) {
+        errors.push(`Overview stats: ${overviewRes.error}`);
+      }
 
       setUsers(usersList);
       setReports(reportsList);
@@ -382,27 +439,35 @@ export default function AdminCommandCenterPage() {
         setFlyers(list);
       }
 
-      if (appearanceSnap && appearanceSnap.exists()) {
-        const d = appearanceSnap.data() as Record<string, unknown>;
-        setAppearance({
-          announcement_enabled: Boolean(d.announcement_enabled),
-          announcement_text: String(d.announcement_text || ""),
-          announcement_link: String(d.announcement_link || ""),
-          featured_accent:
-            (d.featured_accent as FeaturedAccentId) || "gold",
-          card_surface_style:
-            (d.card_surface_style as CardSurfaceStyle) || "glass",
-        });
+      if (appearanceRes?.ok && appearanceRes.settings) {
+        const loaded = appearanceRes.settings as SiteAppearanceSettings;
+        setAppearance(loaded);
+        setLastConfirmedAppearance(loaded);
+        setAppearanceSaveState("idle");
+        setAppearanceError(null);
+      }
+
+      if (errors.length > 0) {
+        setDataError(errors.join(" · "));
       }
     } finally {
       setLoadingData(false);
     }
-  }, []);
+  }, [isFounder, myRole]);
 
   useEffect(() => {
     if (hasAdminAccess) {
       void refreshAllData();
     }
+  }, [hasAdminAccess, refreshAllData]);
+
+  useEffect(() => {
+    if (!hasAdminAccess) return;
+    const onSessionSynced = () => void refreshAllData();
+    window.addEventListener("learnsikhi-session-synced", onSessionSynced);
+    return () => {
+      window.removeEventListener("learnsikhi-session-synced", onSessionSynced);
+    };
   }, [hasAdminAccess, refreshAllData]);
 
   // Derived metrics & filtered lists
@@ -677,21 +742,64 @@ export default function AdminCommandCenterPage() {
     }
   };
 
-  // Appearance Save
+  // Helper to update appearance draft & mark unsaved
+  const updateAppearanceDraft = (
+    updater: (prev: SiteAppearanceSettings) => SiteAppearanceSettings
+  ) => {
+    setAppearance((prev) => updater(prev));
+    setAppearanceSaveState("unsaved");
+    setAppearanceError(null);
+  };
+
+  // Appearance Save (verifies persistence via Firestore read-back & rolls back on failure)
   const handleSaveAppearance = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingAppearance(true);
+    setAppearanceSaveState("saving");
+    setAppearanceError(null);
     try {
-      await saveSiteAppearanceSettings(appearance, user?.email || "Admin");
+      const result = await saveSiteAppearanceSettings(
+        appearance,
+        user?.email || "Admin"
+      );
+      if (result.conflict && result.latestSettings) {
+        setAppearance(result.latestSettings);
+        setLastConfirmedAppearance(result.latestSettings);
+        setAppearanceSaveState("failed");
+        setAppearanceError(
+          result.error ||
+            "Conflict: Another administrator saved newer settings. Loaded latest Firebase configuration."
+        );
+        showToast(
+          "err",
+          "Another admin updated appearance concurrently — loaded latest saved settings."
+        );
+        return;
+      }
+      if (!result.ok || !result.settings) {
+        // Restore previous confirmed Firebase settings on failure
+        setAppearance(lastConfirmedAppearance);
+        setAppearanceSaveState("failed");
+        const msg =
+          result.error || "Failed to save site appearance to Firebase.";
+        setAppearanceError(msg);
+        showToast("err", msg);
+        return;
+      }
+      setAppearance(result.settings);
+      setLastConfirmedAppearance(result.settings);
+      setAppearanceSaveState("saved");
       showToast(
         "ok",
-        "Site appearance & announcement banner saved live across LearnSikhi!"
+        `Saved & verified in Firebase (v${result.settings.version ?? 1}) — live across all tabs!`
       );
     } catch (err) {
-      showToast(
-        "err",
-        err instanceof Error ? err.message : "Failed to save site appearance."
-      );
+      setAppearance(lastConfirmedAppearance);
+      setAppearanceSaveState("failed");
+      const msg =
+        err instanceof Error ? err.message : "Failed to save site appearance.";
+      setAppearanceError(msg);
+      showToast("err", msg);
     } finally {
       setSavingAppearance(false);
     }
@@ -948,8 +1056,9 @@ export default function AdminCommandCenterPage() {
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs sm:text-sm leading-relaxed"
             >
-              This workspace is restricted to verified LearnSikhi Founders and
-              Sevadars. Please sign in with an authorized account to continue.
+              {unverifiedAdminWarning
+                ? "Your Founder email address is not yet verified in Firebase Auth. For platform security, please verify your email address and sign back in to unlock Founder Command Center controls."
+                : "This workspace is restricted to verified LearnSikhi Founders, Sevadars, Page Editors, and Scholars. Please sign in with an authorized account to continue."}
             </p>
             <div className="flex justify-center gap-3 pt-2">
               <Link
@@ -977,7 +1086,13 @@ export default function AdminCommandCenterPage() {
             {/* ==============================================================
                 SIDEBAR NAVIGATION
             ============================================================== */}
-            <aside className="lg:col-span-3 lg:sticky lg:top-24 space-y-4 min-w-0 max-w-full">
+            <aside
+              style={{
+                top: "calc(var(--site-header-height, 108px) + 16px)",
+                maxHeight: "calc(100vh - var(--site-header-height, 108px) - 32px)",
+              }}
+              className="lg:col-span-3 lg:sticky lg:overflow-y-auto no-scrollbar space-y-4 min-w-0 max-w-full"
+            >
               <div className="theme-card rounded-3xl border p-4 sm:p-5 space-y-4 shadow-sm min-w-0 max-w-full">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
                   <div className="min-w-0">
@@ -1124,67 +1239,129 @@ export default function AdminCommandCenterPage() {
               ------------------------------------------------------------ */}
               {section === "overview" && (
                 <div className="space-y-6">
+                  {dataError && (
+                    <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300 flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <span>Some dashboard collections could not be loaded: {dataError}</span>
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[
-                      {
-                        label: "Sangat Members",
-                        value: users.length,
-                        icon: <Users className="h-4 w-4" />,
-                        target: "users" as CommandSection,
-                      },
-                      {
-                        label: "SikhStacks Articles",
-                        value: articles.length,
-                        icon: <FileText className="h-4 w-4" />,
-                        target: "content" as CommandSection,
-                      },
-                      {
-                        label: "Samagam Flyers",
-                        value: flyers.length,
-                        icon: <Globe2 className="h-4 w-4" />,
-                        target: "content" as CommandSection,
-                      },
-                      {
-                        label: "Pending Reports",
-                        value: pendingReportsCount,
-                        icon: <Flag className="h-4 w-4" />,
-                        target: "moderation" as CommandSection,
-                        highlight: pendingReportsCount > 0,
-                      },
-                    ].map((stat) => (
-                      <button
-                        key={stat.label}
-                        type="button"
-                        onClick={() => setSection(stat.target)}
-                        className="theme-card theme-card-hover rounded-2xl border p-5 text-left space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            style={{
-                              color: stat.highlight
-                                ? "#EF4444"
-                                : "var(--accent-primary)",
-                            }}
-                          >
-                            {stat.icon}
-                          </span>
-                          {stat.highlight && (
-                            <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-extrabold text-red-400">
-                              Needs Review
-                            </span>
-                          )}
-                        </div>
-                        <p className="font-serif text-3xl font-bold">
-                          {loadingData ? "…" : stat.value}
-                        </p>
-                        <p
-                          style={{ color: "var(--theme-text-muted)" }}
-                          className="text-xs font-semibold"
+                    {(
+                      [
+                        {
+                          label: "Sangat Members",
+                          metric: overviewStats?.members,
+                          icon: <Users className="h-4 w-4" />,
+                          target: "users" as CommandSection,
+                        },
+                        {
+                          label: "SikhStacks Articles",
+                          metric: overviewStats?.articles,
+                          icon: <FileText className="h-4 w-4" />,
+                          target: "content" as CommandSection,
+                        },
+                        {
+                          label: "Samagam Flyers",
+                          metric: overviewStats?.flyers,
+                          icon: <Globe2 className="h-4 w-4" />,
+                          target: "content" as CommandSection,
+                        },
+                        {
+                          label: "Pending Reports",
+                          metric: overviewStats?.pendingReports,
+                          icon: <Flag className="h-4 w-4" />,
+                          target: "moderation" as CommandSection,
+                          highlight:
+                            (overviewStats?.pendingReports?.count ?? 0) > 0,
+                        },
+                        {
+                          label: "Ask the Sangat Q&A",
+                          metric: overviewStats?.qnaQuestions,
+                          icon: <Sparkles className="h-4 w-4" />,
+                          target: "overview" as CommandSection,
+                        },
+                        {
+                          label: "Puratan Digital Library",
+                          metric: overviewStats?.libraryWorks,
+                          icon: <Shield className="h-4 w-4" />,
+                          target: "editorial" as CommandSection,
+                        },
+                        {
+                          label: "Pending Role Apps",
+                          metric: overviewStats?.pendingRoleApps,
+                          icon: <BadgeCheck className="h-4 w-4" />,
+                          target: "applications" as CommandSection,
+                          highlight:
+                            (overviewStats?.pendingRoleApps?.count ?? 0) > 0,
+                        },
+                        {
+                          label: "Articles Pending Review",
+                          metric: overviewStats?.pendingArticles,
+                          icon: <ShieldAlert className="h-4 w-4" />,
+                          target: "editorial" as CommandSection,
+                          highlight:
+                            (overviewStats?.pendingArticles?.count ?? 0) > 0,
+                        },
+                      ] as Array<{
+                        label: string;
+                        metric: DashboardStatMetric | undefined;
+                        icon: React.ReactNode;
+                        target: CommandSection;
+                        highlight?: boolean;
+                      }>
+                    ).map((stat) => {
+                      const renderValue = () => {
+                        if (loadingData && !stat.metric) return "Loading…";
+                        if (!stat.metric) return "Unavailable";
+                        if (stat.metric.state === "permission_denied")
+                          return "Restricted";
+                        if (stat.metric.state === "unavailable")
+                          return "Unavailable";
+                        return stat.metric.count ?? 0;
+                      };
+                      const val = renderValue();
+                      const isNumeric = typeof val === "number";
+                      return (
+                        <button
+                          key={stat.label}
+                          type="button"
+                          onClick={() => setSection(stat.target)}
+                          className="theme-card theme-card-hover rounded-2xl border p-5 text-left space-y-2"
                         >
-                          {stat.label}
-                        </p>
-                      </button>
-                    ))}
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              style={{
+                                color: stat.highlight
+                                  ? "#EF4444"
+                                  : "var(--accent-primary)",
+                              }}
+                            >
+                              {stat.icon}
+                            </span>
+                            {stat.highlight && (
+                              <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-extrabold text-red-400">
+                                Needs Review
+                              </span>
+                            )}
+                          </div>
+                          <p
+                            className={
+                              isNumeric
+                                ? "font-serif text-3xl font-bold"
+                                : "text-sm font-bold opacity-70 pt-2"
+                            }
+                          >
+                            {val}
+                          </p>
+                          <p
+                            style={{ color: "var(--theme-text-muted)" }}
+                            className="text-xs font-semibold"
+                          >
+                            {stat.label}
+                          </p>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="theme-card rounded-3xl border p-6 space-y-4">
@@ -1736,9 +1913,39 @@ export default function AdminCommandCenterPage() {
 
                   {/* Featured Card Accent Color */}
                   <div className="space-y-2.5">
-                    <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
-                      Featured Card Accent Color
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                        Featured Card Accent Color
+                      </label>
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          appearanceSaveState === "saved"
+                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
+                            : appearanceSaveState === "saving"
+                              ? "border-amber-400/40 bg-amber-400/15 text-[#C59B27]"
+                              : appearanceSaveState === "unsaved"
+                                ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
+                                : appearanceSaveState === "failed"
+                                  ? "border-red-500/50 bg-red-500/15 text-red-400"
+                                  : "border-zinc-500/40 opacity-75"
+                        }`}
+                      >
+                        {appearanceSaveState === "saved"
+                          ? `Saved to Firebase (v${appearance.version ?? 1})`
+                          : appearanceSaveState === "saving"
+                            ? "Saving…"
+                            : appearanceSaveState === "unsaved"
+                              ? "Unsaved Changes"
+                              : appearanceSaveState === "failed"
+                                ? "Save Failed"
+                                : `Synced (v${appearance.version ?? 0})`}
+                      </span>
+                    </div>
+                    {appearanceError && (
+                      <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                        {appearanceError}
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       {ACCENT_CHOICES.map((c) => {
                         const active = appearance.featured_accent === c.id;
@@ -1747,7 +1954,7 @@ export default function AdminCommandCenterPage() {
                             key={c.id}
                             type="button"
                             onClick={() =>
-                              setAppearance((prev) => ({
+                              updateAppearanceDraft((prev) => ({
                                 ...prev,
                                 featured_accent: c.id,
                               }))
@@ -1773,6 +1980,136 @@ export default function AdminCommandCenterPage() {
                     </div>
                   </div>
 
+                  {/* Administrator Default Site Theme (user theme preference still overrides individually) */}
+                  <div className="space-y-2.5">
+                    <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                      Default Site Theme (For Visitors Without Personal Theme Override)
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {(
+                        [
+                          { id: "ivory", label: "Sunlit Ivory (Light)", desc: "Warm parchment & dark gold" },
+                          { id: "indigo", label: "Darbar Dark", desc: "Deep charcoal & luminous gold" },
+                          { id: "obsidian", label: "OLED Obsidian", desc: "True black high-contrast Darbar" },
+                        ] as { id: SiteDefaultThemeId; label: string; desc: string }[]
+                      ).map((t) => {
+                        const active = (appearance.default_theme || "ivory") === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            onClick={() =>
+                              updateAppearanceDraft((prev) => ({
+                                ...prev,
+                                default_theme: t.id,
+                              }))
+                            }
+                            style={{
+                              backgroundColor: active
+                                ? "var(--card-hover)"
+                                : "var(--bg-tertiary)",
+                              borderColor: active
+                                ? "var(--accent-primary)"
+                                : "var(--card-border)",
+                            }}
+                            className="rounded-2xl border-2 p-3.5 text-left space-y-1 transition"
+                          >
+                            <p className="text-sm font-bold">{t.label}</p>
+                            <p
+                              style={{ color: "var(--theme-text-muted)" }}
+                              className="text-[11px]"
+                            >
+                              {t.desc}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Typography Scale & Page Transitions */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                        Global Typography Scale
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {(
+                          [
+                            { id: "compact", label: "Compact" },
+                            { id: "standard", label: "Standard" },
+                            { id: "comfortable", label: "Comfortable" },
+                          ] as { id: SiteFontScaleId; label: string }[]
+                        ).map((fs) => {
+                          const active = (appearance.font_scale || "standard") === fs.id;
+                          return (
+                            <button
+                              key={fs.id}
+                              type="button"
+                              onClick={() =>
+                                updateAppearanceDraft((prev) => ({
+                                  ...prev,
+                                  font_scale: fs.id,
+                                }))
+                              }
+                              style={{
+                                backgroundColor: active
+                                  ? "var(--card-hover)"
+                                  : "var(--bg-tertiary)",
+                                borderColor: active
+                                  ? "var(--accent-primary)"
+                                  : "var(--card-border)",
+                              }}
+                              className="rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition"
+                            >
+                              {fs.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                        Page Navigation Transition
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {(
+                          [
+                            { id: "fade", label: "Gentle Fade" },
+                            { id: "slide", label: "Subtle Rise" },
+                            { id: "none", label: "Instant (No Motion)" },
+                          ] as { id: SitePageTransitionId; label: string }[]
+                        ).map((tr) => {
+                          const active = (appearance.page_transition || "fade") === tr.id;
+                          return (
+                            <button
+                              key={tr.id}
+                              type="button"
+                              onClick={() =>
+                                updateAppearanceDraft((prev) => ({
+                                  ...prev,
+                                  page_transition: tr.id,
+                                }))
+                              }
+                              style={{
+                                backgroundColor: active
+                                  ? "var(--card-hover)"
+                                  : "var(--bg-tertiary)",
+                                borderColor: active
+                                  ? "var(--accent-primary)"
+                                  : "var(--card-border)",
+                              }}
+                              className="rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition"
+                            >
+                              {tr.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Card Surface Style */}
                   <div className="space-y-2.5">
                     <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
@@ -1786,7 +2123,7 @@ export default function AdminCommandCenterPage() {
                             key={s.id}
                             type="button"
                             onClick={() =>
-                              setAppearance((prev) => ({
+                              updateAppearanceDraft((prev) => ({
                                 ...prev,
                                 card_surface_style: s.id,
                               }))
@@ -1811,6 +2148,77 @@ export default function AdminCommandCenterPage() {
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+
+                  {/* Optional Custom Theme Color Overrides */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                        Optional Custom Color Overrides
+                      </label>
+                      {(appearance.custom_bg_color ||
+                        appearance.custom_card_color ||
+                        appearance.custom_text_color) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              custom_bg_color: null,
+                              custom_card_color: null,
+                              custom_text_color: null,
+                            }))
+                          }
+                          className="text-[11px] font-bold text-[#C59B27] hover:underline"
+                        >
+                          Reset to Theme Defaults
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <label className="flex items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--bg-tertiary)] px-3 py-2">
+                        <span>Page Background</span>
+                        <input
+                          type="color"
+                          value={appearance.custom_bg_color || "#0F1115"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              custom_bg_color: e.target.value,
+                            }))
+                          }
+                          className="h-6 w-8 rounded border-0 bg-transparent cursor-pointer"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--bg-tertiary)] px-3 py-2">
+                        <span>Card Background</span>
+                        <input
+                          type="color"
+                          value={appearance.custom_card_color || "#171B24"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              custom_card_color: e.target.value,
+                            }))
+                          }
+                          className="h-6 w-8 rounded border-0 bg-transparent cursor-pointer"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 rounded-xl border border-[var(--card-border)] bg-[var(--bg-tertiary)] px-3 py-2">
+                        <span>Primary Text</span>
+                        <input
+                          type="color"
+                          value={appearance.custom_text_color || "#F5F2EB"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              custom_text_color: e.target.value,
+                            }))
+                          }
+                          className="h-6 w-8 rounded border-0 bg-transparent cursor-pointer"
+                        />
+                      </label>
                     </div>
                   </div>
 

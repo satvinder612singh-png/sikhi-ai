@@ -70,21 +70,58 @@ export function ThemeSwitcher({
   compactBelow2xl?: boolean;
 }) {
   const [theme, setTheme] = useState<SikhiThemeId>("ivory");
+  const [hasUserOverride, setHasUserOverride] = useState(false);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      const initial: SikhiThemeId =
-        saved && VALID_THEME_IDS.includes(saved as SikhiThemeId)
-          ? (saved as SikhiThemeId)
+    const syncFromDomOrStorage = () => {
+      try {
+        const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved && VALID_THEME_IDS.includes(saved as SikhiThemeId)) {
+          setTheme(saved as SikhiThemeId);
+          setHasUserOverride(true);
+          applyThemeToDocument(saved as SikhiThemeId);
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      const domTheme = document.documentElement.getAttribute("data-theme");
+      const effective: SikhiThemeId =
+        domTheme && VALID_THEME_IDS.includes(domTheme as SikhiThemeId)
+          ? (domTheme as SikhiThemeId)
           : "ivory";
-      setTheme(initial);
-      applyThemeToDocument(initial);
-    } catch {
-      applyThemeToDocument("ivory");
-    }
+      setTheme(effective);
+      setHasUserOverride(false);
+      applyThemeToDocument(effective);
+    };
+
+    syncFromDomOrStorage();
+
+    const onThemeEvent = (e: Event) => {
+      const detail = (e as CustomEvent<{ theme?: SikhiThemeId; source?: string }>)
+        .detail;
+      if (detail?.theme && VALID_THEME_IDS.includes(detail.theme)) {
+        setTheme(detail.theme);
+        if (detail.source === "user") setHasUserOverride(true);
+        if (detail.source === "site_default") setHasUserOverride(false);
+      } else {
+        syncFromDomOrStorage();
+      }
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === THEME_STORAGE_KEY) {
+        syncFromDomOrStorage();
+      }
+    };
+
+    window.addEventListener("learnsikhi-theme-changed", onThemeEvent);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("learnsikhi-theme-changed", onThemeEvent);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -104,14 +141,48 @@ export function ThemeSwitcher({
 
   const selectTheme = (nextTheme: SikhiThemeId) => {
     setTheme(nextTheme);
+    setHasUserOverride(true);
     applyThemeToDocument(nextTheme);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     } catch {
       // ignore storage errors
     }
+    window.dispatchEvent(
+      new CustomEvent("learnsikhi-theme-changed", {
+        detail: { theme: nextTheme, source: "user" },
+      })
+    );
     setOpen(false);
   };
+
+  const resetToSiteDefault = () => {
+    try {
+      window.localStorage.removeItem(THEME_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    const siteDefault = document.documentElement.getAttribute(
+      "data-site-default-theme"
+    );
+    const nextTheme: SikhiThemeId =
+      siteDefault && VALID_THEMES_GUARD(siteDefault)
+        ? siteDefault
+        : "ivory";
+    setTheme(nextTheme);
+    setHasUserOverride(false);
+    applyThemeToDocument(nextTheme);
+    window.dispatchEvent(
+      new CustomEvent("learnsikhi-theme-changed", {
+        detail: { theme: nextTheme, source: "site_default" },
+      })
+    );
+    setOpen(false);
+  };
+
+  function VALID_THEMES_GUARD(val: string): val is SikhiThemeId {
+    return VALID_THEME_IDS.includes(val as SikhiThemeId);
+  }
 
   const currentObj =
     SIKHI_THEMES.find((t) => t.id === theme) || SIKHI_THEMES[0];
@@ -229,6 +300,20 @@ export function ThemeSwitcher({
                 </button>
               );
             })}
+            {hasUserOverride && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={resetToSiteDefault}
+                style={{
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--accent-text, var(--accent-primary))",
+                }}
+                className="mt-1 w-full rounded-lg border-t px-2.5 py-2 text-left text-[11px] font-semibold hover:bg-[var(--bg-tertiary)]"
+              >
+                ↺ Reset to Site Default Theme
+              </button>
+            )}
           </div>
         </div>
       )}

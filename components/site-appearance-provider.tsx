@@ -3,18 +3,18 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Megaphone, X } from "lucide-react";
-import { doc, getDoc } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
 import {
   DEFAULT_SITE_APPEARANCE,
-  type CardSurfaceStyle,
-  type FeaturedAccentId,
   type SiteAppearanceSettings,
+  type SiteDefaultThemeId,
 } from "@/lib/admin-command";
 
 const APPEARANCE_CACHE_KEY = "learnsikhi_site_appearance_v1";
-const APPEARANCE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const APPEARANCE_SYNC_KEY = "learnsikhi_site_appearance_sync_v1";
+const THEME_STORAGE_KEY = "learn_sikhi_theme_v2";
+const VALID_THEMES: SiteDefaultThemeId[] = ["ivory", "indigo", "obsidian"];
 export const SITE_APPEARANCE_UPDATED_EVENT = "learnsikhi-appearance-updated";
+export const SITE_THEME_CHANGED_EVENT = "learnsikhi-theme-changed";
 
 function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
   if (typeof document === "undefined") return;
@@ -27,12 +27,65 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
     "data-featured-accent",
     settings.featured_accent || "gold"
   );
+  root.setAttribute("data-font-scale", settings.font_scale || "standard");
+  root.setAttribute(
+    "data-page-transition",
+    settings.page_transition || "fade"
+  );
+
+  // Apply or clear optional validated custom color overrides
+  if (settings.custom_bg_color) {
+    root.style.setProperty("--bg-primary", settings.custom_bg_color);
+  } else {
+    root.style.removeProperty("--bg-primary");
+  }
+  if (settings.custom_card_color) {
+    root.style.setProperty("--card-bg", settings.custom_card_color);
+    root.style.setProperty("--bg-surface", settings.custom_card_color);
+  } else {
+    root.style.removeProperty("--card-bg");
+    root.style.removeProperty("--bg-surface");
+  }
+  if (settings.custom_text_color) {
+    root.style.setProperty("--text-primary", settings.custom_text_color);
+  } else {
+    root.style.removeProperty("--text-primary");
+  }
+
+  // Single authoritative theme precedence:
+  // User's explicit personal preference (`learn_sikhi_theme_v2`) overrides the
+  // administrator's default site theme; otherwise apply `settings.default_theme`.
+  const adminDefault: SiteDefaultThemeId = VALID_THEMES.includes(
+    (settings.default_theme || "ivory") as SiteDefaultThemeId
+  )
+    ? (settings.default_theme as SiteDefaultThemeId)
+    : "ivory";
+  root.setAttribute("data-site-default-theme", adminDefault);
+
+  let userOverride: string | null = null;
+  try {
+    userOverride = window.localStorage.getItem(THEME_STORAGE_KEY);
+  } catch {
+    userOverride = null;
+  }
+
+  if (!userOverride || !VALID_THEMES.includes(userOverride as SiteDefaultThemeId)) {
+    root.setAttribute("data-theme", adminDefault);
+    const isDark = adminDefault === "indigo" || adminDefault === "obsidian";
+    root.classList.toggle("dark", isDark);
+    root.style.colorScheme = isDark ? "dark" : "light";
+    window.dispatchEvent(
+      new CustomEvent(SITE_THEME_CHANGED_EVENT, {
+        detail: { theme: adminDefault, source: "site_default" },
+      })
+    );
+  }
 }
 
 /**
- * Listens to `site_settings/appearance` in real time so Admin Command Center
- * changes (announcement banner, featured card accent, card surface style)
- * reflect immediately across the entire site.
+ * Authoritative client applicator for `site_settings/appearance`.
+ * Fetches via epoch-validated `/api/admin/appearance` and stays in sync across
+ * tabs via BroadcastChannel + storage events.
  */
 export function SiteAppearanceProvider() {
   const [settings, setSettings] = useState<SiteAppearanceSettings>(
@@ -49,23 +102,15 @@ export function SiteAppearanceProvider() {
       applyAppearanceToDocument(next);
     };
 
-    // Hydrate from sessionStorage cache first to avoid an always-on real-time listener on every route
-    let freshCacheHit = false;
+    // Hydrate immediately from session cache to prevent flicker, then always
+    // revalidate against epoch-validated `/api/admin/appearance` so admin edits
+    // reflect immediately across new sessions and tabs.
     try {
       const raw = window.sessionStorage.getItem(APPEARANCE_CACHE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as {
-          ts?: number;
-          data?: SiteAppearanceSettings;
-        };
+        const parsed = JSON.parse(raw) as { data?: SiteAppearanceSettings };
         if (parsed?.data) {
           applyNext(parsed.data);
-          if (
-            typeof parsed.ts === "number" &&
-            Date.now() - parsed.ts < APPEARANCE_CACHE_TTL_MS
-          ) {
-            freshCacheHit = true;
-          }
         }
       }
     } catch {
@@ -73,38 +118,11 @@ export function SiteAppearanceProvider() {
     }
 
     const fetchAppearance = async () => {
-      const db = getFirebaseDb();
-      if (!db) return;
       try {
-        const snap = await getDoc(doc(db, "site_settings", "appearance"));
-        if (!active) return;
-        if (!snap.exists()) {
-          applyNext(DEFAULT_SITE_APPEARANCE);
-          return;
-        }
-        const d = snap.data() as Record<string, unknown>;
-        const surface =
-          d.card_surface_style === "solid" ||
-          d.card_surface_style === "subtle-border" ||
-          d.card_surface_style === "glass"
-            ? (d.card_surface_style as CardSurfaceStyle)
-            : "glass";
-        const accent =
-          d.featured_accent === "indigo" ||
-          d.featured_accent === "emerald" ||
-          d.featured_accent === "saffron" ||
-          d.featured_accent === "crimson" ||
-          d.featured_accent === "gold"
-            ? (d.featured_accent as FeaturedAccentId)
-            : "gold";
-
-        const next: SiteAppearanceSettings = {
-          announcement_enabled: Boolean(d.announcement_enabled),
-          announcement_text: String(d.announcement_text || "").trim(),
-          announcement_link: String(d.announcement_link || "").trim(),
-          featured_accent: accent,
-          card_surface_style: surface,
-        };
+        const res = await fetch("/api/admin/appearance", { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        if (!active || !res.ok || !data?.ok || !data.settings) return;
+        const next = data.settings as SiteAppearanceSettings;
         applyNext(next);
         try {
           window.sessionStorage.setItem(
@@ -112,18 +130,16 @@ export function SiteAppearanceProvider() {
             JSON.stringify({ ts: Date.now(), data: next })
           );
         } catch {
-          // ignore storage quota errors
+          // ignore
         }
       } catch {
         // Keep defaults / cached appearance on transient error
       }
     };
 
-    if (!freshCacheHit) {
-      void fetchAppearance();
-    }
+    void fetchAppearance();
 
-    // Immediate refresh when Admin updates site appearance in this tab
+    // Same-tab update
     const onAppearanceUpdated = (e: Event) => {
       const detail = (e as CustomEvent<SiteAppearanceSettings>).detail;
       if (detail) {
@@ -142,12 +158,48 @@ export function SiteAppearanceProvider() {
     };
     window.addEventListener(SITE_APPEARANCE_UPDATED_EVENT, onAppearanceUpdated);
 
+    // Cross-tab instant sync via storage event
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === APPEARANCE_SYNC_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue) as {
+            data?: SiteAppearanceSettings;
+          };
+          if (parsed?.data) applyNext(parsed.data);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener("storage", onStorage);
+
+    // Cross-tab instant sync via BroadcastChannel
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel("learnsikhi-site-sync");
+        channel.onmessage = (ev) => {
+          if (ev.data?.type === "appearance-updated" && ev.data?.settings) {
+            applyNext(ev.data.settings as SiteAppearanceSettings);
+          }
+        };
+      }
+    } catch {
+      // ignore
+    }
+
     return () => {
       active = false;
       window.removeEventListener(
         SITE_APPEARANCE_UPDATED_EVENT,
         onAppearanceUpdated
       );
+      window.removeEventListener("storage", onStorage);
+      try {
+        channel?.close();
+      } catch {
+        // ignore
+      }
     };
   }, []);
 
@@ -171,7 +223,7 @@ export function SiteAppearanceProvider() {
         borderColor: "var(--accent-primary)",
         color: "var(--text-primary)",
       }}
-      className="relative z-40 border-b px-4 py-2 text-xs font-semibold backdrop-blur-md"
+      className="site-announcement-banner relative z-40 border-b px-4 py-2 text-xs font-semibold backdrop-blur-md"
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -188,25 +240,27 @@ export function SiteAppearanceProvider() {
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: "var(--accent-text, var(--accent-primary))" }}
-                className="inline-flex items-center gap-0.5 font-bold underline shrink-0"
+                className="inline-flex items-center gap-0.5 underline underline-offset-2 shrink-0"
               >
-                Learn more <ArrowUpRight className="h-3 w-3" />
+                Learn more
+                <ArrowUpRight className="h-3 w-3" />
               </a>
             ) : (
               <Link
                 href={settings.announcement_link}
                 style={{ color: "var(--accent-text, var(--accent-primary))" }}
-                className="inline-flex items-center gap-0.5 font-bold underline shrink-0"
+                className="inline-flex items-center gap-0.5 underline underline-offset-2 shrink-0"
               >
-                Explore <ArrowUpRight className="h-3 w-3" />
+                Explore
+                <ArrowUpRight className="h-3 w-3" />
               </Link>
             ))}
         </div>
         <button
           type="button"
-          onClick={() => setDismissedKey(bannerKey)}
           aria-label="Dismiss announcement"
-          className="shrink-0 rounded-lg p-1 opacity-70 hover:opacity-100 transition"
+          onClick={() => setDismissedKey(bannerKey)}
+          className="shrink-0 rounded-full p-1 opacity-70 hover:opacity-100"
         >
           <X className="h-3.5 w-3.5" />
         </button>
