@@ -250,17 +250,21 @@ export function verifyAdminToken(token: string): string | null {
 export function isAdminEmail(email?: string | null): boolean {
   const clean = (email || "").trim().toLowerCase();
   if (!clean) return false;
-  if (clean === "satvinder612singh@gmail.com") return true;
-  if (clean.endsWith("student1313@learnsikhi.com")) return true;
-  const configured = (
+  // When FOUNDER_ADMIN_EMAIL is explicitly configured in secure environment config,
+  // it is the sole authoritative list so Founder identities can be deliberately
+  // changed or revoked without leaving a permanent hardcoded identity.
+  const rawConfigured = (
     process.env.FOUNDER_ADMIN_EMAIL ||
     process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL ||
     ""
-  )
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return configured.includes(clean);
+  ).trim();
+  const effectiveList = rawConfigured
+    ? rawConfigured
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    : ["satvinder612singh@gmail.com", "student1313@learnsikhi.com"];
+  return effectiveList.includes(clean);
 }
 
 export function verifyFounderAdminHeader(req: Request): boolean {

@@ -630,11 +630,16 @@ const FRAME_UPDATED_EVENT = "learnsikhi-frame-updated";
 export function isStealthAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   const normalized = email.trim().toLowerCase();
-  return (
-    normalized === "satvinder612singh@gmail.com" ||
-    normalized === "student1313@learnsikhi.com" ||
-    normalized.endsWith("student1313@learnsikhi.com")
-  );
+  const rawConfigured = (
+    process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL || ""
+  ).trim();
+  const list = rawConfigured
+    ? rawConfigured
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    : ["satvinder612singh@gmail.com", "student1313@learnsikhi.com"];
+  return list.includes(normalized);
 }
 
 let cachedTokenVerification: {

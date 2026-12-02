@@ -81,10 +81,17 @@ export interface SamagamFlyerRecord {
 
 export function isOfficialAdminEmail(email?: string | null): boolean {
   const lower = (email || "").trim().toLowerCase();
-  return (
-    lower === "satvinder612singh@gmail.com" ||
-    lower === "student1313@learnsikhi.com"
-  );
+  if (!lower) return false;
+  const rawConfigured = (
+    process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL || ""
+  ).trim();
+  const list = rawConfigured
+    ? rawConfigured
+        .split(",")
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    : ["satvinder612singh@gmail.com", "student1313@learnsikhi.com"];
+  return list.includes(lower);
 }
 
 export function formatEventDateLabel(dateStr: string): string {
