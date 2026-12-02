@@ -150,7 +150,8 @@ export function SangatLounge({
   const { user } = useAuth();
   const prefersReducedMotion = useReducedMotion();
   const { myProfile, openProfileCard } = useSangatSocial();
-  const isStaff = isOfficialAdminEmail(user?.email);
+  const { role: myOfficialRole, isModerator } = useCurrentUserRole();
+  const isStaff = isModerator || isOfficialAdminEmail(user?.email);
 
   const [activeChannel, setActiveChannel] = useState<VichaarChannelId>(() =>
     resolveValidChannel(initialChannel)
@@ -165,7 +166,6 @@ export function SangatLounge({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBody, setEditBody] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
-  const { role: myOfficialRole } = useCurrentUserRole();
 
   // Rich media composer & lightbox state
   const composerTextareaRef = useRef<HTMLTextAreaElement | null>(null);

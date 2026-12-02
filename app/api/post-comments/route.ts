@@ -4,7 +4,9 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import {
   getSafeAdminDb,
   getVerifiedSessionUser,
+  getVerifiedUserWithRole,
   serializeTimestamp,
+  writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import {
@@ -150,6 +152,7 @@ export async function GET(req: NextRequest) {
           .get();
 
     const comments = snap.docs
+      .filter((d) => (d.data() as Record<string, unknown>)?.is_hidden !== true)
       .map((d) => docToComment(d.id, d.data() as Record<string, unknown>))
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
@@ -412,6 +415,171 @@ export async function PATCH(req: NextRequest) {
       {
         ok: false,
         error: err instanceof Error ? err.message : "Failed to update comment.",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * Reversible comment hiding for Moderators (Sevadars / Founders),
+ * or deletion by the original comment author.
+ */
+export async function DELETE(req: NextRequest) {
+  const auth = await getVerifiedUserWithRole(req);
+  if (!auth.user) {
+    return NextResponse.json(
+      { ok: false, error: "Unauthorized: Sign in required." },
+      { status: 401 }
+    );
+  }
+
+  const { db, error } = getSafeAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: false, error }, { status: 500 });
+  }
+
+  const commentId = (req.nextUrl.searchParams.get("commentId") || "").trim();
+  const postId = (req.nextUrl.searchParams.get("postId") || "").trim();
+  const reason = (
+    req.nextUrl.searchParams.get("reason") || "Hidden by community moderation"
+  )
+    .trim()
+    .slice(0, 400);
+  const restore = req.nextUrl.searchParams.get("restore") === "true";
+
+  if (!commentId) {
+    return NextResponse.json(
+      { ok: false, error: "commentId query parameter is required." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    let targetSnap: FirebaseFirestore.DocumentSnapshot | null = null;
+    let resolvedParentCol: "articles" | "sikhinterest_posts" | null = null;
+
+    if (postId) {
+      resolvedParentCol = await resolveParentCollection(db, postId);
+      if (resolvedParentCol) {
+        const snap = await db
+          .collection(resolvedParentCol)
+          .doc(postId)
+          .collection("comments")
+          .doc(commentId)
+          .get();
+        if (snap.exists) targetSnap = snap;
+      }
+    }
+
+    if (!targetSnap) {
+      const groupQuery = await db
+        .collectionGroup("comments")
+        .where("id", "==", commentId)
+        .limit(1)
+        .get();
+      if (!groupQuery.empty) {
+        targetSnap = groupQuery.docs[0];
+      } else {
+        const topSnap = await db.collection("post_comments").doc(commentId).get();
+        if (topSnap.exists) targetSnap = topSnap;
+      }
+    }
+
+    if (!targetSnap || !targetSnap.exists) {
+      return NextResponse.json(
+        { ok: false, error: "Comment not found." },
+        { status: 404 }
+      );
+    }
+
+    const data = (targetSnap.data() || {}) as Record<string, unknown>;
+    const isAuthor =
+      typeof data.author_id === "string" && data.author_id === auth.user.id;
+
+    if (!auth.isModerator && !isAuthor) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Only the author or a Sevadar can remove this comment." },
+        { status: 403 }
+      );
+    }
+
+    if (restore && !auth.isModerator) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Only a Sevadar or Founder can restore hidden comments." },
+        { status: 403 }
+      );
+    }
+
+    const parentPostId = String(data.post_id || postId || "");
+    const parentCol =
+      resolvedParentCol ||
+      (data.parent_collection === "articles" ||
+      data.parent_collection === "sikhinterest_posts"
+        ? (data.parent_collection as "articles" | "sikhinterest_posts")
+        : null);
+
+    const batch = db.batch();
+    if (auth.isModerator) {
+      // Prefer reversible hiding over permanent deletion for moderators
+      batch.set(
+        targetSnap.ref,
+        restore
+          ? {
+              is_hidden: false,
+              hidden_reason: null,
+              hidden_by: null,
+              hidden_at: null,
+            }
+          : {
+              is_hidden: true,
+              hidden_reason: reason,
+              hidden_by: auth.user.id,
+              hidden_at: Timestamp.now(),
+            },
+        { merge: true }
+      );
+    } else {
+      batch.delete(targetSnap.ref);
+    }
+
+    if (parentCol && parentPostId) {
+      const wasHidden = data.is_hidden === true;
+      const delta = restore ? (wasHidden ? 1 : 0) : wasHidden ? 0 : -1;
+      if (delta !== 0) {
+        batch.set(
+          db.collection(parentCol).doc(parentPostId),
+          { comments_count: FieldValue.increment(delta) },
+          { merge: true }
+        );
+      }
+    }
+    addCacheEpochBumpToBatch(db, batch, "comments_counts");
+    await batch.commit();
+    clearLocalPublicContentCache("comments_counts");
+
+    if (auth.isModerator) {
+      await writeServerModerationLog({
+        action: restore ? "restore_comment" : "hide_comment",
+        targetType: "comment",
+        targetId: commentId,
+        reason,
+        moderatorUid: auth.user.id,
+        moderatorName: auth.user.email?.split("@")[0] || "Moderator",
+        moderatorRole: auth.role,
+        reversible: true,
+      });
+    }
+
+    return NextResponse.json(
+      { ok: true, commentId, hidden: !restore, reversible: auth.isModerator },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  } catch (err) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: err instanceof Error ? err.message : "Failed to remove comment.",
       },
       { status: 500 }
     );

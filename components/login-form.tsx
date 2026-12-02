@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
@@ -95,6 +96,59 @@ export function LoginForm({
     }
   }
 
+  async function handlePasswordReset() {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      setError("Sign-in is not configured yet.");
+      return;
+    }
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError("Enter your email address above, then click Forgot password.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      setNotice(
+        "If an account exists for that email, a password reset link has been sent."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not send password reset email."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    const auth = getFirebaseAuth();
+    if (!auth?.currentUser) {
+      setError("Sign in first to resend your verification email.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setNotice("Verification email sent! Please check your inbox and spam folder.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not resend verification email right now."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const isSignIn = mode === "signin";
   const inputClass =
     "mt-1.5 w-full rounded-xl border border-white/10 bg-midnight-950/60 px-4 py-3 text-base text-slate-100 placeholder:text-slate-500 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40";
@@ -102,12 +156,12 @@ export function LoginForm({
   return (
     <div className="w-full max-w-md rounded-2xl border border-gold/25 bg-midnight-800/80 p-7 shadow-glow backdrop-blur sm:p-9">
       <h1 className="font-serif text-3xl font-semibold text-gold-pale">
-        {isSignIn ? "Welcome back" : "Create your account"}
+        {isSignIn ? "Welcome back" : "Join Learn Sikhi"}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-400">
         {isSignIn
-          ? "Sign in to ask questions and read sourced answers."
-          : "A free account lets you ask Learn Sikhi questions."}
+          ? "Sign in to join Sangat discussions, write on SikhStacks, and study Gurbani."
+          : "A free account lets you participate in Sangat discussions, publish essays, and collaborate with Sikh scholars."}
       </p>
 
       {!configured && (
@@ -154,6 +208,26 @@ export function LoginForm({
             placeholder="At least 8 characters"
             className={inputClass}
           />
+          {isSignIn && (
+            <div className="mt-1.5 flex items-center justify-between text-xs">
+              <button
+                type="button"
+                disabled={busy || !configured}
+                onClick={() => void handlePasswordReset()}
+                className="text-gold-light/90 hover:underline disabled:opacity-50"
+              >
+                Forgot password?
+              </button>
+              <button
+                type="button"
+                disabled={busy || !configured}
+                onClick={() => void handleResendVerification()}
+                className="text-slate-400 hover:text-gold-light hover:underline disabled:opacity-50"
+              >
+                Resend verification email
+              </button>
+            </div>
+          )}
         </div>
 
         <div aria-live="polite" className="min-h-[1.25rem] text-sm">

@@ -33,7 +33,7 @@ const ROLE_GROUPS: {
 function resolveGroupKey(role: PublicSangatMember["role"]): RoleGroupKey {
   if (role === "founder") return "founder";
   if (role === "sevadar") return "sevadar";
-  if (role === "scholar" || role === "verified_organizer") return "scholar";
+  if (role === "scholar") return "scholar";
   return "member";
 }
 
@@ -71,19 +71,12 @@ function docToDirectoryMember(
   if (
     rawRole === "founder" ||
     rawRole === "sevadar" ||
+    rawRole === "page_editor" ||
     rawRole === "verified_organizer" ||
     rawRole === "scholar" ||
     rawRole === "member"
   ) {
     role = rawRole;
-  } else if (rawBadge.toLowerCase().includes("founder")) {
-    role = "founder";
-  } else if (rawBadge.toLowerCase().includes("sevadar")) {
-    role = "sevadar";
-  } else if (rawBadge.toLowerCase().includes("organizer")) {
-    role = "verified_organizer";
-  } else if (rawBadge.toLowerCase().includes("scholar")) {
-    role = "scholar";
   }
 
   let updatedAt = new Date(0).toISOString();
@@ -251,13 +244,7 @@ export function SangatMemberRail() {
         username: myProfile.handle,
         display_name: myProfile.display_name,
         bio: "",
-        role: myProfile.role_badge.toLowerCase().includes("founder")
-          ? "founder"
-          : myProfile.role_badge.toLowerCase().includes("sevadar")
-            ? "sevadar"
-            : myProfile.role_badge.toLowerCase().includes("scholar")
-              ? "scholar"
-              : "member",
+        role: "member",
         role_badge: myProfile.role_badge,
         avatar_preset: myProfile.avatar_preset,
         avatar_url: myProfile.custom_avatar_data_url,

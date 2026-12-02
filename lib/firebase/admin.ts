@@ -366,6 +366,8 @@ export interface VerifiedUserWithRole {
   role: ServerSangatRole;
   isAdmin: boolean;
   isModerator: boolean;
+  isScholar: boolean;
+  canReviewEditorial: boolean;
   isPageEditor: boolean;
   canManageFlyers: boolean;
   isRestricted: boolean;
@@ -399,6 +401,8 @@ export async function getVerifiedUserWithRole(
       role: "member",
       isAdmin: false,
       isModerator: false,
+      isScholar: false,
+      canReviewEditorial: false,
       isPageEditor: false,
       canManageFlyers: false,
       isRestricted: false,
@@ -435,6 +439,7 @@ export async function getVerifiedUserWithRole(
 
   const isSevadar =
     !isRestricted && (profileRole === "founder" || profileRole === "sevadar");
+  const isScholar = !isRestricted && profileRole === "scholar";
   const isPageEditor = !isRestricted && profileRole === "page_editor";
   const canManageFlyers =
     isAdmin ||
@@ -447,8 +452,54 @@ export async function getVerifiedUserWithRole(
     role: isAdmin ? "founder" : profileRole,
     isAdmin,
     isModerator: isAdmin || isSevadar,
+    isScholar,
+    canReviewEditorial: isAdmin || isScholar || isSevadar,
     isPageEditor,
     canManageFlyers,
     isRestricted,
   };
+}
+
+export interface ServerModerationLogInput {
+  action: string;
+  targetType: string;
+  targetId: string;
+  reason: string;
+  moderatorUid: string;
+  moderatorName: string;
+  moderatorRole: ServerSangatRole;
+  reversible?: boolean;
+}
+
+/**
+ * Writes an immutable append-only audit log entry into `moderation_logs`.
+ * Never throws so primary workflows are not disrupted by secondary logging errors.
+ */
+export async function writeServerModerationLog(
+  entry: ServerModerationLogInput
+): Promise<void> {
+  const { db } = getSafeAdminDb();
+  if (!db) return;
+  try {
+    const id = `log_${Date.now().toString(36)}_${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
+    await db
+      .collection("moderation_logs")
+      .doc(id)
+      .create({
+        id,
+        action: entry.action.slice(0, 80),
+        target_type: entry.targetType.slice(0, 60),
+        target_id: entry.targetId.slice(0, 160),
+        reason: entry.reason.slice(0, 500),
+        moderator_uid: entry.moderatorUid.slice(0, 128),
+        moderator_name: entry.moderatorName.slice(0, 100),
+        moderator_role: entry.moderatorRole,
+        reversible: entry.reversible !== false,
+        created_at: Timestamp.now(),
+      });
+  } catch {
+    // Non-fatal audit logging failure
+  }
 }

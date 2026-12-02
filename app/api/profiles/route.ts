@@ -9,18 +9,29 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export interface PublishedWorkLink {
+  title: string;
+  url: string;
+}
+
 export interface UserProfileRecord {
   id: string;
   username: string;
   display_name: string;
   bio: string;
-  role?: string;
+  role: PublicSangatMember["role"];
   avatar_url: string | null;
   instagram_url: string | null;
   linkedin_url: string | null;
   x_url: string | null;
   substack_url: string | null;
   website_url: string | null;
+  research_interests?: string;
+  academic_affiliations?: string;
+  traditional_education?: string;
+  languages_scripts?: string;
+  published_works?: PublishedWorkLink[];
+  onboarding_completed?: boolean;
   sangat_profile?: {
     display_name?: string;
     handle?: string;
@@ -61,6 +72,21 @@ function sanitizeUsername(raw: unknown, fallbackId: string): string {
   return cleaned || `member_${fallbackId.slice(0, 8)}`;
 }
 
+function sanitizePublishedWorks(raw: unknown): PublishedWorkLink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PublishedWorkLink[] = [];
+  for (const item of raw.slice(0, 12)) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const title = String(rec.title || "").trim().slice(0, 160);
+    const url = sanitizeUrl(rec.url);
+    if (title && url) {
+      out.push({ title, url });
+    }
+  }
+  return out;
+}
+
 function docToProfile(
   id: string,
   data: Record<string, unknown>
@@ -72,6 +98,7 @@ function docToProfile(
     username: String(data.username || sp.handle || sanitizeUsername("", id)),
     display_name: String(data.display_name || sp.display_name || "Sangat Member"),
     bio: String(data.bio || sp.bio || ""),
+    role: resolveMemberRole(data.role),
     avatar_url:
       typeof data.avatar_url === "string" && data.avatar_url.trim()
         ? data.avatar_url
@@ -109,6 +136,20 @@ function docToProfile(
         : typeof social.website_url === "string"
           ? social.website_url
           : null,
+    research_interests:
+      typeof data.research_interests === "string" ? data.research_interests : "",
+    academic_affiliations:
+      typeof data.academic_affiliations === "string"
+        ? data.academic_affiliations
+        : "",
+    traditional_education:
+      typeof data.traditional_education === "string"
+        ? data.traditional_education
+        : "",
+    languages_scripts:
+      typeof data.languages_scripts === "string" ? data.languages_scripts : "",
+    published_works: sanitizePublishedWorks(data.published_works),
+    onboarding_completed: data.onboarding_completed === true,
     sangat_profile: {
       display_name: typeof sp.display_name === "string" ? sp.display_name : undefined,
       handle: typeof sp.handle === "string" ? sp.handle : undefined,
@@ -346,12 +387,19 @@ export async function GET(req: NextRequest) {
     username: sanitizeUsername(defaultName, targetKey),
     display_name: defaultName || "Sangat Member",
     bio: "",
+    role: "member",
     avatar_url: null,
     instagram_url: null,
     linkedin_url: null,
     x_url: null,
     substack_url: null,
     website_url: null,
+    research_interests: "",
+    academic_affiliations: "",
+    traditional_education: "",
+    languages_scripts: "",
+    published_works: [],
+    onboarding_completed: false,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -399,6 +447,10 @@ export async function POST(req: NextRequest) {
         : null
       : null;
 
+    const existingRole = existingSnap.exists
+      ? resolveMemberRole(existingSnap.data()?.role)
+      : "member";
+
     const record: UserProfileRecord = {
       id: currentUser.id,
       username,
@@ -406,7 +458,8 @@ export async function POST(req: NextRequest) {
         String(body.display_name || "").trim().slice(0, 80) ||
         currentUser.email?.split("@")[0] ||
         "Sangat Member",
-      bio: String(body.bio || "").trim().slice(0, 500),
+      bio: String(body.bio || "").trim().slice(0, 1000),
+      role: existingRole,
       avatar_url:
         body.avatar_url === null
           ? null
@@ -418,15 +471,30 @@ export async function POST(req: NextRequest) {
       x_url: sanitizeUrl(body.x_url),
       substack_url: sanitizeUrl(body.substack_url),
       website_url: sanitizeUrl(body.website_url),
+      research_interests: String(body.research_interests ?? "").trim().slice(0, 500),
+      academic_affiliations: String(body.academic_affiliations ?? "").trim().slice(0, 500),
+      traditional_education: String(body.traditional_education ?? "").trim().slice(0, 800),
+      languages_scripts: String(body.languages_scripts ?? "").trim().slice(0, 300),
+      published_works: sanitizePublishedWorks(body.published_works),
+      onboarding_completed:
+        typeof body.onboarding_completed === "boolean"
+          ? body.onboarding_completed
+          : existingSnap.exists
+            ? existingSnap.data()?.onboarding_completed === true
+            : false,
       created_at: nowIso,
       updated_at: nowIso,
     };
+
+    const { role: _ignoredRole, ...safeOwnerFields } = record;
+    void _ignoredRole;
 
     const batch = db.batch();
     batch.set(
       profileRef,
       {
-        ...record,
+        ...safeOwnerFields,
+        ...(existingSnap.exists ? {} : { role: "member" }),
         social_links: {
           instagram_url: record.instagram_url,
           linkedin_url: record.linkedin_url,

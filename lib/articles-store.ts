@@ -12,7 +12,12 @@ import {
 
 export { verifyFounderAdminHeader };
 
-export type ArticleStatus = "draft" | "pending_review" | "published";
+export type ArticleStatus = "draft" | "pending_review" | "published" | "hidden";
+export type PublicationTier = "community" | "scholarly";
+export type EditorialReviewStatus =
+  | "unreviewed"
+  | "pending_review"
+  | "independently_reviewed";
 
 export interface ArticleRecord {
   id: string;
@@ -28,6 +33,16 @@ export interface ArticleRecord {
   category: string;
   tags: string[];
   status: ArticleStatus;
+  publication_tier?: PublicationTier;
+  review_status?: EditorialReviewStatus;
+  reviewed_by_uid?: string | null;
+  reviewed_by_name?: string | null;
+  reviewed_at?: string | null;
+  review_note?: string | null;
+  is_featured?: boolean;
+  hidden_reason?: string | null;
+  hidden_by?: string | null;
+  hidden_at?: string | null;
   created_at: string;
   updated_at: string;
   edited_at?: string | null;
@@ -120,6 +135,25 @@ export const DEFAULT_APPROVED_SOURCES: ApprovedSourceRecord[] = [
   },
 ];
 
+export function hasSubstantiveArticleEdit(
+  existing: Pick<
+    ArticleRecord,
+    "title" | "summary_short" | "content_markdown" | "source_name" | "source_url"
+  >,
+  next: Pick<
+    ArticleRecord,
+    "title" | "summary_short" | "content_markdown" | "source_name" | "source_url"
+  >
+): boolean {
+  return (
+    existing.title.trim() !== next.title.trim() ||
+    existing.summary_short.trim() !== next.summary_short.trim() ||
+    existing.content_markdown.trim() !== next.content_markdown.trim() ||
+    existing.source_name.trim() !== next.source_name.trim() ||
+    (existing.source_url || "").trim() !== (next.source_url || "").trim()
+  );
+}
+
 export function slugifyArticleTitle(title: string): string {
   const base = title
     .toLowerCase()
@@ -151,6 +185,25 @@ function docToArticle(
   id: string,
   data: Record<string, unknown>
 ): ArticleRecord {
+  const statusRaw = String(data.status || "published");
+  const status: ArticleStatus =
+    statusRaw === "draft" ||
+    statusRaw === "pending_review" ||
+    statusRaw === "hidden"
+      ? statusRaw
+      : "published";
+  const tierRaw = String(data.publication_tier || "community");
+  const publication_tier: PublicationTier =
+    tierRaw === "scholarly" ? "scholarly" : "community";
+  const revRaw = String(data.review_status || "");
+  const review_status: EditorialReviewStatus =
+    revRaw === "independently_reviewed"
+      ? "independently_reviewed"
+      : revRaw === "pending_review" || status === "pending_review"
+        ? "pending_review"
+        : "unreviewed";
+  const tags = Array.isArray(data.tags) ? data.tags.map(String) : [];
+
   return {
     id: String(data.id || id),
     slug: String(data.slug || id),
@@ -164,8 +217,21 @@ function docToArticle(
     source_name: String(data.source_name || "SikhStacks Original"),
     source_url: typeof data.source_url === "string" ? data.source_url : null,
     category: String(data.category || "Research & Essay"),
-    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
-    status: (data.status as ArticleStatus) || "published",
+    tags,
+    status,
+    publication_tier,
+    review_status,
+    reviewed_by_uid:
+      typeof data.reviewed_by_uid === "string" ? data.reviewed_by_uid : null,
+    reviewed_by_name:
+      typeof data.reviewed_by_name === "string" ? data.reviewed_by_name : null,
+    reviewed_at: data.reviewed_at ? serializeTimestamp(data.reviewed_at) : null,
+    review_note: typeof data.review_note === "string" ? data.review_note : null,
+    is_featured: data.is_featured === true || tags.includes("Featured"),
+    hidden_reason:
+      typeof data.hidden_reason === "string" ? data.hidden_reason : null,
+    hidden_by: typeof data.hidden_by === "string" ? data.hidden_by : null,
+    hidden_at: data.hidden_at ? serializeTimestamp(data.hidden_at) : null,
     created_at: serializeTimestamp(data.created_at),
     updated_at: serializeTimestamp(data.updated_at || data.created_at),
     edited_at: data.edited_at ? serializeTimestamp(data.edited_at) : null,
@@ -407,6 +473,22 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
         category: article.category,
         tags: article.tags,
         status: article.status,
+        publication_tier: article.publication_tier || "community",
+        review_status:
+          article.review_status ||
+          (article.status === "pending_review" ? "pending_review" : "unreviewed"),
+        reviewed_by_uid: article.reviewed_by_uid ?? null,
+        reviewed_by_name: article.reviewed_by_name ?? null,
+        reviewed_at: article.reviewed_at
+          ? Timestamp.fromDate(new Date(article.reviewed_at))
+          : null,
+        review_note: article.review_note ?? null,
+        is_featured: Boolean(article.is_featured),
+        hidden_reason: article.hidden_reason ?? null,
+        hidden_by: article.hidden_by ?? null,
+        hidden_at: article.hidden_at
+          ? Timestamp.fromDate(new Date(article.hidden_at))
+          : null,
         created_at: createdTs,
         updated_at: updatedTs,
       },
@@ -492,6 +574,9 @@ export async function updateArticleFieldsByAuthor(params: {
     const nowDate = new Date();
     const nowIso = nowDate.toISOString();
     const nowTs = Timestamp.fromDate(nowDate);
+    const substantiveChange = hasSubstantiveArticleEdit(existing, params.patch);
+    const shouldInvalidateReview =
+      existing.review_status === "independently_reviewed" && substantiveChange;
 
     const batch = db.batch();
     batch.set(
@@ -505,6 +590,16 @@ export async function updateArticleFieldsByAuthor(params: {
         source_url: params.patch.source_url,
         category: params.patch.category,
         tags: params.patch.tags,
+        ...(shouldInvalidateReview
+          ? {
+              review_status: "unreviewed",
+              reviewed_by_uid: null,
+              reviewed_by_name: null,
+              reviewed_at: null,
+              review_note:
+                "Previous independent review invalidated after substantive edit.",
+            }
+          : {}),
         updated_at: nowTs,
         edited_at: nowTs,
       },
@@ -516,6 +611,16 @@ export async function updateArticleFieldsByAuthor(params: {
     const updatedArticle: ArticleRecord = {
       ...existing,
       ...params.patch,
+      ...(shouldInvalidateReview
+        ? {
+            review_status: "unreviewed" as const,
+            reviewed_by_uid: null,
+            reviewed_by_name: null,
+            reviewed_at: null,
+            review_note:
+              "Previous independent review invalidated after substantive edit.",
+          }
+        : {}),
       updated_at: nowIso,
       edited_at: nowIso,
     };

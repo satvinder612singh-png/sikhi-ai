@@ -146,7 +146,7 @@ service cloud.firestore {
         && request.resource.data.source_url.size() <= 1000
         && request.resource.data.source_url.matches('^https?://.*');
 
-      allow update: if isAdmin()
+      allow update: if isModerator()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['approved', 'rejected'];
 
@@ -154,7 +154,7 @@ service cloud.firestore {
     }
 
     // 2. components/seva-concierge.tsx
-    //    - Public create only (append-only intake; no browser reads/updates/deletes)
+    //    - Public create only; Moderators (Founders & Sevadars) may read incoming requests
     match /seva_requests/{requestId} {
       allow create: if request.resource.data.keys().hasOnly([
           'topic_category',
@@ -177,7 +177,8 @@ service cloud.firestore {
           )
         );
 
-      allow read, update, delete: if false;
+      allow read: if isModerator();
+      allow update, delete: if false;
     }
 
     // 3. components/sangat/profile-studio-modal.tsx & lib/sangat-social.ts
@@ -201,6 +202,12 @@ service cloud.firestore {
           'bio',
           'avatar_url',
           'sangat_profile',
+          'research_interests',
+          'academic_affiliations',
+          'traditional_education',
+          'languages_scripts',
+          'published_works',
+          'onboarding_completed',
           'updated_at'
         ])
         && request.resource.data.id == userId
@@ -227,6 +234,12 @@ service cloud.firestore {
           'bio',
           'avatar_url',
           'sangat_profile',
+          'research_interests',
+          'academic_affiliations',
+          'traditional_education',
+          'languages_scripts',
+          'published_works',
+          'onboarding_completed',
           'updated_at'
         ])
         && request.resource.data.id == userId
@@ -876,6 +889,75 @@ service cloud.firestore {
           resource.data.author_uid == request.auth.uid
           || isModerator()
         );
+    }
+
+    // 13. Append-only Moderation & Governance Audit Trail
+    //     - Only Founders & Sevadars (`isModerator()`) may create or read logs
+    //     - Moderator UID & role must match the authenticated caller
+    //     - Strictly append-only: updates and deletes are ALWAYS denied
+    match /moderation_logs/{logId} {
+      allow read: if isModerator();
+
+      allow create: if isModerator()
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'action',
+          'target_type',
+          'target_id',
+          'reason',
+          'moderator_uid',
+          'moderator_name',
+          'moderator_role',
+          'reversible',
+          'created_at'
+        ])
+        && request.resource.data.id == logId
+        && request.resource.data.moderator_uid == request.auth.uid
+        && request.resource.data.moderator_role == (isAdmin() ? 'founder' : callerProfileRole())
+        && request.resource.data.action is string
+        && request.resource.data.action.size() >= 2
+        && request.resource.data.action.size() <= 80
+        && request.resource.data.target_type is string
+        && request.resource.data.target_type.size() <= 60
+        && request.resource.data.target_id is string
+        && request.resource.data.target_id.size() <= 160
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500
+        && request.resource.data.reversible is bool;
+
+      allow update, delete: if false;
+    }
+
+    // 14. Private Role Applications (Scholar, Sevadar, Verified Organiser)
+    //     - Strict privacy: only the applicant (own doc) and Founders (`isAdmin()`) may read
+    //     - Only Founders (`isAdmin()`) may review/update status; never deletable from client
+    match /role_applications/{applicationId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.applicant_uid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isNotMutedOrBanned()
+        && request.resource.data.applicant_uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requested_role in ['scholar', 'sevadar', 'verified_organizer']
+        && request.resource.data.applicant_name is string
+        && request.resource.data.applicant_name.size() >= 2
+        && request.resource.data.applicant_name.size() <= 120
+        && request.resource.data.statement is string
+        && request.resource.data.statement.size() >= 20
+        && request.resource.data.statement.size() <= 3000;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'reviewed_by_uid',
+          'reviewed_by_name',
+          'review_note',
+          'reviewed_at'
+        ])
+        && request.resource.data.status in ['pending', 'approved', 'declined'];
+
+      allow delete: if false;
     }
 
     // 12. lib/page-layout-store.ts — Live visual card & grid layouts

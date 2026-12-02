@@ -141,6 +141,9 @@ export function normalizeRole(raw: unknown): SangatRole {
 export interface CurrentUserRoleState {
   role: SangatRole;
   isAdmin: boolean;
+  isModerator: boolean;
+  isScholar: boolean;
+  canReviewEditorial: boolean;
   isPageEditor: boolean;
   canLiveEdit: boolean;
   canManageFlyers: boolean;
@@ -289,6 +292,9 @@ export function useCurrentUserRole(): CurrentUserRoleState {
     return {
       role: "member",
       isAdmin: false,
+      isModerator: false,
+      isScholar: false,
+      canReviewEditorial: false,
       isPageEditor: false,
       canLiveEdit: false,
       canManageFlyers: false,
@@ -298,18 +304,23 @@ export function useCurrentUserRole(): CurrentUserRoleState {
 
   const resolvedRole: SangatRole = emailAdmin ? "founder" : storeSnap.profileRole;
   const isAdmin = emailAdmin;
+  const isModerator =
+    isAdmin || resolvedRole === "founder" || resolvedRole === "sevadar";
+  const isScholar = !isAdmin && resolvedRole === "scholar";
+  const canReviewEditorial = isModerator || isScholar;
   const isPageEditor = !isAdmin && resolvedRole === "page_editor";
   const canLiveEdit = isAdmin || isPageEditor;
   const canManageFlyers =
-    isAdmin ||
-    resolvedRole === "founder" ||
-    resolvedRole === "sevadar" ||
-    resolvedRole === "page_editor" ||
+    isModerator ||
+    isPageEditor ||
     resolvedRole === "verified_organizer";
 
   return {
     role: resolvedRole,
     isAdmin,
+    isModerator,
+    isScholar,
+    canReviewEditorial,
     isPageEditor,
     canLiveEdit,
     canManageFlyers,
@@ -565,4 +576,79 @@ export async function saveSiteAppearanceSettings(
       new CustomEvent("learnsikhi-appearance-updated", { detail: settings })
     );
   }
+}
+
+export interface ModerationLogRecord {
+  id: string;
+  action: string;
+  target_type: string;
+  target_id: string;
+  reason: string;
+  moderator_uid: string;
+  moderator_name: string;
+  moderator_role: SangatRole;
+  reversible: boolean;
+  created_at: string;
+}
+
+export async function appendModerationLog(entry: {
+  action: string;
+  target_type: string;
+  target_id: string;
+  reason: string;
+  moderator_uid: string;
+  moderator_name: string;
+  moderator_role: SangatRole;
+  reversible?: boolean;
+}): Promise<void> {
+  const db = getFirebaseDb();
+  if (!db) return;
+  try {
+    const id = `log_${Date.now().toString(36)}_${Math.random()
+      .toString(36)
+      .slice(2, 8)}`;
+    await setDoc(doc(db, "moderation_logs", id), {
+      id,
+      action: entry.action.slice(0, 80),
+      target_type: entry.target_type.slice(0, 60),
+      target_id: entry.target_id.slice(0, 160),
+      reason: entry.reason.slice(0, 500),
+      moderator_uid: entry.moderator_uid.slice(0, 128),
+      moderator_name: entry.moderator_name.slice(0, 100),
+      moderator_role: entry.moderator_role,
+      reversible: entry.reversible !== false,
+      created_at: serverTimestamp(),
+    });
+  } catch {
+    // Non-fatal client audit log failure
+  }
+}
+
+export async function fetchModerationLogs(maxItems = 80): Promise<ModerationLogRecord[]> {
+  const db = getFirebaseDb();
+  if (!db) return [];
+  const snap = await getDocs(
+    query(
+      collection(db, "moderation_logs"),
+      orderBy("created_at", "desc"),
+      limit(Math.min(150, Math.max(1, maxItems)))
+    )
+  );
+  const logs: ModerationLogRecord[] = [];
+  snap.forEach((docSnap) => {
+    const d = (docSnap.data() || {}) as Record<string, unknown>;
+    logs.push({
+      id: String(d.id || docSnap.id),
+      action: String(d.action || ""),
+      target_type: String(d.target_type || ""),
+      target_id: String(d.target_id || ""),
+      reason: String(d.reason || ""),
+      moderator_uid: String(d.moderator_uid || ""),
+      moderator_name: String(d.moderator_name || "Moderator"),
+      moderator_role: normalizeRole(d.moderator_role),
+      reversible: d.reversible !== false,
+      created_at: normalizeFlyerTimestamp(d.created_at),
+    });
+  });
+  return logs;
 }

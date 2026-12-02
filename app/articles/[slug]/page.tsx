@@ -8,6 +8,8 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
+import { useAuth } from "@/components/auth-provider";
+import { useCurrentUserRole } from "@/lib/admin-command";
 import type { ArticleRecord } from "@/lib/articles-store";
 
 function formatLongDate(iso: string): string {
@@ -23,9 +25,16 @@ function formatLongDate(iso: string): string {
 export default function ArticleReaderPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
+  const { user } = useAuth();
+  const { isAdmin } = useCurrentUserRole();
   const [article, setArticle] = useState<ArticleRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const canEditArticle = Boolean(
+    article &&
+      (isAdmin || (user?.id && article.author_id && user.id === article.author_id))
+  );
 
   useEffect(() => {
     if (!slug) return;
@@ -87,7 +96,7 @@ export default function ArticleReaderPage() {
               <span>Back to SikhStacks</span>
             </Link>
 
-            {article && (
+            {article && canEditArticle && (
               <Link
                 href={`/studio?edit=${encodeURIComponent(article.slug)}`}
                 style={{ borderColor: "var(--border-subtle)" }}
@@ -187,6 +196,25 @@ export default function ArticleReaderPage() {
                     >
                       {article.category}
                     </span>
+                    <span
+                      className={`rounded-full border px-3 py-1 font-bold ${
+                        article.publication_tier === "scholarly"
+                          ? "border-purple-400/50 bg-purple-500/15 text-purple-300"
+                          : "border-zinc-500/40 bg-zinc-500/10 text-zinc-400"
+                      }`}
+                    >
+                      {article.publication_tier === "scholarly"
+                        ? "Scholarly Publication"
+                        : "Community Publication"}
+                    </span>
+                    {article.review_status === "independently_reviewed" && (
+                      <span className="rounded-full border border-emerald-500/50 bg-emerald-500/15 px-3 py-1 font-bold text-emerald-400">
+                        Independently Reviewed
+                        {article.reviewed_by_name
+                          ? ` · ${article.reviewed_by_name}`
+                          : ""}
+                      </span>
+                    )}
                     {article.status !== "published" && (
                       <span className="rounded-full bg-amber-500/20 border border-amber-500 px-3 py-1 font-extrabold uppercase">
                         Status: {article.status.replace("_", " ")}
