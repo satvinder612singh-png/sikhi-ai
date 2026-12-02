@@ -4,6 +4,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import {
   getSafeAdminDb,
   getVerifiedUserWithRole,
+  isAdminEmail,
   serializeTimestamp,
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
@@ -370,45 +371,88 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const appRef = db.collection("role_applications").doc(id);
-    const snap = await appRef.get();
-    if (!snap.exists) {
-      return NextResponse.json(
-        { ok: false, error: "Application not found." },
-        { status: 404 }
-      );
-    }
-
-    const appData = docToApplication(snap.id, snap.data() as Record<string, unknown>);
     const reviewerName = auth.user.email?.split("@")[0] || "Founder";
     const nowTs = Timestamp.now();
 
-    const batch = db.batch();
-    batch.set(
-      appRef,
-      {
-        status: decision,
-        reviewed_by_uid: auth.user.id,
-        reviewed_by_name: reviewerName,
-        review_note: reviewNote || null,
-        reviewed_at: nowTs,
-      },
-      { merge: true }
-    );
+    const txResult = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(appRef);
+      if (!snap.exists) {
+        return { error: "Application not found.", status: 404 as const };
+      }
 
-    if (decision === "approved" && appData.applicant_uid) {
-      const profileRef = db.collection("profiles").doc(appData.applicant_uid);
-      batch.set(
-        profileRef,
+      const appData = docToApplication(
+        snap.id,
+        snap.data() as Record<string, unknown>
+      );
+
+      if (appData.status !== "pending") {
+        return {
+          error: `Application has already been ${appData.status}.`,
+          status: 409 as const,
+        };
+      }
+
+      if (decision === "approved" && appData.applicant_uid) {
+        const profileRef = db.collection("profiles").doc(appData.applicant_uid);
+        const profSnap = await tx.get(profileRef);
+        const existingRole = String(
+          profSnap.exists ? profSnap.data()?.role || "member" : "member"
+        )
+          .trim()
+          .toLowerCase();
+
+        // Never overwrite Founder privileges or downgrade/overwrite existing privileged roles
+        if (existingRole === "founder" || isAdminEmail(appData.applicant_email)) {
+          return {
+            error:
+              "Cannot overwrite Founder privileges via role application approval.",
+            status: 409 as const,
+          };
+        }
+        if (
+          existingRole !== "member" &&
+          existingRole !== appData.requested_role
+        ) {
+          return {
+            error: `Applicant already holds the '${existingRole}' role. Use Users & Roles explicitly to change existing privileged roles.`,
+            status: 409 as const,
+          };
+        }
+
+        tx.set(
+          profileRef,
+          {
+            id: appData.applicant_uid,
+            role: appData.requested_role,
+            updated_at: nowTs,
+          },
+          { merge: true }
+        );
+      }
+
+      tx.set(
+        appRef,
         {
-          id: appData.applicant_uid,
-          role: appData.requested_role,
-          updated_at: nowTs,
+          status: decision,
+          reviewed_by_uid: auth.user!.id,
+          reviewed_by_name: reviewerName,
+          review_note: reviewNote || null,
+          reviewed_at: nowTs,
         },
         { merge: true }
       );
+
+      return { ok: true as const, appData };
+    });
+
+    if ("error" in txResult) {
+      return NextResponse.json(
+        { ok: false, error: txResult.error },
+        { status: txResult.status }
+      );
     }
 
-    await batch.commit();
+    const { appData } = txResult;
 
     await writeServerModerationLog({
       action:

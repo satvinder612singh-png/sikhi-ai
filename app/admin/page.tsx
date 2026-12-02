@@ -489,16 +489,18 @@ export default function AdminCommandCenterPage() {
             setFlyers((prev) => prev.filter((f) => f.id !== report.target_id));
           }
         } else if (report.target_type === "vichaar" && report.target_id) {
-          const db = getFirebaseDb();
-          if (db && user?.id) {
-            await updateDoc(doc(db, "vichaars", report.target_id), {
-              is_hidden: true,
-              hidden_reason: report.reason || "Hidden by community moderation",
-              hidden_by: user.id,
-              hidden_at: Timestamp.now(),
-            }).catch(() =>
-              deleteDoc(doc(db, "vichaars", report.target_id)).catch(() => null)
-            );
+          const hideRes = await fetch("/api/vichaars/moderate", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              id: report.target_id,
+              action: "hide",
+              reason: report.reason || "Hidden by community moderation",
+            }),
+          }).catch(() => null);
+          if (!hideRes?.ok) {
+            throw new Error("Could not hide reported Vichaar.");
           }
         }
         await updateModerationReportStatus(

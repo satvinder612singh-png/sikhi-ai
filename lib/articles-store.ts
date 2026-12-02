@@ -135,6 +135,25 @@ export const DEFAULT_APPROVED_SOURCES: ApprovedSourceRecord[] = [
   },
 ];
 
+export function hasSubstantiveArticleEdit(
+  existing: Pick<
+    ArticleRecord,
+    "title" | "summary_short" | "content_markdown" | "source_name" | "source_url"
+  >,
+  next: Pick<
+    ArticleRecord,
+    "title" | "summary_short" | "content_markdown" | "source_name" | "source_url"
+  >
+): boolean {
+  return (
+    existing.title.trim() !== next.title.trim() ||
+    existing.summary_short.trim() !== next.summary_short.trim() ||
+    existing.content_markdown.trim() !== next.content_markdown.trim() ||
+    existing.source_name.trim() !== next.source_name.trim() ||
+    (existing.source_url || "").trim() !== (next.source_url || "").trim()
+  );
+}
+
 export function slugifyArticleTitle(title: string): string {
   const base = title
     .toLowerCase()
@@ -555,6 +574,9 @@ export async function updateArticleFieldsByAuthor(params: {
     const nowDate = new Date();
     const nowIso = nowDate.toISOString();
     const nowTs = Timestamp.fromDate(nowDate);
+    const substantiveChange = hasSubstantiveArticleEdit(existing, params.patch);
+    const shouldInvalidateReview =
+      existing.review_status === "independently_reviewed" && substantiveChange;
 
     const batch = db.batch();
     batch.set(
@@ -568,6 +590,16 @@ export async function updateArticleFieldsByAuthor(params: {
         source_url: params.patch.source_url,
         category: params.patch.category,
         tags: params.patch.tags,
+        ...(shouldInvalidateReview
+          ? {
+              review_status: "unreviewed",
+              reviewed_by_uid: null,
+              reviewed_by_name: null,
+              reviewed_at: null,
+              review_note:
+                "Previous independent review invalidated after substantive edit.",
+            }
+          : {}),
         updated_at: nowTs,
         edited_at: nowTs,
       },
@@ -579,6 +611,16 @@ export async function updateArticleFieldsByAuthor(params: {
     const updatedArticle: ArticleRecord = {
       ...existing,
       ...params.patch,
+      ...(shouldInvalidateReview
+        ? {
+            review_status: "unreviewed" as const,
+            reviewed_by_uid: null,
+            reviewed_by_name: null,
+            reviewed_at: null,
+            review_note:
+              "Previous independent review invalidated after substantive edit.",
+          }
+        : {}),
       updated_at: nowIso,
       edited_at: nowIso,
     };

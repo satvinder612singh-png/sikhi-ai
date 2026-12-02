@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import {
   deleteArticleBySlugOrId,
   getArticleBySlug,
+  hasSubstantiveArticleEdit,
   upsertArticleRecord,
   verifyFounderAdminHeader,
   type ArticleStatus,
@@ -251,45 +252,73 @@ export async function PATCH(
 
   // Non-author reviewers/moderators cannot rewrite the author's body/title
   const canEditContent = isAuthor || isAdmin;
+  const nextTitle =
+    canEditContent && typeof body.title === "string" && body.title.trim()
+      ? body.title.trim()
+      : existing.title;
+  const nextSummary =
+    canEditContent &&
+    typeof body.summary_short === "string" &&
+    body.summary_short.trim()
+      ? body.summary_short.trim()
+      : existing.summary_short;
+  const nextContent =
+    canEditContent &&
+    typeof body.content_markdown === "string" &&
+    body.content_markdown.trim()
+      ? body.content_markdown.trim()
+      : existing.content_markdown;
+  const nextSourceName =
+    canEditContent &&
+    typeof body.source_name === "string" &&
+    body.source_name.trim()
+      ? body.source_name.trim()
+      : existing.source_name;
+  const nextSourceUrl =
+    canEditContent && body.source_url !== undefined
+      ? typeof body.source_url === "string" && body.source_url.trim()
+        ? body.source_url.trim()
+        : null
+      : existing.source_url;
+
+  const substantiveChange = hasSubstantiveArticleEdit(existing, {
+    title: nextTitle,
+    summary_short: nextSummary,
+    content_markdown: nextContent,
+    source_name: nextSourceName,
+    source_url: nextSourceUrl,
+  });
+
+  // Substantive edits to an independently reviewed article ALWAYS invalidate
+  // the prior independent review until another independent scholar reviews it.
+  if (
+    existing.review_status === "independently_reviewed" &&
+    substantiveChange
+  ) {
+    nextReviewStatus = "unreviewed";
+    nextReviewedByUid = null;
+    nextReviewedByName = null;
+    nextReviewedAt = null;
+    nextReviewNote =
+      "Previous independent review invalidated after substantive edit.";
+  }
+
   const updated = {
     ...existing,
     // Always preserve original authorship
     author_id: existing.author_id,
     author_name: existing.author_name,
-    title:
-      canEditContent && typeof body.title === "string" && body.title.trim()
-        ? body.title.trim()
-        : existing.title,
-    summary_short:
-      canEditContent &&
-      typeof body.summary_short === "string" &&
-      body.summary_short.trim()
-        ? body.summary_short.trim()
-        : existing.summary_short,
-    content_markdown:
-      canEditContent &&
-      typeof body.content_markdown === "string" &&
-      body.content_markdown.trim()
-        ? body.content_markdown.trim()
-        : existing.content_markdown,
+    title: nextTitle,
+    summary_short: nextSummary,
+    content_markdown: nextContent,
     cover_image_url:
       canEditContent && body.cover_image_url !== undefined
         ? typeof body.cover_image_url === "string" && body.cover_image_url.trim()
           ? body.cover_image_url.trim()
           : null
         : existing.cover_image_url,
-    source_name:
-      canEditContent &&
-      typeof body.source_name === "string" &&
-      body.source_name.trim()
-        ? body.source_name.trim()
-        : existing.source_name,
-    source_url:
-      canEditContent && body.source_url !== undefined
-        ? typeof body.source_url === "string" && body.source_url.trim()
-          ? body.source_url.trim()
-          : null
-        : existing.source_url,
+    source_name: nextSourceName,
+    source_url: nextSourceUrl,
     category:
       canEditContent && typeof body.category === "string" && body.category.trim()
         ? body.category.trim()

@@ -882,15 +882,6 @@ service cloud.firestore {
         ])
         && request.resource.data.reactions is map
         && request.resource.data.reactions.size() <= 8
-      ) || (
-        isModerator()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'is_hidden',
-          'hidden_reason',
-          'hidden_by',
-          'hidden_at'
-        ])
-        && request.resource.data.is_hidden is bool
       );
 
       allow delete: if isSignedIn()
@@ -902,6 +893,7 @@ service cloud.firestore {
 
     // 13. Append-only Moderation & Governance Audit Trail
     //     - Only Founders & Sevadars (`isModerator()`) may create or read logs
+    //     - Moderator UID & role must match the authenticated caller
     //     - Strictly append-only: updates and deletes are ALWAYS denied
     match /moderation_logs/{logId} {
       allow read: if isModerator();
@@ -921,6 +913,7 @@ service cloud.firestore {
         ])
         && request.resource.data.id == logId
         && request.resource.data.moderator_uid == request.auth.uid
+        && request.resource.data.moderator_role == (isAdmin() ? 'founder' : callerProfileRole())
         && request.resource.data.action is string
         && request.resource.data.action.size() >= 2
         && request.resource.data.action.size() <= 80

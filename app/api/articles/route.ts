@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import {
   deleteArticleBySlugOrId,
   getArticleBySlug,
+  hasSubstantiveArticleEdit,
   listArticles,
   slugifyArticleTitle,
   updateArticleFieldsByAuthor,
@@ -247,10 +248,26 @@ export async function POST(req: Request) {
       ? "scholarly"
       : "community");
 
+  const nextSourceName =
+    String(body.source_name || "").trim() || "Learn Sikhi Original";
+  const substantiveEdit = existingArticle
+    ? hasSubstantiveArticleEdit(existingArticle, {
+        title,
+        summary_short: summaryShort.slice(0, 420),
+        content_markdown: contentMarkdown,
+        source_name: nextSourceName,
+        source_url: validatedSourceUrl,
+      })
+    : false;
+  const reviewInvalidated = Boolean(
+    existingArticle?.review_status === "independently_reviewed" && substantiveEdit
+  );
+
   const reviewStatus: EditorialReviewStatus =
     finalStatus === "pending_review"
       ? "pending_review"
-      : existingArticle?.review_status === "independently_reviewed"
+      : existingArticle?.review_status === "independently_reviewed" &&
+          !reviewInvalidated
         ? "independently_reviewed"
         : "unreviewed";
 
@@ -275,18 +292,25 @@ export async function POST(req: Request) {
       existingArticle?.author_name ||
       String(body.author_name || "").trim() ||
       "Learn Sikhi Contributor",
-    source_name:
-      String(body.source_name || "").trim() || "Learn Sikhi Original",
+    source_name: nextSourceName,
     source_url: validatedSourceUrl,
     category: String(body.category || "").trim() || "Gurbani Research",
     tags,
     status: finalStatus,
     publication_tier: publicationTier,
     review_status: reviewStatus,
-    reviewed_by_uid: existingArticle?.reviewed_by_uid ?? null,
-    reviewed_by_name: existingArticle?.reviewed_by_name ?? null,
-    reviewed_at: existingArticle?.reviewed_at ?? null,
-    review_note: existingArticle?.review_note ?? null,
+    reviewed_by_uid: reviewInvalidated
+      ? null
+      : (existingArticle?.reviewed_by_uid ?? null),
+    reviewed_by_name: reviewInvalidated
+      ? null
+      : (existingArticle?.reviewed_by_name ?? null),
+    reviewed_at: reviewInvalidated
+      ? null
+      : (existingArticle?.reviewed_at ?? null),
+    review_note: reviewInvalidated
+      ? "Previous independent review invalidated after substantive edit."
+      : (existingArticle?.review_note ?? null),
     is_featured: existingArticle?.is_featured ?? false,
     hidden_reason: existingArticle?.hidden_reason ?? null,
     hidden_by: existingArticle?.hidden_by ?? null,
