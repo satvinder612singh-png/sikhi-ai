@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   motion,
   useMotionValueEvent,
@@ -128,6 +128,27 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const [isAdminBarOpen, setIsAdminBarOpen] = useState(false);
   const [isHiddenDrawerOpen, setIsHiddenDrawerOpen] = useState(false);
   const [confirmDrawerDeleteId, setConfirmDrawerDeleteId] = useState<string | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  // Dynamically broadcast the actual sticky header height (collapsed OR full expanded Admin Studio toolbar)
+  // so sticky sidebars (e.g. /admin) always sit cleanly below it with zero overlap.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const el = headerRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--site-header-height", `${h}px`);
+    };
+    syncHeight();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(syncHeight);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", syncHeight);
+    return () => window.removeEventListener("resize", syncHeight);
+  }, [isAdminBarOpen, isHiddenDrawerOpen, open]);
   const [adminSaving, setAdminSaving] = useState<string | null>(null);
   const [aiCommand, setAiCommand] = useState("");
   const [aiBusy, setAiBusy] = useState<string | null>(null);
@@ -185,14 +206,91 @@ export function Header({ solid = false }: { solid?: boolean }) {
     patch: Partial<CmsLayoutConfig>,
     label: string
   ) => {
-    setAdminSaving("Saving...");
+    setAdminSaving("Saving to Firebase...");
     const ok = await pushAdminCmsPatch({
       layoutConfig: { ...layoutCfg, ...patch },
     });
-    setAdminSaving(ok ? `✓ ${label}` : "Saved locally");
+
+    // Also mirror theme/transition/font/color controls into authoritative `site_settings/appearance`
+    // for verified Founders so changes persist across refreshes & independent sessions.
+    let appearanceOk = true;
+    const appearancePayload: Record<string, unknown> = {};
+    if (patch.defaultSiteTheme) {
+      const mapped =
+        patch.defaultSiteTheme === "indigo" ||
+        patch.defaultSiteTheme === "obsidian" ||
+        patch.defaultSiteTheme === "ivory"
+          ? patch.defaultSiteTheme
+          : "ivory";
+      appearancePayload.default_theme = mapped;
+    }
+    if (patch.pageTransition) {
+      appearancePayload.page_transition =
+        patch.pageTransition === "fade"
+          ? "fade"
+          : patch.pageTransition === "none"
+            ? "none"
+            : "slide";
+    }
+    if (patch.bodyScale) {
+      appearancePayload.font_scale =
+        patch.bodyScale === "sm"
+          ? "compact"
+          : patch.bodyScale === "lg" || patch.bodyScale === "xl"
+            ? "comfortable"
+            : "standard";
+    }
+    if (typeof patch.pageBgColor === "string") {
+      appearancePayload.custom_bg_color = patch.pageBgColor;
+    }
+    if (typeof patch.cardBgColor === "string") {
+      appearancePayload.custom_card_color = patch.cardBgColor;
+    }
+    if (typeof patch.bodyTextColor === "string") {
+      appearancePayload.custom_text_color = patch.bodyTextColor;
+    }
+
+    if (
+      hasFullAdminAccess &&
+      Object.keys(appearancePayload).length > 0
+    ) {
+      try {
+        const token = await getVerifiedAdminToken();
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch("/api/admin/appearance", {
+          method: "POST",
+          credentials: "include",
+          headers,
+          body: JSON.stringify(appearancePayload),
+        });
+        const data = await res.json().catch(() => null);
+        appearanceOk = Boolean(res.ok && data?.ok);
+        if (appearanceOk && data?.settings && typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("learnsikhi-appearance-updated", {
+              detail: data.settings,
+            })
+          );
+        }
+      } catch {
+        appearanceOk = false;
+      }
+    }
+
+    const fullySaved = ok && appearanceOk;
+    setAdminSaving(
+      fullySaved
+        ? `✓ Saved to Firebase: ${label}`
+        : `✗ Save failed — ${label} was NOT persisted to Firebase`
+    );
     window.setTimeout(() => {
-      setAdminSaving((curr) => (curr === `✓ ${label}` ? null : curr));
-    }, 2500);
+      setAdminSaving((curr) =>
+        curr === `✓ Saved to Firebase: ${label}` ? null : curr
+      );
+    }, 3000);
   };
 
   const runAiArchitect = async (
@@ -216,6 +314,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
       const res = await fetch("/api/ai-architect", {
         method: "POST",
+        credentials: "include",
         headers,
         body: JSON.stringify({
           command: commandText,
@@ -237,7 +336,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
       } | null;
 
       if (!res.ok || !data?.ok) {
-        setAdminSaving(data?.error || "AI Architect request failed");
+        setAdminSaving(
+          `✗ ${data?.error || `AI Architect request failed (HTTP ${res.status})`}`
+        );
         setAiBusy(null);
         return;
       }
@@ -246,8 +347,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
         const applied = await pushAdminCmsPatch(data.updatedStatePatch);
         setAdminSaving(
           applied
-            ? `✓ ${data.summary || "Live layout updated"}`
-            : `Applied locally: ${data.summary || "done"}`
+            ? `✓ Saved to Firebase: ${data.summary || "Live layout updated"}`
+            : `✗ Save failed — ${data.summary || "layout"} was NOT persisted to Firebase`
         );
       } else if (mode === "antigravity-bridge") {
         const copyText = data.wroteTaskFile
@@ -355,6 +456,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
   return (
     <header
+      ref={headerRef}
       style={{
         color: "var(--text-primary)",
       }}

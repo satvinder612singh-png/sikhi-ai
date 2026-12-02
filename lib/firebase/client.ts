@@ -5,8 +5,12 @@ import {
   type FirebaseApp,
   type FirebaseOptions,
 } from "firebase/app";
-import { getAuth, type Auth } from "firebase/auth";
-import { getFirestore, type Firestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
+import {
+  connectFirestoreEmulator,
+  getFirestore,
+  type Firestore,
+} from "firebase/firestore";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
 
 const firebaseConfig: FirebaseOptions = {
@@ -48,11 +52,33 @@ export function getFirebaseApp(): FirebaseApp | null {
   return cachedApp;
 }
 
+let authEmulatorConnected = false;
+let firestoreEmulatorConnected = false;
+
+function shouldUseLocalEmulators(): boolean {
+  if (typeof window === "undefined") return false;
+  if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS !== "1") return false;
+  return (
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "localhost"
+  );
+}
+
 export function getFirebaseAuth(): Auth | null {
   const appInstance = getFirebaseApp();
   if (!appInstance) return null;
   if (!cachedAuth) {
     cachedAuth = getAuth(appInstance);
+  }
+  if (shouldUseLocalEmulators() && !authEmulatorConnected) {
+    try {
+      connectAuthEmulator(cachedAuth, "http://127.0.0.1:9099", {
+        disableWarnings: true,
+      });
+      authEmulatorConnected = true;
+    } catch {
+      // already connected
+    }
   }
   return cachedAuth;
 }
@@ -62,6 +88,14 @@ export function getFirebaseDb(): Firestore | null {
   if (!appInstance) return null;
   if (!cachedDb) {
     cachedDb = getFirestore(appInstance);
+  }
+  if (shouldUseLocalEmulators() && !firestoreEmulatorConnected) {
+    try {
+      connectFirestoreEmulator(cachedDb, "127.0.0.1", 8080);
+      firestoreEmulatorConnected = true;
+    } catch {
+      // already connected
+    }
   }
   return cachedDb;
 }

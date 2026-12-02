@@ -1086,7 +1086,13 @@ export default function AdminCommandCenterPage() {
             {/* ==============================================================
                 SIDEBAR NAVIGATION
             ============================================================== */}
-            <aside className="lg:col-span-3 lg:sticky lg:top-28 space-y-4 min-w-0 max-w-full">
+            <aside
+              style={{
+                top: "calc(var(--site-header-height, 108px) + 16px)",
+                maxHeight: "calc(100vh - var(--site-header-height, 108px) - 32px)",
+              }}
+              className="lg:col-span-3 lg:sticky lg:overflow-y-auto no-scrollbar space-y-4 min-w-0 max-w-full"
+            >
               <div className="theme-card rounded-3xl border p-4 sm:p-5 space-y-4 shadow-sm min-w-0 max-w-full">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
                   <div className="min-w-0">
