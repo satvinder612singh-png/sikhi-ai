@@ -1,0 +1,45 @@
+name: Weekly Website Health & Dependency Audit
+
+on:
+  schedule:
+    # Every Monday at 09:00 UTC (read-only check; never auto-upgrades or auto-deploys)
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-and-audit:
+    name: Uptime Check & High-Severity Dependency Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check LearnSikhi.com health and Gurbani API
+        run: |
+          echo "Checking /api/health..."
+          curl -fsS --max-time 15 https://learnsikhi.com/api/health
+          echo ""
+          echo "Checking /api/banidb?ang=1..."
+          curl -fsS --max-time 15 "https://learnsikhi.com/api/banidb?ang=1" | head -c 300
+          echo ""
+          echo "Checking /api/moderate rejects unauthenticated calls..."
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d '{"text":"probe"}' https://learnsikhi.com/api/moderate)
+          echo "/api/moderate unauth HTTP status: $STATUS"
+          if [ "$STATUS" != "401" ]; then
+            echo "ERROR: Expected 401 on unauthenticated /api/moderate, got $STATUS"
+            exit 1
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Read-only npm audit report (high/critical)
+        continue-on-error: true
+        run: |
+          npm audit --omit=dev --audit-level=high

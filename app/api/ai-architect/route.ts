@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
 import {
   getVerifiedSessionUser,
   isAdminEmail,
   verifyAdminToken,
 } from "@/lib/firebase/admin";
+import { generateWithSequentialFallback } from "@/lib/gemini-client";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -329,7 +331,8 @@ async function queryGeminiArchitect(
   command: string,
   currentPath: string,
   currentSiteState: Record<string, unknown>,
-  registeredNodes: Record<string, RegisteredNodeMeta>
+  registeredNodes: Record<string, RegisteredNodeMeta>,
+  adminEmail: string
 ): Promise<{
   summary: string;
   updatedStatePatch: Record<string, unknown>;
@@ -356,45 +359,25 @@ async function queryGeminiArchitect(
     "Keep antigravityPrompt crisp, file-scoped, actionable Markdown starting with `# Antigravity Task`.",
   ].join("\n");
 
-  const payload = {
-    contents: [
-      {
-        role: "user",
-        parts: [
-          {
-            text: `${systemInstruction}\n\nRoute: ${currentPath}\nAdmin Command: ${command}\nMounted Nodes: ${JSON.stringify(compactNodes)}\nCurrent layoutConfig: ${JSON.stringify(currentSiteState.layoutConfig || {})}`,
-          },
-        ],
-      },
-    ],
-    generationConfig: {
-      temperature: 0.35,
-      responseMimeType: "application/json",
-    },
-  };
+  const quota = await reserveDailyAiQuota({
+    feature: "architect",
+    uid: adminEmail,
+  });
+  if (!quota.allowed) return null;
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14000);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-    const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const seq = await generateWithSequentialFallback({
+      apiKey,
+      contents: `${systemInstruction}\n\nRoute: ${currentPath}\nAdmin Command: ${command}\nMounted Nodes: ${JSON.stringify(compactNodes)}\nCurrent layoutConfig: ${JSON.stringify(currentSiteState.layoutConfig || {})}`,
+      responseMimeType: "application/json",
+      temperature: 0.35,
+      timeoutMs: 14000,
+      maxModelsToTry: 2,
+      onFallbackAttempt: () =>
+        recordExtraAiAttempt({ feature: "architect", uid: adminEmail }),
+    });
+    const rawText = seq?.text || "";
+    if (!rawText) return null;
     const parsed = JSON.parse(rawText) as {
       summary?: unknown;
       updatedStatePatch?: unknown;
@@ -456,7 +439,8 @@ export async function POST(req: Request) {
           command,
           currentPath,
           currentSiteState,
-          registeredNodes
+          registeredNodes,
+          auth.email || "founder"
         )
       : null;
 

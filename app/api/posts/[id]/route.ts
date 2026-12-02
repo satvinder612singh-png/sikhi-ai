@@ -7,6 +7,7 @@ import {
   getVerifiedSessionUser,
   verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
+import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +67,7 @@ export async function DELETE(
         );
       }
       await postRef.delete();
+      invalidatePublicContentCache("sikhinterest", "comments_counts");
 
       if (typeof dedicatedPost.image_url === "string") {
         try {

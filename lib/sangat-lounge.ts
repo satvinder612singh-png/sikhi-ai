@@ -9,6 +9,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { compressUploadImage } from "@/lib/client-image-compress";
 import type { SangatRole } from "@/lib/admin-command";
 
 export const VICHAAR_CHANNELS = [
@@ -172,9 +173,10 @@ export async function uploadLoungeImage(file: File): Promise<string> {
   if (!fbUser) {
     throw new Error("Please sign in to upload an image.");
   }
+  const preparedFile = await compressUploadImage(file, "lounge");
   const idToken = await fbUser.getIdToken();
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", preparedFile);
   formData.append("folder", "lounge");
   formData.append("recordId", `vc-${fbUser.uid.slice(0, 8)}-${Date.now()}`);
 

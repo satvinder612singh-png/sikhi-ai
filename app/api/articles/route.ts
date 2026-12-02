@@ -13,6 +13,11 @@ import {
 } from "@/lib/articles-store";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
+import {
+  getPublicCached,
+  invalidatePublicContentCache,
+  setPublicCached,
+} from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +26,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const statusParam = searchParams.get("status") as ArticleStatus | "all" | null;
   const authorId = searchParams.get("authorId");
+  const limitParam = searchParams.get("limit");
+  const cursorParam = searchParams.get("cursor");
   const { user: currentUser, isAdmin: isSessionAdmin } =
     await getVerifiedSessionUser(req);
   const isAdmin = isSessionAdmin || verifyFounderAdminHeader(req);
@@ -42,25 +49,60 @@ export async function GET(req: Request) {
     ? "published"
     : statusFilter;
 
-  const { articles, backend } = await listArticles({
+  const isPublicPublishedQuery =
+    !currentUser &&
+    !isAdmin &&
+    !authorId &&
+    (!statusParam || statusParam === "published");
+  const pageLimit = limitParam ? Number(limitParam) : 50;
+  const cacheKey = `published:${pageLimit}:${cursorParam || "start"}`;
+
+  if (isPublicPublishedQuery) {
+    const cached = getPublicCached<{
+      ok: true;
+      backend: "firestore";
+      count: number;
+      articles: ArticleRecord[];
+      nextCursor: string | null;
+      hasMore: boolean;
+    }>("articles", cacheKey);
+    if (cached) {
+      return NextResponse.json(cached, {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        },
+      });
+    }
+  }
+
+  const { articles, backend, nextCursor, hasMore } = await listArticles({
     includeAllStatuses,
     status: safeStatus,
     authorId: authorId || undefined,
+    limit: pageLimit,
+    cursor: cursorParam,
   });
 
-  return NextResponse.json(
-    {
-      ok: true,
-      backend,
-      count: articles.length,
-      articles,
+  const payload = {
+    ok: true as const,
+    backend,
+    count: articles.length,
+    articles,
+    nextCursor,
+    hasMore,
+  };
+
+  if (isPublicPublishedQuery) {
+    setPublicCached("articles", cacheKey, payload, 60_000);
+  }
+
+  return NextResponse.json(payload, {
+    headers: {
+      "Cache-Control": isPublicPublishedQuery
+        ? "public, s-maxage=30, stale-while-revalidate=60"
+        : "private, no-store, no-cache, must-revalidate",
     },
-    {
-      headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate",
-      },
-    }
-  );
+  });
 }
 
 export async function POST(req: Request) {
@@ -386,6 +428,7 @@ export async function DELETE(req: Request) {
     );
   }
 
+  invalidatePublicContentCache("articles", "comments_counts");
   const res = await wipeAllArticlesAndFeeds();
   try {
     revalidatePath("/articles");

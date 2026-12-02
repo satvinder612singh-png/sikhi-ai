@@ -7,6 +7,11 @@ import {
   serializeTimestamp,
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
+import {
+  getPublicCached,
+  invalidatePublicContentCache,
+  setPublicCached,
+} from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -63,13 +68,38 @@ export async function GET(req: NextRequest) {
   const { db } = getSafeAdminDb();
 
   if (countsOnly) {
+    const cachedCounts = getPublicCached<Record<string, number>>(
+      "comments_counts",
+      "all"
+    );
+    if (cachedCounts) {
+      return NextResponse.json(
+        { ok: true, counts: cachedCounts },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+          },
+        }
+      );
+    }
+
     const counts: Record<string, number> = {};
     if (db) {
       try {
-        // Read denormalized comments_count from articles & sikhinterest_posts first
+        // Bounded reads on recent published articles & SikhInterest posts
         const [articlesSnap, postsSnap] = await Promise.all([
-          db.collection("articles").select("comments_count").get(),
-          db.collection("sikhinterest_posts").select("comments_count").get(),
+          db
+            .collection("articles")
+            .orderBy("created_at", "desc")
+            .limit(100)
+            .select("comments_count")
+            .get(),
+          db
+            .collection("sikhinterest_posts")
+            .orderBy("created_at", "desc")
+            .limit(100)
+            .select("comments_count")
+            .get(),
         ]);
         for (const doc of articlesSnap.docs) {
           const c = Number(doc.data()?.comments_count || 0);
@@ -79,13 +109,18 @@ export async function GET(req: NextRequest) {
           const c = Number(doc.data()?.comments_count || 0);
           if (c > 0) counts[doc.id] = c;
         }
+        setPublicCached("comments_counts", "all", counts, 30_000);
       } catch {
         // Non-fatal
       }
     }
     return NextResponse.json(
       { ok: true, counts },
-      { headers: { "Cache-Control": "no-store, max-age=0" } }
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
+        },
+      }
     );
   }
 

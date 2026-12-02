@@ -8,6 +8,7 @@ import {
   SIKHI_SOURCES,
 } from "@/lib/deepseek";
 import { MAX_PROMPT, MIN_PROMPT } from "@/lib/answer";
+import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -95,9 +96,30 @@ export async function POST(req: NextRequest) {
     return fail("NO_API_KEY", "Add GEMINI_API_KEY to your .env.local file.");
   }
 
+  const clientIp = getClientIp(req);
+  const quota = await reserveDailyAiQuota({
+    feature: "ask",
+    uid: user?.id ?? null,
+    ip: clientIp,
+  });
+
   try {
-    const result = await generateAnswer(apiKey, rawQuestion.trim());
-    return Response.json(result, { status: 200 });
+    // Only cache eligible unauthenticated/public questions; never cache personal authenticated queries
+    const result = await generateAnswer(apiKey, trimmedQuestion, {
+      allowPublicCache: !user,
+      forceLocalFallback: !quota.allowed,
+      fallbackReason: !quota.allowed ? "daily quota reached" : undefined,
+      onFallbackAttempt: () =>
+        recordExtraAiAttempt({
+          feature: "ask",
+          uid: user?.id ?? null,
+          ip: clientIp,
+        }),
+    });
+    return Response.json(result, {
+      status: 200,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (err) {
     const e = classify(err);
     return fail(e.code, e.message);

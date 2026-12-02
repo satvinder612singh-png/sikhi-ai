@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import type {
   GameType,
   LearnerAgeGroup,
@@ -11,11 +10,24 @@ import {
   type GeneratedQuizQuestion,
   type GeneratedScenarioItem,
 } from "@/lib/games-fallback-bank";
+import { recordExtraAiAttempt, reserveDailyAiQuota } from "@/lib/ai-quota";
+import { BoundedTtlCache } from "@/lib/bounded-cache";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import { generateWithSequentialFallback } from "@/lib/gemini-client";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const QUIZ_PROMPT_VERSION = "quiz-v2-seq";
+const dailyQuizCache = new BoundedTtlCache<{
+  pairs?: GeneratedMatchPair[];
+  questions?: GeneratedQuizQuestion[];
+  scenarios?: GeneratedScenarioItem[];
+}>({
+  maxEntries: 120,
+  defaultTtlMs: 6 * 60 * 60 * 1000, // 6 hours
+});
 
 interface GenerateQuizRequest {
   ageGroup?: LearnerAgeGroup;
@@ -566,6 +578,32 @@ export async function POST(req: Request) {
     );
   }
 
+  const isDailyCacheEligible =
+    roundNumber === 1 && excludeTopics.length === 0;
+  const dailyCacheKey = isDailyCacheEligible
+    ? `${QUIZ_PROMPT_VERSION}:${dateSeed}:${ageGroup}:${knowledgeLevel}:${gameType}`
+    : null;
+
+  if (dailyCacheKey) {
+    const cachedDaily = dailyQuizCache.get(dailyCacheKey);
+    if (cachedDaily) {
+      return NextResponse.json(
+        {
+          ok: true,
+          source: "gemini-cached",
+          cached: true,
+          ageGroup,
+          knowledgeLevel,
+          gameType,
+          dateSeed,
+          roundNumber,
+          ...cachedDaily,
+        },
+        { headers }
+      );
+    }
+  }
+
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return NextResponse.json(
@@ -583,8 +621,29 @@ export async function POST(req: Request) {
     );
   }
 
+  const clientIp = getClientIp(req);
+  const quota = await reserveDailyAiQuota({
+    feature: "quiz",
+    uid: user?.id ?? null,
+    ip: clientIp,
+  });
+  if (!quota.allowed) {
+    return NextResponse.json(
+      {
+        ok: true,
+        source: "fallback-quota",
+        ageGroup,
+        knowledgeLevel,
+        gameType,
+        dateSeed,
+        roundNumber,
+        ...buildFallbackPayload(gameType, ageGroup, knowledgeLevel, seed + roundNumber * 97),
+      },
+      { headers }
+    );
+  }
+
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const prompt = buildGameTypePrompt(
       gameType,
       ageGroup,
@@ -595,44 +654,51 @@ export async function POST(req: Request) {
       excludeTopics
     );
 
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          temperature: Math.min(0.9, 0.65 + (roundNumber - 1) * 0.05),
-        },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Gemini game generation timeout")), 9500)
-      ),
-    ]);
+    const seq = await generateWithSequentialFallback({
+      apiKey,
+      contents: prompt,
+      responseMimeType: "application/json",
+      temperature: Math.min(0.9, 0.65 + (roundNumber - 1) * 0.05),
+      timeoutMs: 9500,
+      maxModelsToTry: 2,
+      onFallbackAttempt: () =>
+        recordExtraAiAttempt({
+          feature: "quiz",
+          uid: user?.id ?? null,
+          ip: clientIp,
+        }),
+    });
 
-    const rawText = (response.text || "").trim();
+    const rawText = (seq?.text || "").trim();
     const cleaned = rawText
       .replace(/^```json\s*/i, "")
       .replace(/^```\s*/i, "")
       .replace(/\s*```$/, "")
       .trim();
 
-    const parsed = JSON.parse(cleaned) as Record<string, unknown>;
-    const shaped = validateAndShapeResponse(gameType, parsed, seed);
+    if (cleaned) {
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+      const shaped = validateAndShapeResponse(gameType, parsed, seed);
 
-    if (shaped) {
-      return NextResponse.json(
-        {
-          ok: true,
-          source: "gemini",
-          ageGroup,
-          knowledgeLevel,
-          gameType,
-          dateSeed,
-          roundNumber,
-          ...shaped,
-        },
-        { headers }
-      );
+      if (shaped) {
+        if (dailyCacheKey) {
+          dailyQuizCache.set(dailyCacheKey, shaped);
+        }
+        return NextResponse.json(
+          {
+            ok: true,
+            source: "gemini",
+            model: seq?.model,
+            ageGroup,
+            knowledgeLevel,
+            gameType,
+            dateSeed,
+            roundNumber,
+            ...shaped,
+          },
+          { headers }
+        );
+      }
     }
   } catch (err) {
     console.warn("[/api/generate-quiz] Falling back to tier-matched local bank:", err);
