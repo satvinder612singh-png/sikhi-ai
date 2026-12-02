@@ -94,9 +94,11 @@ export function AuthProvider({
           const idToken = await fbUser.getIdToken();
           await fetch("/api/auth/session", {
             method: "POST",
+            credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ idToken }),
           });
+          window.dispatchEvent(new Event("learnsikhi-session-synced"));
         } catch {
           // Ignore transient session sync failures
         }

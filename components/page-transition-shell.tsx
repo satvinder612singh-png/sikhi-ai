@@ -4,60 +4,73 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { FUTURISTIC_EASE } from "@/lib/motion-presets";
+import { SITE_APPEARANCE_UPDATED_EVENT } from "@/components/site-appearance-provider";
+
+type TransitionMode = "fade" | "slide" | "none";
+
+function readTransitionMode(): TransitionMode {
+  if (typeof document === "undefined") return "fade";
+  const attr = document.documentElement.getAttribute("data-page-transition");
+  if (attr === "slide" || attr === "none" || attr === "fade") return attr;
+  return "fade";
+}
 
 function PageTransitionInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const prefersReducedMotion = useReducedMotion();
 
-  // Keep initial SSR & hydration completely static (initial={false}) so there
-  // is zero flash, zero hydration mismatch, and zero unnecessary remount.
   const [hasHydrated, setHasHydrated] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [mode, setMode] = useState<TransitionMode>("fade");
 
   useEffect(() => {
     setHasHydrated(true);
+    setMode(readTransitionMode());
+    const onUpdated = () => setMode(readTransitionMode());
+    window.addEventListener(SITE_APPEARANCE_UPDATED_EVENT, onUpdated);
+    return () => {
+      window.removeEventListener(SITE_APPEARANCE_UPDATED_EVENT, onUpdated);
+    };
   }, []);
 
-  const enterInitial = !hasHydrated
+  const disableMotion = !hasHydrated || prefersReducedMotion || mode === "none";
+
+  const enterInitial = disableMotion
     ? false
-    : prefersReducedMotion
-      ? { opacity: 0.01 }
-      : { opacity: 0, y: 8, scale: 0.996 };
+    : mode === "slide"
+      ? { opacity: 0, y: 12, scale: 0.994 }
+      : { opacity: 0 };
 
   return (
     <motion.div
       key={pathname}
       initial={enterInitial}
       animate={
-        !hasHydrated
+        disableMotion
           ? { opacity: 1 }
-          : prefersReducedMotion
-            ? { opacity: 1 }
-            : {
-                opacity: 1,
-                y: 0,
-                scale: 1,
-                transitionEnd: {
-                  transform: "none",
-                },
-              }
+          : {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              transitionEnd: {
+                transform: "none",
+              },
+            }
       }
       transition={
-        prefersReducedMotion
-          ? { duration: 0.12, ease: "easeOut" }
+        disableMotion
+          ? { duration: 0 }
           : {
-              duration: 0.22,
+              duration: mode === "slide" ? 0.24 : 0.16,
               ease: FUTURISTIC_EASE,
             }
       }
       onAnimationStart={() => {
-        if (hasHydrated && !prefersReducedMotion) {
-          setIsTransitioning(true);
-        }
+        if (!disableMotion) setIsTransitioning(true);
       }}
       onAnimationComplete={() => setIsTransitioning(false)}
       style={
-        isTransitioning && !prefersReducedMotion
+        isTransitioning && !disableMotion
           ? { willChange: "transform, opacity" }
           : undefined
       }
@@ -68,9 +81,8 @@ function PageTransitionInner({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Global MotionConfig (`reducedMotion="user"`) + GPU-composited route transitions.
- * Preserves `position: sticky` headers and `position: fixed` modals by clearing
- * `transform` and `will-change` as soon as the transition settles.
+ * Global MotionConfig (`reducedMotion="user"`) + GPU-composited route transitions
+ * governed by `site_settings/appearance.page_transition` (`fade` | `slide` | `none`).
  */
 export function PageTransitionShell({
   children,
@@ -83,5 +95,3 @@ export function PageTransitionShell({
     </MotionConfig>
   );
 }
-
-export default PageTransitionShell;

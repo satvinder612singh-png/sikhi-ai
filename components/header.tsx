@@ -335,25 +335,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
     };
   }, [hasFullAdminAccess, canLiveEdit, liveEditMode]);
 
-  useEffect(() => {
-    try {
-      const manualOverride = window.localStorage.getItem(VISITOR_THEME_KEY);
-      if (manualOverride) return;
-      const cfg = cms.layoutConfig as {
-        defaultSiteTheme?: string;
-        pageBgColor?: string;
-      };
-      const targetTheme = resolveDefaultThemeId(cfg?.defaultSiteTheme, cfg?.pageBgColor);
-      if (targetTheme) {
-        document.documentElement.setAttribute("data-theme", targetTheme);
-        const isDark = targetTheme === "indigo" || targetTheme === "obsidian";
-        document.documentElement.classList.toggle("dark", isDark);
-        document.documentElement.style.colorScheme = isDark ? "dark" : "light";
-      }
-    } catch {
-      // ignore DOM/storage errors
-    }
-  }, [cms.layoutConfig]);
+  // Theme is governed by SiteAppearanceProvider (site default) and ThemeSwitcher (user preference).
+  // Removed duplicate competing cms.layoutConfig.defaultSiteTheme DOM mutation here to eliminate
+  // race conditions and light/dark flashes.
 
   const handleSignOut = async () => {
     clearAdminAuthTokens();
@@ -521,7 +505,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
       >
         <nav
           aria-label="Primary"
-          className="mx-auto flex w-full max-w-7xl min-w-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 lg:px-5"
+          className="mx-auto flex w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 lg:px-5"
         >
           <div className="shrink-0">
             <AdaptiveBrandPill
@@ -530,7 +514,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             />
           </div>
 
-        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0">
+        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
           {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
@@ -539,7 +523,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   href={l.href}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
-                  className={`relative block whitespace-nowrap rounded-lg px-1.5 xl:px-2 2xl:px-2.5 py-1.5 text-[13px] 2xl:text-sm transition hover:bg-black/5 ${
+                  className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-xs 2xl:text-[13px] transition hover:bg-black/5 ${
                     active ? "font-bold" : "font-medium opacity-85 hover:opacity-100"
                   } ${focusRing}`}
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
@@ -680,7 +664,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
           ) : (
             <Link
               href="/login"
-              style={{ backgroundColor: "var(--accent-primary)", color: "#FFFFFF" }}
+              style={{
+                backgroundColor: "var(--accent-primary)",
+                color: "var(--cta-text)",
+              }}
               className={`shrink-0 whitespace-nowrap rounded-full px-3.5 2xl:px-4 py-1.5 text-xs font-bold shadow-sm transition hover:brightness-105 ${focusRing}`}
             >
               Sign in

@@ -812,7 +812,7 @@ export function SevaConcierge() {
         bottom: anyMiniPlayerVisible ? "96px" : "20px",
         zIndex: 55,
       }}
-      className="dark-surface right-3 sm:right-6 transition-[bottom] duration-300 ease-out"
+      className="khoj-ai-floating-shell dark-surface right-3 sm:right-6 transition-[bottom,right] duration-300 ease-out"
     >
       <AnimatePresence mode="wait">
         {open ? (
