@@ -750,6 +750,15 @@ export default function GranthsAndKirtanPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isSubmitApprovalOpen]);
 
+  useEffect(() => {
+    if (!selectedGranth) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedGranth]);
+
   const filteredRaags = useMemo(() => {
     const q = raagSearch.trim().toLowerCase();
     return SGGS_31_RAAGS.filter((r) => {
@@ -2276,15 +2285,15 @@ export default function GranthsAndKirtanPage() {
               role="dialog"
               aria-modal="true"
               aria-label={selectedGranth.title}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-sm overflow-y-auto"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-sm overflow-hidden"
             >
               <div
-                className={`glass-modal relative w-full ${
-                  isFullscreenModal ? "max-w-[98vw] min-h-[94vh]" : "max-w-6xl"
-                } rounded-3xl border-2 border-[#C59B27] p-5 sm:p-7 space-y-5 my-4`}
+                className={`glass-modal relative w-full max-w-[95vw] max-h-[90dvh] flex flex-col overflow-hidden ${
+                  isFullscreenModal ? "h-[90dvh]" : "lg:max-w-6xl"
+                } rounded-3xl border-2 border-[#C59B27] p-4 sm:p-6`}
               >
-                {/* Modal Top Bar */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--card-border)] pb-4">
+                {/* Modal Top Bar (always visible) */}
+              <div className="shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[var(--card-border)] pb-3 sm:pb-4">
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent-text)]">
                     {selectedGranth.category} • {selectedGranth.volumesCount}
@@ -2350,11 +2359,13 @@ export default function GranthsAndKirtanPage() {
                 </div>
               </div>
 
+              {/* Scrollable Reading Content Area */}
+              <div className="flex-1 min-h-0 overflow-y-auto pt-4 pr-1">
               {/* ============================================================
                   MODE 1: INTERACTIVE ARCHIVE.ORG BOOKREADER THEATER (?ui=embed#mode/2up)
               ============================================================ */}
               {modalMode === "bookreader" && (
-                <div className="space-y-4">
+                <div className="flex flex-col h-full space-y-3">
                   {/* Edition / Volume Switcher if multiple editions exist */}
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex flex-wrap gap-2">
@@ -2388,8 +2399,8 @@ export default function GranthsAndKirtanPage() {
                     </a>
                   </div>
 
-                  {/* Full-Height 75vh Interactive BookReader Container */}
-                  <div className="w-full h-[75vh] rounded-2xl overflow-hidden border-2 border-[#C59B27]/60 bg-[#0F172A] shadow-inner">
+                  {/* Interactive BookReader Container */}
+                  <div className="w-full h-[60dvh] sm:h-[66dvh] min-h-[320px] flex-1 rounded-2xl overflow-hidden border-2 border-[#C59B27]/60 bg-[#0F172A] shadow-inner">
                     <iframe
                       key={
                         selectedGranth.editions[selectedEditionIdx]?.embedUrl ||
@@ -2505,7 +2516,7 @@ export default function GranthsAndKirtanPage() {
                           label={`Listen to Ang ${activeAng}`}
                           className="mb-3"
                         />
-                        <div className="max-h-[55vh] overflow-y-auto space-y-4 pr-2">
+                        <div className="space-y-4">
                           {angVerses.map((v) => (
                             <div
                               key={v.verseId}
@@ -2662,6 +2673,7 @@ export default function GranthsAndKirtanPage() {
                   </div>
                 </div>
               )}
+              </div>
 
               {/* Modal Footer */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#C59B27]/30">
