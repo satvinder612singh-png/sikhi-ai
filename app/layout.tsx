@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter, Noto_Sans_Gurmukhi } from "next/font/google";
+import localFont from "next/font/local";
 import { AuthProvider } from "@/components/auth-provider";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteAppearanceProvider } from "@/components/site-appearance-provider";
@@ -14,21 +14,43 @@ import { WelcomeOnboardingModal } from "@/components/social/welcome-onboarding-m
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
 
-const serif = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+const serif = localFont({
+  src: [
+    {
+      path: "./fonts/cormorant-garamond-latin-500.woff2",
+      weight: "500",
+      style: "normal",
+    },
+    {
+      path: "./fonts/cormorant-garamond-latin-600.woff2",
+      weight: "600",
+      style: "normal",
+    },
+    {
+      path: "./fonts/cormorant-garamond-latin-700.woff2",
+      weight: "700",
+      style: "normal",
+    },
+  ],
   variable: "--font-serif",
   display: "swap",
+  fallback: ["Georgia", "Times New Roman", "serif"],
 });
-const sans = Inter({
-  subsets: ["latin"],
+const sans = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-sans",
   display: "swap",
+  fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
-const gurmukhi = Noto_Sans_Gurmukhi({
-  subsets: ["gurmukhi"],
+const gurmukhi = localFont({
+  src: "./fonts/noto-sans-gurmukhi-gurmukhi-wght-normal.woff2",
+  weight: "100 900",
+  style: "normal",
   variable: "--font-gurmukhi",
   display: "swap",
+  fallback: ["Noto Sans Gurmukhi", "Raavi", "sans-serif"],
 });
 
 export const metadata: Metadata = {
