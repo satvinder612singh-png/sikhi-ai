@@ -5,8 +5,6 @@ import { getDownloadURL } from "firebase-admin/storage";
 import {
   getSafeAdminDb,
   getVerifiedUserWithRole,
-  verifyFounderAdminHeader,
-  writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import {
   addCacheEpochBumpToBatch,
@@ -24,6 +22,7 @@ import {
   sanitizeAudioSlug,
 } from "@/lib/kirtan-storage";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { addKirtanAudit, canManageKirtan, isApprovedKirtanSource, KirtanActionError, reserveKirtanPublication } from "@/lib/kirtan-management";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -43,7 +42,7 @@ function computeFingerprint(
 /**
  * POST /api/kirtan-upload
  * Server-proxy upload fallback (up to 28 MiB due to Cloud Run's 32 MiB HTTP body limit).
- * Larger files (up to 80 MiB) use direct private-staged Firebase Storage resumable uploads
+ * Larger files (up to 80 MiB) use bounded chunk uploads to private Firebase Storage
  * followed by verified server promotion via `POST /api/kirtan-tracks`.
  *
  * Uses a two-phase publication lifecycle (`pending_publication` -> verified upload ->
@@ -51,17 +50,10 @@ function computeFingerprint(
  * if Firestore publication fails.
  */
 export async function POST(req: Request) {
-  const isHeaderAdmin = verifyFounderAdminHeader(req);
   const auth = await getVerifiedUserWithRole(req);
-  const isAuthorized = isHeaderAdmin || auth.isAdmin || auth.isModerator;
-
-  if (!isAuthorized) {
+  if (!auth.user || !canManageKirtan(auth)) {
     return NextResponse.json(
-      {
-        error: auth.user
-          ? "Only verified Founders and Sevadars can upload Kirtan tracks."
-          : "Sign in with a verified Founder or Sevadar account to upload Kirtan.",
-      },
+      { error: "Verified Kirtan management access required." },
       { status: auth.user ? 403 : 401 }
     );
   }
@@ -129,7 +121,7 @@ export async function POST(req: Request) {
       .where("idempotency_key", "==", idempotencyKey)
       .limit(1)
       .get();
-    if (!existing.empty && existing.docs[0].data()?.status === "published") {
+    if (!existing.empty && existing.docs[0].data()?.status === "published" && existing.docs[0].data()?.uploaded_by_uid === auth.user.id) {
       const d = existing.docs[0].data();
       return NextResponse.json({
         ok: true,
@@ -164,7 +156,7 @@ export async function POST(req: Request) {
     if (file.size > KIRTAN_SERVER_PROXY_MAX_BYTES) {
       return NextResponse.json(
         {
-          error: `File exceeds the ${Math.round(KIRTAN_SERVER_PROXY_MAX_BYTES / (1024 * 1024))} MB server-proxy fallback limit. Use the Admin Kirtan Manager direct resumable upload (supports up to 80 MB).`,
+          error: `File exceeds the ${Math.round(KIRTAN_SERVER_PROXY_MAX_BYTES / (1024 * 1024))} MB server-proxy fallback limit. Use the Admin Kirtan Library private upload (supports up to 80 MB).`,
         },
         { status: 413 }
       );
@@ -207,25 +199,9 @@ export async function POST(req: Request) {
     fileSizeBytes = fileBuffer.length;
     sourceKind = "firebase_storage";
 
-    // Server-side content hash duplicate check before writing to Storage
-    const existingHash = await db
-      .collection("kirtan_tracks")
-      .where("content_sha256", "==", contentSha256)
-      .limit(1)
-      .get();
-    if (!existingHash.empty) {
-      return NextResponse.json(
-        {
-          error:
-            "An identical audio recording (matching server SHA-256 fingerprint) already exists in the Kirtan library.",
-          existingId: existingHash.docs[0].id,
-        },
-        { status: 409 }
-      );
-    }
   } else if (directUrl) {
     const safe = sanitizeSafeExternalUrl(directUrl);
-    if (!safe) {
+    if (!safe || !isApprovedKirtanSource(safe)) {
       return NextResponse.json(
         { error: "Invalid streaming audio URL." },
         { status: 400 }
@@ -254,6 +230,8 @@ export async function POST(req: Request) {
   const actorName = auth.user?.email || auth.user?.id || "Founder";
   let uploadedStoragePath: string | null = null;
   let bucketName = "kirtan-audio";
+  let pendingCreated = false;
+  let published = false;
 
   try {
     const classification = await classifyKirtanTrack({
@@ -263,7 +241,7 @@ export async function POST(req: Request) {
     });
 
     // Phase 1: Write pending_publication Firestore doc (invisible to public visitors)
-    await docRef.create({
+    await reserveKirtanPublication(docRef, {
       id,
       title: finalTitle,
       gurmukhi_title: rawGurmukhi || classification.gurmukhiText || null,
@@ -300,6 +278,8 @@ export async function POST(req: Request) {
       updated_at: now,
     });
 
+    pendingCreated = true;
+
     // Phase 2: Persist verified bytes to Storage (if file upload)
     let publicUrl = externalSafeUrl;
     if (fileBuffer) {
@@ -314,7 +294,7 @@ export async function POST(req: Request) {
         resumable: false,
         metadata: {
           contentType: mimeType || "audio/mpeg",
-          cacheControl: "public, max-age=3600",
+          cacheControl: "public, max-age=0, must-revalidate",
           metadata: {
             firebaseStorageDownloadTokens: downloadToken,
             trackId: id,
@@ -341,6 +321,12 @@ export async function POST(req: Request) {
       publicUrl,
       uploadedStoragePath
     );
+    const latest = await getVerifiedUserWithRole(req);
+    if (!canManageKirtan(latest) || latest.user?.id !== auth.user.id) {
+      if (uploadedStoragePath) await deleteStorageObjectQuietly(uploadedStoragePath);
+      await docRef.update({ status: "failed", updated_at: Timestamp.now() });
+      return NextResponse.json({ error: "Your Kirtan management access has changed." }, { status: 403 });
+    }
     const batch = db.batch();
     batch.set(
       docRef,
@@ -353,8 +339,10 @@ export async function POST(req: Request) {
       },
       { merge: true }
     );
+    addKirtanAudit(db, batch, latest, "uploaded", id, `Uploaded & published "${finalTitle}" by ${rawRagi} (${classification.confidence} BaniDB match)`);
     addCacheEpochBumpToBatch(db, batch, "kirtan");
     await batch.commit();
+    published = true;
     clearLocalPublicContentCache("kirtan");
 
     const verifiedSnap = await docRef.get();
@@ -362,16 +350,7 @@ export async function POST(req: Request) {
       throw new Error("Could not confirm published Kirtan track in Firestore.");
     }
 
-    await writeServerModerationLog({
-      action: "kirtan_track_uploaded",
-      targetType: "kirtan_tracks",
-      targetId: id,
-      reason: `Uploaded & published "${finalTitle}" by ${rawRagi} (${classification.confidence} BaniDB match)`,
-      moderatorUid: auth.user?.id || "header-admin",
-      moderatorName: actorName,
-      moderatorRole: auth.role || "founder",
-      reversible: true,
-    });
+
 
     const finalData = verifiedSnap.data() as Record<string, unknown>;
     return NextResponse.json(
@@ -391,11 +370,14 @@ export async function POST(req: Request) {
       { status: 201 }
     );
   } catch (err) {
+    if (err instanceof KirtanActionError) {
+      return NextResponse.json({ ok: false, error: err.message }, { status: err.status });
+    }
     // Compensating rollback: delete any public object created before failure
-    if (uploadedStoragePath) {
+    if (uploadedStoragePath && !published) {
       await deleteStorageObjectQuietly(uploadedStoragePath);
     }
-    await docRef
+    if (pendingCreated && !published) await docRef
       .set({ status: "failed", audio_url: "", updated_at: Timestamp.now() }, { merge: true })
       .catch(() => {});
 

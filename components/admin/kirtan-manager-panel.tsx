@@ -2,12 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  deleteObject,
-  ref as storageRef,
-  uploadBytesResumable,
-  type UploadTask,
-} from "firebase/storage";
-import {
   CheckCircle2,
   Eye,
   EyeOff,
@@ -25,7 +19,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { getFirebaseAuth, getFirebaseStorage } from "@/lib/firebase/client";
+import { ModalPortal } from "@/components/ui/modal-portal";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import {
   AUDIO_FOCUS_EVENT,
   KIRTAN_CATALOG_UPDATED_EVENT,
@@ -38,6 +33,8 @@ import type {
   BaniDbShabadCandidate,
   KirtanClassificationResult,
 } from "@/lib/kirtan-classifier";
+
+const trackActionClass = "inline-flex min-h-10 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-bold hover:border-[var(--accent-primary)] focus-visible:outline focus-visible:outline-2 disabled:opacity-50";
 
 const MAX_BATCH_FILES = 10;
 const MAX_RESUMABLE_BYTES = 80 * 1024 * 1024; // 80 MiB per file
@@ -87,17 +84,6 @@ function parseFilenameHint(name: string): { title: string; artist: string } {
   return { artist: "Hazoori Ragi Jatha", title: stem || "Sacred Shabad Kirtan" };
 }
 
-function sanitizeSlug(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/\.[^/.]+$/, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 64) || "kirtan-shabad"
-  );
-}
-
 async function buildAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {};
   const auth = getFirebaseAuth();
@@ -112,7 +98,73 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-export function KirtanManagerPanel() {
+async function uploadPrivateAudio(
+  file: File,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+  onProgress: (percent: number) => void
+): Promise<string> {
+  const endpoint = "/api/kirtan-tracks/staging";
+  const options = { credentials: "include" as const, headers, signal };
+  async function read(response: Response) {
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || "Private audio staging is unavailable.");
+    return data;
+  }
+  const session = await read(await fetch(endpoint, {
+    ...options,
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ file_name: file.name, size: file.size }),
+  }));
+  if (!session?.id || !Number.isInteger(session.chunkBytes) || session.chunkBytes < 1) {
+    throw new Error("Could not start private upload.");
+  }
+  const uploadUrl = `${endpoint}?id=${encodeURIComponent(session.id)}`;
+  for (let offset = 0, index = 0; offset < file.size; offset += session.chunkBytes, index++) {
+    const end = Math.min(file.size, offset + session.chunkBytes);
+    const response = await fetch(`${uploadUrl}&chunk=${index}`, {
+      ...options,
+      method: "PUT",
+      body: file.slice(offset, end),
+    });
+    await read(response);
+    onProgress(Math.round(88 * end / file.size));
+  }
+  const result = await read(await fetch(uploadUrl, { ...options, method: "PATCH" }));
+  if (!result?.staging_path) throw new Error("Could not complete private upload.");
+  return result.staging_path;
+}
+
+function KirtanDialog({ label, close, busy, children }: {
+  label: string;
+  close: () => void;
+  busy: boolean;
+  children: React.ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={label}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-0 text-[var(--text-primary)] backdrop:bg-black/70"
+      onCancel={(event) => { event.preventDefault(); if (!busy) close(); }}
+    >
+      {children}
+    </dialog>
+  );
+}
+
+export function KirtanManagerPanel({ canCleanStaging, canPermanentlyDelete }: {
+  canCleanStaging: boolean;
+  canPermanentlyDelete: boolean;
+}) {
   const [tracks, setTracks] = useState<KirtanCatalogTrackRecord[]>([]);
   const [storageSummary, setStorageSummary] =
     useState<KirtanStorageSummary | null>(null);
@@ -132,7 +184,7 @@ export function KirtanManagerPanel() {
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
   const [defaultPlaylist, setDefaultPlaylist] = useState("");
   const [batchRunning, setBatchRunning] = useState(false);
-  const activeTasksRef = useRef<Map<string, UploadTask>>(new Map());
+  const activeTasksRef = useRef<Map<string, AbortController>>(new Map());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // External / Drive URL form state
@@ -156,6 +208,12 @@ export function KirtanManagerPanel() {
     useState<KirtanCatalogTrackRecord | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [busyTrackId, setBusyTrackId] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState<KirtanCatalogTrackRecord | null>(null);
+  const [replacementFile, setReplacementFile] = useState<File | null>(null);
+  const [replacementRights, setReplacementRights] = useState(false);
+  const [replacementError, setReplacementError] = useState<string | null>(null);
+  const [replacementProgress, setReplacementProgress] = useState<number | null>(null);
 
   // Preview audio state (single isolated instance)
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -217,6 +275,7 @@ export function KirtanManagerPanel() {
     return () => {
       window.removeEventListener(AUDIO_FOCUS_EVENT, onAudioFocus);
       previewAudioRef.current?.pause();
+      activeTasksRef.current.forEach((task) => task.abort());
     };
   }, []);
 
@@ -302,20 +361,13 @@ export function KirtanManagerPanel() {
   const cancelQueueItem = (localId: string) => {
     const task = activeTasksRef.current.get(localId);
     if (task) {
-      task.cancel();
+      task.abort();
       activeTasksRef.current.delete(localId);
-    }
-    const existing = queue.find((q) => q.localId === localId);
-    if (existing?.stagedPath) {
-      const storage = getFirebaseStorage();
-      if (storage) {
-        void deleteObject(storageRef(storage, existing.stagedPath)).catch(() => {});
-      }
     }
     updateQueueItem(localId, {
       status: "cancelled",
       stagedPath: undefined,
-      error: "Upload cancelled and private staged file cleaned up.",
+      error: "Upload cancelled.",
     });
   };
 
@@ -374,41 +426,15 @@ export function KirtanManagerPanel() {
         error: undefined,
       });
 
-      const storage = getFirebaseStorage();
-      const fbUser = getFirebaseAuth()?.currentUser;
       const headers = await buildAuthHeaders();
-
-      // Primary path: direct resumable upload into PRIVATE `/kirtan-staging/{uid}/...`
-      // followed by server-side verification, SHA-256 duplicate check, and explicit promotion.
-      if (storage && fbUser?.uid) {
+      if (getFirebaseAuth()?.currentUser) {
+        const controller = new AbortController();
+        activeTasksRef.current.set(item.localId, controller);
         try {
           let stagedPath = item.stagedPath;
           if (!stagedPath) {
-            stagedPath = `kirtan-staging/${fbUser.uid}/${item.idempotencyKey}-${sanitizeSlug(item.title || item.file.name)}.${safeExt}`;
-            const fileRef = storageRef(storage, stagedPath);
-            const task = uploadBytesResumable(fileRef, item.file, {
-              contentType: mimeType,
-              customMetadata: {
-                ownerUid: fbUser.uid,
-                uploadId: item.idempotencyKey,
-              },
-            });
-            activeTasksRef.current.set(item.localId, task);
-
-            await new Promise<void>((resolve, reject) => {
-              task.on(
-                "state_changed",
-                (snap) => {
-                  const pct = snap.totalBytes
-                    ? Math.round((snap.bytesTransferred / snap.totalBytes) * 88)
-                    : 10;
-                  updateQueueItem(item.localId, { progress: Math.max(5, pct) });
-                },
-                (err) => reject(err),
-                () => resolve()
-              );
-            });
-            activeTasksRef.current.delete(item.localId);
+            stagedPath = await uploadPrivateAudio(item.file, headers, controller.signal,
+              (progress) => updateQueueItem(item.localId, { progress }));
             updateQueueItem(item.localId, { stagedPath, progress: 90 });
           }
 
@@ -418,6 +444,7 @@ export function KirtanManagerPanel() {
           });
 
           const res = await fetch("/api/kirtan-tracks", {
+            signal: controller.signal,
             method: "POST",
             credentials: "include",
             headers: {
@@ -467,7 +494,7 @@ export function KirtanManagerPanel() {
         } catch (err) {
           activeTasksRef.current.delete(item.localId);
           const msg = err instanceof Error ? err.message : "Upload failed.";
-          if (msg.toLowerCase().includes("canceled")) {
+          if (controller.signal.aborted) {
             updateQueueItem(item.localId, {
               status: "cancelled",
               error: "Upload cancelled.",
@@ -478,10 +505,12 @@ export function KirtanManagerPanel() {
           if (item.file.size > 28 * 1024 * 1024) {
             updateQueueItem(item.localId, {
               status: "error",
-              error: `Direct resumable staging failed: ${msg}`,
+              error: `Private staging failed: ${msg}`,
             });
             return;
           }
+        } finally {
+          activeTasksRef.current.delete(item.localId);
         }
       }
 
@@ -544,7 +573,7 @@ export function KirtanManagerPanel() {
     const runnable = queue.filter(
       (q) => q.status === "queued" || q.status === "error" || q.status === "cancelled"
     );
-    if (runnable.length === 0) return;
+    if (runnable.length === 0 || batchExceedsLimit || batchRunning) return;
     setBatchRunning(true);
     setStatusNotice(null);
     for (const item of runnable) {
@@ -649,28 +678,84 @@ export function KirtanManagerPanel() {
     }
   };
 
-  const handleToggleVisibility = async (track: KirtanCatalogTrackRecord) => {
+  const runTrackAction = async (track: KirtanCatalogTrackRecord, action: "hide" | "restore" | "delete") => {
+    if (action === "hide" && !window.confirm(`Remove “${track.title}” from public view? You can restore it later.`)) return;
+    if (action === "delete" && !window.confirm(`Permanently delete “${track.title}” and its retained audio? This cannot be undone.`)) return;
     setBusyTrackId(track.id);
+    setStatusNotice(null);
     try {
       const headers = await buildAuthHeaders();
-      const action = track.status === "hidden" ? "restore" : "hide";
       const res = await fetch("/api/kirtan-tracks", {
+        method: action === "delete" ? "DELETE" : "PATCH",
+        credentials: "include",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ id: track.id, action, confirmed: true }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "The recording could not be updated.");
+      if (previewTrackId === track.id && action !== "restore") {
+        previewAudioRef.current?.pause();
+        setPreviewTrackId(null);
+      }
+      await fetchTracks();
+      notifyCatalogUpdated();
+      setStatusNotice(data?.deliveryNote || (action === "delete" ? "Recording permanently deleted." : "Kirtan Library updated."));
+    } catch (error) {
+      setStatusNotice(error instanceof Error ? error.message : "The recording could not be updated.");
+    } finally {
+      setBusyTrackId(null);
+    }
+  };
+
+  const replaceAudio = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!replacement || !replacementFile || !replacementRights || replacementProgress !== null) return;
+    const file = replacementFile;
+    const extension = file.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase() || "";
+    if (!ALLOWED_EXTS.has(extension) || file.size <= 0 || file.size > MAX_RESUMABLE_BYTES) {
+      setReplacementError("Choose a supported audio file no larger than 80 MiB.");
+      return;
+    }
+    if (!getFirebaseAuth()?.currentUser) {
+      setReplacementError("Sign in again before replacing audio.");
+      return;
+    }
+    const taskKey = "replace-" + replacement.id;
+    const controller = new AbortController();
+    setReplacementError(null);
+    setReplacementProgress(0);
+    activeTasksRef.current.set(taskKey, controller);
+    try {
+      const headers = await buildAuthHeaders();
+      const path = await uploadPrivateAudio(file, headers, controller.signal, setReplacementProgress);
+      setReplacementProgress(95);
+      const response = await fetch("/api/kirtan-tracks", {
+        signal: controller.signal,
         method: "PATCH",
         credentials: "include",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ id: track.id, action }),
+        body: JSON.stringify({
+          id: replacement.id,
+          action: "replace_audio",
+          staging_path: path,
+          file_name: file.name,
+          confirmed: true,
+          rights_confirmed: true,
+        }),
       });
-      if (res.ok) {
-        await fetchTracks();
-        notifyCatalogUpdated();
-        setStatusNotice(
-          action === "hide"
-            ? `Hid "${track.title}" from public visitors.`
-            : `Restored "${track.title}" to the public Kirtan player.`
-        );
-      }
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "The replacement could not be saved.");
+      previewAudioRef.current?.pause();
+      setPreviewTrackId(null);
+      setReplacement(null);
+      setStatusNotice(result?.deliveryNote || "Replacement audio saved.");
+      await fetchTracks();
+      notifyCatalogUpdated();
+    } catch (error) {
+      setReplacementError(error instanceof Error ? error.message : "The replacement could not be saved.");
     } finally {
-      setBusyTrackId(null);
+      activeTasksRef.current.delete(taskKey);
+      setReplacementProgress(null);
     }
   };
 
@@ -707,6 +792,7 @@ export function KirtanManagerPanel() {
     e.preventDefault();
     if (!editingTrack) return;
     setEditSaving(true);
+    setEditError(null);
     try {
       const headers = await buildAuthHeaders();
       const res = await fetch("/api/kirtan-tracks", {
@@ -730,7 +816,12 @@ export function KirtanManagerPanel() {
         await fetchTracks();
         notifyCatalogUpdated();
         setStatusNotice("Track metadata saved.");
+      } else {
+        const data = await res.json().catch(() => null);
+        setEditError(data?.error || "Track metadata could not be saved.");
       }
+    } catch {
+      setEditError("Track metadata could not be saved.");
     } finally {
       setEditSaving(false);
     }
@@ -812,13 +903,13 @@ export function KirtanManagerPanel() {
               </span>
             </div>
             <h2 className="text-xl font-serif font-bold">
-              Kirtan Library &amp; Resumable Upload Manager
+              Kirtan Library &amp; Upload Manager
             </h2>
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs max-w-2xl"
             >
-              Verified Founders and Sevadars upload directly into private staging
+              Verified Founders, Sevadars and Page Editors can upload through private staging
               (up to 80 MB/file, 250 MB/batch; 28 MB server-proxy fallback if
               direct storage is offline). Files remain strictly private until
               server verification, SHA-256 deduplication, and explicit publication
@@ -853,7 +944,7 @@ export function KirtanManagerPanel() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
+            {canCleanStaging && <button
               type="button"
               onClick={() => void handleCleanupStaging()}
               disabled={cleaningStaging}
@@ -865,7 +956,7 @@ export function KirtanManagerPanel() {
               className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:border-[var(--accent-primary)] disabled:opacity-50"
             >
               {cleaningStaging ? "Cleaning…" : "Clean Abandoned Staging"}
-            </button>
+            </button>}
             <button
               type="button"
               onClick={() => void fetchTracks()}
@@ -1324,7 +1415,7 @@ export function KirtanManagerPanel() {
             }}
             className="rounded-xl border px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
           >
-            <span>✓ {statusNotice}</span>
+            <span role="status">{statusNotice}</span>
             <button
               type="button"
               onClick={() => setStatusNotice(null)}
@@ -1442,6 +1533,7 @@ export function KirtanManagerPanel() {
                         type="button"
                         onClick={() => togglePreview(track)}
                         aria-label={isPreviewing ? "Pause preview" : "Play preview"}
+                        disabled={!track.audio_url}
                         style={{
                           backgroundColor: isPreviewing
                             ? "var(--accent-primary)"
@@ -1507,38 +1599,26 @@ export function KirtanManagerPanel() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditingTrack({ ...track })}
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-bold hover:border-[var(--accent-primary)]"
-                      >
-                        <Pencil className="h-3 w-3" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyTrackId === track.id}
-                        onClick={() => void handleToggleVisibility(track)}
-                        style={{
-                          backgroundColor: "var(--bg-surface)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-bold hover:border-[var(--accent-primary)] disabled:opacity-50"
-                      >
-                        {track.status === "hidden" ? (
-                          <>
-                            <Eye className="h-3 w-3" /> Restore
-                          </>
-                        ) : (
-                          <>
-                            <EyeOff className="h-3 w-3" /> Hide
-                          </>
-                        )}
-                      </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(track.status === "published" || track.status === "hidden") && (
+                        <>
+                          <button type="button" aria-label={`Edit ${track.title}`} onClick={() => { setEditError(null); setEditingTrack({ ...track }); }} className={trackActionClass}>
+                            <Pencil className="h-3 w-3" aria-hidden="true" /> Edit
+                          </button>
+                          <button type="button" aria-label={`Replace Audio for ${track.title}`} onClick={() => {
+                            setReplacementFile(null);
+                            setReplacementRights(false);
+                            setReplacementError(null);
+                            setReplacement(track);
+                          }} className={trackActionClass}>Replace Audio</button>
+                          <button type="button" disabled={busyTrackId === track.id} onClick={() => void runTrackAction(track, track.status === "hidden" ? "restore" : "hide")} className={trackActionClass}>
+                            {track.status === "hidden" ? <><Eye className="h-3 w-3" aria-hidden="true" /> Restore</> : <><EyeOff className="h-3 w-3" aria-hidden="true" /> Remove from Public View</>}
+                          </button>
+                        </>
+                      )}
+                      {canPermanentlyDelete && (track.status === "hidden" || track.status === "failed") && (
+                        <button type="button" disabled={busyTrackId === track.id} onClick={() => void runTrackAction(track, "delete")} className={trackActionClass}>Delete Permanently</button>
+                      )}
                     </div>
                   </div>
 
@@ -1604,14 +1684,34 @@ export function KirtanManagerPanel() {
         )}
       </div>
 
-      {/* Inline Metadata Edit Modal */}
+      {replacement && (
+        <ModalPortal>
+          <KirtanDialog label="Replace Audio" busy={replacementProgress !== null} close={() => setReplacement(null)}>
+            <form className="space-y-4 p-5" onSubmit={replaceAudio}>
+              <h3 className="font-serif text-lg font-bold">Replace audio for {replacement.title}</h3>
+              <p className="text-sm">The new file will be checked for duplicates and matched against BaniDB. This recording will stay {replacement.status === "hidden" ? "hidden" : "public"}.</p>
+              <label className="block space-y-1 text-sm font-semibold">
+                <span>Replacement audio file (up to 80 MiB)</span>
+                <input type="file" required accept={Array.from(ALLOWED_EXTS, (ext) => "." + ext).join(",")} disabled={replacementProgress !== null} onChange={(event) => setReplacementFile(event.target.files?.[0] || null)} className="block w-full" />
+              </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" required checked={replacementRights} disabled={replacementProgress !== null} onChange={(event) => setReplacementRights(event.target.checked)} />
+                I confirm Learn Sikhi has permission to share this replacement recording.
+              </label>
+              {replacementError && <p role="alert" className="text-sm">{replacementError}</p>}
+              {replacementProgress !== null && <p role="status">Checking and uploading audio… {replacementProgress}%</p>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <button className={trackActionClass} type="button" disabled={replacementProgress !== null} onClick={() => setReplacement(null)}>Cancel</button>
+                <button className={trackActionClass} type="submit" disabled={replacementProgress !== null || !replacementFile || !replacementRights}>Confirm and Replace Audio</button>
+              </div>
+            </form>
+          </KirtanDialog>
+        </ModalPortal>
+      )}
+
       {editingTrack && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Edit Kirtan Track Metadata"
-          className="fixed inset-0 z-[55] bg-black/70 flex items-center justify-center p-4"
-        >
+        <ModalPortal>
+          <KirtanDialog label="Edit Kirtan Track Metadata" busy={editSaving} close={() => setEditingTrack(null)}>
           <form
             onSubmit={handleSaveEdit}
             style={{
@@ -1619,7 +1719,7 @@ export function KirtanManagerPanel() {
               borderColor: "var(--border-subtle)",
               color: "var(--text-primary)",
             }}
-            className="w-full max-w-lg rounded-2xl border p-5 space-y-3 text-xs shadow-2xl"
+            className="w-full space-y-3 p-5 text-sm"
           >
             <div className="flex items-center justify-between border-b pb-2 border-[var(--border-subtle)]">
               <h3 className="text-base font-serif font-bold">
@@ -1628,7 +1728,9 @@ export function KirtanManagerPanel() {
               <button
                 type="button"
                 onClick={() => setEditingTrack(null)}
-                className="p-1"
+                disabled={editSaving}
+                aria-label="Close metadata editor"
+                className="p-2"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1757,10 +1859,12 @@ export function KirtanManagerPanel() {
                 />
               </label>
             </div>
+            {editError && <p role="alert">{editError}</p>}
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setEditingTrack(null)}
+                disabled={editSaving}
                 style={{ borderColor: "var(--border-subtle)" }}
                 className="rounded-xl border px-3.5 py-2 font-bold"
               >
@@ -1779,7 +1883,8 @@ export function KirtanManagerPanel() {
               </button>
             </div>
           </form>
-        </div>
+          </KirtanDialog>
+        </ModalPortal>
       )}
     </div>
   );

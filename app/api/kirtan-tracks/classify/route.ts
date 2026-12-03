@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import { classifyKirtanTrack } from "@/lib/kirtan-classifier";
+import { canManageKirtan } from "@/lib/kirtan-management";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
-  if (!auth.isAdmin && !auth.isModerator) {
+  if (!canManageKirtan(auth)) {
     return NextResponse.json(
       { ok: false, error: "Forbidden: Staff privileges required." },
       { status: 403 }

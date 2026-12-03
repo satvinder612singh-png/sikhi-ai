@@ -5,7 +5,7 @@ import {
   getSafeAdminDb,
   getVerifiedUserWithRole,
   serializeTimestamp,
-  writeServerModerationLog,
+  type VerifiedUserWithRole,
 } from "@/lib/firebase/admin";
 import {
   addCacheEpochBumpToBatch,
@@ -21,6 +21,7 @@ import {
 import {
   cleanupOrphanedKirtanStaging,
   deleteStorageObjectQuietly,
+  getKirtanStorageBucket,
   hideManagedKirtanObject,
   KIRTAN_MAX_BATCH_BYTES,
   KIRTAN_MAX_FILE_BYTES,
@@ -30,6 +31,17 @@ import {
   verifyStagedKirtanObject,
 } from "@/lib/kirtan-storage";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import {
+  addKirtanAudit,
+  canDeleteKirtan,
+  canManageKirtan,
+  clearKirtanLock,
+  isApprovedKirtanSource,
+  KirtanActionError,
+  lockKirtanTrack,
+  releaseKirtanLock,
+  reserveKirtanPublication,
+} from "@/lib/kirtan-management";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -89,37 +101,6 @@ export interface KirtanStorageSummary {
   externalCount: number;
   maxFileBytes: number;
   maxBatchBytes: number;
-}
-
-const APPROVED_AUDIO_HOST_RE =
-  /(^|\.)(firebasestorage\.googleapis\.com|storage\.googleapis\.com|drive\.google\.com|archive\.org|gurmatveechar\.com|sikhnet\.com|upload\.wikimedia\.org)$/i;
-
-function isAllowedAudioUrl(url: string): boolean {
-  if (url.startsWith("/api/kirtan-stream/") || url.startsWith("/audio/")) {
-    return true;
-  }
-  const emuHost = (process.env.FIREBASE_STORAGE_EMULATOR_HOST || "").trim();
-  if (emuHost) {
-    try {
-      const parsedEmu = new URL(url);
-      if (
-        (parsedEmu.hostname === "127.0.0.1" || parsedEmu.hostname === "localhost") &&
-        `${parsedEmu.hostname}:${parsedEmu.port}` === emuHost
-      ) {
-        return true;
-      }
-    } catch {
-      // fall through
-    }
-  }
-  const safe = sanitizeSafeExternalUrl(url);
-  if (!safe) return false;
-  try {
-    const parsed = new URL(safe);
-    return parsed.protocol === "https:" && APPROVED_AUDIO_HOST_RE.test(parsed.hostname);
-  } catch {
-    return false;
-  }
 }
 
 function computeTrackFingerprint(
@@ -262,13 +243,12 @@ export async function GET(req: NextRequest) {
   const wantsStaff =
     scope === "all" || scope === "hidden" || scope === "unmatched";
 
-  let isStaff = false;
   if (wantsStaff) {
     const auth = await getVerifiedUserWithRole(req);
-    isStaff = auth.isAdmin || auth.isModerator;
+    if (!canManageKirtan(auth)) return kirtanDenied(auth);
   }
 
-  if (!wantsStaff || !isStaff) {
+  if (!wantsStaff) {
     const { hit, epoch } = await getEpochValidatedPublicCache<
       KirtanCatalogTrackRecord[]
     >("kirtan", "published_tracks");
@@ -368,16 +348,7 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
-  if (!auth.isAdmin && !auth.isModerator) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          "Forbidden: Only verified Founders or Sevadars can publish Kirtan recordings.",
-      },
-      { status: 403 }
-    );
-  }
+  if (!canManageKirtan(auth)) return kirtanDenied(auth);
 
   const rl = rateLimit(`kirtan_create:${auth.user.id}`, 30, 60_000);
   if (!rl.ok) {
@@ -427,7 +398,7 @@ export async function POST(req: NextRequest) {
       .get();
     if (!existingIdemp.empty) {
       const existingData = existingIdemp.docs[0].data() as Record<string, unknown>;
-      if (existingData.status === "published") {
+      if (existingData.status === "published" && existingData.uploaded_by_uid === auth.user.id) {
         return NextResponse.json(
           {
             ok: true,
@@ -499,26 +470,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Server-side content SHA-256 duplicate protection (never trusts client hash)
-    const dupHashSnap = await db
-      .collection("kirtan_tracks")
-      .where("content_sha256", "==", verifiedStaged.contentSha256)
-      .limit(1)
-      .get();
-    if (!dupHashSnap.empty) {
-      await deleteStorageObjectQuietly(verifiedStaged.stagingPath);
-      return NextResponse.json(
-        {
-          ok: false,
-          duplicate: true,
-          existingId: dupHashSnap.docs[0].id,
-          error:
-            "An identical audio recording (matching server SHA-256 content fingerprint) already exists in the Kirtan library.",
-        },
-        { status: 409 }
-      );
-    }
-
     const docRef = db.collection("kirtan_tracks").doc(id);
     const pendingData = {
       id,
@@ -562,9 +513,12 @@ export async function POST(req: NextRequest) {
     };
 
     let promotedPath: string | null = null;
+    let pendingCreated = false;
+    let published = false;
     try {
       // Phase 1: Create private pending_publication metadata record
-      await docRef.create(pendingData);
+      await reserveKirtanPublication(docRef, pendingData);
+      pendingCreated = true;
 
       // Phase 2: Promote verified audio into published `/kirtan-audio/`
       const promoted = await promoteStagedKirtanObject({
@@ -583,7 +537,11 @@ export async function POST(req: NextRequest) {
         promoted.publicPath
       );
 
-      // Phase 3: Explicitly flip Firestore record to published + bump epoch
+      // Phase 3: Recheck current permissions before publishing and auditing.
+      const latest = await getVerifiedUserWithRole(req);
+      if (!canManageKirtan(latest) || latest.user?.id !== auth.user.id) {
+        throw new KirtanActionError("Your Kirtan management access has changed.", 403);
+      }
       const batch = db.batch();
       batch.set(
         docRef,
@@ -596,8 +554,10 @@ export async function POST(req: NextRequest) {
         },
         { merge: true }
       );
+      addKirtanAudit(db, batch, latest, "publish_staged", id, `Verified & published staged Kirtan "${finalTitle}" (${verifiedStaged.actualSizeBytes} bytes, match=${classification.confidence})`);
       addCacheEpochBumpToBatch(db, batch, "kirtan");
       await batch.commit();
+      published = true;
       clearLocalPublicContentCache("kirtan");
 
       // Phase 4: Read-back verification + staging cleanup
@@ -607,17 +567,6 @@ export async function POST(req: NextRequest) {
       }
 
       await deleteStorageObjectQuietly(verifiedStaged.stagingPath);
-
-      await writeServerModerationLog({
-        action: "kirtan_track_publish_staged",
-        targetType: "kirtan_tracks",
-        targetId: id,
-        reason: `Verified & published staged Kirtan "${finalTitle}" (${verifiedStaged.actualSizeBytes} bytes, match=${classification.confidence})`,
-        moderatorUid: auth.user.id,
-        moderatorName: actorName,
-        moderatorRole: auth.role,
-        reversible: true,
-      });
 
       return NextResponse.json(
         {
@@ -630,10 +579,10 @@ export async function POST(req: NextRequest) {
       );
     } catch (err) {
       // Compensating cleanup: never leave an orphaned public object behind
-      if (promotedPath) {
+      if (promotedPath && !published) {
         await deleteStorageObjectQuietly(promotedPath);
       }
-      await docRef
+      if (pendingCreated && !published) await docRef
         .set(
           {
             status: "failed",
@@ -643,6 +592,11 @@ export async function POST(req: NextRequest) {
           { merge: true }
         )
         .catch(() => {});
+
+      if (err instanceof KirtanActionError) {
+        await deleteStorageObjectQuietly(verifiedStaged.stagingPath);
+        return actionFailure(err);
+      }
 
       return NextResponse.json(
         {
@@ -659,7 +613,7 @@ export async function POST(req: NextRequest) {
 
   // Path B: Approved External Archive or Google Drive streaming URL
   const audioUrl = String(body.audio_url || "").trim().slice(0, 1000);
-  if (!audioUrl || !isAllowedAudioUrl(audioUrl)) {
+  if (!audioUrl || !isApprovedKirtanSource(audioUrl)) {
     return NextResponse.json(
       {
         ok: false,
@@ -737,8 +691,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const docRef = db.collection("kirtan_tracks").doc(id);
+    const latest = await getVerifiedUserWithRole(req);
+    if (!canManageKirtan(latest) || latest.user?.id !== auth.user.id) return kirtanDenied(latest);
     const batch = db.batch();
     batch.create(docRef, recordData);
+    addKirtanAudit(db, batch, latest, "create", id, `Published Kirtan track "${finalTitle}" (match=${classification.confidence})`);
     addCacheEpochBumpToBatch(db, batch, "kirtan");
     await batch.commit();
     clearLocalPublicContentCache("kirtan");
@@ -753,17 +710,6 @@ export async function POST(req: NextRequest) {
         { status: 503 }
       );
     }
-
-    await writeServerModerationLog({
-      action: "kirtan_track_create",
-      targetType: "kirtan_tracks",
-      targetId: id,
-      reason: `Published Kirtan track "${finalTitle}" (match=${classification.confidence})`,
-      moderatorUid: auth.user.id,
-      moderatorName: actorName,
-      moderatorRole: auth.role,
-      reversible: true,
-    });
 
     return NextResponse.json(
       {
@@ -788,278 +734,371 @@ export async function POST(req: NextRequest) {
   }
 }
 
-/**
- * PATCH /api/kirtan-tracks
- * - `hide`: For managed Storage files, moves object into private `/kirtan-hidden/`
- *   and revokes its download token so future access via the old Learn Sikhi URL fails.
- * - `restore`: Restores hidden managed object back into `/kirtan-audio/` with a fresh token.
- * - `confirm_candidate`: 1-click BaniDB candidate confirmation.
- * - `update`: Inline metadata edits (preserving prescribed vs performed Raag separation).
- */
-export async function PATCH(req: NextRequest) {
-  const auth = await getVerifiedUserWithRole(req);
-  if (!auth.user) {
-    return NextResponse.json(
-      { ok: false, error: "Unauthorized: Sign in required." },
-      { status: 401 }
-    );
-  }
-  if (!auth.isAdmin && !auth.isModerator) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          "Forbidden: Only verified Founders or Sevadars can edit Kirtan recordings.",
-      },
-      { status: 403 }
-    );
-  }
-
-  const { db, error } = getSafeAdminDb();
-  if (!db) {
-    return NextResponse.json({ ok: false, error }, { status: 503 });
-  }
-
-  let body: Record<string, unknown>;
-  try {
-    body = (await req.json()) as Record<string, unknown>;
-  } catch {
-    return NextResponse.json(
-      { ok: false, error: "Invalid JSON payload." },
-      { status: 400 }
-    );
-  }
-
-  const id = String(body.id || "").trim();
-  if (!id) {
-    return NextResponse.json(
-      { ok: false, error: "Track id is required." },
-      { status: 400 }
-    );
-  }
-
-  const docRef = db.collection("kirtan_tracks").doc(id);
-  const existingSnap = await docRef.get();
-  if (!existingSnap.exists) {
-    return NextResponse.json(
-      { ok: false, error: "Kirtan track not found." },
-      { status: 404 }
-    );
-  }
-
-  const existingData = existingSnap.data() as Record<string, unknown>;
-  const action = String(body.action || "update").trim();
-  const nowTs = Timestamp.now();
-  const actorName = auth.user.email || auth.user.id;
-  const patch: Record<string, unknown> = { updated_at: nowTs };
-  let deliveryNote: string | null = null;
-
-  if (action === "hide") {
-    patch.status = "hidden";
-    const curPath =
-      typeof existingData.storage_path === "string"
-        ? existingData.storage_path
-        : "";
-    if (curPath.startsWith("kirtan-audio/")) {
-      const moved = await hideManagedKirtanObject(curPath);
-      if (moved) {
-        patch.storage_path = moved.hiddenPath;
-        patch.previous_audio_url = existingData.audio_url || null;
-        patch.audio_url = "";
-        patch.token_revoked_at = nowTs;
-        deliveryNote =
-          "Moved audio into private hidden vault and revoked its Learn Sikhi Storage download token.";
-      }
-    } else {
-      patch.previous_audio_url = existingData.audio_url || null;
-      deliveryNote =
-        "Hidden from Learn Sikhi catalogue and APIs. Note: independent external archive URLs remain governed by their external host.";
-    }
-  } else if (action === "restore") {
-    patch.status = "published";
-    const curPath =
-      typeof existingData.storage_path === "string"
-        ? existingData.storage_path
-        : "";
-    if (curPath.startsWith("kirtan-hidden/")) {
-      const restored = await restoreManagedKirtanObject(curPath);
-      if (!restored) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: "Could not locate hidden audio file in storage to restore.",
-          },
-          { status: 500 }
-        );
-      }
-      patch.storage_path = restored.publicPath;
-      patch.audio_url = restored.publicUrl;
-      patch.token_revoked_at = null;
-      deliveryNote =
-        "Restored audio to published delivery with a fresh download token.";
-    } else if (
-      !existingData.audio_url &&
-      typeof existingData.previous_audio_url === "string"
-    ) {
-      patch.audio_url = existingData.previous_audio_url;
-    }
-  } else if (
-    action === "confirm_candidate" &&
-    body.candidate &&
-    typeof body.candidate === "object"
-  ) {
-    const c = body.candidate as Partial<BaniDbShabadCandidate>;
-    patch.shabad_id = typeof c.shabadId === "number" ? c.shabadId : null;
-    patch.shabad_title =
-      typeof c.title === "string" ? c.title.slice(0, 220) : null;
-    patch.gurmukhi_text =
-      typeof c.gurmukhi === "string" ? c.gurmukhi.slice(0, 300) : null;
-    patch.gurmukhi_title =
-      typeof c.gurmukhi === "string" ? c.gurmukhi.slice(0, 220) : null;
-    patch.ang = typeof c.ang === "number" ? c.ang : null;
-    patch.prescribed_raag =
-      typeof c.prescribedRaag === "string"
-        ? c.prescribedRaag.slice(0, 100)
-        : null;
-    patch.writer = typeof c.writer === "string" ? c.writer.slice(0, 120) : null;
-    patch.scripture_source =
-      typeof c.scriptureSource === "string"
-        ? c.scriptureSource.slice(0, 120)
-        : null;
-    patch.match_confidence = "confirmed";
-    patch.match_evidence = `Confirmed by ${actorName} from BaniDB candidate`;
-    patch.manually_confirmed = true;
-  } else {
-    if (typeof body.title === "string" && body.title.trim()) {
-      patch.title = body.title.trim().slice(0, 200);
-    }
-    if (typeof body.gurmukhi_title === "string") {
-      patch.gurmukhi_title = body.gurmukhi_title.trim().slice(0, 220) || null;
-    }
-    if (typeof body.artist === "string" && body.artist.trim()) {
-      patch.artist = body.artist.trim().slice(0, 140);
-    }
-    if (typeof body.performed_raag === "string") {
-      patch.performed_raag = body.performed_raag.trim().slice(0, 100) || null;
-    }
-    if (typeof body.prescribed_raag === "string") {
-      patch.prescribed_raag = body.prescribed_raag.trim().slice(0, 100) || null;
-    }
-    if (body.ang === null || (typeof body.ang === "number" && body.ang >= 1 && body.ang <= 1430)) {
-      patch.ang = body.ang;
-    }
-    if (typeof body.playlist === "string") {
-      patch.playlist = body.playlist.trim().slice(0, 100) || null;
-    }
-    if (typeof body.is_multi_shabad === "boolean") {
-      patch.is_multi_shabad = body.is_multi_shabad;
-      if (body.is_multi_shabad) {
-        patch.match_confidence = "multi_shabad";
-        patch.manually_confirmed = true;
-      }
-    }
-  }
-
-  const batch = db.batch();
-  batch.set(docRef, patch, { merge: true });
-  addCacheEpochBumpToBatch(db, batch, "kirtan");
-  await batch.commit();
-  clearLocalPublicContentCache("kirtan");
-
-  const updatedSnap = await docRef.get();
-  await writeServerModerationLog({
-    action: `kirtan_track_${action}`,
-    targetType: "kirtan_tracks",
-    targetId: id,
-    reason: `Updated Kirtan track (${action})${deliveryNote ? ` — ${deliveryNote}` : ""}`,
-    moderatorUid: auth.user.id,
-    moderatorName: actorName,
-    moderatorRole: auth.role,
-    reversible: true,
-  });
-
-  return NextResponse.json({
-    ok: true,
-    verified: true,
-    deliveryNote,
-    track: docToTrack(id, updatedSnap.data() as Record<string, unknown>),
-  });
+function kirtanDenied(auth: VerifiedUserWithRole) {
+  return NextResponse.json(
+    { ok: false, error: "Verified Kirtan management access required." },
+    { status: auth.user ? 403 : 401 }
+  );
 }
 
-/**
- * DELETE /api/kirtan-tracks?cleanup=staging[&force=1]
- * On-demand staff cleanup of abandoned/orphaned objects in `/kirtan-staging/**`
- * and stale `pending_publication` Firestore records (zero scheduled billing).
- */
-export async function DELETE(req: NextRequest) {
-  const auth = await getVerifiedUserWithRole(req);
-  if (!auth.user) {
-    return NextResponse.json(
-      { ok: false, error: "Unauthorized: Sign in required." },
-      { status: 401 }
-    );
+function actionFailure(error: unknown) {
+  if (error instanceof KirtanActionError) {
+    return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
   }
-  if (!auth.isAdmin && !auth.isModerator) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: "Forbidden: Only verified Founders or Sevadars can clean up staging uploads.",
-      },
-      { status: 403 }
-    );
-  }
+  console.error("Kirtan catalogue mutation failed", error);
+  return NextResponse.json({ ok: false, error: "The Kirtan change could not be completed. Please retry." }, { status: 503 });
+}
 
-  const cleanup = req.nextUrl.searchParams.get("cleanup");
-  if (cleanup !== "staging") {
-    return NextResponse.json(
-      { ok: false, error: "Use ?cleanup=staging to clean orphaned staging uploads." },
-      { status: 400 }
-    );
-  }
+function isTrackId(id: string): boolean {
+  return /^[a-zA-Z0-9_-]{1,160}$/.test(id);
+}
 
-  const force = req.nextUrl.searchParams.get("force") === "1";
-  const maxAgeMs = force ? 0 : 60 * 60 * 1000;
-
+function previousToken(url: unknown): string | undefined {
   try {
-    const result = await cleanupOrphanedKirtanStaging(maxAgeMs);
+    return typeof url === "string" ? new URL(url).searchParams.get("token") || undefined : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
-    const { db } = getSafeAdminDb();
-    let markedFailed = 0;
-    if (db) {
-      const pendingSnap = await db
-        .collection("kirtan_tracks")
-        .where("status", "==", "pending_publication")
-        .limit(50)
-        .get();
-      const cutoffMs = Date.now() - maxAgeMs;
-      for (const docSnap of pendingSnap.docs) {
-        const createdMs = Date.parse(serializeTimestamp(docSnap.data().created_at));
-        if (force || (Number.isFinite(createdMs) && createdMs < cutoffMs)) {
-          await docSnap.ref.set(
-            { status: "failed", updated_at: Timestamp.now() },
-            { merge: true }
-          );
-          markedFailed += 1;
-        }
+function metadataPatch(body: Record<string, unknown>, existing: Record<string, unknown>) {
+  const patch: Record<string, unknown> = {};
+  const fields = [
+    ["title", 200, false],
+    ["gurmukhi_title", 220, true],
+    ["artist", 140, false],
+    ["performed_raag", 100, true],
+    ["prescribed_raag", 100, true],
+    ["playlist", 100, true],
+  ] as const;
+  for (const [field, limit, optional] of fields) {
+    const input = body[field];
+    if (typeof input !== "string") continue;
+    const value = input.trim().slice(0, limit);
+    if (!value && !optional) {
+      throw new KirtanActionError("Track title and artist cannot be empty.", 400);
+    }
+    patch[field] = value || null;
+  }
+  if (body.ang !== undefined) {
+    if (body.ang !== null && (typeof body.ang !== "number" || !Number.isInteger(body.ang) || body.ang < 1 || body.ang > 1430)) {
+      throw new KirtanActionError("Ang must be between 1 and 1430.", 400);
+    }
+    patch.ang = body.ang;
+  }
+  if (typeof body.is_multi_shabad === "boolean") {
+    patch.is_multi_shabad = body.is_multi_shabad;
+    patch.match_confidence = body.is_multi_shabad ? "multi_shabad" : "unmatched";
+    patch.manually_confirmed = false;
+  }
+  if (["ang", "prescribed_raag"].some((key) => key in patch && patch[key] !== (existing[key] ?? null))) {
+    patch.manually_confirmed = false;
+    patch.match_confidence = "unmatched";
+    patch.match_evidence = "Scripture references edited manually; review the BaniDB match.";
+    patch.shabad_id = null;
+    patch.shabad_title = null;
+    patch.gurmukhi_text = null;
+    patch.writer = null;
+    patch.scripture_source = null;
+  }
+  if (Object.keys(patch).length === 0) {
+    throw new KirtanActionError("Provide track details to edit.", 400);
+  }
+  return patch;
+}
+
+function candidatePatch(body: Record<string, unknown>, stored: unknown, actor: string) {
+  const submitted = body.candidate as Partial<BaniDbShabadCandidate> | undefined;
+  const candidate = Array.isArray(stored)
+    ? (stored as BaniDbShabadCandidate[]).find((entry) => entry.shabadId === submitted?.shabadId)
+    : undefined;
+  if (!candidate) throw new KirtanActionError("Choose a BaniDB match suggested for this recording.", 400);
+  return {
+    shabad_id: candidate.shabadId,
+    shabad_title: candidate.title?.slice(0, 220) || null,
+    gurmukhi_text: candidate.gurmukhi?.slice(0, 300) || null,
+    gurmukhi_title: candidate.gurmukhi?.slice(0, 220) || null,
+    ang: candidate.ang ?? null,
+    prescribed_raag: candidate.prescribedRaag?.slice(0, 100) || null,
+    writer: candidate.writer?.slice(0, 120) || null,
+    scripture_source: candidate.scriptureSource?.slice(0, 120) || null,
+    match_confidence: "confirmed",
+    match_evidence: `Confirmed by ${actor} from BaniDB candidate`,
+    manually_confirmed: true,
+  };
+}
+
+/** Metadata and audio lifecycle changes for verified Kirtan managers. */
+export async function PATCH(req: NextRequest) {
+  const auth = await getVerifiedUserWithRole(req);
+  if (!auth.user || !canManageKirtan(auth)) return kirtanDenied(auth);
+  const { db, error } = getSafeAdminDb();
+  if (!db) return NextResponse.json({ ok: false, error }, { status: 503 });
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const id = typeof body?.id === "string" ? body.id.trim() : "";
+  if (!body || !isTrackId(id)) {
+    return actionFailure(new KirtanActionError("A valid track id is required.", 400));
+  }
+  const action = String(body.action || "update");
+  if (!["update", "hide", "restore", "replace_audio", "confirm_candidate"].includes(action)) {
+    return actionFailure(new KirtanActionError("Unknown Kirtan action.", 400));
+  }
+  if ((action === "hide" || action === "replace_audio") && body.confirmed !== true) {
+    return actionFailure(new KirtanActionError("Confirm this change before continuing.", 400));
+  }
+  if (action === "replace_audio" && body.rights_confirmed !== true) {
+    return actionFailure(new KirtanActionError("Confirm permission to share the replacement audio.", 400));
+  }
+  const limit = rateLimit(`kirtan_edit:${auth.user.id}`, 40, 60_000);
+  if (!limit.ok) return actionFailure(new KirtanActionError("Too many changes. Please wait a moment.", 429));
+
+  const ref = db.collection("kirtan_tracks").doc(id);
+  const operationId = crypto.randomUUID();
+  let locked = false;
+  let committed = false;
+  let stagedPath: string | undefined;
+  let createdPath: string | undefined;
+  let undoMove: (() => Promise<unknown>) | undefined;
+  try {
+    let staged: Awaited<ReturnType<typeof verifyStagedKirtanObject>> | undefined;
+    if (action === "replace_audio") {
+      try {
+        staged = await verifyStagedKirtanObject(String(body.staging_path || ""), auth.user.id);
+        stagedPath = staged.stagingPath;
+      } catch (verifyError) {
+        throw new KirtanActionError(
+          verifyError instanceof Error ? verifyError.message : "Replacement audio could not be verified.",
+          400
+        );
       }
     }
 
+    const existing = await lockKirtanTrack(ref, operationId, staged?.contentSha256);
+    locked = true;
+    const status = existing.status || "published";
+    if (status !== "published" && status !== "hidden") {
+      throw new KirtanActionError("Only published or hidden recordings can be edited.", 409);
+    }
+    const path = typeof existing.storage_path === "string" ? existing.storage_path : "";
+    const actor = auth.user.email || auth.user.id;
+    const title = String(existing.title || "Kirtan");
+    const now = Timestamp.now();
+    const patch: Record<string, unknown> = { updated_at: now };
+    let deliveryNote: string | null = null;
+
+    const moveToPrivate = async () => {
+      if (!path.startsWith("kirtan-audio/")) return null;
+      const moved = await hideManagedKirtanObject(path);
+      if (!moved) throw new KirtanActionError("The published audio could not be found in Storage.", 409);
+      undoMove = () => restoreManagedKirtanObject(moved.hiddenPath, {
+        publicPath: path,
+        downloadToken: previousToken(existing.audio_url),
+      });
+      return moved.hiddenPath;
+    };
+
+    if (action === "hide") {
+      if (status !== "published") throw new KirtanActionError("This recording is already hidden.", 409);
+      const hidden = await moveToPrivate();
+      patch.status = "hidden";
+      patch.audio_url = "";
+      patch.previous_audio_url = hidden ? null : existing.audio_url || null;
+      if (hidden) {
+        patch.storage_path = hidden;
+        patch.token_revoked_at = now;
+      }
+      deliveryNote = hidden
+        ? "Removed the public copy and retained the recording in private storage."
+        : "Removed from Learn Sikhi. Independent external copies remain with their source.";
+    } else if (action === "restore") {
+      if (status !== "hidden") throw new KirtanActionError("This recording is already public.", 409);
+      patch.status = "published";
+      patch.previous_audio_url = null;
+      if (path.startsWith("kirtan-hidden/")) {
+        const restored = await restoreManagedKirtanObject(path);
+        if (!restored) throw new KirtanActionError("Hidden audio was not found in Storage.", 409);
+        undoMove = () => hideManagedKirtanObject(restored.publicPath, path);
+        patch.storage_path = restored.publicPath;
+        patch.audio_url = restored.publicUrl;
+        patch.token_revoked_at = null;
+      } else {
+        const url = existing.previous_audio_url || existing.audio_url;
+        if (typeof url !== "string" || !isApprovedKirtanSource(url)) {
+          throw new KirtanActionError("There is no approved audio source to restore.", 409);
+        }
+        patch.audio_url = url;
+      }
+      deliveryNote = "Restored to the public Kirtan Library.";
+    } else if (staged) {
+      const fileName = String(body.file_name || "kirtan." + staged.ext).trim().slice(0, 220);
+      const classification = await classifyKirtanTrack({
+        fileName,
+        title,
+        artist: String(existing.artist || ""),
+      });
+      const replacement = await promoteStagedKirtanObject({
+        stagingPath: staged.stagingPath,
+        trackId: id,
+        objectId: `${id}-${operationId}`,
+        slug: sanitizeAudioSlug(title),
+        ext: staged.ext,
+        contentType: staged.contentType,
+        hidden: status === "hidden",
+      });
+      createdPath = replacement.publicPath;
+      const retained = status === "hidden" && path.startsWith("kirtan-hidden/")
+        ? path
+        : await moveToPrivate();
+      const oldPaths = Array.isArray(existing.previous_storage_paths)
+        ? existing.previous_storage_paths : [];
+      Object.assign(patch, {
+        source_kind: "firebase_storage",
+        storage_path: replacement.publicPath,
+        audio_url: replacement.publicUrl,
+        previous_audio_url: null,
+        previous_storage_paths: retained ? [...new Set([...oldPaths, retained])] : oldPaths,
+        file_name: fileName,
+        mime_type: staged.contentType,
+        file_size_bytes: staged.actualSizeBytes,
+        duration_seconds: null,
+        content_sha256: staged.contentSha256,
+        fingerprint: computeTrackFingerprint(title, String(existing.artist || ""), replacement.publicUrl, replacement.publicPath),
+        shabad_id: classification.shabadId,
+        shabad_title: classification.shabadTitle,
+        gurmukhi_text: classification.gurmukhiText,
+        ang: classification.ang,
+        prescribed_raag: classification.prescribedRaag,
+        performed_raag_hint: classification.performedRaagHint,
+        writer: classification.writer,
+        scripture_source: classification.scriptureSource,
+        is_multi_shabad: classification.isMultiShabad,
+        match_confidence: classification.confidence,
+        match_evidence: classification.evidence,
+        match_candidates: classification.candidates,
+        manually_confirmed: false,
+        rights_confirmed: true,
+        token_revoked_at: status === "hidden" ? now : null,
+      });
+      deliveryNote = "Verified replacement audio. Any previous managed audio was retained privately.";
+    } else if (action === "confirm_candidate") {
+      Object.assign(patch, candidatePatch(body, existing.match_candidates, actor));
+    } else {
+      Object.assign(patch, metadataPatch(body, existing));
+    }
+
+    const latest = await getVerifiedUserWithRole(req);
+    if (!canManageKirtan(latest) || latest.user?.id !== auth.user.id) {
+      throw new KirtanActionError("Your Kirtan management access has changed.", 403);
+    }
+    const lease = await ref.get();
+    if (lease.data()?.operation_id !== operationId) throw new KirtanActionError("The editing session expired. Try again.", 409);
+    const batch = db.batch();
+    batch.update(ref, { ...patch, ...clearKirtanLock() }, { lastUpdateTime: lease.updateTime });
+    addCacheEpochBumpToBatch(db, batch, "kirtan");
+    addKirtanAudit(db, batch, latest, action, id, `${title}: ${deliveryNote || "Updated Kirtan catalogue information."}`);
+    await batch.commit();
+    committed = true;
+    clearLocalPublicContentCache("kirtan");
+    return NextResponse.json({
+      ok: true,
+      verified: true,
+      deliveryNote,
+      track: docToTrack(id, { ...existing, ...patch }),
+    });
+  } catch (mutationError) {
+    if (undoMove && !committed) await undoMove().catch((rollbackError) => console.error("Kirtan storage rollback failed", rollbackError));
+    if (createdPath && !committed) await deleteStorageObjectQuietly(createdPath);
+    return actionFailure(mutationError);
+  } finally {
+    if (stagedPath) await deleteStorageObjectQuietly(stagedPath);
+    if (locked && !committed) await releaseKirtanLock(ref, operationId).catch(console.error);
+  }
+}
+
+async function deleteKirtanRecording(req: NextRequest, auth: VerifiedUserWithRole) {
+  if (!canDeleteKirtan(auth)) {
+    return actionFailure(new KirtanActionError("Only the verified Founder can permanently delete recordings.", 403));
+  }
+  const body = await req.json().catch(() => null) as { id?: string; confirmed?: boolean } | null;
+  const id = typeof body?.id === "string" ? body.id.trim() : "";
+  if (!isTrackId(id) || body?.confirmed !== true) {
+    return actionFailure(new KirtanActionError("A valid track id and permanent deletion confirmation are required.", 400));
+  }
+  const { db, error } = getSafeAdminDb();
+  if (!db) return NextResponse.json({ ok: false, error }, { status: 503 });
+  const ref = db.collection("kirtan_tracks").doc(id);
+  const operationId = crypto.randomUUID();
+  let locked = false;
+  try {
+    const track = await lockKirtanTrack(ref, operationId);
+    locked = true;
+    if (track.status !== "hidden" && track.status !== "failed") {
+      throw new KirtanActionError("Remove this recording from public view before deleting it.", 409);
+    }
+    // Only the catalogue's own managed objects can be removed by this API.
+    const archived = Array.isArray(track.previous_storage_paths) ? track.previous_storage_paths : [];
+    const paths = [...new Set([track.storage_path, ...archived])].filter(
+      (path): path is string => typeof path === "string" && /^kirtan-hidden\/[a-zA-Z0-9._-]+$/.test(path)
+    );
+    for (const path of paths) {
+      await getKirtanStorageBucket().file(path).delete({ ignoreNotFound: true });
+    }
+    const lease = await ref.get();
+    if (lease.data()?.operation_id !== operationId) throw new KirtanActionError("The editing session expired. Try again.", 409);
+    const batch = db.batch();
+    batch.delete(ref, { lastUpdateTime: lease.updateTime });
+    addCacheEpochBumpToBatch(db, batch, "kirtan");
+    addKirtanAudit(db, batch, auth, "delete", id, `Permanently deleted "${track.title || id}" and ${paths.length} managed audio version(s).`, false);
+    await batch.commit();
+    locked = false;
+    clearLocalPublicContentCache("kirtan");
+    return NextResponse.json({ ok: true });
+  } catch (deleteError) {
+    return actionFailure(deleteError);
+  } finally {
+    if (locked) await releaseKirtanLock(ref, operationId).catch(console.error);
+  }
+}
+
+/** Staff staging cleanup and Founder-only catalogue deletion. */
+export async function DELETE(req: NextRequest) {
+  const auth = await getVerifiedUserWithRole(req);
+  if (!auth.user || !canManageKirtan(auth)) return kirtanDenied(auth);
+  if (req.nextUrl.searchParams.get("cleanup") !== "staging") {
+    return deleteKirtanRecording(req, auth);
+  }
+  if (!auth.isAdmin && auth.role !== "sevadar") return kirtanDenied(auth);
+  const { db, error } = getSafeAdminDb();
+  if (!db) return NextResponse.json({ ok: false, error }, { status: 503 });
+  const force = auth.isAdmin && req.nextUrl.searchParams.get("force") === "1";
+  const maxAgeMs = force ? 0 : 60 * 60 * 1000;
+  try {
+    const result = await cleanupOrphanedKirtanStaging(maxAgeMs);
+    const pending = await db.collection("kirtan_tracks")
+      .where("status", "==", "pending_publication").limit(50).get();
+    const cutoff = Date.now() - maxAgeMs;
+    const stale = pending.docs.filter((track) => {
+      const created = Date.parse(serializeTimestamp(track.data().created_at));
+      return force || (Number.isFinite(created) && created < cutoff);
+    });
+    const expiredSessions = await db.collection("kirtan_upload_sessions")
+      .where("expires_at", "<=", Timestamp.now()).limit(100).get();
+    const batch = db.batch();
+    for (const upload of expiredSessions.docs) batch.delete(upload.ref);
+    for (const track of stale) {
+      batch.update(track.ref, { status: "failed", updated_at: Timestamp.now() }, {
+        lastUpdateTime: track.updateTime,
+      });
+    }
+    addKirtanAudit(db, batch, auth, "cleanup", "staging", `Removed ${result.deletedCount} staging file(s); marked ${stale.length} incomplete track(s) failed.`, false);
+    await batch.commit();
     return NextResponse.json({
       ok: true,
       deletedStagingFiles: result.deletedCount,
       reclaimedBytes: result.reclaimedBytes,
-      markedFailedRecords: markedFailed,
+      markedFailedRecords: stale.length,
     });
-  } catch (err) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error:
-          err instanceof Error
-            ? `Staging cleanup failed: ${err.message}`
-            : "Staging cleanup failed.",
-      },
-      { status: 500 }
-    );
+  } catch (cleanupError) {
+    return actionFailure(cleanupError);
   }
 }
