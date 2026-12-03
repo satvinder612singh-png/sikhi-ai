@@ -69,6 +69,25 @@ service firebase.storage {
         );
     }
 
+    match /kirtan-audio/{trackFile} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'satvinder612singh@gmail.com',
+          'student1313@learnsikhi.com'
+        ]
+        && request.resource != null
+        && request.resource.size <= 80 * 1024 * 1024
+        && request.resource.contentType.matches('audio/(mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|aac|webm)');
+      allow delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'satvinder612singh@gmail.com',
+          'student1313@learnsikhi.com'
+        ];
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

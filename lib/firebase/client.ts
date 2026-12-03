@@ -11,7 +11,11 @@ import {
   getFirestore,
   type Firestore,
 } from "firebase/firestore";
-import { getStorage, type FirebaseStorage } from "firebase/storage";
+import {
+  connectStorageEmulator,
+  getStorage,
+  type FirebaseStorage,
+} from "firebase/storage";
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() || undefined,
@@ -54,6 +58,7 @@ export function getFirebaseApp(): FirebaseApp | null {
 
 let authEmulatorConnected = false;
 let firestoreEmulatorConnected = false;
+let storageEmulatorConnected = false;
 
 function shouldUseLocalEmulators(): boolean {
   if (typeof window === "undefined") return false;
@@ -105,6 +110,14 @@ export function getFirebaseStorage(): FirebaseStorage | null {
   if (!appInstance) return null;
   if (!cachedStorage) {
     cachedStorage = getStorage(appInstance);
+  }
+  if (shouldUseLocalEmulators() && !storageEmulatorConnected) {
+    try {
+      connectStorageEmulator(cachedStorage, "127.0.0.1", 9199);
+      storageEmulatorConnected = true;
+    } catch {
+      // already connected
+    }
   }
   return cachedStorage;
 }

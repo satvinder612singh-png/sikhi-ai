@@ -590,6 +590,13 @@ export function KirtanAudioProvider({
       audio.pause();
       setIsPlaying(false);
     } else {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("learnsikhi-audio-focus", {
+            detail: { owner: "sanctuary-kirtan" },
+          })
+        );
+      }
       setHasActivatedPlayer(true);
       if (!audio.src) {
         loadAndPlayTrack(currentTrack);

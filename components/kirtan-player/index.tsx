@@ -17,7 +17,10 @@ import {
   Pause,
   Play,
   RefreshCw,
+  Repeat,
+  Repeat1,
   Search,
+  Shuffle,
   Sparkles,
   Volume2,
   X,
@@ -32,17 +35,30 @@ import {
   type PeharId,
 } from "@/lib/raag-pehar";
 
+export type KirtanRepeatMode = "off" | "all" | "one";
+export type KirtanPlaybackRate = 0.75 | 1 | 1.25;
+
 export interface DriveKirtanTrack {
   id: string;
   fileName?: string;
   title: string;
+  gurmukhiTitle?: string | null;
   ragi: string;
   streamUrl: string;
-  source: "google-drive";
+  source: "google-drive" | "firebase-storage" | "external-approved";
   size?: number;
   mimeType?: string;
   raagName?: string | null;
   raagGurmukhi?: string | null;
+  prescribedRaag?: string | null;
+  performedRaag?: string | null;
+  ang?: number | null;
+  shabadId?: number | null;
+  shabadTitle?: string | null;
+  writer?: string | null;
+  playlist?: string | null;
+  isMultiShabad?: boolean;
+  matchConfidence?: string | null;
   peharId?: PeharId | null;
   peharLabel?: string | null;
   peharTimeWindow?: string | null;
@@ -61,10 +77,16 @@ interface KirtanLibraryContextValue {
   playbackError: string | null;
   volume: number;
   isReadingMode: boolean;
+  playbackRate: KirtanPlaybackRate;
+  isShuffled: boolean;
+  repeatMode: KirtanRepeatMode;
   playTrack: (track: DriveKirtanTrack) => void;
   playQueue: (queueTracks: DriveKirtanTrack[], startIndex?: number) => void;
   togglePlayPause: () => void;
   setVolume: (vol: number) => void;
+  setPlaybackRate: (rate: KirtanPlaybackRate) => void;
+  toggleShuffle: () => void;
+  cycleRepeatMode: () => void;
   toggleReadingMode: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
@@ -89,6 +111,57 @@ const KirtanProgressContext = createContext<KirtanProgressContextValue | null>(
 );
 
 export const AUDIO_FOCUS_EVENT = "learnsikhi-audio-focus";
+export const KIRTAN_CATALOG_UPDATED_EVENT = "learnsikhi-kirtan-catalog-updated";
+
+function mapCatalogRecordToTrack(row: Record<string, unknown>): DriveKirtanTrack | null {
+  const audioUrl = String(row.audio_url || "").trim();
+  if (!audioUrl) return null;
+  const sourceKind = String(row.source_kind || "firebase_storage");
+  const source: DriveKirtanTrack["source"] =
+    sourceKind === "google_drive"
+      ? "google-drive"
+      : sourceKind === "external_approved"
+        ? "external-approved"
+        : "firebase-storage";
+
+  const prescribedRaag =
+    typeof row.prescribed_raag === "string" && row.prescribed_raag.trim()
+      ? row.prescribed_raag.trim()
+      : null;
+  const performedRaag =
+    typeof row.performed_raag === "string" && row.performed_raag.trim()
+      ? row.performed_raag.trim()
+      : null;
+
+  return {
+    id: String(row.id || `cat-${Date.now()}`),
+    fileName: typeof row.file_name === "string" ? row.file_name : undefined,
+    title: String(row.title || "Sacred Shabad Kirtan"),
+    gurmukhiTitle:
+      typeof row.gurmukhi_title === "string"
+        ? row.gurmukhi_title
+        : typeof row.gurmukhi_text === "string"
+          ? row.gurmukhi_text
+          : null,
+    ragi: String(row.artist || "Sangat Raagi"),
+    streamUrl: audioUrl,
+    source,
+    size: typeof row.file_size_bytes === "number" ? row.file_size_bytes : undefined,
+    mimeType: typeof row.mime_type === "string" ? row.mime_type : undefined,
+    raagName: performedRaag || prescribedRaag || null,
+    prescribedRaag,
+    performedRaag,
+    ang: typeof row.ang === "number" ? row.ang : null,
+    shabadId: typeof row.shabad_id === "number" ? row.shabad_id : null,
+    shabadTitle:
+      typeof row.shabad_title === "string" ? row.shabad_title : null,
+    writer: typeof row.writer === "string" ? row.writer : null,
+    playlist: typeof row.playlist === "string" ? row.playlist : null,
+    isMultiShabad: Boolean(row.is_multi_shabad),
+    matchConfidence:
+      typeof row.match_confidence === "string" ? row.match_confidence : null,
+  };
+}
 
 function formatPlayerTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -115,7 +188,9 @@ function enrichTrackWithRaagPehar(raw: DriveKirtanTrack): DriveKirtanTrack {
     return { ...raw, title: cleanedTitle };
   }
   const detected = detectRaagFromTrackName(
-    raw.fileName || cleanedTitle,
+    [raw.performedRaag, raw.prescribedRaag, raw.raagName, raw.fileName, cleanedTitle]
+      .filter(Boolean)
+      .join(" "),
     raw.ragi
   );
   if (!detected) {
@@ -189,12 +264,18 @@ export function KirtanPlayerProvider({
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.85);
   const [isReadingMode, setIsReadingMode] = useState(false);
+  const [playbackRate, setPlaybackRateState] = useState<KirtanPlaybackRate>(1);
+  const [isShuffled, setIsShuffled] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<KirtanRepeatMode>("off");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tracksRef = useRef<DriveKirtanTrack[]>([]);
   const activeQueueRef = useRef<DriveKirtanTrack[] | null>(null);
   const activeTrackRef = useRef<DriveKirtanTrack | null>(null);
   const volumeRef = useRef(0.85);
+  const playbackRateRef = useRef<KirtanPlaybackRate>(1);
+  const isShuffledRef = useRef(false);
+  const repeatModeRef = useRef<KirtanRepeatMode>("off");
   const isReadingModeRef = useRef(false);
   const preReadingVolumeRef = useRef(1.0);
   const volumeFadeRafRef = useRef<number | null>(null);
@@ -202,6 +283,21 @@ export function KirtanPlayerProvider({
   useEffect(() => {
     volumeRef.current = volume;
   }, [volume]);
+
+  useEffect(() => {
+    playbackRateRef.current = playbackRate;
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate]);
+
+  useEffect(() => {
+    isShuffledRef.current = isShuffled;
+  }, [isShuffled]);
+
+  useEffect(() => {
+    repeatModeRef.current = repeatMode;
+  }, [repeatMode]);
 
   useEffect(() => {
     isReadingModeRef.current = isReadingMode;
@@ -219,55 +315,91 @@ export function KirtanPlayerProvider({
     setLoadingTracks(true);
     setTracksError(null);
     try {
-      const res = await fetch("/api/kirtan-list", { cache: "no-store" });
-      const data = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        missingConfig?: boolean;
-        missingVars?: string[];
-        configured?: boolean;
-        tracks?: DriveKirtanTrack[];
-        files?: DriveKirtanTrack[];
-        error?: string;
-        message?: string;
-      } | null;
+      const [catalogRes, driveRes] = await Promise.allSettled([
+        fetch("/api/kirtan-tracks", { cache: "no-store" }),
+        fetch("/api/kirtan-list", { cache: "no-store" }),
+      ]);
 
-      if (!res.ok || !data || data.ok === false) {
-        const message =
-          data?.error ||
-          data?.message ||
-          `HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ""} while loading /api/kirtan-list`;
+      const merged: DriveKirtanTrack[] = [];
+      const seenUrls = new Set<string>();
+      const seenIds = new Set<string>();
+
+      const addUnique = (raw: DriveKirtanTrack) => {
+        const keyUrl = raw.streamUrl.trim().toLowerCase();
+        if (!keyUrl || seenUrls.has(keyUrl) || seenIds.has(raw.id)) return;
+        seenUrls.add(keyUrl);
+        seenIds.add(raw.id);
+        merged.push(enrichTrackWithRaagPehar(raw));
+      };
+
+      let catalogOk = false;
+      if (catalogRes.status === "fulfilled" && catalogRes.value.ok) {
+        const catData = (await catalogRes.value.json().catch(() => null)) as {
+          ok?: boolean;
+          tracks?: Record<string, unknown>[];
+        } | null;
+        if (catData && Array.isArray(catData.tracks)) {
+          catalogOk = true;
+          for (const row of catData.tracks) {
+            const mapped = mapCatalogRecordToTrack(row);
+            if (mapped) addUnique(mapped);
+          }
+        }
+      }
+
+      let driveMissing = false;
+      let driveMissingVars: string[] = [];
+      let driveError: string | null = null;
+
+      if (driveRes.status === "fulfilled") {
+        const data = (await driveRes.value.json().catch(() => null)) as {
+          ok?: boolean;
+          missingConfig?: boolean;
+          missingVars?: string[];
+          tracks?: DriveKirtanTrack[];
+          files?: DriveKirtanTrack[];
+          error?: string;
+          message?: string;
+        } | null;
+
+        if (!driveRes.value.ok || !data || data.ok === false) {
+          driveError =
+            data?.error ||
+            data?.message ||
+            "Could not reach the Kirtan archive right now.";
+        } else if (data.missingConfig === true) {
+          driveMissing = true;
+          driveMissingVars = Array.isArray(data.missingVars)
+            ? data.missingVars
+            : [];
+        } else {
+          const rawList = Array.isArray(data.tracks)
+            ? data.tracks
+            : Array.isArray(data.files)
+              ? data.files
+              : [];
+          for (const item of rawList) {
+            addUnique({ ...item, source: item.source || "google-drive" });
+          }
+        }
+      } else {
+        driveError = "Network error while syncing Kirtan archive.";
+      }
+
+      setTracks(merged);
+      if (merged.length > 0 || catalogOk) {
         setMissingConfig(false);
         setMissingVars([]);
-        setTracksError(message);
-        return;
-      }
-
-      if (data.missingConfig === true) {
+        setTracksError(null);
+      } else if (driveMissing) {
         setMissingConfig(true);
-        setMissingVars(
-          Array.isArray(data.missingVars)
-            ? data.missingVars
-            : ["KIRTAN_DRIVE_FOLDER_ID", "GOOGLE_DRIVE_API_KEY"]
-        );
-        setTracks([]);
-        return;
+        setMissingVars(driveMissingVars);
+        setTracksError(null);
+      } else if (driveError) {
+        setMissingConfig(false);
+        setMissingVars([]);
+        setTracksError(driveError);
       }
-
-      setMissingConfig(false);
-      setMissingVars([]);
-
-      const rawList = Array.isArray(data.tracks)
-        ? data.tracks
-        : Array.isArray(data.files)
-          ? data.files
-          : null;
-
-      if (!rawList) {
-        setTracksError("Unexpected response format from /api/kirtan-list.");
-        return;
-      }
-
-      setTracks(rawList.map(enrichTrackWithRaagPehar));
     } catch (err) {
       const errMsg =
         err instanceof Error
@@ -283,6 +415,15 @@ export function KirtanPlayerProvider({
 
   useEffect(() => {
     void refreshTracks();
+    const onUpdated = () => void refreshTracks();
+    if (typeof window !== "undefined") {
+      window.addEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
+    }
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
+      }
+    };
   }, [refreshTracks]);
 
   const startTrackInternal = useCallback((track: DriveKirtanTrack) => {
@@ -327,6 +468,7 @@ export function KirtanPlayerProvider({
     audio.pause();
     audio.src = track.streamUrl;
     audio.volume = isReadingModeRef.current ? 0.25 : volumeRef.current;
+    audio.playbackRate = playbackRateRef.current;
     audio.load();
     void audio
       .play()
@@ -483,6 +625,31 @@ export function KirtanPlayerProvider({
     }
   }, [animateAudioVolume]);
 
+  const setPlaybackRate = useCallback((rate: KirtanPlaybackRate) => {
+    setPlaybackRateState(rate);
+    playbackRateRef.current = rate;
+    if (audioRef.current) {
+      audioRef.current.playbackRate = rate;
+    }
+  }, []);
+
+  const toggleShuffle = useCallback(() => {
+    setIsShuffled((prev) => {
+      const next = !prev;
+      isShuffledRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const cycleRepeatMode = useCallback(() => {
+    setRepeatMode((prev) => {
+      const next: KirtanRepeatMode =
+        prev === "off" ? "all" : prev === "all" ? "one" : "off";
+      repeatModeRef.current = next;
+      return next;
+    });
+  }, []);
+
   const nextTrack = useCallback(() => {
     const list =
       activeQueueRef.current && activeQueueRef.current.length > 0
@@ -490,6 +657,14 @@ export function KirtanPlayerProvider({
         : tracksRef.current;
     const current = activeTrackRef.current;
     if (list.length === 0) return;
+    if (isShuffledRef.current && list.length > 1) {
+      const candidates = current ? list.filter((t) => t.id !== current.id) : list;
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      if (pick) {
+        startTrackInternal(pick);
+        return;
+      }
+    }
     const idx = current ? list.findIndex((t) => t.id === current.id) : -1;
     const next = list[(idx + 1) % list.length];
     if (next) startTrackInternal(next);
@@ -547,16 +722,28 @@ export function KirtanPlayerProvider({
     const onPause = () => setIsPlaying(false);
     const onEnded = () => {
       setIsPlaying(false);
+      const cur = activeTrackRef.current;
+      if (repeatModeRef.current === "one" && cur) {
+        audio.currentTime = 0;
+        void audio.play().catch(() => {});
+        return;
+      }
       const list =
         activeQueueRef.current && activeQueueRef.current.length > 0
           ? activeQueueRef.current
           : tracksRef.current;
-      const cur = activeTrackRef.current;
-      if (list.length > 1 && cur) {
-        const idx = list.findIndex((t) => t.id === cur.id);
-        if (idx !== -1 && idx + 1 < list.length) {
-          startTrackInternal(list[idx + 1]);
-        }
+      if (list.length === 0 || !cur) return;
+      if (isShuffledRef.current && list.length > 1) {
+        const candidates = list.filter((t) => t.id !== cur.id);
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        if (pick) startTrackInternal(pick);
+        return;
+      }
+      const idx = list.findIndex((t) => t.id === cur.id);
+      if (idx !== -1 && idx + 1 < list.length) {
+        startTrackInternal(list[idx + 1]);
+      } else if (repeatModeRef.current === "all" && list.length > 0) {
+        startTrackInternal(list[0]);
       }
     };
     const onError = () => {
@@ -625,10 +812,16 @@ export function KirtanPlayerProvider({
       playbackError,
       volume,
       isReadingMode,
+      playbackRate,
+      isShuffled,
+      repeatMode,
       playTrack,
       playQueue,
       togglePlayPause,
       setVolume,
+      setPlaybackRate,
+      toggleShuffle,
+      cycleRepeatMode,
       toggleReadingMode,
       nextTrack,
       prevTrack,
@@ -647,10 +840,16 @@ export function KirtanPlayerProvider({
       playbackError,
       volume,
       isReadingMode,
+      playbackRate,
+      isShuffled,
+      repeatMode,
       playTrack,
       playQueue,
       togglePlayPause,
       setVolume,
+      setPlaybackRate,
+      toggleShuffle,
+      cycleRepeatMode,
       toggleReadingMode,
       nextTrack,
       prevTrack,
@@ -728,14 +927,26 @@ function StickyDriveMiniPlayer() {
     duration,
     volume,
     isReadingMode,
+    playbackRate,
+    isShuffled,
+    repeatMode,
     togglePlayPause,
     seekTo,
     setVolume,
+    setPlaybackRate,
+    toggleShuffle,
+    cycleRepeatMode,
     toggleReadingMode,
     nextTrack,
     prevTrack,
     closePlayer,
   } = useKirtanPlayer();
+
+  const cyclePlaybackRate = () => {
+    const next: KirtanPlaybackRate =
+      playbackRate === 1 ? 1.25 : playbackRate === 1.25 ? 0.75 : 1;
+    setPlaybackRate(next);
+  };
 
   if (!activeTrack) return null;
 
@@ -841,6 +1052,11 @@ function StickyDriveMiniPlayer() {
                       Raag {activeTrack.raagName}
                     </span>
                   )}
+                  {typeof activeTrack.ang === "number" && (
+                    <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold text-[#FDE68A]">
+                      Ang {activeTrack.ang}
+                    </span>
+                  )}
                   {activeTrack.peharId && (
                     <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1]">
                       {activeTrack.peharLabel || activeTrack.peharId} ·{" "}
@@ -918,8 +1134,52 @@ function StickyDriveMiniPlayer() {
           </button>
         </div>
 
-        {/* Volume, 25% Reading Mode & Dismiss */}
-        <div className="hidden md:flex items-center gap-2.5 shrink-0">
+        {/* Speed, Shuffle, Repeat, Volume, 25% Reading Mode & Dismiss */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleShuffle}
+            aria-pressed={isShuffled}
+            aria-label={isShuffled ? "Disable shuffle" : "Enable shuffle"}
+            title={isShuffled ? "Shuffle: ON" : "Shuffle: OFF"}
+            className={`h-8 w-8 rounded-full border flex items-center justify-center transition ${
+              isShuffled
+                ? "bg-amber-400 text-[#14120F] border-amber-300"
+                : "border-white/20 bg-white/5 text-[#E6E4DF] hover:border-amber-400/60"
+            }`}
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={cycleRepeatMode}
+            aria-label={`Repeat mode: ${repeatMode}`}
+            title={`Repeat: ${repeatMode === "off" ? "Off" : repeatMode === "all" ? "Queue" : "Current Shabad"}`}
+            className={`h-8 w-8 rounded-full border flex items-center justify-center transition ${
+              repeatMode !== "off"
+                ? "bg-amber-400 text-[#14120F] border-amber-300"
+                : "border-white/20 bg-white/5 text-[#E6E4DF] hover:border-amber-400/60"
+            }`}
+          >
+            {repeatMode === "one" ? (
+              <Repeat1 className="h-3.5 w-3.5" />
+            ) : (
+              <Repeat className="h-3.5 w-3.5" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={cyclePlaybackRate}
+            aria-label={`Playback speed ${playbackRate}x`}
+            title="Cycle playback speed (0.75x, 1x, 1.25x)"
+            className={`rounded-full px-2 py-1 text-[10px] font-extrabold border transition tabular-nums ${
+              playbackRate !== 1
+                ? "bg-amber-400 text-[#14120F] border-amber-300"
+                : "border-white/20 bg-white/5 text-[#E6E4DF] hover:border-amber-400/60"
+            }`}
+          >
+            {playbackRate}x
+          </button>
           <button
             type="button"
             onClick={toggleReadingMode}
@@ -1065,17 +1325,60 @@ const KirtanTrackRow = React.memo(function KirtanTrackRow({
             <span className="text-xs text-[#E6E4DF]/85 truncate max-w-full">
               {track.ragi}
             </span>
-            {track.raagName && (
+            {track.gurmukhiTitle && (
               <span
-                style={{
-                  backgroundColor: rowTheme.badgeBg,
-                  borderColor: rowTheme.badgeBorder,
-                  color: rowTheme.badgeText,
-                }}
-                className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
+                lang="pa"
+                className="font-gurmukhi text-xs text-[#FDE68A]/90 truncate max-w-[220px]"
               >
-                Raag {track.raagName}
-                {track.raagGurmukhi ? ` · ${track.raagGurmukhi}` : ""}
+                {track.gurmukhiTitle}
+              </span>
+            )}
+            {track.prescribedRaag &&
+            track.performedRaag &&
+            track.prescribedRaag.toLowerCase() !==
+              track.performedRaag.toLowerCase() ? (
+              <>
+                <span
+                  style={{
+                    backgroundColor: rowTheme.badgeBg,
+                    borderColor: rowTheme.badgeBorder,
+                    color: rowTheme.badgeText,
+                  }}
+                  title="Performed Raag in this recording"
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
+                >
+                  Performed: Raag {track.performedRaag}
+                </span>
+                <span
+                  title="Canonical prescribed Raag in Sri Guru Granth Sahib Ji (BaniDB)"
+                  className="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-[#E6E4DF] max-w-full truncate"
+                >
+                  Prescribed: {track.prescribedRaag}
+                </span>
+              </>
+            ) : (
+              track.raagName && (
+                <span
+                  style={{
+                    backgroundColor: rowTheme.badgeBg,
+                    borderColor: rowTheme.badgeBorder,
+                    color: rowTheme.badgeText,
+                  }}
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
+                >
+                  Raag {track.raagName}
+                  {track.raagGurmukhi ? ` · ${track.raagGurmukhi}` : ""}
+                </span>
+              )
+            )}
+            {typeof track.ang === "number" && (
+              <span className="rounded-full border border-amber-300/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+                Ang {track.ang}
+              </span>
+            )}
+            {track.playlist && (
+              <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-[#E6E4DF] max-w-full truncate">
+                {track.playlist}
               </span>
             )}
             {trackPehar && (
@@ -1123,7 +1426,6 @@ export function GoogleDriveKirtanTracklist() {
     tracks,
     loadingTracks,
     missingConfig,
-    missingVars,
     tracksError,
     activeTrack,
     isPlaying,
@@ -1135,6 +1437,7 @@ export function GoogleDriveKirtanTracklist() {
 
   const [query, setQuery] = useState("");
   const [selectedRagi, setSelectedRagi] = useState<string>("All");
+  const [selectedPlaylist, setSelectedPlaylist] = useState<string>("All");
   const [selectedPehar, setSelectedPehar] = useState<PeharId | "All">("All");
   const [selectedRaagFilter, setSelectedRaagFilter] = useState<string>("All");
 
@@ -1216,6 +1519,13 @@ export function GoogleDriveKirtanTracklist() {
     return ["All", ...unique];
   }, [tracks]);
 
+  const playlistOptions = useMemo(() => {
+    const unique = Array.from(
+      new Set(tracks.map((t) => t.playlist).filter((p): p is string => Boolean(p)))
+    );
+    return ["All", ...unique];
+  }, [tracks]);
+
   const selectedPeharDef = useMemo(
     () => (selectedPehar === "All" ? null : getPeharById(selectedPehar)),
     [selectedPehar]
@@ -1233,18 +1543,34 @@ export function GoogleDriveKirtanTracklist() {
       ) {
         return false;
       }
+      if (selectedPlaylist !== "All" && track.playlist !== selectedPlaylist) {
+        return false;
+      }
       const matchesRagi =
         selectedRagi === "All" || track.ragi === selectedRagi;
       if (!matchesRagi) return false;
       if (!q) return true;
       return (
         track.title.toLowerCase().includes(q) ||
+        (track.gurmukhiTitle || "").toLowerCase().includes(q) ||
         track.ragi.toLowerCase().includes(q) ||
         (track.raagName || "").toLowerCase().includes(q) ||
+        (track.prescribedRaag || "").toLowerCase().includes(q) ||
+        (track.performedRaag || "").toLowerCase().includes(q) ||
+        (track.shabadTitle || "").toLowerCase().includes(q) ||
+        (track.playlist || "").toLowerCase().includes(q) ||
+        (typeof track.ang === "number" && `ang ${track.ang}`.includes(q)) ||
         (track.peharLabel || "").toLowerCase().includes(q)
       );
     });
-  }, [tracks, query, selectedRagi, selectedPehar, selectedRaagFilter]);
+  }, [
+    tracks,
+    query,
+    selectedRagi,
+    selectedPlaylist,
+    selectedPehar,
+    selectedRaagFilter,
+  ]);
 
   const handleSelectPehar = (id: PeharId | "All") => {
     setSelectedPehar((prev) => (prev === id ? "All" : id));
@@ -1303,12 +1629,12 @@ export function GoogleDriveKirtanTracklist() {
             </h2>
             <p className="text-xs sm:text-sm text-[#AEABA3]">
               {loadingTracks && tracks.length === 0
-                ? "Syncing Shabads from your Google Drive Kirtan archive…"
+                ? "Syncing Shabads from the Learn Sikhi Kirtan Sanctuary…"
                 : tracksError
                   ? "Unable to sync Kirtan stream right now"
-                  : missingConfig
-                    ? "Connect your Kirtan archive to stream Shabads seamlessly."
-                    : `${tracks.length} Shabad${tracks.length === 1 ? "" : "s"} auto-tagged across the 31 Raags & 8 Pehars`}
+                  : missingConfig && tracks.length === 0
+                    ? "Sanctuary Kirtan archive is ready for curated recordings."
+                    : `${tracks.length} Shabad${tracks.length === 1 ? "" : "s"} curated across the 31 Raags & 8 Pehars`}
             </p>
           </div>
 
@@ -1600,6 +1926,21 @@ export function GoogleDriveKirtanTracklist() {
               className="w-full min-w-0 rounded-2xl border bg-black/45 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#F5F3EE] placeholder:text-[#AEABA3] focus:border-white/50 focus:outline-none"
             />
           </div>
+          {playlistOptions.length > 1 && (
+            <select
+              value={selectedPlaylist}
+              onChange={(e) => setSelectedPlaylist(e.target.value)}
+              aria-label="Filter by Playlist"
+              style={{ borderColor: "rgba(255,255,255,0.18)" }}
+              className="w-full sm:w-auto min-w-0 rounded-2xl border bg-black/45 px-3.5 py-2.5 text-xs font-semibold text-[#F5F3EE] focus:border-white/50 focus:outline-none"
+            >
+              {playlistOptions.map((p) => (
+                <option key={p} value={p}>
+                  {p === "All" ? "All Playlists" : p}
+                </option>
+              ))}
+            </select>
+          )}
           {ragiOptions.length > 6 && (
             <select
               value={selectedRagi}
@@ -1706,23 +2047,19 @@ export function GoogleDriveKirtanTracklist() {
               {loadingTracks ? "Retrying…" : "↻ Retry Sync"}
             </button>
           </div>
-        ) : missingConfig ? (
+        ) : missingConfig && tracks.length === 0 ? (
           <div className="p-6 text-center space-y-3 text-xs text-[#E6E4DF]">
+            <Music2
+              style={{ color: theme.accentHex }}
+              className="h-5 w-5 mx-auto opacity-85"
+            />
             <p className="font-serif text-sm font-bold text-amber-200">
-              Kirtan Archive Ready to Connect
+              Kirtan Library Is Being Prepared
             </p>
             <p className="max-w-md mx-auto leading-relaxed text-[#AEABA3]">
-              Server environment variable(s) not detected:{" "}
-              {(missingVars.length > 0
-                ? missingVars
-                : ["KIRTAN_DRIVE_FOLDER_ID", "GOOGLE_DRIVE_API_KEY"]
-              ).map((name, i, arr) => (
-                <React.Fragment key={name}>
-                  <code className="text-amber-200">{name}</code>
-                  {i < arr.length - 1 ? " and " : ""}
-                </React.Fragment>
-              ))}
-              . Verify they are enabled for Production in Vercel and redeploy.
+              No Kirtan tracks are published in the Sanctuary archive yet.
+              Sevadars and Founders can add curated recordings from the Admin
+              Kirtan Manager, or members can suggest a Shabad below.
             </p>
             <button
               type="button"
