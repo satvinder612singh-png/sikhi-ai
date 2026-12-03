@@ -10,6 +10,7 @@ import {
   uploadProfileAvatar,
 } from "@/lib/avatar-upload";
 import { DiscordProfilePopoutModal } from "@/components/social/discord-profile-popout";
+import { ProfilePictureLightbox } from "@/components/profile/profile-picture-lightbox";
 import { ModalPortal } from "@/components/ui/modal-portal";
 
 export type AvatarPresetId =
@@ -152,11 +153,13 @@ export function SikhHeritageAvatar({
   customDataUrl = null,
   size = "md",
   className = "",
+  enlargeFor,
 }: {
   preset?: AvatarPresetId | string;
   customDataUrl?: string | null;
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
+  enlargeFor?: string;
 }) {
   const dims =
     size === "sm"
@@ -168,7 +171,7 @@ export function SikhHeritageAvatar({
       : "h-24 w-24 text-2xl";
 
   if (customDataUrl) {
-    return (
+    const avatar = (
       <div
         style={{ backgroundColor: "var(--bg-tertiary)" }}
         className={`${dims} rounded-2xl overflow-hidden border-2 border-[#C59B27] shadow-sm shrink-0 ${className}`}
@@ -183,6 +186,11 @@ export function SikhHeritageAvatar({
         />
       </div>
     );
+    return enlargeFor ? (
+      <ProfilePictureLightbox src={customDataUrl} name={enlargeFor}>
+        {avatar}
+      </ProfilePictureLightbox>
+    ) : avatar;
   }
 
   const found =

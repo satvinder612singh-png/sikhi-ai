@@ -235,6 +235,7 @@ export function DiscordProfilePopoutModal({
                     <SikhHeritageAvatar
                       preset={profile.avatarPreset}
                       customDataUrl={profile.customAvatarUrl}
+                      enlargeFor={profile.displayName || profile.handle}
                       size="lg"
                     />
                   </div>
