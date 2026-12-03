@@ -4294,7 +4294,12 @@ export function SlidePresentationCanvas({
       "section-preset-magazine-stack",
     ];
     presetClsList.forEach((cls) => parentEl.classList.remove(cls));
-    if (secEntry?.layoutPreset) {
+    // Only apply multi-column card-grid presets to actual grid containers,
+    // never to top-level vertical page stacks (`space-y-*`, `<main>`, etc.).
+    const isCardGridContainer =
+      parentEl.classList.contains("grid") ||
+      parentEl.hasAttribute("data-preset-grid");
+    if (secEntry?.layoutPreset && isCardGridContainer) {
       parentEl.classList.add(`section-preset-${secEntry.layoutPreset}`);
     }
   }, [saved.equalHeightRow, saved.sectionId, cms.sectionLayoutMap, pageKey, isMicroNode, isFloatingWidget]);

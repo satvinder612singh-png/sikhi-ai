@@ -269,6 +269,33 @@ export default function AdminCommandCenterPage() {
   const [myRole, setMyRole] = useState<SangatRole>("member");
   const [unverifiedAdminWarning, setUnverifiedAdminWarning] = useState(false);
 
+  useEffect(() => {
+    if (section !== "diagnostics" || !isFounder) return;
+    let active = true;
+    void (async () => {
+      try {
+        const headers = await getFreshAuthHeaders();
+        const res = await fetch("/api/kirtan-tracks?scope=all&limit=1", {
+          cache: "no-store",
+          credentials: "include",
+          headers,
+        });
+        const data = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          storageSummary?: typeof kirtanStorageSummary;
+        } | null;
+        if (active && res.ok && data?.ok && data.storageSummary) {
+          setKirtanStorageSummary(data.storageSummary);
+        }
+      } catch {
+        // non-fatal diagnostics fetch
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [section, isFounder]);
+
   // Data state
   const [loadingData, setLoadingData] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -280,6 +307,14 @@ export default function AdminCommandCenterPage() {
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
   const [flyers, setFlyers] = useState<SamagamFlyerRecord[]>([]);
   const [libraryWorks, setLibraryWorks] = useState<PuratanLibraryWorkRecord[]>([]);
+  const [kirtanStorageSummary, setKirtanStorageSummary] = useState<{
+    managedTrackCount: number;
+    totalManagedBytes: number;
+    publishedCount: number;
+    hiddenCount: number;
+    pendingOrFailedCount: number;
+    externalCount: number;
+  } | null>(null);
   const [roleApps, setRoleApps] = useState<RoleApplicationRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<ModerationLogRecord[]>([]);
   const [appearance, setAppearance] = useState<SiteAppearanceSettings>(
@@ -2765,8 +2800,17 @@ export default function AdminCommandCenterPage() {
                       }}
                       className="rounded-xl border p-3.5 space-y-1"
                     >
-                      <p className="font-bold">Kirtan Audio Pipeline</p>
-                      <p className="font-mono opacity-80">kirtan_tracks + /kirtan-audio/**</p>
+                      <p className="font-bold">Managed Kirtan Storage</p>
+                      <p className="font-mono opacity-80">
+                        {kirtanStorageSummary
+                          ? `${(kirtanStorageSummary.totalManagedBytes / (1024 * 1024)).toFixed(2)} MB (${kirtanStorageSummary.managedTrackCount} managed files)`
+                          : "Loading storage metrics…"}
+                      </p>
+                      <p style={{ color: "var(--theme-text-muted)" }}>
+                        {kirtanStorageSummary
+                          ? `${kirtanStorageSummary.publishedCount} published · ${kirtanStorageSummary.hiddenCount} hidden · ${kirtanStorageSummary.externalCount} external/Drive`
+                          : "Private staging -> /kirtan-audio/** · /kirtan-hidden/**"}
+                      </p>
                       <p style={{ color: "var(--theme-text-muted)" }}>
                         Stage A/B BaniDB Active · Stage C AI Disabled (Zero Cost)
                       </p>

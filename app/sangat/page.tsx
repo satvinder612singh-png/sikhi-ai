@@ -2202,7 +2202,7 @@ function SangatHubContent() {
         </section>
         </GodModeBox>
 
-        {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest) */}
+        {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest ↔ Ask the Sangat) */}
         <div className="flex justify-center min-w-0 max-w-full">
           <div
             role="tablist"
@@ -2211,24 +2211,24 @@ function SangatHubContent() {
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
-            className="inline-flex max-w-full flex-nowrap overflow-x-auto no-scrollbar justify-start sm:justify-center items-center p-1 rounded-full border gap-1"
+            className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex max-w-full sm:flex-nowrap justify-center items-center p-1.5 sm:p-1 rounded-2xl sm:rounded-full border gap-1.5 sm:gap-1"
           >
             {(
               [
                 {
                   id: "sikhstacks",
                   label: "SikhStacks",
-                  icon: <BookOpen className="w-4 h-4" />,
+                  icon: <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
                 {
                   id: "lounge",
                   label: "Sangat Lounge",
-                  icon: <MessageSquare className="w-4 h-4" />,
+                  icon: <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
                 {
                   id: "sikhinterest",
                   label: "SikhInterest",
-                  icon: <ImageIcon className="w-4 h-4" />,
+                  icon: <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
               ] as const
             ).map((tab) => {
@@ -2252,7 +2252,7 @@ function SangatHubContent() {
                       ? "var(--bg-primary)"
                       : "var(--theme-text-muted)",
                   }}
-                  className="relative shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center gap-2"
+                  className="relative shrink-0 whitespace-nowrap min-h-[42px] sm:min-h-0 px-2 sm:px-6 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center justify-center gap-1 sm:gap-2"
                 >
                   {active && (
                     <motion.span
@@ -2263,12 +2263,12 @@ function SangatHubContent() {
                         damping: 32,
                       }}
                       style={{ backgroundColor: "var(--text-primary)" }}
-                      className="absolute inset-0 rounded-full z-0"
+                      className="absolute inset-0 rounded-xl sm:rounded-full z-0"
                     />
                   )}
-                  <span className="relative z-10 inline-flex items-center gap-2">
+                  <span className="relative z-10 inline-flex items-center gap-1 sm:gap-2">
                     {tab.icon}
-                    {tab.label}
+                    <span>{tab.label}</span>
                   </span>
                 </button>
               );
@@ -2276,10 +2276,10 @@ function SangatHubContent() {
             <Link
               href="/qna"
               style={{ color: "var(--accent-text, var(--accent-primary))" }}
-              className="shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors duration-150 inline-flex items-center gap-1.5 hover:opacity-85"
+              className="shrink-0 whitespace-nowrap min-h-[42px] sm:min-h-0 px-2 sm:px-5 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-sm font-bold transition-colors duration-150 inline-flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-85"
             >
-              <MessageSquare className="w-4 h-4" />
-              Ask the Sangat
+              <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Ask the Sangat</span>
             </Link>
           </div>
         </div>

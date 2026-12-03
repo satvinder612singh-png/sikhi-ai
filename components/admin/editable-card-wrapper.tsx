@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   DndContext,
@@ -963,8 +963,22 @@ export function EditableCardGrid<T>({
   showCustomRows?: boolean;
   includeCustomInMainGrid?: boolean;
 }) {
+  const dndId = useId();
   const editActive = useVerifiedLiveEdit();
-  const { layout, saving, saveError, mutateLayout } = usePageLayout(pageSlug);
+  const {
+    layout,
+    hasDraft,
+    publishState,
+    saving,
+    saveError,
+    canUndo,
+    canRedo,
+    mutateLayout,
+    publishDraft,
+    discardDraft,
+    undoLayout,
+    redoLayout,
+  } = usePageLayout(pageSlug);
 
   const [addCardTarget, setAddCardTarget] = useState<{
     mode: "beside" | "row";
@@ -1102,22 +1116,70 @@ export function EditableCardGrid<T>({
               <Pencil className="h-3.5 w-3.5" />
               Visual Layout Editor Active ({pageSlug})
             </span>
-            {saving ? (
+            {publishState === "saving" || saving ? (
               <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
-                Saving to Firestore…
+                Saving…
               </span>
-            ) : saveError ? (
+            ) : publishState === "failed" || saveError ? (
               <span className="rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-semibold text-red-200">
-                {saveError}
+                Save Failed: {saveError || "Check permissions"}
+              </span>
+            ) : hasDraft ? (
+              <span className="rounded-full bg-amber-400/25 border border-amber-400/60 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200">
+                Draft (Unsaved — Visitors See Published)
               </span>
             ) : (
               <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-200">
-                Synced Live
+                Published (v{layout.version ?? 0})
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {(canUndo || canRedo) && (
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={!canUndo || saving}
+                  onClick={() => void undoLayout()}
+                  style={{ color: "#F8FAFC" }}
+                  className="rounded-lg border border-white/25 bg-white/10 px-2 py-1 text-[11px] font-bold disabled:opacity-35"
+                >
+                  ↶ Undo
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRedo || saving}
+                  onClick={() => void redoLayout()}
+                  style={{ color: "#F8FAFC" }}
+                  className="rounded-lg border border-white/25 bg-white/10 px-2 py-1 text-[11px] font-bold disabled:opacity-35"
+                >
+                  ↷ Redo
+                </button>
+              </div>
+            )}
+            {hasDraft && (
+              <>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => discardDraft()}
+                  style={{ color: "#F8FAFC" }}
+                  className="rounded-lg border border-white/30 bg-white/10 px-2.5 py-1 text-[11px] font-bold hover:bg-white/20 disabled:opacity-40"
+                >
+                  Discard Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void publishDraft()}
+                  style={{ color: "#090d16" }}
+                  className="rounded-lg bg-emerald-400 px-3 py-1 text-[11px] font-extrabold shadow-sm hover:brightness-105 disabled:opacity-40"
+                >
+                  {saving ? "Publishing…" : "Publish Draft"}
+                </button>
+              </>
+            )}
             {hiddenEntries.length > 0 && (
               <button
                 type="button"
@@ -1292,6 +1354,7 @@ export function EditableCardGrid<T>({
           if (!editActive) return gridContent;
           return (
             <DndContext
+              id={`editable-grid-${pageSlug}-${dndId}`}
               sensors={sensors}
               collisionDetection={closestCenter}
               onDragEnd={handleDragEnd}

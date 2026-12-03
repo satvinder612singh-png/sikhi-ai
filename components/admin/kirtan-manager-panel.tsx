@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  getDownloadURL,
+  deleteObject,
   ref as storageRef,
   uploadBytesResumable,
   type UploadTask,
@@ -30,14 +30,18 @@ import {
   AUDIO_FOCUS_EVENT,
   KIRTAN_CATALOG_UPDATED_EVENT,
 } from "@/components/kirtan-player";
-import type { KirtanCatalogTrackRecord } from "@/app/api/kirtan-tracks/route";
+import type {
+  KirtanCatalogTrackRecord,
+  KirtanStorageSummary,
+} from "@/app/api/kirtan-tracks/route";
 import type {
   BaniDbShabadCandidate,
   KirtanClassificationResult,
 } from "@/lib/kirtan-classifier";
 
 const MAX_BATCH_FILES = 10;
-const MAX_RESUMABLE_BYTES = 80 * 1024 * 1024; // 80 MiB
+const MAX_RESUMABLE_BYTES = 80 * 1024 * 1024; // 80 MiB per file
+const MAX_BATCH_TOTAL_BYTES = 250 * 1024 * 1024; // 250 MiB per batch
 const ALLOWED_EXTS = new Set(["mp3", "m4a", "wav", "ogg", "flac", "aac", "webm"]);
 const EXT_MIME: Record<string, string> = {
   mp3: "audio/mpeg",
@@ -59,6 +63,8 @@ type QueueItemStatus =
 
 interface UploadQueueItem {
   localId: string;
+  idempotencyKey: string;
+  stagedPath?: string;
   file: File;
   title: string;
   artist: string;
@@ -108,6 +114,9 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
 
 export function KirtanManagerPanel() {
   const [tracks, setTracks] = useState<KirtanCatalogTrackRecord[]>([]);
+  const [storageSummary, setStorageSummary] =
+    useState<KirtanStorageSummary | null>(null);
+  const [cleaningStaging, setCleaningStaging] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -171,6 +180,7 @@ export function KirtanManagerPanel() {
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean;
         tracks?: KirtanCatalogTrackRecord[];
+        storageSummary?: KirtanStorageSummary;
         error?: string;
       } | null;
       if (!res.ok || !data?.ok) {
@@ -178,6 +188,9 @@ export function KirtanManagerPanel() {
         return;
       }
       setTracks(Array.isArray(data.tracks) ? data.tracks : []);
+      if (data.storageSummary) {
+        setStorageSummary(data.storageSummary);
+      }
     } catch (err) {
       setLoadError(
         err instanceof Error ? err.message : "Network error loading Kirtan."
@@ -244,8 +257,10 @@ export function KirtanManagerPanel() {
         ALLOWED_EXTS.has(ext) || (file.type || "").startsWith("audio/");
       const validSize = file.size > 0 && file.size <= MAX_RESUMABLE_BYTES;
       const hint = parseFilenameHint(file.name);
+      const key = `up-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`;
       return {
-        localId: `q-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        localId: key,
+        idempotencyKey: key,
         file,
         title: hint.title,
         artist: hint.artist,
@@ -264,6 +279,15 @@ export function KirtanManagerPanel() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const totalQueuedBytes = useMemo(
+    () =>
+      queue
+        .filter((q) => q.status !== "done")
+        .reduce((acc, q) => acc + (q.file?.size || 0), 0),
+    [queue]
+  );
+  const batchExceedsLimit = totalQueuedBytes > MAX_BATCH_TOTAL_BYTES;
+
   const updateQueueItem = useCallback(
     (localId: string, patch: Partial<UploadQueueItem>) => {
       setQueue((prev) =>
@@ -281,10 +305,49 @@ export function KirtanManagerPanel() {
       task.cancel();
       activeTasksRef.current.delete(localId);
     }
+    const existing = queue.find((q) => q.localId === localId);
+    if (existing?.stagedPath) {
+      const storage = getFirebaseStorage();
+      if (storage) {
+        void deleteObject(storageRef(storage, existing.stagedPath)).catch(() => {});
+      }
+    }
     updateQueueItem(localId, {
       status: "cancelled",
-      error: "Upload cancelled.",
+      stagedPath: undefined,
+      error: "Upload cancelled and private staged file cleaned up.",
     });
+  };
+
+  const handleCleanupStaging = async () => {
+    setCleaningStaging(true);
+    setStatusNotice(null);
+    try {
+      const headers = await buildAuthHeaders();
+      const res = await fetch("/api/kirtan-tracks?cleanup=staging", {
+        method: "DELETE",
+        credentials: "include",
+        headers,
+      });
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        deletedStagingFiles?: number;
+        reclaimedBytes?: number;
+        markedFailedRecords?: number;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.ok) {
+        setStatusNotice(data?.error || "Could not clean up staging files.");
+        return;
+      }
+      const mb = ((data.reclaimedBytes || 0) / (1024 * 1024)).toFixed(2);
+      setStatusNotice(
+        `Staging cleanup finished: removed ${data.deletedStagingFiles || 0} abandoned file(s) (${mb} MB reclaimed) and marked ${data.markedFailedRecords || 0} incomplete record(s) as failed.`
+      );
+      await fetchTracks();
+    } finally {
+      setCleaningStaging(false);
+    }
   };
 
   const uploadSingleQueueItem = useCallback(
@@ -307,45 +370,47 @@ export function KirtanManagerPanel() {
 
       updateQueueItem(item.localId, {
         status: "uploading",
-        progress: 2,
+        progress: item.stagedPath ? 90 : 2,
         error: undefined,
       });
 
       const storage = getFirebaseStorage();
+      const fbUser = getFirebaseAuth()?.currentUser;
       const headers = await buildAuthHeaders();
 
-      // Primary path: direct resumable Firebase Storage upload (bypasses Cloud Run 32 MiB limit)
-      if (storage) {
+      // Primary path: direct resumable upload into PRIVATE `/kirtan-staging/{uid}/...`
+      // followed by server-side verification, SHA-256 duplicate check, and explicit promotion.
+      if (storage && fbUser?.uid) {
         try {
-          const storagePath = `kirtan-audio/${Date.now()}-${sanitizeSlug(item.title || item.file.name)}.${safeExt}`;
-          const fileRef = storageRef(storage, storagePath);
-          const task = uploadBytesResumable(fileRef, item.file, {
-            contentType: mimeType,
-            cacheControl: "public, max-age=31536000",
-          });
-          activeTasksRef.current.set(item.localId, task);
-
-          const downloadUrl = await new Promise<string>((resolve, reject) => {
-            task.on(
-              "state_changed",
-              (snap) => {
-                const pct = snap.totalBytes
-                  ? Math.round((snap.bytesTransferred / snap.totalBytes) * 90)
-                  : 10;
-                updateQueueItem(item.localId, { progress: Math.max(5, pct) });
+          let stagedPath = item.stagedPath;
+          if (!stagedPath) {
+            stagedPath = `kirtan-staging/${fbUser.uid}/${item.idempotencyKey}-${sanitizeSlug(item.title || item.file.name)}.${safeExt}`;
+            const fileRef = storageRef(storage, stagedPath);
+            const task = uploadBytesResumable(fileRef, item.file, {
+              contentType: mimeType,
+              customMetadata: {
+                ownerUid: fbUser.uid,
+                uploadId: item.idempotencyKey,
               },
-              (err) => reject(err),
-              async () => {
-                try {
-                  const url = await getDownloadURL(task.snapshot.ref);
-                  resolve(url);
-                } catch (e) {
-                  reject(e);
-                }
-              }
-            );
-          });
-          activeTasksRef.current.delete(item.localId);
+            });
+            activeTasksRef.current.set(item.localId, task);
+
+            await new Promise<void>((resolve, reject) => {
+              task.on(
+                "state_changed",
+                (snap) => {
+                  const pct = snap.totalBytes
+                    ? Math.round((snap.bytesTransferred / snap.totalBytes) * 88)
+                    : 10;
+                  updateQueueItem(item.localId, { progress: Math.max(5, pct) });
+                },
+                (err) => reject(err),
+                () => resolve()
+              );
+            });
+            activeTasksRef.current.delete(item.localId);
+            updateQueueItem(item.localId, { stagedPath, progress: 90 });
+          }
 
           updateQueueItem(item.localId, {
             status: "registering",
@@ -362,12 +427,10 @@ export function KirtanManagerPanel() {
             body: JSON.stringify({
               title: item.title.trim() || item.file.name,
               artist: item.artist.trim() || "Hazoori Ragi Jatha",
-              source_kind: "firebase_storage",
-              audio_url: downloadUrl,
-              storage_path: storagePath,
+              staging_path: stagedPath,
+              idempotency_key: item.idempotencyKey,
               file_name: item.file.name,
               mime_type: mimeType,
-              file_size_bytes: item.file.size,
               performed_raag: item.performedRaag.trim() || undefined,
               playlist: item.playlist.trim() || undefined,
               rights_confirmed: true,
@@ -383,9 +446,11 @@ export function KirtanManagerPanel() {
           if (!res.ok || !data?.ok || !data.track) {
             updateQueueItem(item.localId, {
               status: "error",
+              // Clear stagedPath on 409 duplicate or 400 validation (server already deleted it)
+              stagedPath: res.status === 409 || res.status === 400 ? undefined : stagedPath,
               error:
                 data?.error ||
-                `Catalogue registration failed (HTTP ${res.status}).`,
+                `Verification & publication failed (HTTP ${res.status}). Click Retry safely.`,
             });
             return;
           }
@@ -393,6 +458,7 @@ export function KirtanManagerPanel() {
           updateQueueItem(item.localId, {
             status: "done",
             progress: 100,
+            stagedPath: undefined,
             resultTrackId: data.track.id,
             confidence: data.track.match_confidence,
             ang: data.track.ang ?? null,
@@ -412,14 +478,14 @@ export function KirtanManagerPanel() {
           if (item.file.size > 28 * 1024 * 1024) {
             updateQueueItem(item.localId, {
               status: "error",
-              error: `Direct resumable upload failed: ${msg}`,
+              error: `Direct resumable staging failed: ${msg}`,
             });
             return;
           }
         }
       }
 
-      // Server-proxy fallback for <= 28 MiB files
+      // Server-proxy fallback for <= 28 MiB files (Cloud Run 32 MiB HTTP limit)
       try {
         const fd = new FormData();
         fd.append("file", item.file);
@@ -427,6 +493,7 @@ export function KirtanManagerPanel() {
         fd.append("ragi", item.artist.trim() || "Hazoori Ragi Jatha");
         if (item.performedRaag.trim()) fd.append("raag", item.performedRaag.trim());
         if (item.playlist.trim()) fd.append("playlist", item.playlist.trim());
+        fd.append("idempotencyKey", item.idempotencyKey);
         fd.append("rightsConfirmed", "true");
 
         updateQueueItem(item.localId, { progress: 45 });
@@ -751,26 +818,69 @@ export function KirtanManagerPanel() {
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs max-w-2xl"
             >
-              Upload single or multiple Kirtan recordings (up to 80 MB each via
-              resumable storage), attach approved Drive/Archive streams, and
-              review automated BaniDB Shabad &amp; Raag matches. Prescribed SGGS
-              Raags and Performed Raags are always stored separately.
+              Verified Founders and Sevadars upload directly into private staging
+              (up to 80 MB/file, 250 MB/batch; 28 MB server-proxy fallback if
+              direct storage is offline). Files remain strictly private until
+              server verification, SHA-256 deduplication, and explicit publication
+              succeed. Prefer approved external archive links when available to
+              keep storage and transfer costs minimal.
             </p>
+            {storageSummary && (
+              <div
+                style={{ color: "var(--theme-text-muted)" }}
+                className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-semibold"
+              >
+                <span>
+                  Managed Audio Storage:{" "}
+                  <strong style={{ color: "var(--text-primary)" }}>
+                    {(storageSummary.totalManagedBytes / (1024 * 1024)).toFixed(2)} MB
+                  </strong>{" "}
+                  across {storageSummary.managedTrackCount} managed file(s)
+                </span>
+                <span>·</span>
+                <span>
+                  {storageSummary.externalCount} external/Drive stream(s)
+                </span>
+                {storageSummary.pendingOrFailedCount > 0 && (
+                  <>
+                    <span>·</span>
+                    <span className="text-amber-500">
+                      {storageSummary.pendingOrFailedCount} pending/failed
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={() => void fetchTracks()}
-            disabled={loading}
-            style={{
-              backgroundColor: "var(--bg-tertiary)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-primary)",
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:border-[var(--accent-primary)] disabled:opacity-50"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCleanupStaging()}
+              disabled={cleaningStaging}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:border-[var(--accent-primary)] disabled:opacity-50"
+            >
+              {cleaningStaging ? "Cleaning…" : "Clean Abandoned Staging"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void fetchTracks()}
+              disabled={loading}
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:border-[var(--accent-primary)] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+          </div>
         </div>
 
         {/* Mode Switcher */}
@@ -880,7 +990,7 @@ export function KirtanManagerPanel() {
               {queue.length > 0 && (
                 <button
                   type="button"
-                  disabled={batchRunning || !rightsConfirmed}
+                  disabled={batchRunning || !rightsConfirmed || batchExceedsLimit}
                   onClick={() => void startBatchUpload()}
                   style={{
                     backgroundColor: "var(--accent-primary)",
@@ -893,10 +1003,20 @@ export function KirtanManagerPanel() {
                   ) : (
                     <Upload className="h-3.5 w-3.5" />
                   )}
-                  {batchRunning ? "Uploading…" : `Upload ${queue.filter((q) => q.status !== "done").length} Queued`}
+                  {batchRunning
+                    ? "Uploading…"
+                    : `Upload ${queue.filter((q) => q.status !== "done").length} Queued (${(totalQueuedBytes / (1024 * 1024)).toFixed(1)} / 250 MB)`}
                 </button>
               )}
             </div>
+
+            {batchExceedsLimit && (
+              <p role="alert" className="text-xs font-semibold text-red-400">
+                Queued batch ({(totalQueuedBytes / (1024 * 1024)).toFixed(1)} MB)
+                exceeds the 250 MB per-batch limit. Remove some files or split
+                into two uploads.
+              </p>
+            )}
 
             {queue.length > 0 && (
               <div className="space-y-2">

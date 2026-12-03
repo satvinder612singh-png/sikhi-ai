@@ -701,7 +701,7 @@ export function KirtanPlayerProvider({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const audio = new Audio();
-    audio.preload = "metadata";
+    audio.preload = "none";
     audio.volume = volume;
     audioRef.current = audio;
 

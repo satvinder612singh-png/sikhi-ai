@@ -328,8 +328,14 @@ function readCachedLayout(pageSlug: string): PageLayoutDocument | null {
   }
 }
 
+export type LayoutPublishState = "published" | "draft" | "saving" | "failed";
+
 interface LayoutStoreSnapshot {
   layout: PageLayoutDocument;
+  publishedLayout: PageLayoutDocument;
+  hasDraft: boolean;
+  publishState: LayoutPublishState;
+  draftLabel: string | null;
   loading: boolean;
   saving: boolean;
   saveError: string | null;
@@ -340,6 +346,7 @@ interface LayoutStoreSnapshot {
 interface LayoutStoreEntry {
   snapshot: LayoutStoreSnapshot;
   lastSerialized: string;
+  draftLayout: PageLayoutDocument | null;
   undoStack: PageLayoutDocument[];
   redoStack: PageLayoutDocument[];
   listeners: Set<(snap: LayoutStoreSnapshot) => void>;
@@ -365,10 +372,16 @@ function serializeLayoutCore(docObj: PageLayoutDocument): string {
 function getOrCreateLayoutEntry(pageSlug: string): LayoutStoreEntry {
   let entry = layoutStores.get(pageSlug);
   if (!entry) {
-    const initial = readCachedLayout(pageSlug) || createEmptyPageLayout(pageSlug);
+    // Always initialize identically on SSR and first client render to prevent React hydration mismatches.
+    // Cached localStorage layout is hydrated safely inside useEffect after mount.
+    const initial = createEmptyPageLayout(pageSlug);
     entry = {
       snapshot: {
         layout: initial,
+        publishedLayout: initial,
+        hasDraft: false,
+        publishState: "published",
+        draftLabel: null,
         loading: true,
         saving: false,
         saveError: null,
@@ -376,6 +389,7 @@ function getOrCreateLayoutEntry(pageSlug: string): LayoutStoreEntry {
         canRedo: false,
       },
       lastSerialized: serializeLayoutCore(initial),
+      draftLayout: null,
       undoStack: [],
       redoStack: [],
       listeners: new Set(),
@@ -430,9 +444,11 @@ function ensureLayoutSubscription(pageSlug: string) {
         if (nextSerialized !== entry.lastSerialized || entry.snapshot.loading) {
           entry.lastSerialized = nextSerialized;
           writeCachedLayout(pageSlug, parsed);
+          // Preserve active local editor draft while keeping publishedLayout synced
           entry.snapshot = {
             ...entry.snapshot,
-            layout: parsed,
+            publishedLayout: parsed,
+            layout: entry.draftLayout || parsed,
             loading: false,
           };
           notifyLayoutListeners(entry);
@@ -465,6 +481,19 @@ export function usePageLayout(pageSlug: string) {
       setSnapState(nextSnap);
     };
     entry.listeners.add(listener);
+    // Hydrate cached local layout safely post-mount (never during SSR/hydration render)
+    const cached = readCachedLayout(pageSlug);
+    if (cached && entry.snapshot.loading) {
+      const cachedSer = serializeLayoutCore(cached);
+      if (cachedSer !== entry.lastSerialized) {
+        entry.lastSerialized = cachedSer;
+        entry.snapshot = {
+          ...entry.snapshot,
+          publishedLayout: cached,
+          layout: entry.draftLayout || cached,
+        };
+      }
+    }
     setSnapState(entry.snapshot);
     ensureLayoutSubscription(pageSlug);
 
@@ -497,37 +526,84 @@ export function usePageLayout(pageSlug: string) {
     };
   }, [pageSlug]);
 
-  const persistNextLayout = useCallback(
-    async (
+  const stageDraftLayout = useCallback(
+    (
       nextDoc: PageLayoutDocument,
-      baseDoc: PageLayoutDocument,
       options?: { pushUndo?: boolean; label?: string }
     ) => {
       const entry = getOrCreateLayoutEntry(pageSlug);
-      const prevVersion = baseDoc.version ?? 0;
+      const current = entry.draftLayout || entry.snapshot.publishedLayout;
+      const sanitizedDraft = sanitizePageLayout(
+        pageSlug,
+        {
+          ...nextDoc,
+          pageSlug,
+          version: entry.snapshot.publishedLayout.version ?? 0,
+          versionHistory: entry.snapshot.publishedLayout.versionHistory,
+          updatedAt: new Date().toISOString(),
+        },
+        user?.email || undefined
+      );
+
+      if (options?.pushUndo !== false) {
+        entry.undoStack = [
+          ...entry.undoStack.slice(-(MAX_LAYOUT_HISTORY - 1)),
+          current,
+        ];
+        entry.redoStack = [];
+      }
+
+      entry.draftLayout = sanitizedDraft;
+      entry.snapshot = {
+        ...entry.snapshot,
+        layout: sanitizedDraft,
+        hasDraft: true,
+        publishState: "draft",
+        draftLabel: options?.label || "Unpublished layout draft",
+        saveError: null,
+        canUndo: entry.undoStack.length > 0,
+        canRedo: entry.redoStack.length > 0,
+      };
+      notifyLayoutListeners(entry);
+    },
+    [pageSlug, user?.email]
+  );
+
+  const publishDraft = useCallback(
+    async (labelOverride?: string): Promise<boolean> => {
+      const entry = getOrCreateLayoutEntry(pageSlug);
+      const draft = entry.draftLayout;
+      if (!draft) return true;
+
+      const basePublished = entry.snapshot.publishedLayout;
+      const prevVersion = basePublished.version ?? 0;
       const nextVersion = prevVersion + 1;
 
       const snapshotEntry: PageLayoutRevision = {
         version: prevVersion,
-        savedAt: baseDoc.updatedAt || new Date().toISOString(),
-        ...(baseDoc.updatedBy ? { savedBy: baseDoc.updatedBy } : {}),
-        ...(options?.label ? { label: options.label } : {}),
-        cardOrder: baseDoc.cardOrder,
-        cardOverrides: baseDoc.cardOverrides,
-        customCards: baseDoc.customCards,
-        customRows: baseDoc.customRows,
-        ...(baseDoc.gridColumns ? { gridColumns: baseDoc.gridColumns } : {}),
+        savedAt: basePublished.updatedAt || new Date().toISOString(),
+        ...(basePublished.updatedBy ? { savedBy: basePublished.updatedBy } : {}),
+        ...(labelOverride || entry.snapshot.draftLabel
+          ? { label: labelOverride || entry.snapshot.draftLabel || undefined }
+          : {}),
+        cardOrder: basePublished.cardOrder,
+        cardOverrides: basePublished.cardOverrides,
+        customCards: basePublished.customCards,
+        customRows: basePublished.customRows,
+        ...(basePublished.gridColumns
+          ? { gridColumns: basePublished.gridColumns }
+          : {}),
       };
 
       const nextHistory = [
         snapshotEntry,
-        ...(baseDoc.versionHistory || []),
+        ...(basePublished.versionHistory || []),
       ].slice(0, MAX_LAYOUT_HISTORY);
 
       const updated = sanitizePageLayout(
         pageSlug,
         {
-          ...nextDoc,
+          ...draft,
           pageSlug,
           version: nextVersion,
           versionHistory: nextHistory,
@@ -536,27 +612,25 @@ export function usePageLayout(pageSlug: string) {
         user?.email || undefined
       );
 
-      if (options?.pushUndo !== false) {
-        entry.undoStack = [...entry.undoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), baseDoc];
-        entry.redoStack = [];
+      const db = getFirebaseDb();
+      if (!db) {
+        entry.snapshot = {
+          ...entry.snapshot,
+          publishState: "failed",
+          saveError: "Database connection unavailable — draft was NOT published.",
+        };
+        notifyLayoutListeners(entry);
+        return false;
       }
 
-      entry.lastSerialized = serializeLayoutCore(updated);
-      writeCachedLayout(pageSlug, updated);
       entry.snapshot = {
         ...entry.snapshot,
-        layout: updated,
+        saving: true,
+        publishState: "saving",
         saveError: null,
-        canUndo: entry.undoStack.length > 0,
-        canRedo: entry.redoStack.length > 0,
       };
       notifyLayoutListeners(entry);
 
-      const db = getFirebaseDb();
-      if (!db) return;
-
-      entry.snapshot = { ...entry.snapshot, saving: true };
-      notifyLayoutListeners(entry);
       try {
         const ref = doc(db, "site_layouts", pageSlug);
         const remoteSnap = await getDoc(ref);
@@ -570,41 +644,72 @@ export function usePageLayout(pageSlug: string) {
             writeCachedLayout(pageSlug, refreshed);
             entry.snapshot = {
               ...entry.snapshot,
-              layout: refreshed,
+              publishedLayout: refreshed,
+              publishState: "failed",
               saveError:
-                "Another editor saved a newer revision of this page. Your view has been refreshed — please re-apply your change.",
+                "Concurrent edit detected: another editor saved a newer revision of this page. Discard or review before publishing so newer changes are not overwritten.",
               saving: false,
             };
             notifyLayoutListeners(entry);
-            return;
+            return false;
           }
         }
         await setDoc(ref, updated);
+        entry.draftLayout = null;
+        entry.undoStack = [];
+        entry.redoStack = [];
+        entry.lastSerialized = serializeLayoutCore(updated);
+        writeCachedLayout(pageSlug, updated);
+        entry.snapshot = {
+          ...entry.snapshot,
+          layout: updated,
+          publishedLayout: updated,
+          hasDraft: false,
+          publishState: "published",
+          draftLabel: null,
+          saving: false,
+          saveError: null,
+          canUndo: false,
+          canRedo: false,
+        };
+        notifyLayoutListeners(entry);
+        return true;
       } catch (err) {
         const msg =
           err instanceof Error
             ? err.message
-            : "Failed to save layout changes.";
-        // Roll back local state to last confirmed document on save failure
-        entry.lastSerialized = serializeLayoutCore(baseDoc);
-        writeCachedLayout(pageSlug, baseDoc);
-        entry.snapshot = {
-          ...entry.snapshot,
-          layout: baseDoc,
-          saveError: msg,
-        };
-      } finally {
+            : "Failed to publish layout draft.";
+        // Keep publishedLayout untouched and preserve editor draft with clear error state
         entry.snapshot = {
           ...entry.snapshot,
           saving: false,
-          canUndo: entry.undoStack.length > 0,
-          canRedo: entry.redoStack.length > 0,
+          publishState: "failed",
+          saveError: msg,
         };
         notifyLayoutListeners(entry);
+        return false;
       }
     },
     [pageSlug, user?.email]
   );
+
+  const discardDraft = useCallback(() => {
+    const entry = getOrCreateLayoutEntry(pageSlug);
+    entry.draftLayout = null;
+    entry.undoStack = [];
+    entry.redoStack = [];
+    entry.snapshot = {
+      ...entry.snapshot,
+      layout: entry.snapshot.publishedLayout,
+      hasDraft: false,
+      publishState: "published",
+      draftLabel: null,
+      saveError: null,
+      canUndo: false,
+      canRedo: false,
+    };
+    notifyLayoutListeners(entry);
+  }, [pageSlug]);
 
   const mutateLayout = useCallback(
     async (
@@ -612,40 +717,57 @@ export function usePageLayout(pageSlug: string) {
       label?: string
     ) => {
       const entry = getOrCreateLayoutEntry(pageSlug);
-      const base =
-        entry.snapshot.layout ||
-        readCachedLayout(pageSlug) ||
-        createEmptyPageLayout(pageSlug);
+      const base = entry.draftLayout || entry.snapshot.publishedLayout;
       const next = updater(base);
-      await persistNextLayout(next, base, { pushUndo: true, label });
+      stageDraftLayout(next, { pushUndo: true, label });
     },
-    [pageSlug, persistNextLayout]
+    [pageSlug, stageDraftLayout]
   );
 
   const undoLayout = useCallback(async () => {
     const entry = getOrCreateLayoutEntry(pageSlug);
     if (entry.undoStack.length === 0) return;
-    const base = entry.snapshot.layout;
+    const current = entry.draftLayout || entry.snapshot.publishedLayout;
     const previous = entry.undoStack[entry.undoStack.length - 1];
     entry.undoStack = entry.undoStack.slice(0, -1);
-    entry.redoStack = [...entry.redoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), base];
-    await persistNextLayout(previous, base, { pushUndo: false, label: "Undo" });
-  }, [pageSlug, persistNextLayout]);
+    entry.redoStack = [...entry.redoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), current];
+
+    const matchesPublished =
+      serializeLayoutCore(previous) ===
+      serializeLayoutCore(entry.snapshot.publishedLayout);
+    if (matchesPublished) {
+      entry.draftLayout = null;
+      entry.snapshot = {
+        ...entry.snapshot,
+        layout: entry.snapshot.publishedLayout,
+        hasDraft: false,
+        publishState: "published",
+        draftLabel: null,
+        saveError: null,
+        canUndo: entry.undoStack.length > 0,
+        canRedo: entry.redoStack.length > 0,
+      };
+      notifyLayoutListeners(entry);
+      return;
+    }
+
+    stageDraftLayout(previous, { pushUndo: false, label: "Undo change" });
+  }, [pageSlug, stageDraftLayout]);
 
   const redoLayout = useCallback(async () => {
     const entry = getOrCreateLayoutEntry(pageSlug);
     if (entry.redoStack.length === 0) return;
-    const base = entry.snapshot.layout;
+    const current = entry.draftLayout || entry.snapshot.publishedLayout;
     const next = entry.redoStack[entry.redoStack.length - 1];
     entry.redoStack = entry.redoStack.slice(0, -1);
-    entry.undoStack = [...entry.undoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), base];
-    await persistNextLayout(next, base, { pushUndo: false, label: "Redo" });
-  }, [pageSlug, persistNextLayout]);
+    entry.undoStack = [...entry.undoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), current];
+    stageDraftLayout(next, { pushUndo: false, label: "Redo change" });
+  }, [pageSlug, stageDraftLayout]);
 
   const restoreLayoutVersion = useCallback(
     async (revisionIndex: number) => {
       const entry = getOrCreateLayoutEntry(pageSlug);
-      const base = entry.snapshot.layout;
+      const base = entry.snapshot.publishedLayout;
       const rev = base.versionHistory?.[revisionIndex];
       if (!rev) return;
       const restored: PageLayoutDocument = {
@@ -656,22 +778,28 @@ export function usePageLayout(pageSlug: string) {
         customRows: rev.customRows,
         gridColumns: rev.gridColumns,
       };
-      await persistNextLayout(restored, base, {
+      stageDraftLayout(restored, {
         pushUndo: true,
-        label: `Restored v${rev.version}`,
+        label: `Restored revision v${rev.version} (draft)`,
       });
     },
-    [pageSlug, persistNextLayout]
+    [pageSlug, stageDraftLayout]
   );
 
   return {
     layout: snapState.layout,
+    publishedLayout: snapState.publishedLayout,
+    hasDraft: snapState.hasDraft,
+    publishState: snapState.publishState,
+    draftLabel: snapState.draftLabel,
     loading: snapState.loading,
     saving: snapState.saving,
     saveError: snapState.saveError,
     canUndo: snapState.canUndo,
     canRedo: snapState.canRedo,
     mutateLayout,
+    publishDraft,
+    discardDraft,
     undoLayout,
     redoLayout,
     restoreLayoutVersion,

@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
-import { getDownloadURL, getStorage } from "firebase-admin/storage";
+import { getDownloadURL } from "firebase-admin/storage";
 import {
-  getFirebaseAdminApp,
   getSafeAdminDb,
   getVerifiedUserWithRole,
   verifyFounderAdminHeader,
@@ -14,38 +13,22 @@ import {
   clearLocalPublicContentCache,
 } from "@/lib/public-content-cache";
 import { classifyKirtanTrack } from "@/lib/kirtan-classifier";
+import {
+  ALLOWED_AUDIO_EXTS,
+  computeBufferSha256,
+  deleteStorageObjectQuietly,
+  EXT_TO_MIME,
+  getKirtanStorageBucket,
+  hasValidAudioMagicBytes,
+  KIRTAN_SERVER_PROXY_MAX_BYTES,
+  sanitizeAudioSlug,
+} from "@/lib/kirtan-storage";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const FOLDER_PREFIX = "kirtan-audio";
-// Cloud Run enforces a 32 MiB incoming HTTP request limit; larger files use
-// direct Firebase Storage resumable uploads in the Admin Kirtan Manager.
-const MAX_SERVER_UPLOAD_BYTES = 28 * 1024 * 1024;
-const ALLOWED_AUDIO_EXTS = new Set(["mp3", "m4a", "wav", "ogg", "flac", "aac", "webm"]);
-const EXT_TO_MIME: Record<string, string> = {
-  mp3: "audio/mpeg",
-  m4a: "audio/mp4",
-  wav: "audio/wav",
-  ogg: "audio/ogg",
-  flac: "audio/flac",
-  aac: "audio/aac",
-  webm: "audio/webm",
-};
-
-function sanitizeSlug(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/\.[^/.]+$/, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 64) || "kirtan-shabad"
-  );
-}
 
 function computeFingerprint(
   title: string,
@@ -57,6 +40,16 @@ function computeFingerprint(
   return crypto.createHash("sha256").update(raw).digest("hex").slice(0, 24);
 }
 
+/**
+ * POST /api/kirtan-upload
+ * Server-proxy upload fallback (up to 28 MiB due to Cloud Run's 32 MiB HTTP body limit).
+ * Larger files (up to 80 MiB) use direct private-staged Firebase Storage resumable uploads
+ * followed by verified server promotion via `POST /api/kirtan-tracks`.
+ *
+ * Uses a two-phase publication lifecycle (`pending_publication` -> verified upload ->
+ * `published`) with compensating rollback deleting any newly created Storage object
+ * if Firestore publication fails.
+ */
 export async function POST(req: Request) {
   const isHeaderAdmin = verifyFounderAdminHeader(req);
   const auth = await getVerifiedUserWithRole(req);
@@ -114,6 +107,8 @@ export async function POST(req: Request) {
   const rawRaag = String(formData.get("raag") || "").trim();
   const rawPlaylist = String(formData.get("playlist") || "").trim();
   const directUrl = String(formData.get("sourceUrl") || "").trim();
+  const idempotencyKey =
+    String(formData.get("idempotencyKey") || "").trim().slice(0, 120) || null;
   const rightsConfirmedRaw = String(formData.get("rightsConfirmed") || "")
     .trim()
     .toLowerCase();
@@ -128,6 +123,24 @@ export async function POST(req: Request) {
     );
   }
 
+  if (idempotencyKey) {
+    const existing = await db
+      .collection("kirtan_tracks")
+      .where("idempotency_key", "==", idempotencyKey)
+      .limit(1)
+      .get();
+    if (!existing.empty && existing.docs[0].data()?.status === "published") {
+      const d = existing.docs[0].data();
+      return NextResponse.json({
+        ok: true,
+        idempotent: true,
+        url: d.audio_url,
+        publicUrl: d.audio_url,
+        track: { id: existing.docs[0].id, ...d },
+      });
+    }
+  }
+
   if (!rawTitle && !(file instanceof File)) {
     return NextResponse.json(
       {
@@ -138,20 +151,20 @@ export async function POST(req: Request) {
     );
   }
 
-  let publicUrl = "";
-  let storagePath: string | null = null;
-  let bucketName = FOLDER_PREFIX;
+  let fileBuffer: Buffer | null = null;
   let fileName: string | null = null;
   let mimeType: string | null = null;
   let fileSizeBytes: number | null = null;
+  let safeExt = "mp3";
+  let contentSha256: string | null = null;
   let sourceKind: "firebase_storage" | "external_approved" = "external_approved";
+  let externalSafeUrl = "";
 
   if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_SERVER_UPLOAD_BYTES) {
+    if (file.size > KIRTAN_SERVER_PROXY_MAX_BYTES) {
       return NextResponse.json(
         {
-          error:
-            "File exceeds the 28 MB server-proxy upload limit. Use the Admin Kirtan Manager direct resumable upload (supports up to 80 MB).",
+          error: `File exceeds the ${Math.round(KIRTAN_SERVER_PROXY_MAX_BYTES / (1024 * 1024))} MB server-proxy fallback limit. Use the Admin Kirtan Manager direct resumable upload (supports up to 80 MB).`,
         },
         { status: 413 }
       );
@@ -174,57 +187,40 @@ export async function POST(req: Request) {
       );
     }
 
-    const safeExt = ALLOWED_AUDIO_EXTS.has(ext) ? ext : "mp3";
-    fileName = file.name.slice(0, 180);
-    mimeType = resolvedMime || "audio/mpeg";
-    fileSizeBytes = file.size;
-    sourceKind = "firebase_storage";
+    const arrayBuffer = await file.arrayBuffer();
+    fileBuffer = Buffer.from(arrayBuffer);
 
-    try {
-      const configuredBucket = (
-        process.env.FIREBASE_STORAGE_BUCKET ||
-        process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||
-        ""
-      ).trim();
-      const bucket =
-        configuredBucket && !configuredBucket.startsWith("REPLACE_WITH_")
-          ? getStorage(getFirebaseAdminApp()).bucket(configuredBucket)
-          : getStorage(getFirebaseAdminApp()).bucket();
-      bucketName = bucket.name;
-      const slug = sanitizeSlug(rawTitle || file.name);
-      storagePath = `${FOLDER_PREFIX}/${Date.now()}-${slug}.${safeExt}`;
-      const downloadToken = crypto.randomUUID();
-
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      const fileRef = bucket.file(storagePath);
-      await fileRef.save(buffer, {
-        resumable: false,
-        metadata: {
-          contentType: mimeType,
-          cacheControl: "public, max-age=31536000",
-          metadata: {
-            firebaseStorageDownloadTokens: downloadToken,
-          },
-        },
-      });
-
-      try {
-        publicUrl = await getDownloadURL(fileRef);
-      } catch {
-        const encodedPath = encodeURIComponent(storagePath);
-        publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media&token=${downloadToken}`;
-      }
-    } catch (err) {
+    if (!hasValidAudioMagicBytes(fileBuffer)) {
       return NextResponse.json(
         {
           error:
-            err instanceof Error
-              ? `Audio storage upload failed: ${err.message}`
-              : "Failed to upload audio to storage.",
+            "File content does not match a supported audio format header (MP3, M4A, WAV, OGG, FLAC, AAC, or WebM).",
         },
-        { status: 500 }
+        { status: 400 }
+      );
+    }
+
+    contentSha256 = computeBufferSha256(fileBuffer);
+    safeExt = ALLOWED_AUDIO_EXTS.has(ext) ? ext : "mp3";
+    fileName = file.name.slice(0, 180);
+    mimeType = resolvedMime || EXT_TO_MIME[safeExt] || "audio/mpeg";
+    fileSizeBytes = fileBuffer.length;
+    sourceKind = "firebase_storage";
+
+    // Server-side content hash duplicate check before writing to Storage
+    const existingHash = await db
+      .collection("kirtan_tracks")
+      .where("content_sha256", "==", contentSha256)
+      .limit(1)
+      .get();
+    if (!existingHash.empty) {
+      return NextResponse.json(
+        {
+          error:
+            "An identical audio recording (matching server SHA-256 fingerprint) already exists in the Kirtan library.",
+          existingId: existingHash.docs[0].id,
+        },
+        { status: 409 }
       );
     }
   } else if (directUrl) {
@@ -235,13 +231,11 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    publicUrl = safe;
-  }
-
-  if (!publicUrl) {
+    externalSafeUrl = safe;
+  } else {
     return NextResponse.json(
       {
-        error: "Please select an MP3/M4A file or paste a streaming audio URL.",
+        error: "Please select an audio file or paste a streaming audio URL.",
       },
       { status: 400 }
     );
@@ -254,59 +248,42 @@ export async function POST(req: Request) {
       : "Sacred Shabad Kirtan")
   ).slice(0, 160);
 
-  const fingerprint = computeFingerprint(
-    finalTitle,
-    rawRagi,
-    publicUrl,
-    storagePath
-  );
+  const id = `kirtan-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
+  const docRef = db.collection("kirtan_tracks").doc(id);
+  const now = Timestamp.now();
+  const actorName = auth.user?.email || auth.user?.id || "Founder";
+  let uploadedStoragePath: string | null = null;
+  let bucketName = "kirtan-audio";
 
   try {
-    const existingDup = await db
-      .collection("kirtan_tracks")
-      .where("fingerprint", "==", fingerprint)
-      .limit(1)
-      .get();
-    if (!existingDup.empty) {
-      return NextResponse.json(
-        {
-          error:
-            "A Kirtan track with the same title, artist, and audio source already exists.",
-          existingId: existingDup.docs[0].id,
-        },
-        { status: 409 }
-      );
-    }
-
     const classification = await classifyKirtanTrack({
       title: finalTitle,
       fileName: fileName || `${finalTitle}.mp3`,
       artist: rawRagi,
     });
 
-    const id = `kirtan-${Date.now()}-${crypto.randomBytes(3).toString("hex")}`;
-    const now = Timestamp.now();
-    const actorName = auth.user?.email || auth.user?.id || "Founder";
-
-    const record = {
+    // Phase 1: Write pending_publication Firestore doc (invisible to public visitors)
+    await docRef.create({
+      id,
       title: finalTitle,
       gurmukhi_title: rawGurmukhi || classification.gurmukhiText || null,
       artist: rawRagi.slice(0, 120),
       source_kind: sourceKind,
-      audio_url: publicUrl,
-      storage_path: storagePath,
+      audio_url: "",
+      storage_path: null,
       file_name: fileName,
       mime_type: mimeType,
       file_size_bytes: fileSizeBytes,
       duration_seconds: null,
       playlist: rawPlaylist ? rawPlaylist.slice(0, 80) : null,
-      status: "published" as const,
+      status: "pending_publication",
       shabad_id: classification.shabadId,
       shabad_title: classification.shabadTitle,
       gurmukhi_text: classification.gurmukhiText,
       ang: classification.ang,
       prescribed_raag: classification.prescribedRaag,
-      performed_raag: rawRaag || classification.performedRaagHint || null,
+      performed_raag: rawRaag || null,
+      performed_raag_hint: classification.performedRaagHint || null,
       writer: classification.writer,
       scripture_source: classification.scriptureSource,
       is_multi_shabad: classification.isMultiShabad,
@@ -315,42 +292,88 @@ export async function POST(req: Request) {
       match_candidates: classification.candidates,
       manually_confirmed: false,
       rights_confirmed: true,
-      fingerprint,
+      content_sha256: contentSha256,
+      idempotency_key: idempotencyKey,
       uploaded_by_uid: auth.user?.id || null,
       uploaded_by_name: actorName,
       created_at: now,
       updated_at: now,
-    };
+    });
 
-    const ref = db.collection("kirtan_tracks").doc(id);
-    const batch = db.batch();
-    batch.set(ref, record);
-    addCacheEpochBumpToBatch(db, batch, "kirtan");
-    await batch.commit();
+    // Phase 2: Persist verified bytes to Storage (if file upload)
+    let publicUrl = externalSafeUrl;
+    if (fileBuffer) {
+      const bucket = getKirtanStorageBucket();
+      bucketName = bucket.name;
+      const slug = sanitizeAudioSlug(finalTitle);
+      uploadedStoragePath = `kirtan-audio/${id}-${slug}.${safeExt}`;
+      const downloadToken = crypto.randomUUID();
+      const fileRef = bucket.file(uploadedStoragePath);
 
-    const verifiedSnap = await ref.get();
-    if (!verifiedSnap.exists) {
-      return NextResponse.json(
-        {
-          error:
-            "Upload reached storage, but catalogue persistence verification failed. Please retry.",
+      await fileRef.save(fileBuffer, {
+        resumable: false,
+        metadata: {
+          contentType: mimeType || "audio/mpeg",
+          cacheControl: "public, max-age=3600",
+          metadata: {
+            firebaseStorageDownloadTokens: downloadToken,
+            trackId: id,
+          },
         },
-        { status: 503 }
-      );
+      });
+
+      const emuHost = (process.env.FIREBASE_STORAGE_EMULATOR_HOST || "").trim();
+      if (emuHost) {
+        publicUrl = `http://${emuHost}/v0/b/${bucket.name}/o/${encodeURIComponent(uploadedStoragePath)}?alt=media&token=${downloadToken}`;
+      } else {
+        try {
+          publicUrl = await getDownloadURL(fileRef);
+        } catch {
+          publicUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodeURIComponent(uploadedStoragePath)}?alt=media&token=${downloadToken}`;
+        }
+      }
     }
 
+    // Phase 3: Explicitly transition Firestore record to `published` & bump epoch
+    const fingerprint = computeFingerprint(
+      finalTitle,
+      rawRagi,
+      publicUrl,
+      uploadedStoragePath
+    );
+    const batch = db.batch();
+    batch.set(
+      docRef,
+      {
+        status: "published",
+        audio_url: publicUrl,
+        storage_path: uploadedStoragePath,
+        fingerprint,
+        updated_at: Timestamp.now(),
+      },
+      { merge: true }
+    );
+    addCacheEpochBumpToBatch(db, batch, "kirtan");
+    await batch.commit();
     clearLocalPublicContentCache("kirtan");
+
+    const verifiedSnap = await docRef.get();
+    if (!verifiedSnap.exists || verifiedSnap.data()?.status !== "published") {
+      throw new Error("Could not confirm published Kirtan track in Firestore.");
+    }
+
     await writeServerModerationLog({
       action: "kirtan_track_uploaded",
       targetType: "kirtan_tracks",
       targetId: id,
-      reason: `Uploaded "${finalTitle}" by ${rawRagi} (${classification.confidence} BaniDB match)`,
+      reason: `Uploaded & published "${finalTitle}" by ${rawRagi} (${classification.confidence} BaniDB match)`,
       moderatorUid: auth.user?.id || "header-admin",
       moderatorName: actorName,
       moderatorRole: auth.role || "founder",
       reversible: true,
     });
 
+    const finalData = verifiedSnap.data() as Record<string, unknown>;
     return NextResponse.json(
       {
         ok: true,
@@ -359,21 +382,29 @@ export async function POST(req: Request) {
         publicUrl,
         track: {
           id,
-          ...record,
+          ...finalData,
           created_at: now.toDate().toISOString(),
-          updated_at: now.toDate().toISOString(),
+          updated_at: new Date().toISOString(),
         },
         classification,
       },
       { status: 201 }
     );
   } catch (err) {
+    // Compensating rollback: delete any public object created before failure
+    if (uploadedStoragePath) {
+      await deleteStorageObjectQuietly(uploadedStoragePath);
+    }
+    await docRef
+      .set({ status: "failed", audio_url: "", updated_at: Timestamp.now() }, { merge: true })
+      .catch(() => {});
+
     return NextResponse.json(
       {
         error:
           err instanceof Error
-            ? `Failed to save Kirtan track to catalogue: ${err.message}`
-            : "Failed to save Kirtan track to catalogue.",
+            ? `Upload failed and was rolled back safely: ${err.message}`
+            : "Upload failed and was rolled back safely.",
       },
       { status: 503 }
     );

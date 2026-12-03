@@ -738,6 +738,18 @@ export default function GranthsAndKirtanPage() {
     footer?: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!isSubmitApprovalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsSubmitApprovalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isSubmitApprovalOpen]);
+
   const filteredRaags = useMemo(() => {
     const q = raagSearch.trim().toLowerCase();
     return SGGS_31_RAAGS.filter((r) => {
@@ -2895,7 +2907,7 @@ export default function GranthsAndKirtanPage() {
           </ModalPortal>
         )}
         {/* Dedicated In-Page Raag / Tanti Saaj / Puratan Kirtan Study Article Modal */}
-        <AnimatedModal open={!!selectedRaagOrItem}>
+        <AnimatedModal open={!!selectedRaagOrItem} onClose={() => setSelectedRaagOrItem(null)}>
           {selectedRaagOrItem && (
             <div
               role="dialog"

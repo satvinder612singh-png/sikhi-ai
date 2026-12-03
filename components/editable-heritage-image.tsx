@@ -1174,6 +1174,7 @@ export function EditableHeritageImage({
 
   const [settings, setSettings] = useState<HeritageFrameSettings>(buildDefaults);
   const [naturalRatio, setNaturalRatio] = useState<number | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
   const { canLiveEdit } = useCurrentUserRole();
   const [isStealthAdmin, setIsStealthAdmin] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -1243,6 +1244,9 @@ export function EditableHeritageImage({
           posY: typeof saved.posY === "number" ? saved.posY : 35,
           zoom: typeof saved.zoom === "number" ? saved.zoom : 100,
           hidden: Boolean(saved.hidden),
+          altText: saved.altText,
+          attribution: saved.attribution,
+          previousSrc: saved.previousSrc,
         });
       } else {
         setSettings({
@@ -1279,7 +1283,23 @@ export function EditableHeritageImage({
   }, [imageKey, defaultSrc, defaultOrientation, defaultFit]);
 
   const effectiveSrc = (settings.src || "").trim();
-  const hasVisibleImage = Boolean(effectiveSrc) && !settings.hidden;
+  const hasVisibleImage = Boolean(effectiveSrc) && !settings.hidden && !imgFailed;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [effectiveSrc]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsEditing(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isEditing]);
 
   if (!hasVisibleImage && !isEditing && !fallbackNode) {
     return null;
@@ -1508,7 +1528,8 @@ export function EditableHeritageImage({
             />
             <img
               src={effectiveSrc}
-              alt={alt}
+              alt={settings.altText || alt}
+              onError={() => setImgFailed(true)}
               onLoad={(e) => {
                 const img = e.currentTarget;
                 if (img.naturalWidth && img.naturalHeight) {
@@ -1525,9 +1546,10 @@ export function EditableHeritageImage({
         ) : (
           <img
             src={effectiveSrc}
-            alt={alt}
+            alt={settings.altText || alt}
             draggable={false}
             data-no-micro-drag={isEditing ? "true" : undefined}
+            onError={() => setImgFailed(true)}
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth && img.naturalHeight) {
@@ -1581,7 +1603,8 @@ export function EditableHeritageImage({
       >
         <div
           key={effectiveSrc || "empty-frame"}
-          className={`relative w-full overflow-hidden rounded-xl bg-[#111318] flex items-center justify-center ${aspectClass}`}
+          style={{ backgroundColor: "var(--bg-tertiary)" }}
+          className={`relative w-full overflow-hidden rounded-xl flex items-center justify-center ${aspectClass}`}
         >
           {renderInnerMedia()}
 

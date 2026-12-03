@@ -977,6 +977,8 @@ service cloud.firestore {
           'customCards',
           'customRows',
           'gridColumns',
+          'version',
+          'versionHistory',
           'updatedAt',
           'updatedBy'
         ])
@@ -988,6 +990,9 @@ service cloud.firestore {
         && request.resource.data.customCards.size() <= 100
         && request.resource.data.customRows is list
         && request.resource.data.customRows.size() <= 30
+        && (!('version' in request.resource.data) || request.resource.data.version is int)
+        && (!('versionHistory' in request.resource.data)
+            || (request.resource.data.versionHistory is list && request.resource.data.versionHistory.size() <= 10))
         && request.resource.data.updatedAt is string;
 
       allow delete: if isAdmin();
