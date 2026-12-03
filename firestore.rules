@@ -892,6 +892,15 @@ service cloud.firestore {
     }
 
     // 13. Append-only Moderation & Governance Audit Trail
+    // Kirtan catalogue mutations and upload sessions are issued only by the verified server API.
+    match /kirtan_tracks/{trackId} {
+      allow read, write: if false;
+    }
+
+    match /kirtan_upload_sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
     //     - Only Founders & Sevadars (`isModerator()`) may create or read logs
     //     - Moderator UID & role must match the authenticated caller
     //     - Strictly append-only: updates and deletes are ALWAYS denied
@@ -919,6 +928,8 @@ service cloud.firestore {
         && request.resource.data.action.size() <= 80
         && request.resource.data.target_type is string
         && request.resource.data.target_type.size() <= 60
+        && request.resource.data.target_type != 'kirtan_tracks'
+        && !request.resource.data.action.matches('kirtan_track_.*')
         && request.resource.data.target_id is string
         && request.resource.data.target_id.size() <= 160
         && request.resource.data.reason is string

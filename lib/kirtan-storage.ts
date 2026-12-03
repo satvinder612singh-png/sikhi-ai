@@ -179,7 +179,7 @@ export async function verifyStagedKirtanObject(
 
   const customMeta = (meta.metadata || {}) as Record<string, string | undefined>;
   const ownerUid = customMeta.ownerUid || null;
-  if (ownerUid && ownerUid !== expectedOwnerUid) {
+  if (ownerUid !== expectedOwnerUid) {
     throw new Error("Staging object ownership mismatch.");
   }
 
@@ -238,24 +238,31 @@ export async function promoteStagedKirtanObject(params: {
   slug: string;
   ext: string;
   contentType: string;
+  objectId?: string;
+  hidden?: boolean;
 }): Promise<{ publicPath: string; publicUrl: string; downloadToken: string }> {
   const bucket = getKirtanStorageBucket();
   const srcFile = bucket.file(params.stagingPath);
-  const publicPath = `kirtan-audio/${params.trackId}-${params.slug}.${params.ext}`;
+  const folder = params.hidden ? "kirtan-hidden" : "kirtan-audio";
+  const publicPath = `${folder}/${params.objectId || params.trackId}-${params.slug}.${params.ext}`;
   const dstFile = bucket.file(publicPath);
   const downloadToken = crypto.randomUUID();
 
-  await srcFile.copy(dstFile);
-  await dstFile.setMetadata({
-    contentType: params.contentType,
-    cacheControl: "public, max-age=3600",
-    metadata: {
-      firebaseStorageDownloadTokens: downloadToken,
-      trackId: params.trackId,
-    },
-  });
+  try {
+    await srcFile.copy(dstFile, {
+      contentType: params.contentType,
+      cacheControl: params.hidden ? "no-store" : "public, max-age=0, must-revalidate",
+      metadata: {
+        firebaseStorageDownloadTokens: params.hidden ? "" : downloadToken,
+        trackId: params.trackId,
+      },
+    });
+  } catch (error) {
+    await deleteStorageObjectQuietly(publicPath);
+    throw error;
+  }
 
-  const publicUrl = await buildPublicDownloadUrl(
+  const publicUrl = params.hidden ? "" : await buildPublicDownloadUrl(
     bucket.name,
     publicPath,
     downloadToken
@@ -279,7 +286,8 @@ export async function deleteStorageObjectQuietly(storagePath: string): Promise<v
  * Learn Sikhi Storage URL can no longer serve the file.
  */
 export async function hideManagedKirtanObject(
-  currentPublicPath: string
+  currentPublicPath: string,
+  originalHiddenPath?: string
 ): Promise<{ hiddenPath: string } | null> {
   const normalized = currentPublicPath.trim().replace(/^\/+/, "");
   if (!normalized.startsWith("kirtan-audio/")) return null;
@@ -291,20 +299,25 @@ export async function hideManagedKirtanObject(
   const [exists] = await srcFile.exists();
   if (!exists) return null;
 
-  const hiddenPath = `kirtan-hidden/${filePart}`;
+  const hiddenPath = originalHiddenPath || `kirtan-hidden/${filePart}`;
   const dstFile = bucket.file(hiddenPath);
   const [srcMeta] = await srcFile.getMetadata();
 
-  await srcFile.copy(dstFile);
-  await dstFile.setMetadata({
-    contentType: srcMeta.contentType || "audio/mpeg",
-    cacheControl: "no-store",
-    metadata: {
-      firebaseStorageDownloadTokens: "",
-      hiddenAt: new Date().toISOString(),
-    },
-  });
-  await srcFile.delete({ ignoreNotFound: true });
+  try {
+    await srcFile.copy(dstFile);
+    await dstFile.setMetadata({
+      contentType: srcMeta.contentType || "audio/mpeg",
+      cacheControl: "no-store",
+      metadata: {
+        firebaseStorageDownloadTokens: "",
+        hiddenAt: new Date().toISOString(),
+      },
+    });
+    await srcFile.delete({ ignoreNotFound: true });
+  } catch (error) {
+    await deleteStorageObjectQuietly(hiddenPath);
+    throw error;
+  }
   return { hiddenPath };
 }
 
@@ -313,7 +326,8 @@ export async function hideManagedKirtanObject(
  * `/kirtan-audio/{file}` with a brand-new download token.
  */
 export async function restoreManagedKirtanObject(
-  currentHiddenPath: string
+  currentHiddenPath: string,
+  rollback?: { publicPath: string; downloadToken?: string }
 ): Promise<{ publicPath: string; publicUrl: string } | null> {
   const normalized = currentHiddenPath.trim().replace(/^\/+/, "");
   if (!normalized.startsWith("kirtan-hidden/")) return null;
@@ -325,20 +339,26 @@ export async function restoreManagedKirtanObject(
   const [exists] = await srcFile.exists();
   if (!exists) return null;
 
-  const publicPath = `kirtan-audio/${filePart}`;
+  const extension = filePart.match(/\.[a-z0-9]+$/i)?.[0] || ".mp3";
+  const publicPath = rollback?.publicPath || `kirtan-audio/${crypto.randomUUID()}${extension}`;
   const dstFile = bucket.file(publicPath);
   const [srcMeta] = await srcFile.getMetadata();
-  const freshToken = crypto.randomUUID();
+  const freshToken = rollback?.downloadToken || crypto.randomUUID();
 
-  await srcFile.copy(dstFile);
-  await dstFile.setMetadata({
-    contentType: srcMeta.contentType || "audio/mpeg",
-    cacheControl: "public, max-age=3600",
-    metadata: {
-      firebaseStorageDownloadTokens: freshToken,
-    },
-  });
-  await srcFile.delete({ ignoreNotFound: true });
+  try {
+    await srcFile.copy(dstFile);
+    await dstFile.setMetadata({
+      contentType: srcMeta.contentType || "audio/mpeg",
+      cacheControl: "public, max-age=0, must-revalidate",
+      metadata: {
+        firebaseStorageDownloadTokens: freshToken,
+      },
+    });
+    await srcFile.delete({ ignoreNotFound: true });
+  } catch (error) {
+    await deleteStorageObjectQuietly(publicPath);
+    throw error;
+  }
 
   const publicUrl = await buildPublicDownloadUrl(
     bucket.name,

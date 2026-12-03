@@ -35,6 +35,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   Timestamp,
@@ -114,7 +115,7 @@ const NAV_ITEMS: {
   label: string;
   description: string;
   icon: React.ReactNode;
-  roles: ("founder" | "sevadar" | "scholar")[];
+  roles: SangatRole[];
 }[] = [
   {
     id: "overview",
@@ -130,7 +131,7 @@ const NAV_ITEMS: {
     label: "Kirtan Library",
     description: "Uploads, playlists & BaniDB matches",
     icon: <Music2 className="h-4 w-4" />,
-    roles: ["founder", "sevadar"],
+    roles: ["founder", "sevadar", "page_editor"],
   },
   {
     id: "content",
@@ -266,6 +267,7 @@ export default function AdminCommandCenterPage() {
   const [accessChecked, setAccessChecked] = useState(false);
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [isFounder, setIsFounder] = useState(false);
+  const [canManageKirtan, setCanManageKirtan] = useState(false);
   const [myRole, setMyRole] = useState<SangatRole>("member");
   const [unverifiedAdminWarning, setUnverifiedAdminWarning] = useState(false);
 
@@ -349,10 +351,13 @@ export default function AdminCommandCenterPage() {
       return;
     }
 
+    let verification = 0;
     const verifyAccess = async () => {
+      const request = ++verification;
       if (!user) {
         if (active) {
           setHasAdminAccess(false);
+          setCanManageKirtan(false);
           setIsFounder(false);
           setMyRole("member");
           setUnverifiedAdminWarning(false);
@@ -364,6 +369,8 @@ export default function AdminCommandCenterPage() {
       const emailAdmin = isOfficialAdminEmail(user.email);
       let verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
       let resolvedRole: SangatRole = verifiedEmailAdmin ? "founder" : "member";
+      let managementAllowed = false;
+      let serverChecked = false;
 
       // Check authoritative server role & emailVerified via /api/admin/overview first
       try {
@@ -379,9 +386,14 @@ export default function AdminCommandCenterPage() {
             role?: string;
             isFounder?: boolean;
             emailVerified?: boolean;
+            canManageKirtan?: boolean;
           };
         } | null;
         if (srvData?.permissions) {
+          serverChecked = true;
+          managementAllowed = srvData.permissions.canManageKirtan === true;
+          verifiedEmailAdmin = srvData.permissions.isFounder === true;
+          resolvedRole = "member";
           if (srvData.permissions.isFounder) {
             verifiedEmailAdmin = true;
             resolvedRole = "founder";
@@ -394,7 +406,7 @@ export default function AdminCommandCenterPage() {
         // Fallback to client Firestore role read below
       }
 
-      if (!verifiedEmailAdmin && resolvedRole === "member") {
+      if (!serverChecked && !verifiedEmailAdmin && resolvedRole === "member") {
         try {
           const db = getFirebaseDb();
           if (db && user.id) {
@@ -404,7 +416,7 @@ export default function AdminCommandCenterPage() {
                 (snap.data() as Record<string, unknown>).role
               );
               // Never elevate to Founder based solely on a client-editable profile or unverified email
-              if (r !== "member" && r !== "founder") resolvedRole = r;
+              if (r !== "member" && r !== "founder" && r !== "page_editor") resolvedRole = r;
             }
           }
         } catch {
@@ -412,7 +424,8 @@ export default function AdminCommandCenterPage() {
         }
       }
 
-      if (active) {
+      if (active && request === verification) {
+        setCanManageKirtan(managementAllowed);
         setUnverifiedAdminWarning(emailAdmin && !verifiedEmailAdmin);
         const founderFlag = verifiedEmailAdmin;
         setMyRole(resolvedRole);
@@ -421,18 +434,31 @@ export default function AdminCommandCenterPage() {
           founderFlag ||
             resolvedRole === "sevadar" ||
             resolvedRole === "scholar" ||
-            resolvedRole === "page_editor"
+            (resolvedRole === "page_editor" && managementAllowed)
         );
-        if (resolvedRole === "scholar" && !founderFlag) {
-          setSection("editorial");
-        }
+        const allowed = NAV_ITEMS.filter((item) =>
+          item.roles.includes(founderFlag ? "founder" : resolvedRole) &&
+          (item.id !== "kirtan" || managementAllowed)
+        );
+        setSection((current) => allowed.some((item) => item.id === current)
+          ? current
+          : allowed[0]?.id || "overview");
+
         setAccessChecked(true);
       }
     };
 
     void verifyAccess();
+    const db = user ? getFirebaseDb() : null;
+    const unsubscribe = db && user
+      ? onSnapshot(doc(db, "profiles", user.id), () => void verifyAccess(), () => {})
+      : undefined;
+    const recheck = () => void verifyAccess();
+    window.addEventListener("focus", recheck);
     return () => {
       active = false;
+      unsubscribe?.();
+      window.removeEventListener("focus", recheck);
     };
   }, [user, authReady]);
 
@@ -1380,13 +1406,9 @@ export default function AdminCommandCenterPage() {
                   className="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar lg:overflow-visible pb-1 lg:pb-0 max-w-full"
                 >
                   {(() => {
-                    const effectiveRole = isFounder
-                      ? "founder"
-                      : myRole === "sevadar"
-                        ? "sevadar"
-                        : "scholar";
+                    const effectiveRole = isFounder ? "founder" : myRole;
                     const visibleItems = NAV_ITEMS.filter((item) =>
-                      item.roles.includes(effectiveRole)
+                      item.roles.includes(effectiveRole) && (item.id !== "kirtan" || canManageKirtan)
                     );
                     return visibleItems.map((item, idx) => {
                       const prevGroup = idx > 0 ? visibleItems[idx - 1].group : null;
@@ -2759,7 +2781,9 @@ export default function AdminCommandCenterPage() {
               {/* ------------------------------------------------------------
                   SECTION: KIRTAN LIBRARY & UPLOAD MANAGER
               ------------------------------------------------------------ */}
-              {section === "kirtan" && <KirtanManagerPanel />}
+              {section === "kirtan" && canManageKirtan && (
+                <KirtanManagerPanel canCleanStaging={isFounder || myRole === "sevadar"} canPermanentlyDelete={isFounder} />
+              )}
 
               {/* ------------------------------------------------------------
                   SECTION: ADVANCED DIAGNOSTICS (FOUNDER ONLY)

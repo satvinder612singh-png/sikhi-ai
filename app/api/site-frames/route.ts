@@ -687,6 +687,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if ((Array.isArray(body.kirtanTracks) || body.kirtanEdits) && !auth.isFounder) {
+      return NextResponse.json(
+        { ok: false, error: "Manage recordings through the Kirtan Library dashboard." },
+        { status: 403 }
+      );
+    }
+
     // Prevent large base64 data URIs from breaching Firestore's 1 MiB document limit
     if (containsOversizedBase64Image(body)) {
       return NextResponse.json(

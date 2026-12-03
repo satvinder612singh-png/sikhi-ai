@@ -5,8 +5,8 @@ rules_version = '2';
 //   and SikhStacks images (`sikhstacks/{uid}/{fileName}`) are public read with strict write controls.
 // - Kirtan uploads use a two-stage private-staging lifecycle:
 //     1. `/kirtan-staging/{userId}/{trackFile}`: STRICTLY PRIVATE (no public read, no overwrite).
-//        Verified Founders and Sevadars (checked authoritatively against Firestore `profiles/{uid}`)
-//        upload resumable audio files up to 80 MiB here.
+//        Verified Founders, Sevadars, and Page Editors
+//        stage audio up to 80 MiB through the verified Kirtan API.
 //     2. `/kirtan-audio/{trackFile}`: PUBLISHED ONLY (public read for direct byte-range seeking,
 //        preserving existing published recordings). Client writes/overwrites/deletes are DENIED —
 //        only the verified server API (Firebase Admin SDK) promotes verified staged files here.
@@ -22,17 +22,6 @@ service firebase.storage {
           'satvinder612singh@gmail.com',
           'student1313@learnsikhi.com'
         ];
-    }
-
-    function isVerifiedKirtanStaff() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && firestore.exists(/databases/(default)/documents/profiles/$(request.auth.uid))
-        && firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data.role in ['founder', 'sevadar']
-        && (
-          !('is_banned' in firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data)
-          || firestore.get(/databases/(default)/documents/profiles/$(request.auth.uid)).data.is_banned != true
-        );
     }
 
     match /avatars/{userId}/{fileName} {
@@ -80,23 +69,10 @@ service firebase.storage {
         );
     }
 
-    // Stage 1: Private staging area for unfinished / unverified Kirtan uploads.
-    // Never publicly readable; cannot be overwritten once created (`resource == null`).
-    match /kirtan-staging/{userId}/{trackFile} {
-      allow read: if false;
-      allow create: if resource == null
-        && isVerifiedKirtanStaff()
-        && request.auth.uid == userId
-        && request.resource != null
-        && request.resource.size > 0
-        && request.resource.size <= 80 * 1024 * 1024
-        && request.resource.contentType.matches('audio/(mpeg|mp3|mp4|x-m4a|m4a|wav|x-wav|ogg|flac|aac|webm)')
-        && request.resource.metadata != null
-        && 'ownerUid' in request.resource.metadata
-        && request.resource.metadata.ownerUid == request.auth.uid;
-      allow update: if false;
-      allow delete: if isVerifiedKirtanStaff()
-        && request.auth.uid == userId;
+    // The authorized server assembles private, token-free staging objects.
+    // Firebase client uploads can mint download tokens independently of read rules.
+    match /kirtan-staging/{allPaths=**} {
+      allow read, write: if false;
     }
 
     // Stage 2: Published Kirtan recordings (public read for byte-range seeking).
