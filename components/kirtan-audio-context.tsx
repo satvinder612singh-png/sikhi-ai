@@ -517,6 +517,7 @@ export function KirtanAudioProvider({
       if (owner && owner !== "sanctuary-kirtan") {
         audio.pause();
         setIsPlaying(false);
+        setIsLoadingAudio(false);
         setHasActivatedPlayer(false);
       }
     };
@@ -568,7 +569,9 @@ export function KirtanAudioProvider({
         setIsPlaying(true);
         setIsLoadingAudio(false);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        // Losing audio focus pauses playback and rejects a pending play() with AbortError.
+        if (error instanceof DOMException && error.name === "AbortError") return;
         if (
           track.directArchiveMp3Url &&
           audio.src !== track.directArchiveMp3Url
@@ -581,7 +584,8 @@ export function KirtanAudioProvider({
               setIsPlaying(true);
               setIsLoadingAudio(false);
             })
-            .catch(() => {
+            .catch((error: unknown) => {
+              if (error instanceof DOMException && error.name === "AbortError") return;
               setIsPlaying(false);
               setIsLoadingAudio(false);
               setAudioError(
@@ -637,7 +641,8 @@ export function KirtanAudioProvider({
             setIsPlaying(true);
             setIsLoadingAudio(false);
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            if (error instanceof DOMException && error.name === "AbortError") return;
             loadAndPlayTrack(currentTrack);
           });
       }

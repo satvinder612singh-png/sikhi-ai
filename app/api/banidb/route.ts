@@ -815,10 +815,11 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Fallback to matching curated Ang or Ang 1
-    const matchingCurated =
-      Object.values(CURATED_SHABADS).find((s) => s.pageNo === angNum) ||
-      CURATED_SHABADS[1];
+    // A curated excerpt is only valid for its own Ang.
+    const matchingCurated = Object.values(CURATED_SHABADS).find((s) => s.pageNo === angNum);
+    if (!matchingCurated) {
+      return Response.json({ ok: false, ang: angNum, error: "This Ang is temporarily unavailable." }, { status: 503 });
+    }
 
     return Response.json({
       ok: true,
