@@ -117,14 +117,20 @@ function SlideBannerArtwork({
         aspectClassName={aspectClassName}
         fallbackNode={
           <div
-            className="aspect-[4/3] w-full rounded-xl flex items-center justify-center text-center px-4"
+            className="aspect-[4/3] w-full rounded-xl flex flex-col items-center justify-center gap-2 text-center px-5"
             style={{
-              background:
-                "radial-gradient(circle at 50% 35%, rgba(197,155,39,0.22), #0B1020 75%)",
-              border: "2px double rgba(197,155,39,0.45)",
+              backgroundColor: "var(--bg-tertiary)",
+              border: "1px solid var(--border-subtle)",
+              color: "var(--text-primary)",
             }}
           >
-            <span className="font-serif text-lg sm:text-xl font-bold text-[#E5C158]">
+            <span
+              style={{ color: "var(--accent-text)" }}
+              className="text-[10px] font-bold uppercase tracking-[0.2em]"
+            >
+              Historical Archive Plate
+            </span>
+            <span className="font-serif text-base sm:text-lg font-bold">
               {title}
             </span>
           </div>
@@ -170,14 +176,20 @@ function FoundationCardArtwork({
       aspectClassName={aspectClassName}
       fallbackNode={
         <div
-          className={`w-full rounded-xl flex items-center justify-center text-center px-3 ${heightClass}`}
+          className={`w-full rounded-xl flex flex-col items-center justify-center gap-1 text-center px-3 ${heightClass}`}
           style={{
-            background:
-              "radial-gradient(circle at 50% 35%, rgba(197,155,39,0.2), #0B1020 75%)",
-            border: "2px double rgba(197,155,39,0.4)",
+            backgroundColor: "var(--bg-tertiary)",
+            border: "1px solid var(--border-subtle)",
+            color: "var(--text-primary)",
           }}
         >
-          <span className="font-serif text-sm font-bold text-[#E5C158]">{title}</span>
+          <span
+            style={{ color: "var(--accent-text)" }}
+            className="text-[9px] font-bold uppercase tracking-[0.18em]"
+          >
+            Archival Reference
+          </span>
+          <span className="font-serif text-sm font-bold">{title}</span>
         </div>
       }
     />
@@ -829,16 +841,16 @@ function SlideWho() {
                   }}
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <EditableCardIcon
                           icon={ov.icon}
                           iconUrl={ov.iconUrl}
                           fallback={<SikhiIcon name={p.icon} size={38} />}
                           size={38}
                         />
-                        <div className="min-w-0">
-                          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27]">
+                        <div className="min-w-0 flex-1">
+                          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27] truncate">
                             {p.gurmukhi}
                           </p>
                           <h4 className="font-serif text-lg font-bold truncate">
@@ -847,7 +859,7 @@ function SlideWho() {
                         </div>
                       </div>
                       <span
-                        className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border"
+                        className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border whitespace-nowrap"
                         style={{
                           backgroundColor: isSelected ? "rgba(197, 155, 39, 0.16)" : "var(--bg-tertiary)",
                           borderColor: isSelected ? "#C59B27" : "var(--border-subtle)",
@@ -1448,7 +1460,7 @@ function SlideFiveKs({
                   isMicroElement={true}
                 >
                   <h3
-                    style={{ color: kEdit?.textColor || layoutCfg.headingTextColor || undefined }}
+                    style={{ color: kEdit?.textColor || "var(--text-primary)" }}
                     className={`font-serif ${headingCls} font-bold`}
                   >
                     {k.name} — {k.meaning}
@@ -1988,7 +2000,7 @@ function SlidePyare({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <h4 style={{ color: ov?.textColor || layoutCfg.headingTextColor || undefined }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{p.name}</h4>
+                  <h4 style={{ color: ov?.textColor || "var(--text-primary)" }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{p.name}</h4>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`pyare-sub-${p.art.artKey}`}
@@ -2181,7 +2193,7 @@ function SlideSahibzaade({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <h4 style={{ color: ov?.textColor || layoutCfg.headingTextColor || undefined }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
+                  <h4 style={{ color: ov?.textColor || "var(--text-primary)" }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`sahibzaade-sub-${s.art.artKey}`}
@@ -2376,7 +2388,7 @@ function SlideShaheeds({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <h4 style={{ color: ov?.textColor || layoutCfg.headingTextColor || undefined }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
+                  <h4 style={{ color: ov?.textColor || "var(--text-primary)" }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`shaheed-year-${s.art.artKey}`}
@@ -2557,8 +2569,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
       case "shaheeds":
         return `Iconic Shaheeds of the Panth: ${SHAHEEDS.map((s) => `${s.name}, ${s.year}. ${s.note}`).join(" ")}`;
       default: {
-        const ns = getNanakshahiDate(new Date());
-        return `Today in the Nanakshahi calendar is ${ns.month.name} ${ns.day}, Nanakshahi year ${ns.nsYear}, during the season of ${ns.month.season}.`;
+        return "Today in the Nanakshahi calendar and upcoming Sikh Gurpurabs and historical commemorations.";
       }
     }
   })();
@@ -2650,7 +2661,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
         </div>
         <Heading
           style={{
-            color: deckInline?.textColor || layoutCfg.headingTextColor || undefined,
+            color: deckInline?.textColor || "var(--text-primary)",
           }}
           className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight"
         >
@@ -2845,7 +2856,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
                     isMicroElement={true}
                   >
                     <h4
-                      style={{ color: ov?.textColor || ct.textColor || layoutCfg.headingTextColor || undefined }}
+                      style={{ color: ov?.textColor || ct.textColor || "var(--text-primary)" }}
                       className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || ct.fontScale || layoutCfg.headingScale)} font-bold`}
                     >
                       {ov?.title || ct.title}

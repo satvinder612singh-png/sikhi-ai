@@ -810,7 +810,7 @@ export function SevaConcierge() {
       style={{
         position: "fixed",
         bottom: anyMiniPlayerVisible ? "96px" : "20px",
-        zIndex: 55,
+        zIndex: 48,
       }}
       className="khoj-ai-floating-shell dark-surface right-3 sm:right-6 transition-[bottom,right] duration-300 ease-out"
     >

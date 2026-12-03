@@ -139,8 +139,8 @@ export function DhaalIcon(props: IconProps) {
       {[0, 60, 120, 180, 240, 300].map((deg) => (
         <circle
           key={deg}
-          cx={24 + 18.5 * Math.cos((deg * Math.PI) / 180)}
-          cy={24 + 18.5 * Math.sin((deg * Math.PI) / 180)}
+          cx={(24 + 18.5 * Math.cos((deg * Math.PI) / 180)).toFixed(2)}
+          cy={(24 + 18.5 * Math.sin((deg * Math.PI) / 180)).toFixed(2)}
           r="1.7"
           fill={EMERALD}
         />

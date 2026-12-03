@@ -108,7 +108,34 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
   const activePageSlug = normalizePageSlug(pathname);
-  const { layout: pageLayout, mutateLayout } = usePageLayout(activePageSlug);
+  const {
+    layout: pageLayout,
+    hasDraft: hasLayoutDraft,
+    publishState: layoutPublishState,
+    saving: layoutSaving,
+    mutateLayout,
+    publishDraft: publishLayoutDraft,
+    discardDraft: discardLayoutDraft,
+    canUndo,
+    canRedo,
+    undoLayout,
+    redoLayout,
+    restoreLayoutVersion,
+    saveError: layoutSaveError,
+  } = usePageLayout(activePageSlug);
+  const [studioTab, setStudioTab] = useState<"layout" | "style" | "ai">("layout");
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  const [confirmRestoreIdx, setConfirmRestoreIdx] = useState<number | null>(null);
+  const [pendingStyleDraft, setPendingStyleDraft] = useState<{
+    patch: Partial<CmsLayoutConfig>;
+    label: string;
+  } | null>(null);
+  const [pendingAiDraft, setPendingAiDraft] = useState<{
+    summary: string;
+    patch: Partial<typeof cms>;
+    engine: string;
+  } | null>(null);
+  const colorDebounceRef = useRef<number | null>(null);
   const hiddenLayoutCards = Object.entries(pageLayout.cardOverrides || {})
     .filter(([, ov]) => ov?.hidden === true)
     .map(([id, ov]) => ({
@@ -216,13 +243,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
     let appearanceOk = true;
     const appearancePayload: Record<string, unknown> = {};
     if (patch.defaultSiteTheme) {
-      const mapped =
-        patch.defaultSiteTheme === "indigo" ||
-        patch.defaultSiteTheme === "obsidian" ||
-        patch.defaultSiteTheme === "ivory"
-          ? patch.defaultSiteTheme
-          : "ivory";
-      appearancePayload.default_theme = mapped;
+      const validThemes = new Set([
+        "ivory",
+        "parchment",
+        "indigo",
+        "emerald",
+        "sapphire",
+        "obsidian",
+      ]);
+      appearancePayload.default_theme = validThemes.has(patch.defaultSiteTheme)
+        ? patch.defaultSiteTheme
+        : "ivory";
+      // Clear legacy color overrides when switching named theme presets
+      if (patch.pageBgColor === undefined) appearancePayload.custom_bg_color = null;
+      if (patch.cardBgColor === undefined) appearancePayload.custom_card_color = null;
+      if (patch.bodyTextColor === undefined) appearancePayload.custom_text_color = null;
     }
     if (patch.pageTransition) {
       appearancePayload.page_transition =
@@ -283,14 +318,105 @@ export function Header({ solid = false }: { solid?: boolean }) {
     const fullySaved = ok && appearanceOk;
     setAdminSaving(
       fullySaved
-        ? `✓ Saved to Firebase: ${label}`
-        : `✗ Save failed — ${label} was NOT persisted to Firebase`
+        ? `✓ Published live: ${label}`
+        : `✗ Save failed — ${label} was NOT saved`
     );
     window.setTimeout(() => {
       setAdminSaving((curr) =>
-        curr === `✓ Saved to Firebase: ${label}` ? null : curr
+        curr === `✓ Published live: ${label}` ? null : curr
       );
     }, 3000);
+  };
+
+  const stageStyleDraft = (patch: Partial<CmsLayoutConfig>, label: string) => {
+    setPendingStyleDraft((prev) => ({
+      patch: { ...(prev?.patch || {}), ...patch },
+      label,
+    }));
+    // Preview theme/color locally in this editor's browser WITHOUT modifying published settings
+    if (typeof document !== "undefined") {
+      if (patch.defaultSiteTheme) {
+        document.documentElement.setAttribute("data-theme", patch.defaultSiteTheme);
+      }
+      if (typeof patch.accentColor === "string") {
+        document.documentElement.style.setProperty("--accent-primary", patch.accentColor);
+      }
+    }
+    setAdminSaving(`Draft staged: ${label} (not published yet)`);
+  };
+
+  const discardStyleDraft = () => {
+    setPendingStyleDraft(null);
+    if (typeof document !== "undefined") {
+      const siteDef =
+        document.documentElement.getAttribute("data-site-default-theme") || "ivory";
+      const userTheme = window.localStorage.getItem("learn_sikhi_theme_v2");
+      document.documentElement.setAttribute("data-theme", userTheme || siteDef);
+      document.documentElement.style.removeProperty("--accent-primary");
+    }
+    setAdminSaving("Draft discarded — restored published theme");
+    window.setTimeout(() => setAdminSaving(null), 2200);
+  };
+
+  const publishAllStudioDrafts = async () => {
+    setAdminSaving("Saving & publishing drafts…");
+    let allOk = true;
+    if (hasLayoutDraft) {
+      const ok = await publishLayoutDraft();
+      if (!ok) allOk = false;
+    }
+    if (pendingStyleDraft) {
+      await applyAdminLayoutPatch(pendingStyleDraft.patch, pendingStyleDraft.label);
+      setPendingStyleDraft(null);
+    }
+    if (pendingAiDraft) {
+      const ok = await pushAdminCmsPatch(pendingAiDraft.patch);
+      if (!ok) allOk = false;
+      else setPendingAiDraft(null);
+    }
+    if (!pendingStyleDraft) {
+      setAdminSaving(
+        allOk ? "✓ Published live" : "✗ Publish failed — check error banner"
+      );
+      window.setTimeout(() => setAdminSaving(null), 2800);
+    }
+  };
+
+  const discardAllStudioDrafts = () => {
+    if (hasLayoutDraft) discardLayoutDraft();
+    if (pendingStyleDraft) discardStyleDraft();
+    if (pendingAiDraft) setPendingAiDraft(null);
+    setAdminSaving("All drafts discarded");
+    window.setTimeout(() => setAdminSaving(null), 2200);
+  };
+
+  const applyDebouncedColorPatch = (
+    patch: Partial<CmsLayoutConfig>,
+    label: string
+  ) => {
+    if (typeof window === "undefined") return;
+    if (colorDebounceRef.current !== null) {
+      window.clearTimeout(colorDebounceRef.current);
+    }
+    colorDebounceRef.current = window.setTimeout(() => {
+      colorDebounceRef.current = null;
+      stageStyleDraft(patch, label);
+    }, 180);
+  };
+
+  const publishPendingAiDraft = async () => {
+    if (!pendingAiDraft) return;
+    setAdminSaving("Publishing draft live…");
+    const applied = await pushAdminCmsPatch(pendingAiDraft.patch);
+    setAdminSaving(
+      applied
+        ? `✓ Published draft: ${pendingAiDraft.summary}`
+        : `✗ Could not publish draft — changes were NOT saved`
+    );
+    if (applied) {
+      setPendingAiDraft(null);
+    }
+    window.setTimeout(() => setAdminSaving(null), 3200);
   };
 
   const runAiArchitect = async (
@@ -344,12 +470,13 @@ export function Header({ solid = false }: { solid?: boolean }) {
       }
 
       if (mode === "live-layout" && data.updatedStatePatch) {
-        const applied = await pushAdminCmsPatch(data.updatedStatePatch);
-        setAdminSaving(
-          applied
-            ? `✓ Saved to Firebase: ${data.summary || "Live layout updated"}`
-            : `✗ Save failed — ${data.summary || "layout"} was NOT persisted to Firebase`
-        );
+        // Stage AI Architect / Layout Shuffle as an explicit Draft Preview instead of blind publishing
+        setPendingAiDraft({
+          summary: data.summary || "Proposed layout update",
+          patch: data.updatedStatePatch,
+          engine: data.engine || "local",
+        });
+        setAdminSaving("Draft ready — review and click Publish Draft to apply live");
       } else if (mode === "antigravity-bridge") {
         const copyText = data.wroteTaskFile
           ? "Execute antigravity-task.md"
@@ -472,8 +599,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
       }}
       className={
         isAdminBarOpen
-          ? "sticky top-0 z-[99999]"
-          : "sticky top-0 z-30"
+          ? "sticky top-0 z-[50]"
+          : "sticky top-0 z-[35]"
       }
     >
       {user && isStealthAdminEmail(user.email) && !user.emailVerified && !canShowEditStrip && (
@@ -569,10 +696,11 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     type="button"
                     aria-expanded={isAdminBarOpen}
                     onClick={() => setIsAdminBarOpen((v) => !v)}
+                    style={isAdminBarOpen ? { color: "#090D16" } : { color: "#F8FAFC" }}
                     className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-bold uppercase tracking-wider border transition ${
                       isAdminBarOpen
-                        ? "border-amber-400 bg-amber-400 text-[#090D16]"
-                        : "border-white/20 bg-white/5 text-slate-200 hover:border-amber-400/60"
+                        ? "border-amber-400 bg-amber-400"
+                        : "border-white/25 bg-white/10 hover:border-amber-400/60"
                     } ${focusRing}`}
                   >
                     Admin Studio {isAdminBarOpen ? "▲" : "▼"}
@@ -641,7 +769,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             />
           </div>
 
-        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 min-w-0 overflow-x-auto no-scrollbar">
+        <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0">
           {LINKS.map((l) => {
             const active = isActive(l.href);
             return (
@@ -650,7 +778,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   href={l.href}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
-                  className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-xs 2xl:text-[13px] transition hover:bg-black/5 ${
+                  className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-[11.5px] 2xl:text-[13px] transition hover:bg-black/5 dark:hover:bg-white/5 ${
                     active ? "font-bold" : "font-medium opacity-85 hover:opacity-100"
                   } ${focusRing}`}
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
@@ -802,7 +930,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 xl:hidden">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0 xl:hidden">
           {user && (
             <button
               type="button"
@@ -835,7 +963,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               backgroundColor: "var(--bg-tertiary)",
               borderColor: "var(--card-border)",
             }}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
+            className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
             <Search className="h-4 w-4 text-[#C59B27]" />
           </button>
@@ -852,14 +980,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 ? "var(--accent-primary)"
                 : "var(--card-border)",
             }}
-            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
+            className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
             <Users className="h-4 w-4 text-[#C59B27]" />
           </button>
           <button
             type="button"
             style={{ borderColor: "var(--border-subtle)" }}
-            className={`relative inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border px-3 py-2 text-xs uppercase tracking-[0.16em] font-semibold ${focusRing}`}
+            className={`relative inline-flex min-h-[38px] sm:min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.16em] font-semibold ${focusRing}`}
             aria-expanded={open}
             aria-controls={menuId}
             aria-label={open ? "Close menu" : "Open menu"}
@@ -1033,35 +1161,128 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </ul>
       </div>
 
-      {/* Live Top Admin Studio Dropdown Toolbar */}
+      {/* Collapsible Tabbed Admin Studio Inspector */}
       {hasAdminAccess && isAdminBarOpen && (
         <div
-          className="admin-studio-ui admin-studio-bar-top border-t border-b border-amber-400/50 bg-[#090d16] text-[#f8fafc] shadow-2xl px-4 sm:px-6 lg:px-8 py-4"
+          className="admin-studio-ui admin-studio-bar-top border-t border-b border-amber-400/50 bg-[#090d16] text-[#f8fafc] shadow-2xl px-4 sm:px-6 lg:px-8 py-3.5"
         >
-          <div className="mx-auto max-w-7xl space-y-4">
-            {/* Top Action Row: Master Live Edit Mode + Hidden Items + Vault Link */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="mx-auto max-w-7xl space-y-3">
+            {/* Top Action Row: Edit Toggle, Undo/Redo, History, Tabs, Dashboard Link */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   data-admin-active={liveEditMode ? "true" : undefined}
                   onClick={() => setLiveEditMode(!liveEditMode)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
                     liveEditMode
                       ? "admin-pill-active shadow-sm"
                       : "border-amber-400/50 bg-slate-900 text-amber-300 hover:border-amber-400"
                   }`}
                 >
-                  ✏️ Edit Text &amp; Cards: {liveEditMode ? "ON" : "OFF"}
+                  ✏️ Live Editing: {liveEditMode ? "ON" : "OFF"}
                 </button>
-                <span className="admin-label-muted text-[11px] font-medium hidden sm:inline">
-                  Drag &amp; dot-grid paused for rock-solid layout stability
-                </span>
-                {adminSaving && (
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs font-bold text-emerald-200">
-                    {adminSaving}
-                  </span>
-                )}
+
+                <div className="inline-flex items-center rounded-xl border border-white/15 bg-slate-900 p-0.5 text-[11px] font-bold">
+                  {(
+                    [
+                      { id: "layout", label: "Layout" },
+                      { id: "style", label: "Style & Theme" },
+                      { id: "ai", label: "AI Drafts" },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setStudioTab(t.id)}
+                      className={`rounded-lg px-2.5 py-1 transition ${
+                        studioTab === t.id
+                          ? "bg-amber-400 text-[#090d16] font-extrabold"
+                          : "text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!canUndo}
+                    onClick={() => void undoLayout()}
+                    title="Undo last page layout change"
+                    className="px-2 py-1.5 rounded-lg border border-white/20 bg-slate-900 text-[11px] font-bold text-slate-200 hover:border-amber-400/60 disabled:opacity-35"
+                  >
+                    ↶ Undo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canRedo}
+                    onClick={() => void redoLayout()}
+                    title="Redo page layout change"
+                    className="px-2 py-1.5 rounded-lg border border-white/20 bg-slate-900 text-[11px] font-bold text-slate-200 hover:border-amber-400/60 disabled:opacity-35"
+                  >
+                    ↷ Redo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsHistoryDrawerOpen((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition ${
+                      isHistoryDrawerOpen
+                        ? "admin-pill-active"
+                        : "border-white/20 bg-slate-900 text-slate-200 hover:border-amber-400/60"
+                    }`}
+                  >
+                    🕒 History ({pageLayout.versionHistory?.length || 0})
+                  </button>
+                </div>
+
+                {(() => {
+                  const hasAnyDraft =
+                    hasLayoutDraft ||
+                    Boolean(pendingStyleDraft) ||
+                    Boolean(pendingAiDraft);
+                  const statePill = layoutSaving
+                    ? { text: "Saving…", cls: "bg-amber-500/20 border-amber-400/50 text-amber-200" }
+                    : layoutPublishState === "failed" || layoutSaveError
+                      ? { text: "Save Failed", cls: "bg-red-500/20 border-red-400/60 text-red-200" }
+                      : hasAnyDraft
+                        ? { text: "Draft (Unsaved)", cls: "bg-amber-400/25 border-amber-400 text-amber-200" }
+                        : { text: `Published (v${pageLayout.version ?? 0})`, cls: "bg-emerald-500/20 border-emerald-400/50 text-emerald-200" };
+                  return (
+                    <div className="inline-flex flex-wrap items-center gap-1.5">
+                      <span className={`px-2.5 py-1 rounded-full border text-[11px] font-bold ${statePill.cls}`}>
+                        {statePill.text}
+                      </span>
+                      {hasAnyDraft && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={layoutSaving}
+                            onClick={() => discardAllStudioDrafts()}
+                            className="px-2.5 py-1 rounded-lg border border-white/25 bg-slate-900 text-[11px] font-bold hover:border-amber-400/60 disabled:opacity-40"
+                          >
+                            Discard Draft
+                          </button>
+                          <button
+                            type="button"
+                            disabled={layoutSaving}
+                            onClick={() => void publishAllStudioDrafts()}
+                            className="px-3 py-1 rounded-lg bg-emerald-400 text-[#090d16] text-[11px] font-extrabold hover:brightness-105 disabled:opacity-40"
+                          >
+                            Publish Draft
+                          </button>
+                        </>
+                      )}
+                      {adminSaving && (
+                        <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-semibold text-slate-200">
+                          {adminSaving}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1069,7 +1290,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   type="button"
                   onClick={() => setIsHiddenDrawerOpen((v) => !v)}
                   data-admin-active={isHiddenDrawerOpen ? "true" : undefined}
-                  className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
                     isHiddenDrawerOpen
                       ? "admin-pill-active"
                       : archivedIds.length > 0
@@ -1077,30 +1298,110 @@ export function Header({ solid = false }: { solid?: boolean }) {
                         : "border-white/25 bg-slate-900 text-slate-200 hover:border-amber-400/60"
                   }`}
                 >
-                  👁️ Hide / Unhide &amp; Delete ({hiddenLayoutCards.length + archivedIds.length} Hidden)
+                  👁️ Hidden ({hiddenLayoutCards.length + archivedIds.length})
                 </button>
                 <Link
                   href="/admin"
                   onClick={() => setIsAdminBarOpen(false)}
-                  className="px-3.5 py-2 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
+                  className="px-3 py-1.5 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
                 >
-                  🛡️ Security &amp; Moderation Vault (/admin)
+                  Admin Console
                 </Link>
                 <button
                   type="button"
                   onClick={() => setIsAdminBarOpen(false)}
-                  className="px-3 py-2 rounded-xl border border-white/25 bg-slate-900 text-xs font-bold text-slate-200 hover:text-white"
+                  className="px-2.5 py-1.5 rounded-xl border border-white/25 bg-slate-900 text-xs font-bold text-slate-200 hover:text-white"
                 >
-                  Close ✕
+                  ✕
                 </button>
               </div>
             </div>
 
-            {/* ⚡ AI Architect & Antigravity Command Bar */}
+            {layoutSaveError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-400/50 bg-red-500/15 px-3 py-2 text-xs text-red-200 font-semibold"
+              >
+                {layoutSaveError}
+              </div>
+            )}
+
+            {/* Bounded Layout Version History Drawer (Last 10 Revisions) */}
+            {isHistoryDrawerOpen && (
+              <div className="rounded-xl border border-amber-400/35 bg-slate-900/95 p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-amber-300">
+                    Layout Revision History for /{activePageSlug} (v{pageLayout.version ?? 0})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsHistoryDrawerOpen(false)}
+                    className="text-[11px] text-slate-300 hover:text-white"
+                  >
+                    Close ✕
+                  </button>
+                </div>
+                {!pageLayout.versionHistory || pageLayout.versionHistory.length === 0 ? (
+                  <p className="text-[11px] text-slate-400">
+                    No previous layout revisions recorded for this page yet.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
+                    {pageLayout.versionHistory.map((rev, idx) => (
+                      <div
+                        key={`${rev.version}-${rev.savedAt}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-[#090d16] px-2.5 py-1.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-bold text-white truncate">
+                            Rev v{rev.version} {rev.label ? `· ${rev.label}` : ""}
+                          </p>
+                          <p className="text-[10px] text-slate-400 truncate">
+                            {new Date(rev.savedAt).toLocaleString()}
+                          </p>
+                        </div>
+                        {confirmRestoreIdx === idx ? (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmRestoreIdx(null);
+                                void restoreLayoutVersion(idx);
+                              }}
+                              className="rounded-lg bg-emerald-400 px-2 py-1 text-[10px] font-extrabold text-[#090d16] hover:brightness-110"
+                            >
+                              Confirm?
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmRestoreIdx(null)}
+                              className="rounded-lg border border-white/25 px-1.5 py-1 text-[10px] font-bold"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmRestoreIdx(idx)}
+                            className="shrink-0 rounded-lg bg-emerald-500 px-2 py-1 text-[10px] font-extrabold text-[#090d16] hover:brightness-110"
+                          >
+                            Restore
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB: AI DRAFT STUDIO (Preview Drafts before Publishing) */}
+            {studioTab === "ai" && (
             <div className="rounded-2xl border border-amber-400/45 bg-slate-900/95 p-3 space-y-2.5 shadow-lg">
               <div className="flex flex-col lg:flex-row lg:items-center gap-2">
                 <div className="flex-1 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-[#090d16] px-3 py-2">
-                  <span className="text-amber-400 text-sm shrink-0">⚡</span>
+                  <span className="text-amber-400 text-sm shrink-0">✨</span>
                   <input
                     type="text"
                     value={aiCommand}
@@ -1111,7 +1412,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                         void runAiArchitect("live-layout");
                       }
                     }}
-                    placeholder="Ask AI Architect to redesign this page, shuffle layout, fix alignment, or dispatch a task to Antigravity..."
+                    placeholder="Describe a layout draft to preview (e.g., 2-column reading grid, calm editorial layout)…"
                     className="w-full bg-transparent text-xs text-white placeholder:text-slate-400 focus:outline-none border-0 p-0"
                   />
                 </div>
@@ -1122,17 +1423,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     onClick={() => void runAiArchitect("live-layout")}
                     className="px-3 py-2 rounded-xl bg-amber-400 text-[#090d16] font-extrabold hover:bg-amber-300 transition disabled:opacity-50"
                   >
-                    {aiBusy === "live-layout" ? "Applying..." : "✨ Apply Live to Page"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={aiBusy !== null}
-                    onClick={() => void runAiArchitect("antigravity-bridge")}
-                    className="px-3 py-2 rounded-xl border border-sky-400/55 bg-sky-500/20 text-sky-100 font-extrabold hover:bg-sky-500/30 transition disabled:opacity-50"
-                  >
-                    {aiBusy === "antigravity-bridge"
-                      ? "Dispatching..."
-                      : "🚀 Send Task to Antigravity"}
+                    {aiBusy === "live-layout" ? "Drafting…" : "✨ Generate Draft Preview"}
                   </button>
                   <button
                     type="button"
@@ -1140,53 +1431,56 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     onClick={() => void runAiArchitect("live-layout", "shuffle layout")}
                     className="px-3 py-2 rounded-xl border border-amber-400/50 bg-[#090d16] text-amber-300 font-extrabold hover:bg-amber-500/20 transition disabled:opacity-50"
                   >
-                    🎲 Magic Layout Shuffle
+                    🎲 Draft Layout Shuffle
                   </button>
                 </div>
               </div>
 
-              {aiOutput && (
-                <div className="rounded-xl border border-amber-400/30 bg-[#090d16]/90 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+              {pendingAiDraft && (
+                <div className="rounded-xl border border-emerald-400/50 bg-emerald-950/40 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5 min-w-0 flex-1">
-                    <p className="font-bold text-amber-300 truncate">
-                      ✓ [{aiOutput.engine === "gemini" ? "Gemini AI" : "Local Architect"}]{" "}
-                      {aiOutput.summary}
+                    <p className="font-extrabold text-emerald-300">
+                      Draft Ready for Review — Not Published Yet
                     </p>
-                    {aiOutput.wroteTaskFile && (
-                      <p className="text-[10px] text-slate-300 font-mono truncate">
-                        Task written to antigravity-task.md — Type in Antigravity: Execute antigravity-task.md
-                      </p>
-                    )}
+                    <p className="text-[11px] text-slate-200 truncate">
+                      {pendingAiDraft.summary}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (typeof navigator !== "undefined" && navigator.clipboard) {
-                          void navigator.clipboard.writeText(
-                            aiOutput.wroteTaskFile
-                              ? "Execute antigravity-task.md"
-                              : aiOutput.prompt
-                          );
-                          setAdminSaving("✓ Copied command to clipboard");
-                          window.setTimeout(() => setAdminSaving(null), 1800);
-                        }
-                      }}
-                      className="px-2 py-1 rounded-lg border border-amber-400/45 text-amber-200 text-[10px] font-bold hover:bg-amber-500/20"
+                      onClick={() => setPendingAiDraft(null)}
+                      className="px-3 py-1.5 rounded-lg border border-white/25 text-slate-200 text-[11px] font-bold hover:text-white"
                     >
-                      📋 Copy Command
+                      Discard Draft
                     </button>
                     <button
                       type="button"
-                      onClick={() => setAiOutput(null)}
-                      className="px-2 py-1 rounded-lg border border-white/20 text-slate-300 text-[10px] hover:text-white"
+                      onClick={() => void publishPendingAiDraft()}
+                      className="px-3.5 py-1.5 rounded-lg bg-emerald-400 text-[#090d16] text-[11px] font-extrabold hover:brightness-105"
                     >
-                      ✕
+                      Publish Draft Live
                     </button>
                   </div>
                 </div>
               )}
+
+              {aiOutput && !pendingAiDraft && (
+                <div className="rounded-xl border border-amber-400/30 bg-[#090d16]/90 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-amber-300 truncate flex-1">
+                    ✓ {aiOutput.summary}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAiOutput(null)}
+                    className="px-2 py-1 rounded-lg border border-white/20 text-slate-300 text-[10px] hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
+            )}
 
             {isHiddenDrawerOpen && (
               <div
@@ -1306,7 +1600,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </div>
             )}
 
-            {/* Row 2: Page Transition + Quick Theme Switches + Grid Layout */}
+            {/* TAB: LAYOUT & STYLE CONTROLS */}
+            {(studioTab === "layout" || studioTab === "style") && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
               <div className="space-y-1.5">
                 <span className="admin-label-muted block text-[11px] font-bold uppercase tracking-wider">
@@ -1326,7 +1621,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       type="button"
                       data-admin-active={(layoutCfg.pageTransition || "fade") === tr.id ? "true" : undefined}
                       onClick={() =>
-                        void applyAdminLayoutPatch(
+                        stageStyleDraft(
                           { pageTransition: tr.id },
                           `Transition: ${tr.label}`
                         )
@@ -1348,82 +1643,36 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   Quick Theme Switches
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void applyAdminLayoutPatch(
-                        {
-                          defaultSiteTheme: "indigo",
-                          pageBgColor: "#0B101B",
-                          cardBgColor: "#141B2D",
-                          headingTextColor: "#FAF7F0",
-                          bodyTextColor: "#D6D3CD",
-                          accentColor: "#E5C158",
-                        },
-                        "Dark Theme"
-                      )
-                    }
-                    className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
-                  >
-                    🌙 Dark
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void applyAdminLayoutPatch(
-                        {
-                          defaultSiteTheme: "ivory",
-                          pageBgColor: "#FAF7F0",
-                          cardBgColor: "#FFFFFF",
-                          headingTextColor: "#18181B",
-                          bodyTextColor: "#3F3F46",
-                          accentColor: "#9A7418",
-                        },
-                        "Light Theme"
-                      )
-                    }
-                    className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
-                  >
-                    ☀️ Light
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void applyAdminLayoutPatch(
-                        {
-                          defaultSiteTheme: "obsidian",
-                          pageBgColor: "#000000",
-                          cardBgColor: "#0A0A0A",
-                          headingTextColor: "#FFFFFF",
-                          bodyTextColor: "#D4D4D8",
-                          accentColor: "#F5C451",
-                        },
-                        "OLED Theme"
-                      )
-                    }
-                    className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
-                  >
-                    ⚫ OLED
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void applyAdminLayoutPatch(
-                        {
-                          defaultSiteTheme: "terracotta",
-                          pageBgColor: "#F2E9D8",
-                          cardBgColor: "#FBF6EC",
-                          headingTextColor: "#2C1D0C",
-                          bodyTextColor: "#4A3621",
-                          accentColor: "#B45309",
-                        },
-                        "Puratan Parchment Theme"
-                      )
-                    }
-                    className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
-                  >
-                    📜 Puratan Parchment
-                  </button>
+                  {(
+                    [
+                      { id: "indigo", label: "Midnight Heritage" },
+                      { id: "ivory", label: "Ivory Editorial" },
+                      { id: "obsidian", label: "Titanium OLED" },
+                      { id: "emerald", label: "Emerald Sanctuary" },
+                      { id: "sapphire", label: "Royal Sapphire" },
+                      { id: "parchment", label: "Puratan Parchment" },
+                    ] as const
+                  ).map((th) => (
+                    <button
+                      key={th.id}
+                      type="button"
+                      onClick={() =>
+                        stageStyleDraft(
+                          {
+                            defaultSiteTheme: th.id,
+                            pageBgColor: undefined,
+                            cardBgColor: undefined,
+                            headingTextColor: undefined,
+                            bodyTextColor: undefined,
+                          },
+                          `${th.label} Theme`
+                        )
+                      }
+                      className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
+                    >
+                      {th.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -1436,7 +1685,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     aria-label="Global font family"
                     value={layoutCfg.fontFamily || "serif-heritage"}
                     onChange={(e) =>
-                      void applyAdminLayoutPatch(
+                      stageStyleDraft(
                         { fontFamily: e.target.value as CmsFontFamily },
                         "Font updated"
                       )
@@ -1455,7 +1704,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       type="button"
                       data-admin-active={(layoutCfg.bodyScale || "md") === sz ? "true" : undefined}
                       onClick={() =>
-                        void applyAdminLayoutPatch(
+                        stageStyleDraft(
                           { headingScale: sz, bodyScale: sz },
                           `Size: ${sz.toUpperCase()}`
                         )
@@ -1482,7 +1731,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       type="button"
                       data-admin-active={(layoutCfg.feedLayout || "grid-3") === g.id ? "true" : undefined}
                       onClick={() =>
-                        void applyAdminLayoutPatch(
+                        stageStyleDraft(
                           { feedLayout: g.id },
                           `Grid: ${g.label}`
                         )
@@ -1499,8 +1748,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 </div>
               </div>
             </div>
+            )}
 
-            {/* Row 3: Live Color Pickers */}
+            {/* TAB: STYLE COLOR PICKERS (Debounced 260ms so dragging never spams API) */}
+            {studioTab === "style" && (
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
               {(
                 [
@@ -1522,7 +1773,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       type="color"
                       value={/^#[0-9a-f]{6}$/i.test(cur) ? cur : c.def}
                       onChange={(e) =>
-                        void applyAdminLayoutPatch(
+                        applyDebouncedColorPatch(
                           { [c.key]: e.target.value },
                           `${c.label} color updated`
                         )
@@ -1533,6 +1784,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 );
               })}
             </div>
+            )}
           </div>
         </div>
       )}

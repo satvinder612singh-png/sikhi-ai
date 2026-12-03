@@ -48,13 +48,32 @@ export const viewport: Viewport = {
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var saved = window.localStorage.getItem("learn_sikhi_theme_v2");
-    var theme = (saved === "indigo" || saved === "obsidian" || saved === "ivory") ? saved : "ivory";
+    var valid = { ivory: 1, parchment: 1, indigo: 1, emerald: 1, sapphire: 1, obsidian: 1 };
+    var darkSet = { indigo: 1, emerald: 1, sapphire: 1, obsidian: 1 };
+    var userTheme = window.localStorage.getItem("learn_sikhi_theme_v2");
+    var siteDefault = "ivory";
+    var cachedSite = window.localStorage.getItem("learnsikhi_site_appearance_sync_v1");
+    if (cachedSite) {
+      var parsed = JSON.parse(cachedSite);
+      var d = parsed && parsed.data;
+      if (d) {
+        if (d.default_theme && valid[d.default_theme]) siteDefault = d.default_theme;
+        if (d.featured_accent) document.documentElement.setAttribute("data-featured-accent", d.featured_accent);
+        if (d.card_surface_style) document.documentElement.setAttribute("data-card-surface", d.card_surface_style);
+        if (d.font_scale) document.documentElement.setAttribute("data-font-scale", d.font_scale);
+        if (d.page_transition) document.documentElement.setAttribute("data-page-transition", d.page_transition);
+        if (d.background_effect) document.documentElement.setAttribute("data-bg-effect", d.background_effect);
+      }
+    }
+    var theme = (userTheme && valid[userTheme]) ? userTheme : siteDefault;
     var root = document.documentElement;
     root.setAttribute("data-theme", theme);
-    var isDark = theme === "indigo" || theme === "obsidian";
+    root.setAttribute("data-site-default-theme", siteDefault);
+    var isDark = Boolean(darkSet[theme]);
     root.classList.toggle("dark", isDark);
     root.style.colorScheme = isDark ? "dark" : "light";
+    var userBg = window.localStorage.getItem("learn_sikhi_bg_effect_v1");
+    if (userBg) root.setAttribute("data-bg-effect", userBg);
   } catch (e) {}
 })();
 `;

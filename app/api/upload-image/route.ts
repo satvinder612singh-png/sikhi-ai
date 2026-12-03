@@ -67,12 +67,23 @@ export async function POST(req: Request) {
     );
   }
 
-  const extFromMime = ALLOWED_MIME_MAP[file.type.toLowerCase()];
+  const EXT_FALLBACK_MAP: Record<string, string> = {
+    jpg: "jpg",
+    jpeg: "jpg",
+    png: "png",
+    webp: "webp",
+    gif: "gif",
+    avif: "avif",
+  };
+  const nameExt = (file.name || "").split(".").pop()?.toLowerCase() || "";
+  const extFromMime =
+    ALLOWED_MIME_MAP[file.type.toLowerCase()] ||
+    (!file.type && nameExt ? EXT_FALLBACK_MAP[nameExt] : undefined);
   if (!extFromMime) {
     return NextResponse.json(
       {
         ok: false,
-        error: `Unsupported image type "${file.type || "unknown"}". Please upload JPG, PNG, WebP, GIF, or AVIF.`,
+        error: `Unsupported image type "${file.type || nameExt || "unknown"}". Please upload JPG, PNG, WebP, GIF, or AVIF.`,
       },
       { status: 400 }
     );

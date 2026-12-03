@@ -6,6 +6,29 @@ import { useAuth } from "@/components/auth-provider";
 import { onAuthStateChanged } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { SlidePresentationCanvas } from "@/components/inline-cms-editor";
+import { getFreshAuthHeaders, useCurrentUserRole } from "@/lib/admin-command";
+
+export const APPROVED_HERITAGE_IMAGES: {
+  label: string;
+  src: string;
+  attribution: string;
+}[] = [
+  {
+    label: "Sri Harmandir Sahib — Golden Reflection",
+    src: "/images/harmandir-hero.jpg",
+    attribution: "Learn Sikhi Heritage Archive (Public Domain / Seva)",
+  },
+  {
+    label: "Puratan Darbar Sanctuary",
+    src: "/images/puratan-darbar.jpg",
+    attribution: "Learn Sikhi Heritage Archive",
+  },
+  {
+    label: "Sri Guru Granth Sahib Ji Prakash",
+    src: "/images/sggs-prakash.jpg",
+    attribution: "Learn Sikhi Heritage Archive",
+  },
+];
 
 export type FrameOrientation =
   | "natural"
@@ -23,6 +46,10 @@ export interface HeritageFrameSettings {
   posY: number;
   zoom: number;
   hidden: boolean;
+  altText?: string;
+  attribution?: string;
+  licensing?: string;
+  previousSrc?: string;
 }
 
 export interface EditableHeritageImageProps {
@@ -970,7 +997,17 @@ function syncRemoteFramesOnce(force = false): Promise<void> {
       writeCmsCache(data as Partial<CmsSiteState>);
       if (!data.frames) return;
       const remoteFrames = data.frames as Record<string, HeritageFrameSettings>;
-      const merged = { ...readAllFrames(), ...remoteFrames };
+      const localFrames = readAllFrames();
+      const merged: Record<string, HeritageFrameSettings> = {
+        ...localFrames,
+        ...remoteFrames,
+      };
+      // Never let a background/focus sync clobber an image frame currently being uploaded/saved
+      for (const key of inFlightFrameKeys) {
+        if (localFrames[key]) {
+          merged[key] = localFrames[key];
+        }
+      }
       memoryFramesCache = merged;
       try {
         window.localStorage.setItem(FRAMES_STORAGE_KEY, JSON.stringify(merged));
@@ -988,6 +1025,68 @@ function syncRemoteFramesOnce(force = false): Promise<void> {
 
 const framePushTimers: Record<string, number> = {};
 
+const inFlightFrameKeys = new Set<string>();
+
+async function pushFrameToServerNow(
+  imageKey: string,
+  next: HeritageFrameSettings | null,
+  onStatus?: (status: "syncing" | "synced" | "error", msg?: string) => void
+): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  inFlightFrameKeys.add(imageKey);
+  onStatus?.("syncing", "Saving image changes…");
+  try {
+    const freshHeaders = await getFreshAuthHeaders();
+    const token = await getVerifiedAdminToken();
+    const storedAdminToken =
+      window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...freshHeaders,
+    };
+    if (!headers.Authorization && token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    if (storedAdminToken) {
+      headers["x-admin-token"] = storedAdminToken;
+    }
+    const res = await fetch("/api/site-frames", {
+      method: "POST",
+      credentials: "include",
+      headers,
+      body: JSON.stringify({
+        frames: { [imageKey]: next },
+      }),
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      storageMode?: "firestore" | "fallback" | "failed";
+      dbError?: string;
+      frames?: Record<string, HeritageFrameSettings>;
+      error?: string;
+    } | null;
+    if (!res.ok || !data?.ok || data.storageMode !== "firestore") {
+      throw new Error(
+        data?.error || data?.dbError || `Save failed (HTTP ${res.status})`
+      );
+    }
+    if (data.frames) {
+      writeCmsCache({ frames: data.frames });
+    }
+    onStatus?.("synced", "Saved & verified");
+    return true;
+  } catch (err) {
+    onStatus?.(
+      "error",
+      err instanceof Error ? err.message : "Could not save image changes."
+    );
+    return false;
+  } finally {
+    window.setTimeout(() => inFlightFrameKeys.delete(imageKey), 600);
+  }
+}
+
 function pushFrameToServer(
   imageKey: string,
   next: HeritageFrameSettings | null,
@@ -997,57 +1096,10 @@ function pushFrameToServer(
   if (framePushTimers[imageKey]) {
     window.clearTimeout(framePushTimers[imageKey]);
   }
-  onStatus?.("syncing");
-  framePushTimers[imageKey] = window.setTimeout(async () => {
-    try {
-      const token = await getVerifiedAdminToken();
-      const storedAdminToken =
-        window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers.Authorization = `Bearer ${token}`;
-      }
-      if (storedAdminToken) {
-        headers["x-admin-token"] = storedAdminToken;
-      }
-      const res = await fetch("/api/site-frames", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          frames: { [imageKey]: next },
-        }),
-        cache: "no-store",
-      });
-      const data = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        storageMode?: "firestore" | "fallback";
-        dbError?: string;
-        frames?: Record<string, HeritageFrameSettings>;
-        error?: string;
-      } | null;
-      if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || `Sync failed (${res.status})`);
-      }
-      if (data.frames) {
-        writeCmsCache({ frames: data.frames });
-      }
-      if (data.storageMode === "firestore") {
-        onStatus?.("synced", "✓ Image saved & synced globally (Firestore)");
-      } else {
-        onStatus?.(
-          "error",
-          `Saved locally only — Firestore sync warning: ${data.dbError || "check Firebase Admin credentials"}`
-        );
-      }
-    } catch (err) {
-      onStatus?.(
-        "error",
-        err instanceof Error ? err.message : "Failed to sync image globally."
-      );
-    }
-  }, 150);
+  onStatus?.("syncing", "Saving…");
+  framePushTimers[imageKey] = window.setTimeout(() => {
+    void pushFrameToServerNow(imageKey, next, onStatus);
+  }, 180);
 }
 
 export function saveAndSyncFrame(
@@ -1122,8 +1174,11 @@ export function EditableHeritageImage({
 
   const [settings, setSettings] = useState<HeritageFrameSettings>(buildDefaults);
   const [naturalRatio, setNaturalRatio] = useState<number | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  const { canLiveEdit } = useCurrentUserRole();
   const [isStealthAdmin, setIsStealthAdmin] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [urlDraft, setUrlDraft] = useState("");
   const [dragOrigin, setDragOrigin] = useState<{
     x: number;
     y: number;
@@ -1132,7 +1187,7 @@ export function EditableHeritageImage({
   } | null>(null);
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const canEdit = isStealthAdmin || allowUserEdit;
+  const canEdit = isStealthAdmin || canLiveEdit || allowUserEdit;
 
   // Sync verified admin status from Firebase Auth or signed server token
   useEffect(() => {
@@ -1189,6 +1244,9 @@ export function EditableHeritageImage({
           posY: typeof saved.posY === "number" ? saved.posY : 35,
           zoom: typeof saved.zoom === "number" ? saved.zoom : 100,
           hidden: Boolean(saved.hidden),
+          altText: saved.altText,
+          attribution: saved.attribution,
+          previousSrc: saved.previousSrc,
         });
       } else {
         setSettings({
@@ -1225,7 +1283,23 @@ export function EditableHeritageImage({
   }, [imageKey, defaultSrc, defaultOrientation, defaultFit]);
 
   const effectiveSrc = (settings.src || "").trim();
-  const hasVisibleImage = Boolean(effectiveSrc) && !settings.hidden;
+  const hasVisibleImage = Boolean(effectiveSrc) && !settings.hidden && !imgFailed;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [effectiveSrc]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsEditing(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isEditing]);
 
   if (!hasVisibleImage && !isEditing && !fallbackNode) {
     return null;
@@ -1269,16 +1343,40 @@ export function EditableHeritageImage({
   const handleFileUpload = async (file: File | undefined) => {
     if (!file) return;
     setSyncStatus("syncing");
-    setSyncMessage("Uploading to Firebase Cloud Storage & syncing...");
+    setSyncMessage("Optimising & uploading image…");
+    inFlightFrameKeys.add(imageKey);
     try {
+      // Client-side optimise oversized photos into WebP/JPEG (<= 1600px) before upload
+      let uploadBlob: File = file;
+      if (file.size > 1.5 * 1024 * 1024 && file.type !== "image/gif") {
+        try {
+          const dataUrl = await compressImageFile(file, 1600, 0.84);
+          const blobRes = await fetch(dataUrl);
+          const blob = await blobRes.blob();
+          uploadBlob = new File(
+            [blob],
+            file.name.replace(/\.[^.]+$/, "") + ".jpg",
+            { type: "image/jpeg" }
+          );
+        } catch {
+          uploadBlob = file;
+        }
+      }
+
+      const freshHeaders = await getFreshAuthHeaders();
       const token = await getVerifiedAdminToken();
       const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "heritage-frames");
+      formData.append("file", uploadBlob);
+      formData.append(
+        "folder",
+        allowUserEdit && !canLiveEdit && !isStealthAdmin
+          ? "uploads"
+          : "heritage-frames"
+      );
       formData.append("recordId", imageKey);
 
-      const headers: Record<string, string> = {};
-      if (token) {
+      const headers: Record<string, string> = { ...freshHeaders };
+      if (!headers.Authorization && token) {
         headers.Authorization = `Bearer ${token}`;
         headers["x-admin-token"] = token;
       }
@@ -1297,21 +1395,35 @@ export function EditableHeritageImage({
       } | null;
 
       if (uploadRes.ok && uploadJson?.ok && uploadJson.publicUrl) {
-        setNaturalRatio(null);
-        updateSettings({
+        const prevSrc = settings.src || defaultSrc;
+        const nextFrame: HeritageFrameSettings = {
+          ...settings,
           src: uploadJson.publicUrl,
+          previousSrc: prevSrc !== uploadJson.publicUrl ? prevSrc : settings.previousSrc,
           orientation: "natural",
           fitMode: "contain-museum",
           hidden: false,
-        });
-        router.refresh();
+        };
+        setNaturalRatio(null);
+        setSettings(nextFrame);
+        writeFrame(imageKey, nextFrame);
+        if (onImageChange) onImageChange(uploadJson.publicUrl);
+        // Await persistence directly so focus/refresh never reverts the newly uploaded image!
+        const persisted = await pushFrameToServerNow(
+          imageKey,
+          nextFrame,
+          handleSyncFeedback
+        );
+        if (persisted) {
+          setUrlDraft(uploadJson.publicUrl);
+        }
         return;
       }
 
-      // Surface real Firebase Storage error visibly — NEVER write large base64 blobs into Firestore
+      // Surface real Storage error visibly — NEVER write large base64 blobs into Firestore
       const storageErr =
         uploadJson?.error ||
-        `Storage upload failed (HTTP ${uploadRes.status}). Image was not saved.`;
+        `Upload failed (HTTP ${uploadRes.status}). Image was not saved.`;
       console.error("[EditableHeritageImage] Storage upload failed:", storageErr);
       setSyncStatus("error");
       setSyncMessage(storageErr);
@@ -1321,6 +1433,8 @@ export function EditableHeritageImage({
       console.error("[EditableHeritageImage] Upload exception:", err);
       setSyncStatus("error");
       setSyncMessage(msg);
+    } finally {
+      window.setTimeout(() => inFlightFrameKeys.delete(imageKey), 600);
     }
   };
 
@@ -1414,7 +1528,8 @@ export function EditableHeritageImage({
             />
             <img
               src={effectiveSrc}
-              alt={alt}
+              alt={settings.altText || alt}
+              onError={() => setImgFailed(true)}
               onLoad={(e) => {
                 const img = e.currentTarget;
                 if (img.naturalWidth && img.naturalHeight) {
@@ -1431,9 +1546,10 @@ export function EditableHeritageImage({
         ) : (
           <img
             src={effectiveSrc}
-            alt={alt}
+            alt={settings.altText || alt}
             draggable={false}
             data-no-micro-drag={isEditing ? "true" : undefined}
+            onError={() => setImgFailed(true)}
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth && img.naturalHeight) {
@@ -1487,7 +1603,8 @@ export function EditableHeritageImage({
       >
         <div
           key={effectiveSrc || "empty-frame"}
-          className={`relative w-full overflow-hidden rounded-xl bg-[#111318] flex items-center justify-center ${aspectClass}`}
+          style={{ backgroundColor: "var(--bg-tertiary)" }}
+          className={`relative w-full overflow-hidden rounded-xl flex items-center justify-center ${aspectClass}`}
         >
           {renderInnerMedia()}
 
@@ -1754,30 +1871,112 @@ export function EditableHeritageImage({
             </div>
           </div>
 
-          {/* Replace Painting */}
-          <div className="space-y-1.5 pt-1 border-t border-white/10">
+          {/* Replace Image, Approved Library, Alt Text & Attribution */}
+          <div className="space-y-2 pt-1.5 border-t border-white/10">
             <span className="block text-[11px] font-bold uppercase tracking-wider opacity-75">
-              Replace Painting
+              Replace Image
             </span>
             <label className="block cursor-pointer text-center px-2.5 py-1.5 rounded-lg border border-[#C59B27]/50 bg-[#C59B27]/10 text-[#E5C158] font-semibold hover:border-[#C59B27]">
-              <span>Upload File from PC</span>
+              <span>Upload Image File</span>
               <input
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.webp,.avif,.gif,image/*"
                 className="sr-only"
-                onChange={(e) => handleFileUpload(e.target.files?.[0])}
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  e.currentTarget.value = "";
+                  void handleFileUpload(picked);
+                }}
               />
             </label>
-            <input
-              type="url"
-              value={effectiveSrc.startsWith("data:") ? "" : effectiveSrc}
+
+            <div className="flex gap-1.5">
+              <input
+                type="url"
+                value={urlDraft}
+                onChange={(e) => setUrlDraft(e.target.value)}
+                placeholder="Or paste image URL (https://...)"
+                className="flex-1 min-w-0 rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-[#C59B27]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const clean = urlDraft.trim();
+                  if (!clean) return;
+                  const prevSrc = settings.src || defaultSrc;
+                  setNaturalRatio(null);
+                  updateSettings({
+                    src: clean,
+                    previousSrc: prevSrc !== clean ? prevSrc : settings.previousSrc,
+                    hidden: false,
+                  });
+                }}
+                className="shrink-0 rounded-lg border border-[#C59B27]/50 bg-[#C59B27]/20 px-2.5 py-1.5 text-[11px] font-bold text-[#E5C158] hover:bg-[#C59B27]/30"
+              >
+                Apply
+              </button>
+            </div>
+
+            <select
+              aria-label="Choose approved heritage image"
+              defaultValue=""
               onChange={(e) => {
+                const chosen = APPROVED_HERITAGE_IMAGES.find(
+                  (img) => img.src === e.target.value
+                );
+                if (!chosen) return;
+                const prevSrc = settings.src || defaultSrc;
                 setNaturalRatio(null);
-                updateSettings({ src: e.target.value, hidden: false });
+                updateSettings({
+                  src: chosen.src,
+                  previousSrc: prevSrc !== chosen.src ? prevSrc : settings.previousSrc,
+                  attribution: chosen.attribution,
+                  hidden: false,
+                });
+                e.currentTarget.value = "";
               }}
-              placeholder="Or paste image URL (https://...)"
+              className="w-full rounded-lg border border-white/20 bg-black/50 px-2 py-1.5 text-[11px] text-[#FAF7F0]"
+            >
+              <option value="">Select approved heritage image…</option>
+              {APPROVED_HERITAGE_IMAGES.map((img) => (
+                <option key={img.src} value={img.src}>
+                  {img.label}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              value={settings.altText || ""}
+              onChange={(e) => updateSettings({ altText: e.target.value })}
+              placeholder={`Alt text (default: ${alt.slice(0, 42)})`}
               className="w-full rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-[#C59B27]"
             />
+            <input
+              type="text"
+              value={settings.attribution || ""}
+              onChange={(e) => updateSettings({ attribution: e.target.value })}
+              placeholder="Attribution & licensing (e.g. Public Domain / Museum Ref)"
+              className="w-full rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-[#C59B27]"
+            />
+
+            {settings.previousSrc && settings.previousSrc !== effectiveSrc && (
+              <button
+                type="button"
+                onClick={() => {
+                  const prev = settings.previousSrc!;
+                  setNaturalRatio(null);
+                  updateSettings({
+                    src: prev,
+                    previousSrc: effectiveSrc,
+                    hidden: false,
+                  });
+                }}
+                className="w-full rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+              >
+                ↺ Restore Previous Image
+              </button>
+            )}
           </div>
 
           {/* Remove / Reset */}

@@ -14,12 +14,17 @@ import {
 } from "@/lib/public-content-cache";
 import {
   DEFAULT_SITE_APPEARANCE,
+  type BackgroundEffectId,
   type CardSurfaceStyle,
+  type EffectIntensityId,
   type FeaturedAccentId,
+  type FontStyleId,
+  type GurmukhiFontId,
   type SiteAppearanceSettings,
   type SiteDefaultThemeId,
   type SiteFontScaleId,
   type SitePageTransitionId,
+  type WatermarkPositionId,
 } from "@/lib/admin-command";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
 
@@ -38,7 +43,14 @@ const VALID_SURFACES = new Set<CardSurfaceStyle>([
   "solid",
   "subtle-border",
 ]);
-const VALID_THEMES = new Set<SiteDefaultThemeId>(["ivory", "indigo", "obsidian"]);
+const VALID_THEMES = new Set<SiteDefaultThemeId>([
+  "ivory",
+  "parchment",
+  "indigo",
+  "emerald",
+  "sapphire",
+  "obsidian",
+]);
 const VALID_FONT_SCALES = new Set<SiteFontScaleId>([
   "compact",
   "standard",
@@ -49,6 +61,32 @@ const VALID_TRANSITIONS = new Set<SitePageTransitionId>([
   "slide",
   "none",
 ]);
+const VALID_BG_EFFECTS = new Set<BackgroundEffectId>([
+  "minimal",
+  "aurora",
+  "watermark",
+  "ambient_glow",
+  "pure_oled",
+  "off",
+]);
+const VALID_WM_POSITIONS = new Set<WatermarkPositionId>([
+  "center",
+  "top_right",
+  "bottom_right",
+]);
+const VALID_INTENSITIES = new Set<EffectIntensityId>([
+  "subtle",
+  "balanced",
+  "rich",
+]);
+const VALID_FONT_STYLES = new Set<FontStyleId>(["sans", "serif"]);
+const VALID_GURMUKHI_FONTS = new Set<GurmukhiFontId>(["noto", "classic"]);
+
+function clampNum(raw: unknown, min: number, max: number, fallback: number): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n * 100) / 100));
+}
 
 function sanitizeHexColor(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -77,6 +115,16 @@ function normalizeAppearanceDoc(
     raw.page_transition || "fade"
   ) as SitePageTransitionId;
 
+  const bgEffect = String(
+    raw.background_effect || "watermark"
+  ) as BackgroundEffectId;
+  const wmPos = String(raw.watermark_position || "center") as WatermarkPositionId;
+  const intensity = String(raw.effect_intensity || "subtle") as EffectIntensityId;
+  const uiFont = String(raw.ui_font || "sans") as FontStyleId;
+  const headingFont = String(raw.heading_font || "serif") as FontStyleId;
+  const readingFont = String(raw.reading_font || "serif") as FontStyleId;
+  const gurmukhiFont = String(raw.gurmukhi_font || "noto") as GurmukhiFontId;
+
   return {
     announcement_enabled: Boolean(raw.announcement_enabled),
     announcement_text:
@@ -89,6 +137,15 @@ function normalizeAppearanceDoc(
     default_theme: VALID_THEMES.has(defTheme) ? defTheme : "ivory",
     font_scale: VALID_FONT_SCALES.has(fontScale) ? fontScale : "standard",
     page_transition: VALID_TRANSITIONS.has(transition) ? transition : "fade",
+    background_effect: VALID_BG_EFFECTS.has(bgEffect) ? bgEffect : "watermark",
+    watermark_opacity: clampNum(raw.watermark_opacity, 0.02, 0.28, 0.12),
+    watermark_scale: clampNum(raw.watermark_scale, 0.7, 1.6, 1.0),
+    watermark_position: VALID_WM_POSITIONS.has(wmPos) ? wmPos : "center",
+    effect_intensity: VALID_INTENSITIES.has(intensity) ? intensity : "subtle",
+    ui_font: VALID_FONT_STYLES.has(uiFont) ? uiFont : "sans",
+    heading_font: VALID_FONT_STYLES.has(headingFont) ? headingFont : "serif",
+    reading_font: VALID_FONT_STYLES.has(readingFont) ? readingFont : "serif",
+    gurmukhi_font: VALID_GURMUKHI_FONTS.has(gurmukhiFont) ? gurmukhiFont : "noto",
     custom_bg_color: sanitizeHexColor(raw.custom_bg_color),
     custom_card_color: sanitizeHexColor(raw.custom_card_color),
     custom_text_color: sanitizeHexColor(raw.custom_text_color),
@@ -252,6 +309,15 @@ export async function POST(req: NextRequest) {
         default_theme: nextNormalized.default_theme,
         font_scale: nextNormalized.font_scale,
         page_transition: nextNormalized.page_transition,
+        background_effect: nextNormalized.background_effect,
+        watermark_opacity: nextNormalized.watermark_opacity,
+        watermark_scale: nextNormalized.watermark_scale,
+        watermark_position: nextNormalized.watermark_position,
+        effect_intensity: nextNormalized.effect_intensity,
+        ui_font: nextNormalized.ui_font,
+        heading_font: nextNormalized.heading_font,
+        reading_font: nextNormalized.reading_font,
+        gurmukhi_font: nextNormalized.gurmukhi_font,
         custom_bg_color: nextNormalized.custom_bg_color ?? null,
         custom_card_color: nextNormalized.custom_card_color ?? null,
         custom_text_color: nextNormalized.custom_text_color ?? null,

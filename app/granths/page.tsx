@@ -41,6 +41,7 @@ import {
 } from "@/components/inline-cms-editor";
 import { AnimatedModal } from "@/components/animated-modal";
 import { ModalPortal } from "@/components/ui/modal-portal";
+import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { SGGS_31_RAAGS, type RaagInfo } from "@/lib/raags-data";
 import { SikhiIcon } from "@/components/sikhi-icons";
 import {
@@ -737,6 +738,18 @@ export default function GranthsAndKirtanPage() {
     footer?: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!isSubmitApprovalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsSubmitApprovalOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isSubmitApprovalOpen]);
+
   const filteredRaags = useMemo(() => {
     const q = raagSearch.trim().toLowerCase();
     return SGGS_31_RAAGS.filter((r) => {
@@ -1352,9 +1365,9 @@ export default function GranthsAndKirtanPage() {
                       "Puratan Raag Darbar & Interactive Granths"
                     }
                     style={{
-                      color: heroOv?.textColor || layoutCfg.headingTextColor || undefined,
+                      color: "var(--text-primary)",
                     }}
-                    className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight text-[#FAF6EE] leading-tight`}
+                    className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight leading-tight`}
                   />
                   <GodModeText
                     id="granths-hero-subtitle"
@@ -1366,7 +1379,8 @@ export default function GranthsAndKirtanPage() {
                       hubSec.customSubtitle ||
                       "Stream curated Puratan Kirtan tracks from our Kirtan Sanctuary or open the Dual-Mode Interactive Granth BookReader & Live Ang 1–1430 Darpan Viewer."
                     }
-                    className={`${heroBodyCls} text-[#CBD5E1] leading-relaxed`}
+                    style={{ color: "var(--theme-text-muted)" }}
+                    className={`${heroBodyCls} leading-relaxed`}
                   />
                 </div>
 
@@ -1375,7 +1389,11 @@ export default function GranthsAndKirtanPage() {
                   <div
                     role="tablist"
                     aria-label="Granths and Kirtan sections"
-                    className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border border-[#C59B27]/40 bg-[#121C15] w-full sm:w-fit max-w-full"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border w-full sm:w-fit max-w-full"
                   >
                     <button
                       type="button"
@@ -1385,7 +1403,7 @@ export default function GranthsAndKirtanPage() {
                       className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                         activeTab === "kirtan"
                           ? "text-[#18181B]"
-                          : "text-[#CBD5E1] hover:text-white"
+                          : "text-[var(--theme-text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {activeTab === "kirtan" && (
@@ -1412,7 +1430,7 @@ export default function GranthsAndKirtanPage() {
                       className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
                         activeTab === "granths"
                           ? "text-[#18181B]"
-                          : "text-[#CBD5E1] hover:text-white"
+                          : "text-[var(--theme-text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {activeTab === "granths" && (
@@ -1461,25 +1479,46 @@ export default function GranthsAndKirtanPage() {
                 </div>
               </div>
               {shuffledRaag && (
-                <div className="mt-4 rounded-2xl border border-amber-400/55 bg-[#090d16]/90 px-4 py-3 text-xs text-[#FAF6EE] flex flex-wrap items-center justify-between gap-3">
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--accent-primary)",
+                    color: "var(--text-primary)",
+                  }}
+                  className="mt-4 rounded-2xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3"
+                >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#090d16] font-extrabold text-[10px] uppercase">
-                      🎲 Spotlight Raag
+                    <span
+                      style={{
+                        backgroundColor: "var(--accent-primary)",
+                        color: "var(--cta-text)",
+                      }}
+                      className="px-2 py-0.5 rounded-full font-extrabold text-[10px] uppercase"
+                    >
+                      Spotlight Raag
                     </span>
-                    <span className="font-serif text-sm font-bold text-white">
+                    <span className="font-serif text-sm font-bold text-[var(--text-primary)]">
                       Raag {shuffledRaag.name}
                     </span>
-                    <span lang="pa" className="font-gurmukhi text-amber-300 font-bold">
+                    <span
+                      lang="pa"
+                      style={{ color: "var(--accent-text, var(--accent-primary))" }}
+                      className="font-gurmukhi font-bold"
+                    >
                       {shuffledRaag.gurmukhi}
                     </span>
-                    <span className="text-slate-300">
+                    <span style={{ color: "var(--theme-text-muted)" }}>
                       • {shuffledRaag.pehar} ({shuffledRaag.timeWindow}) • Ang {shuffledRaag.angRange} — {shuffledRaag.ras}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShuffledRaag(null)}
-                    className="px-2 py-0.5 rounded border border-white/20 text-[11px] text-slate-300 hover:text-white"
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--theme-text-muted)",
+                    }}
+                    className="px-2 py-0.5 rounded border text-[11px] hover:text-[var(--text-primary)]"
                   >
                     ✕
                   </button>
@@ -1512,554 +1551,96 @@ export default function GranthsAndKirtanPage() {
               className="w-full min-w-0 max-w-full"
             >
             <div className="w-full min-w-0 max-w-full space-y-6">
-              {/* Auto-Synced Google Drive Kirtan Tracklist (/api/kirtan-list + /api/kirtan-stream) */}
+              {/* Consolidated Kirtan Player (Google Drive + Firebase Storage + Approved Catalogue) */}
               <GoogleDriveKirtanTracklist />
 
-              {/* Compact Full-Width Kirtan Utility Bar */}
-              <div className="rounded-2xl border border-[#C59B27]/40 bg-[#1B2A20] p-4 sm:p-5 space-y-3.5 w-full min-w-0 max-w-full">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 min-w-0">
-                  <div className="space-y-0.5 min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
-                      PURATAN GURMAT SANGEET • LOCAL MP3 PLAYBACK • 31 CLASSICAL RAAGS
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-serif font-bold text-[#FAF6EE]">
-                      Kirtan Sanctuary Controls &amp; Local Preview
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    {isVerifiedLiveEdit && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setUploadError(null);
-                          setIsAdminUploadOpen((v) => !v);
-                        }}
-                        className="px-3.5 py-2 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
-                      >
-                        {isAdminUploadOpen ? "✕ Close Upload Panel" : "+ Upload Kirtan (Firebase)"}
-                      </button>
-                    )}
-                    {allowGuestKirtan ? (
-                      <>
-                        <input
-                          ref={localFileInputRef}
-                          type="file"
-                          accept="audio/*,.mp3,.wav,.m4a,.ogg"
-                          multiple
-                          className="hidden"
-                          onChange={(e) => {
-                            if (e.target.files && e.target.files.length > 0) {
-                              const added = addLocalAudioFiles(e.target.files);
-                              showRequestToast(
-                                `Loaded ${added.length} local track${added.length > 1 ? "s" : ""} — now playing "${added[0].title}".`
-                              );
-                              e.target.value = "";
-                            }
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => localFileInputRef.current?.click()}
-                          className="px-3 py-2 rounded-xl border border-[#C59B27]/55 bg-[#121C15] text-[#E5C158] text-xs font-bold hover:border-[#E5C158] transition"
-                        >
-                          📂 Quick Local MP3 Preview
-                        </button>
-                      </>
-                    ) : (
-                      <span className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300">
-                        🔒 Custom Audio Uploads Paused by Admin
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleToggleReadingMode}
-                      aria-pressed={isReadingModeActive}
-                      title="Background reading volume: 25%"
-                      className={`px-3 py-2 rounded-xl border text-xs font-bold transition ${
-                        isReadingModeActive
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-[#C59B27] font-extrabold shadow-sm"
-                          : "border-[#C59B27]/50 bg-[#121C15] text-[#E5C158] hover:border-[#C59B27]"
-                      }`}
-                    >
-                      🎻 {isReadingModeActive ? "25% Reading Mode: ON" : "25% Reading Mode"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRandomShabadOrRaag}
-                      className="px-3 py-2 rounded-xl border border-amber-400/50 bg-[#121C15] text-xs font-bold text-amber-300 hover:bg-amber-500/15 transition"
-                    >
-                      🎲 Shuffle Shabad
-                    </button>
-                    {isMaintenancePaused ? (
-                      <span className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-300">
-                        🛡️ Submissions Paused (Read-Only)
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSubMsg(null);
-                          setIsSubmitApprovalOpen(true);
-                        }}
-                        className="px-3 py-2 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-bold text-[#E5C158] hover:border-[#C59B27] transition"
-                      >
-                        + Suggest Shabad
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Admin-Only "+ Upload Kirtan" Panel (Firebase Storage: kirtan-audio) */}
-                {isVerifiedLiveEdit && isAdminUploadOpen && (
-                  <form
-                    onSubmit={handleAdminKirtanUpload}
-                    className="admin-studio-ui rounded-2xl border-2 border-amber-400/60 p-4 space-y-3 text-xs shadow-2xl"
+              {/* Compact Visitor & Staff Action Bar */}
+              <div
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+                className="rounded-2xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 w-full min-w-0 max-w-full"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <span
+                    style={{ color: "var(--accent-text)" }}
+                    className="text-[10px] font-bold uppercase tracking-[0.2em]"
                   >
-                    <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2">
-                      <div>
-                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
-                          Firebase Cloud Storage • Folder: kirtan-audio
-                        </p>
-                        <h3 className="text-sm font-serif font-bold text-white">
-                          Upload Kirtan Track to Sanctuary Playlist
-                        </h3>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setIsAdminUploadOpen(false)}
-                        className="px-2 py-0.5 rounded border border-white/20 text-[11px] text-slate-300 hover:text-white"
-                      >
-                        ✕
-                      </button>
-                    </div>
+                    PURATAN GURMAT SANGEET • 31 CLASSICAL RAAGS
+                  </span>
+                  <h2 className="text-base sm:text-lg font-serif font-bold">
+                    Listening Controls &amp; Sangat Suggestions
+                  </h2>
+                </div>
 
-                    {uploadError && (
-                      <div className="rounded-lg border border-red-400/60 bg-red-500/20 px-3 py-2 text-red-200 font-semibold">
-                        {uploadError}
-                      </div>
-                    )}
-
-                    <div className="space-y-1">
-                      <label className="block text-[11px] font-bold text-amber-200">
-                        Audio File (.mp3 / .m4a / .wav — streamed from Firebase Storage)
-                      </label>
-                      <input
-                        type="file"
-                        accept="audio/*,.mp3,.m4a,.wav,.ogg"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0] || null;
-                          setUploadFile(file);
-                          if (file) {
-                            const parsed = parseLocalAudioFilename(file.name);
-                            if (!uploadTitle.trim()) setUploadTitle(parsed.title);
-                            if (!uploadRagi.trim() && parsed.ragi !== "Local Audio File") {
-                              setUploadRagi(parsed.ragi);
-                            }
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={handleToggleReadingMode}
+                    aria-pressed={isReadingModeActive}
+                    title="Background reading volume: 25%"
+                    style={
+                      isReadingModeActive
+                        ? undefined
+                        : {
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--text-primary)",
                           }
-                        }}
-                        className="w-full rounded-xl border border-amber-400/40 bg-slate-900 px-3 py-2 text-xs text-white file:mr-3 file:rounded-lg file:border-0 file:bg-amber-400 file:px-3 file:py-1 file:text-xs file:font-extrabold file:text-[#090d16]"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                          Shabad / Track Title (English) *
-                        </label>
-                        <input
-                          type="text"
-                          required={!uploadFile}
-                          value={uploadTitle}
-                          onChange={(e) => setUploadTitle(e.target.value)}
-                          placeholder="e.g., Aaj More Aaye Hai"
-                          className="w-full rounded-lg border border-amber-400/35 bg-slate-900 px-3 py-2 text-xs text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                          Shabad Title (Gurmukhi)
-                        </label>
-                        <input
-                          type="text"
-                          lang="pa"
-                          value={uploadGurmukhi}
-                          onChange={(e) => setUploadGurmukhi(e.target.value)}
-                          placeholder="e.g., ਆਜੁ ਮੋਰੈ ਆਏ ਹੈ"
-                          className="w-full rounded-lg border border-amber-400/35 bg-slate-900 px-3 py-2 font-gurmukhi text-xs text-white"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                          Ragi / Jatha Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={uploadRagi}
-                          onChange={(e) => setUploadRagi(e.target.value)}
-                          placeholder="e.g., Bhai Avtar Singh Ji"
-                          className="w-full rounded-lg border border-amber-400/35 bg-slate-900 px-3 py-2 text-xs text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                          Raag
-                        </label>
-                        <input
-                          type="text"
-                          value={uploadRaag}
-                          onChange={(e) => setUploadRaag(e.target.value)}
-                          placeholder="e.g., Raag Asa"
-                          className="w-full rounded-lg border border-amber-400/35 bg-slate-900 px-3 py-2 text-xs text-white"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                          Pehar (Time of Day)
-                        </label>
-                        <select
-                          value={uploadPehar}
-                          onChange={(e) => setUploadPehar(e.target.value)}
-                          className="w-full rounded-lg border border-amber-400/35 bg-slate-900 px-2.5 py-2 text-xs text-white"
-                        >
-                          <option value="Amrit Vela">🌅 Amrit Vela (3–6 AM)</option>
-                          <option value="Morning">☀️ Morning (6 AM–12 PM)</option>
-                          <option value="Afternoon">🌤️ Afternoon (12–6 PM)</option>
-                          <option value="Evening">🌇 Evening (6–9 PM)</option>
-                          <option value="Night">🌙 Night (9 PM–3 AM)</option>
-                          <option value="All Pehars">✨ All Pehars</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                        Or Paste Direct Stream URL (Optional if file selected)
-                      </label>
-                      <input
-                        type="url"
-                        value={uploadDirectUrl}
-                        onChange={(e) => setUploadDirectUrl(e.target.value)}
-                        placeholder="https://.../audio.mp3"
-                        className="w-full rounded-lg border border-amber-400/35 bg-slate-900 px-3 py-2 text-xs text-white"
-                      />
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setIsAdminUploadOpen(false)}
-                        className="px-3 py-1.5 rounded-lg border border-white/20 text-slate-300 hover:text-white font-bold"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={uploadingKirtan}
-                        className="px-4 py-1.5 rounded-lg bg-amber-400 text-[#090d16] font-extrabold hover:bg-amber-300 disabled:opacity-50 transition"
-                      >
-                        {uploadingKirtan ? "Uploading to kirtan-audio..." : "⬆ Upload & Publish Track"}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
-
-              {/* Track Search & Playable Tracks (Shown only when local/approved tracks exist or Admin is editing) */}
-              {(hasLocalOrRemoteTracks || isVerifiedLiveEdit) && (
-              <div className="space-y-4 w-full min-w-0">
-              <GodModeBox id="granths-kirtan-search-box" pageKey="granths" label="Kirtan Search Box">
-              <div className="p-4 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    { id: "All", label: "All Playable Tracks" },
-                    ...(driveTracks.length > 0
-                      ? [{ id: "Google Drive Kirtan", label: "☁️ Drive Kirtan Archive" }]
-                      : []),
-                    { id: "Verified Local & Approved Audio", label: "📂 Local & Approved Tracks" },
-                  ].map((col) => (
+                    }
+                    className={`px-3 py-2 rounded-xl border text-xs font-bold transition ${
+                      isReadingModeActive
+                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-[#C59B27] font-extrabold shadow-sm"
+                        : "hover:border-[var(--accent-primary)]"
+                    }`}
+                  >
+                    🎻 {isReadingModeActive ? "25% Reading Mode: ON" : "25% Reading Mode"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRandomShabadOrRaag}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                    className="px-3 py-2 rounded-xl border text-xs font-bold hover:border-[var(--accent-primary)] transition"
+                  >
+                    🎲 Shuffle Shabad
+                  </button>
+                  {isMaintenancePaused ? (
+                    <span className="px-3 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs font-bold text-amber-500">
+                      🛡️ Submissions Paused (Read-Only)
+                    </span>
+                  ) : (
                     <button
-                      key={col.id}
                       type="button"
-                      onClick={() => setKirtanCollectionFilter(col.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                        kirtanCollectionFilter === col.id
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
-                          : "bg-[#121C15] border border-[#C59B27]/35 text-[#E2E8F0] hover:border-[#C59B27]"
-                      }`}
+                      onClick={() => {
+                        setSubMsg(null);
+                        setIsSubmitApprovalOpen(true);
+                      }}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--accent-text)",
+                      }}
+                      className="px-3 py-2 rounded-xl border text-xs font-bold hover:border-[var(--accent-primary)] transition"
                     >
-                      {col.label}
+                      + Suggest Shabad
                     </button>
-                  ))}
-                </div>
-
-                <GodModeText
-                  id="granths-kirtan-search-placeholder"
-                  pageKey="granths"
-                  tag="span"
-                  defaultText="Search live broadcast or your loaded local audio files..."
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="block text-[10px] font-bold uppercase tracking-wider"
-                />
-                <input
-                  type="search"
-                  value={kirtanQuery}
-                  onChange={(e) => setKirtanQuery(e.target.value)}
-                  placeholder={kirtanSearchPlaceholder}
-                  aria-label="Search playable Kirtan tracks"
-                  className="w-full rounded-xl border border-[#C59B27]/45 bg-[#121C15] px-4 py-2.5 text-xs sm:text-sm text-[#FAF6EE] placeholder:text-[#A1A1AA] focus:outline-none focus:border-[#C59B27]"
-                />
-              </div>
-              </GodModeBox>
-
-              {/* Sleek Spotify-Style Kirtan Tracklist */}
-              <div className="rounded-3xl border border-[#C59B27]/35 bg-[#121C15] text-[#FAF6EE] shadow-2xl overflow-hidden">
-                <div className="px-5 py-3 border-b border-[#C59B27]/20 bg-black/25 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#CBD5E1]">
-                  <div className="flex items-center gap-4">
-                    <span className="w-7 text-center">#</span>
-                    <span>Shabad Title • Ragi &amp; Raag</span>
-                  </div>
-                  <span className="hidden sm:inline">Pehar / Duration</span>
-                </div>
-
-                <div className="divide-y divide-white/10">
-                  {filteredKirtanTracks.map((rawTrack, idx) => {
-                    const track = rawTrack as KirtanTrack & {
-                      driveTrack?: DriveKirtanTrack;
-                    };
-                    if (!track?.id) return null;
-                    const active = track.driveTrack
-                      ? drivePlayer?.activeTrack?.id === track.driveTrack.id
-                      : currentTrack?.id === track.id;
-                    const trackIsPlaying = Boolean(
-                      active && (track.driveTrack ? drivePlayer?.isPlaying : isPlaying)
-                    );
-                    const isHidden = (cms.archivedIds || []).includes(track.id);
-                    const ov = cms.topicEdits?.[track.id] as
-                      | InlineTopicEditData
-                      | undefined;
-                    const displayTitle = (ov?.title || track.title).replace(
-                      /\.(mp3|m4a|wav|ogg|flac|aac)$/i,
-                      ""
-                    );
-                    const displayGurmukhi = ov?.gurmukhi || track.gurmukhiTitle;
-                    const displayRaag = ov?.badge || track.raag;
-                    const displayRagi = ov?.subtitle || track.ragi;
-
-                    return (
-                      <div
-                        key={track.id}
-                        id={`topic-${track.id}`}
-                        onClick={() => handleTrackClick(track)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleTrackClick(track);
-                          }
-                        }}
-                        className={`group px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition cursor-pointer scroll-mt-28 ${
-                          isHidden ? "opacity-55 bg-amber-500/5" : ""
-                        } ${
-                          active
-                            ? "bg-[#1B2A20] border-l-4 border-l-amber-400"
-                            : "hover:bg-white/[0.04]"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          {/* Track Number / Animated Equalizer / Play */}
-                          <div className="w-8 h-8 rounded-lg bg-black/35 border border-[#C59B27]/35 flex items-center justify-center shrink-0">
-                            {trackIsPlaying ? (
-                              <div className="flex items-end gap-0.5 h-3.5">
-                                <span className="kirtan-eq-bar w-0.5 h-full bg-amber-400 rounded-full" />
-                                <span
-                                  style={{ animationDelay: "0.2s" }}
-                                  className="kirtan-eq-bar w-0.5 h-full bg-amber-400 rounded-full"
-                                />
-                                <span
-                                  style={{ animationDelay: "0.4s" }}
-                                  className="kirtan-eq-bar w-0.5 h-full bg-amber-400 rounded-full"
-                                />
-                              </div>
-                            ) : (
-                              <>
-                                <span className="text-xs font-mono font-bold text-[#E5C158] group-hover:hidden">
-                                  {idx + 1}
-                                </span>
-                                <span className="hidden group-hover:inline text-xs text-amber-400">
-                                  ▶
-                                </span>
-                              </>
-                            )}
-                          </div>
-
-                          {/* Bold Title + Structured Icon Subtitle Row Underneath */}
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex flex-wrap items-baseline gap-2">
-                              <h3
-                                className={`font-serif text-sm sm:text-base font-bold truncate ${
-                                  active ? "text-amber-300" : "text-[#FAF6EE]"
-                                }`}
-                              >
-                                {displayTitle}
-                              </h3>
-                              {displayGurmukhi && (
-                                <span
-                                  lang="pa"
-                                  className="font-gurmukhi text-xs font-medium text-[#E5C158]/90 truncate"
-                                >
-                                  {displayGurmukhi}
-                                </span>
-                              )}
-                              {isHidden && isVerifiedLiveEdit && (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-400 text-[#090d16] text-[9px] font-extrabold uppercase">
-                                  Hidden
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Icon Subtitle Row tucked neatly under main title */}
-                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-[#CBD5E1]">
-                              <span className="inline-flex items-center gap-1 truncate">
-                                <span aria-hidden="true">🎙️</span>
-                                <span className="truncate font-medium">{displayRagi}</span>
-                              </span>
-                              <span className="opacity-40">•</span>
-                              <span className="inline-flex items-center gap-1 text-amber-300/90 truncate">
-                                <span aria-hidden="true">🎼</span>
-                                <span className="truncate font-semibold">{displayRaag}</span>
-                              </span>
-                              {track.timeOfDay && (
-                                <>
-                                  <span className="opacity-40 hidden sm:inline">•</span>
-                                  <span className="hidden sm:inline-flex items-center gap-1 text-slate-300">
-                                    <span aria-hidden="true">🕰️</span>
-                                    <span>{track.timeOfDay}</span>
-                                  </span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Right Controls: Play/Duration + Admin Quick Hide / Delete / Reorder */}
-                        <div
-                          className="flex items-center justify-between sm:justify-end gap-2 shrink-0"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              track.isLiveStream
-                                ? "bg-red-600/90 text-white"
-                                : "bg-white/10 text-slate-200"
-                            }`}
-                          >
-                            {track.durationLabel}
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={() => handleTrackClick(track)}
-                            className={`px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition ${
-                              trackIsPlaying
-                                ? "bg-amber-400 text-[#090d16]"
-                                : "border border-[#C59B27]/50 bg-[#1B2A20] text-[#E5C158] hover:border-amber-400"
-                            }`}
-                          >
-                            {trackIsPlaying ? "⏸ Pause" : "▶ Play"}
-                          </button>
-
-                          {isVerifiedLiveEdit && (
-                            <div className="flex items-center gap-1 pl-1 border-l border-white/15">
-                              <button
-                                type="button"
-                                disabled={idx === 0}
-                                onClick={() => void handleReorderTrack(track.id, "up")}
-                                title="Move Track Up"
-                                className="px-1.5 py-1 rounded bg-slate-900 border border-white/15 text-[10px] text-slate-200 hover:border-amber-400 disabled:opacity-30"
-                              >
-                                ↑
-                              </button>
-                              <button
-                                type="button"
-                                disabled={idx === filteredKirtanTracks.length - 1}
-                                onClick={() => void handleReorderTrack(track.id, "down")}
-                                title="Move Track Down"
-                                className="px-1.5 py-1 rounded bg-slate-900 border border-white/15 text-[10px] text-slate-200 hover:border-amber-400 disabled:opacity-30"
-                              >
-                                ↓
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void toggleCmsArchiveItem(cms, track.id)}
-                                title={isHidden ? "Unhide track for visitors" : "Hide track from visitors"}
-                                className={`px-1.5 py-1 rounded border text-[10px] font-bold ${
-                                  isHidden
-                                    ? "bg-amber-400 text-[#090d16] border-amber-300"
-                                    : "bg-slate-900 border-white/15 text-amber-200 hover:border-amber-400"
-                                }`}
-                              >
-                                {isHidden ? "Unhide" : "👁️"}
-                              </button>
-                              {confirmDeleteTrackId === track.id ? (
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    await permanentlyDeleteCmsItem(cms, track.id);
-                                    const remaining = remoteKirtanTracks.filter(
-                                      (rt) => rt.id !== track.id
-                                    );
-                                    setRemoteKirtanTracks(remaining);
-                                    await pushAdminCmsPatch({
-                                      kirtanTracks: remaining.map((item) => ({
-                                        ...item,
-                                        createdAt: item.createdAt || new Date().toISOString(),
-                                      })),
-                                    });
-                                    setConfirmDeleteTrackId(null);
-                                  }}
-                                  className="px-2 py-1 rounded bg-red-600 text-white text-[10px] font-extrabold"
-                                >
-                                  Confirm?
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteTrackId(track.id)}
-                                  title="Delete track"
-                                  className="px-1.5 py-1 rounded bg-slate-900 border border-red-400/40 text-red-300 text-[10px] hover:bg-red-500/20"
-                                >
-                                  🗑️
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                  {filteredKirtanTracks.length === 0 && (
-                    <div className="p-6 text-center space-y-3">
-                      <p className="text-sm font-serif font-bold">
-                        No tracks in this filter yet.
-                      </p>
-                      <p className="text-xs text-[#CBD5E1] max-w-md mx-auto leading-relaxed">
-                        {isVerifiedLiveEdit
-                          ? "Click + Upload Kirtan above to upload MP3/M4A files to Firebase Cloud Storage (kirtan-audio)."
-                          : "Switch back to All Playable Tracks or load a local MP3 preview."}
-                      </p>
-                    </div>
+                  )}
+                  {isVerifiedLiveEdit && (
+                    <Link
+                      href="/admin?tab=kirtan"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
+                    >
+                      Manage Kirtan in Admin →
+                    </Link>
                   )}
                 </div>
               </div>
-              </div>
-              )}
 
               {/* ============================================================
                   FEATURED EDITORIAL SECTION: PURATAN RAAG KIRTAN & THE 31 RAAGS
@@ -2689,7 +2270,7 @@ export default function GranthsAndKirtanPage() {
         {/* ================================================================
             DUAL-MODE BUILT-IN GRANTH READER EXTENSION MODAL
         ================================================================ */}
-        <AnimatedModal open={!!selectedGranth}>
+        <AnimatedModal open={!!selectedGranth} onClose={() => setSelectedGranth(null)}>
           {selectedGranth && (
             <div
               role="dialog"
@@ -2909,29 +2490,59 @@ export default function GranthsAndKirtanPage() {
                           Loading Ang {activeAng} and Prof. Sahib Singh Darpan Teeka...
                         </div>
                       ) : (
+                        <>
+                        <VoiceReaderBar
+                          title={`Ang ${activeAng} Translation`}
+                          text={angVerses
+                            .map((v) => v.englishTranslation)
+                            .filter(Boolean)
+                            .join(" ")}
+                          punjabiText={angVerses
+                            .map((v) => v.punjabiViakhia || v.gurmukhiUnicode)
+                            .filter(Boolean)
+                            .join(" ")}
+                          sourceKey={`granth-ang-${activeAng}`}
+                          label={`Listen to Ang ${activeAng}`}
+                          className="mb-3"
+                        />
                         <div className="max-h-[55vh] overflow-y-auto space-y-4 pr-2">
                           {angVerses.map((v) => (
                             <div
                               key={v.verseId}
-                              className="p-4 rounded-xl bg-[#1B2A20] border border-[#C59B27]/30 space-y-2"
+                              style={{
+                                backgroundColor: "var(--bg-tertiary)",
+                                borderColor: "var(--border-subtle)",
+                                color: "var(--text-primary)",
+                              }}
+                              className="p-4 rounded-xl border space-y-2"
                             >
                               <p
                                 lang="pa"
-                                className="font-gurmukhi text-xl sm:text-2xl leading-relaxed text-[#C59B27]"
+                                style={{ color: "var(--accent-text)" }}
+                                className="font-gurmukhi text-xl sm:text-2xl leading-relaxed"
                               >
                                 {larivaarMode ? v.larivaarUnicode : v.gurmukhiUnicode}
                               </p>
                               {v.transliteration && (
-                                <p className="text-xs italic text-[#4A554E]">
+                                <p
+                                  style={{ color: "var(--theme-text-muted)" }}
+                                  className="text-xs italic"
+                                >
                                   {v.transliteration}
                                 </p>
                               )}
                               {v.punjabiViakhia && (
                                 <p
                                   lang="pa"
-                                  className="font-gurmukhi text-sm sm:text-base text-[#D97706] leading-relaxed pt-1 border-t border-[#C59B27]/15"
+                                  style={{
+                                    borderColor: "var(--border-subtle)",
+                                    color: "var(--text-primary)",
+                                  }}
+                                  className="font-gurmukhi text-sm sm:text-base leading-relaxed pt-1 border-t"
                                 >
-                                  <strong>ਪ੍ਰੋ. ਸਾਹਿਬ ਸਿੰਘ ਦਰਪਣ ਟੀਕਾ:</strong>{" "}
+                                  <strong style={{ color: "var(--accent-text)" }}>
+                                    ਪ੍ਰੋ. ਸਾਹਿਬ ਸਿੰਘ ਦਰਪਣ ਟੀਕਾ:
+                                  </strong>{" "}
                                   {v.punjabiViakhia}
                                 </p>
                               )}
@@ -2943,6 +2554,7 @@ export default function GranthsAndKirtanPage() {
                             </div>
                           ))}
                         </div>
+                        </>
                       )}
                     </div>
                   )}
@@ -2955,10 +2567,19 @@ export default function GranthsAndKirtanPage() {
                           key={ch.title}
                           type="button"
                           onClick={() => setSelectedChapterIdx(idx)}
+                          style={
+                            selectedChapterIdx === idx
+                              ? undefined
+                              : {
+                                  backgroundColor: "var(--bg-tertiary)",
+                                  borderColor: "var(--border-subtle)",
+                                  color: "var(--text-primary)",
+                                }
+                          }
                           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                             selectedChapterIdx === idx
                               ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                              : "bg-[#121C15] border border-[#C59B27]/35 text-[#4A554E]"
+                              : "border hover:border-[var(--accent-primary)]"
                           }`}
                         >
                           {ch.title}
@@ -2967,17 +2588,38 @@ export default function GranthsAndKirtanPage() {
                     </div>
 
                     {selectedGranth.chapters[selectedChapterIdx] && (
-                      <div className="p-6 rounded-2xl bg-[#121C15] border border-[#C59B27]/40 space-y-4">
-                        <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                      <div
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="p-6 rounded-2xl border space-y-4"
+                      >
+                        <VoiceReaderBar
+                          title={selectedGranth.chapters[selectedChapterIdx].title}
+                          text={`${selectedGranth.chapters[selectedChapterIdx].title}. ${selectedGranth.chapters[selectedChapterIdx].englishTranslation} ${selectedGranth.chapters[selectedChapterIdx].scholarlyNote}`}
+                          punjabiText={selectedGranth.chapters[selectedChapterIdx].punjabiTeeka}
+                          sourceKey={`granth-ch-${selectedGranth.id}-${selectedChapterIdx}`}
+                          label="Listen to Exegesis"
+                        />
+                        <span
+                          style={{ color: "var(--accent-text)" }}
+                          className="block text-xs font-bold uppercase tracking-[0.18em]"
+                        >
                           {selectedGranth.chapters[selectedChapterIdx].reference}
                         </span>
                         <p
                           lang="pa"
-                          className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed text-[#C59B27]"
+                          style={{ color: "var(--accent-text)" }}
+                          className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed"
                         >
                           {selectedGranth.chapters[selectedChapterIdx].gurmukhi}
                         </p>
-                        <p className="text-sm italic text-[#4A554E]">
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-sm italic"
+                        >
                           {
                             selectedGranth.chapters[selectedChapterIdx]
                               .transliteration
@@ -2985,7 +2627,8 @@ export default function GranthsAndKirtanPage() {
                         </p>
                         <p
                           lang="pa"
-                          className="font-gurmukhi text-base text-[#D97706] leading-relaxed pt-2 border-t border-[#C59B27]/20"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="font-gurmukhi text-base leading-relaxed pt-2 border-t"
                         >
                           {selectedGranth.chapters[selectedChapterIdx].punjabiTeeka}
                         </p>
@@ -2995,8 +2638,18 @@ export default function GranthsAndKirtanPage() {
                               .englishTranslation
                           }
                         </p>
-                        <div className="p-4 rounded-xl bg-[#1B2A20] border border-[#C59B27]/25 text-xs sm:text-sm text-[#4A554E] leading-relaxed">
-                          <strong className="text-[#C59B27] block mb-1">
+                        <div
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--theme-text-muted)",
+                          }}
+                          className="p-4 rounded-xl border text-xs sm:text-sm leading-relaxed"
+                        >
+                          <strong
+                            style={{ color: "var(--accent-text)" }}
+                            className="block mb-1"
+                          >
                             Scholarly &amp; Historical Commentary:
                           </strong>
                           {
@@ -3254,7 +2907,7 @@ export default function GranthsAndKirtanPage() {
           </ModalPortal>
         )}
         {/* Dedicated In-Page Raag / Tanti Saaj / Puratan Kirtan Study Article Modal */}
-        <AnimatedModal open={!!selectedRaagOrItem}>
+        <AnimatedModal open={!!selectedRaagOrItem} onClose={() => setSelectedRaagOrItem(null)}>
           {selectedRaagOrItem && (
             <div
               role="dialog"

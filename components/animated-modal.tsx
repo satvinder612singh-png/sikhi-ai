@@ -19,14 +19,28 @@ export function AnimatedModal({
   open,
   children,
   exitMs = 280,
+  onClose,
 }: {
   open: boolean;
   children: React.ReactNode;
   exitMs?: number;
+  onClose?: () => void;
 }) {
   const [mounted, setMounted] = useState(open);
   const [isClient, setIsClient] = useState(false);
   useEffect(() => setIsClient(true), []);
+
+  useEffect(() => {
+    if (!open || !onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
   const [state, setState] = useState<"open" | "closed">(open ? "open" : "closed");
   const snapshot = useRef<React.ReactNode>(children);
   if (open) snapshot.current = children;

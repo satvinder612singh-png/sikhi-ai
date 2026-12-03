@@ -1411,22 +1411,65 @@ function SangatHubContent() {
     }
   };
 
+  const uploadImageViaApi = async (
+    file: File,
+    folder: string,
+    recordId: string
+  ): Promise<string> => {
+    const { getFreshAuthHeaders } = await import("@/lib/admin-command");
+    const authHeaders = await getFreshAuthHeaders();
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("folder", folder);
+    formData.append("recordId", recordId);
+    const res = await fetch("/api/upload-image", {
+      method: "POST",
+      credentials: "include",
+      headers: authHeaders,
+      body: formData,
+      cache: "no-store",
+    });
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      publicUrl?: string;
+      url?: string;
+      error?: string;
+    } | null;
+    const uploadedUrl = data?.publicUrl || data?.url;
+    if (!res.ok || !uploadedUrl) {
+      throw new Error(
+        data?.error || `Image upload failed (HTTP ${res.status}).`
+      );
+    }
+    return uploadedUrl;
+  };
+
   const handleHeroBannerFile = async (file: File | undefined) => {
     if (!file) return;
-    setShareToast("Uploading & syncing image...");
+    setShareToast("Uploading & syncing hero banner…");
     try {
-      const compressed = await compressImageFile(file, 1000, 0.72);
-      setHeroBannerUrl(compressed);
+      const publicUrl = await uploadImageViaApi(
+        file,
+        "heritage-frames",
+        "sangat-hero-banner"
+      );
+      setHeroBannerUrl(publicUrl);
       try {
-        window.localStorage.setItem(STORAGE_KEYS.HERO_BANNER, compressed);
+        window.localStorage.setItem(STORAGE_KEYS.HERO_BANNER, publicUrl);
       } catch {
-        // QuotaExceededError must not abort state or server sync
+        // ignore storage quota
       }
-      const ok = await pushSiteSync({ heroBannerUrl: compressed });
-      setShareToast(ok ? "✓ Image saved & synced globally" : "Saved locally (server sync failed)");
+      const ok = await pushSiteSync({ heroBannerUrl: publicUrl });
+      setShareToast(
+        ok
+          ? "✓ Hero banner saved & synced"
+          : "✗ Failed to persist hero banner to database"
+      );
       window.setTimeout(() => setShareToast(null), 3500);
     } catch (err) {
-      setShareToast(err instanceof Error ? err.message : "Failed to process image.");
+      setShareToast(
+        err instanceof Error ? err.message : "Failed to upload hero banner."
+      );
       window.setTimeout(() => setShareToast(null), 4000);
     }
   };
@@ -1434,52 +1477,44 @@ function SangatHubContent() {
   const handleShareImageFile = async (file: File | undefined) => {
     if (!file) return;
     setShareUploadStatus("uploading");
-    setShareUploadMsg("Uploading image to Firebase Storage...");
+    setShareUploadMsg("Uploading image…");
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "sikhinterest");
-      const res = await fetch("/api/upload-image", {
-        method: "POST",
-        body: formData,
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.url) {
-        setShareImageUrl(data.url);
-        setSharePreviewRatio(null);
-        setShareUploadStatus("synced");
-        setShareUploadMsg("✓ Image uploaded to Firebase Storage");
-        return;
-      }
-      // Graceful compressed fallback if storage bucket is not yet created
-      const compressed = await compressImageFile(file, 1000, 0.72);
-      setShareImageUrl(compressed);
+      const publicUrl = await uploadImageViaApi(
+        file,
+        "sikhinterest",
+        `share-${Date.now()}`
+      );
+      setShareImageUrl(publicUrl);
       setSharePreviewRatio(null);
       setShareUploadStatus("synced");
-      setShareUploadMsg("✓ Image prepared and ready to publish");
+      setShareUploadMsg("✓ Image uploaded & ready to publish");
     } catch (err) {
       setShareUploadStatus("error");
       setShareUploadMsg(
-        err instanceof Error ? err.message : "Failed to process uploaded image."
+        err instanceof Error ? err.message : "Failed to upload image."
       );
     }
   };
 
   const handleAdminReplaceImage = async (item: FeedItem, file: File | undefined) => {
     if (!file) return;
-    setShareToast("Uploading & syncing image...");
+    setShareToast("Uploading & syncing image…");
     try {
-      const compressed = await compressImageFile(file, 1000, 0.72);
+      const publicUrl = await uploadImageViaApi(
+        file,
+        "heritage-frames",
+        `sangat-feed-${item.kind}-${item.id}`
+      );
       const key = getItemKey(item);
       const prev = imageOverrides[key] ?? {};
       persistOverrides({
         ...imageOverrides,
-        [key]: { ...prev, imageUrl: compressed },
+        [key]: { ...prev, imageUrl: publicUrl },
       });
       const ok = await pushSiteSync({
         frames: {
           [`sangat-feed-${item.kind}-${item.id}`]: {
-            src: compressed,
+            src: publicUrl,
             orientation: "auto",
             fitMode: "contain-museum",
             posX: 50,
@@ -1489,10 +1524,16 @@ function SangatHubContent() {
           },
         },
       });
-      setShareToast(ok ? "✓ Image saved & synced globally" : "Saved locally (server sync failed)");
+      setShareToast(
+        ok
+          ? "✓ Image saved & synced"
+          : "✗ Image uploaded but layout sync failed"
+      );
       window.setTimeout(() => setShareToast(null), 3500);
     } catch (err) {
-      setShareToast(err instanceof Error ? err.message : "Failed to process image.");
+      setShareToast(
+        err instanceof Error ? err.message : "Failed to upload image."
+      );
       window.setTimeout(() => setShareToast(null), 4000);
     }
   };
@@ -2008,11 +2049,11 @@ function SangatHubContent() {
   return (
     <div
       style={{
-        backgroundColor: layoutCfg.pageBgColor || "transparent",
-        color: layoutCfg.bodyTextColor || "var(--text-primary)",
+        backgroundColor: "transparent",
+        color: "var(--text-primary)",
         fontFamily: pageFont,
       }}
-      className={`min-h-screen flex flex-col ${getPageTransitionClass(layoutCfg.pageTransition)}`}
+      className="min-h-screen flex flex-col"
     >
       <Header solid />
 
@@ -2161,7 +2202,7 @@ function SangatHubContent() {
         </section>
         </GodModeBox>
 
-        {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest) */}
+        {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest ↔ Ask the Sangat) */}
         <div className="flex justify-center min-w-0 max-w-full">
           <div
             role="tablist"
@@ -2170,24 +2211,24 @@ function SangatHubContent() {
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
-            className="inline-flex max-w-full flex-nowrap overflow-x-auto no-scrollbar justify-start sm:justify-center items-center p-1 rounded-full border gap-1"
+            className="grid grid-cols-2 w-full sm:w-auto sm:inline-flex max-w-full sm:flex-nowrap justify-center items-center p-1.5 sm:p-1 rounded-2xl sm:rounded-full border gap-1.5 sm:gap-1"
           >
             {(
               [
                 {
                   id: "sikhstacks",
                   label: "SikhStacks",
-                  icon: <BookOpen className="w-4 h-4" />,
+                  icon: <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
                 {
                   id: "lounge",
                   label: "Sangat Lounge",
-                  icon: <MessageSquare className="w-4 h-4" />,
+                  icon: <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
                 {
                   id: "sikhinterest",
                   label: "SikhInterest",
-                  icon: <ImageIcon className="w-4 h-4" />,
+                  icon: <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
               ] as const
             ).map((tab) => {
@@ -2211,7 +2252,7 @@ function SangatHubContent() {
                       ? "var(--bg-primary)"
                       : "var(--theme-text-muted)",
                   }}
-                  className="relative shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center gap-2"
+                  className="relative shrink-0 whitespace-nowrap min-h-[42px] sm:min-h-0 px-2 sm:px-6 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center justify-center gap-1 sm:gap-2"
                 >
                   {active && (
                     <motion.span
@@ -2222,12 +2263,12 @@ function SangatHubContent() {
                         damping: 32,
                       }}
                       style={{ backgroundColor: "var(--text-primary)" }}
-                      className="absolute inset-0 rounded-full z-0"
+                      className="absolute inset-0 rounded-xl sm:rounded-full z-0"
                     />
                   )}
-                  <span className="relative z-10 inline-flex items-center gap-2">
+                  <span className="relative z-10 inline-flex items-center gap-1 sm:gap-2">
                     {tab.icon}
-                    {tab.label}
+                    <span>{tab.label}</span>
                   </span>
                 </button>
               );
@@ -2235,10 +2276,10 @@ function SangatHubContent() {
             <Link
               href="/qna"
               style={{ color: "var(--accent-text, var(--accent-primary))" }}
-              className="shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors duration-150 inline-flex items-center gap-1.5 hover:opacity-85"
+              className="shrink-0 whitespace-nowrap min-h-[42px] sm:min-h-0 px-2 sm:px-5 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-sm font-bold transition-colors duration-150 inline-flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-85"
             >
-              <MessageSquare className="w-4 h-4" />
-              Ask the Sangat
+              <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Ask the Sangat</span>
             </Link>
           </div>
         </div>
@@ -2669,13 +2710,9 @@ function SangatHubContent() {
                           key={`${item.kind}-${item.id}`}
                           id={`topic-${item.id}`}
                           style={{
-                            backgroundColor:
-                              ov?.bgColor || layoutCfg.cardBgColor || "var(--bg-surface)",
-                            borderColor:
-                              ov?.borderColor ||
-                              layoutCfg.accentColor ||
-                              "rgba(212,175,55,0.3)",
-                            color: ov?.textColor || layoutCfg.bodyTextColor || undefined,
+                            backgroundColor: "var(--card-bg, var(--bg-surface))",
+                            borderColor: "var(--card-border, var(--border-subtle))",
+                            color: "var(--text-primary)",
                             fontFamily: ov?.fontFamily
                               ? resolveCmsFontFamily(ov.fontFamily)
                               : undefined,
@@ -2760,10 +2797,8 @@ function SangatHubContent() {
                                 isMicroElement={true}
                               >
                                 <h3
-                                  style={{
-                                    color: ov?.textColor || layoutCfg.headingTextColor || undefined,
-                                  }}
-                                  className={`${cardHeadingCls} font-extrabold leading-snug group-hover:text-[#9A7418] dark:group-hover:text-[#E5C158] transition`}
+                                  style={{ color: "var(--text-primary)" }}
+                                  className={`${cardHeadingCls} font-extrabold leading-snug group-hover:text-[var(--accent-text,var(--accent-primary))] transition`}
                                 >
                                   {item.title}
                                 </h3>
