@@ -952,7 +952,7 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
                       className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold hover:brightness-105"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
-                      Open 2-Up BookReader →
+                      Open Interactive BookReader →
                     </button>
                   )}
                   {(work.chapters.length > 0 || work.supports_live_ang_reader) && (
