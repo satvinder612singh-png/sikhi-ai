@@ -447,7 +447,8 @@ export function KirtanPlayerProvider({
             setIsPlaying(true);
             setIsBuffering(false);
           })
-          .catch(() => {
+          .catch((error: unknown) => {
+            if (error instanceof DOMException && error.name === "AbortError") return;
             setIsPlaying(false);
             setIsBuffering(false);
             setPlaybackError("Playback was blocked or stream could not start.");
@@ -476,7 +477,8 @@ export function KirtanPlayerProvider({
         setIsPlaying(true);
         setIsBuffering(false);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
         setIsPlaying(false);
         setIsBuffering(false);
         setPlaybackError("Could not start audio stream.");
@@ -754,9 +756,10 @@ export function KirtanPlayerProvider({
 
     const onAudioFocus = (e: Event) => {
       const owner = (e as CustomEvent<{ owner?: string }>).detail?.owner;
-      if (owner && owner !== "drive-kirtan" && !audio.paused) {
+      if (owner && owner !== "drive-kirtan") {
         audio.pause();
         setIsPlaying(false);
+        setIsBuffering(false);
       }
     };
 

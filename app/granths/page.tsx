@@ -39,6 +39,7 @@ import {
   useVerifiedLiveEdit,
   type InlineTopicEditData,
 } from "@/components/inline-cms-editor";
+import { ArchiveBookReader, GranthReadingWindow, readerControl } from "./granth-reading-window";
 import { AnimatedModal } from "@/components/animated-modal";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
@@ -51,6 +52,7 @@ import {
   type KirtanTrack,
 } from "@/components/kirtan-audio-context";
 import {
+  AUDIO_FOCUS_EVENT,
   GoogleDriveKirtanTracklist,
   useKirtanPlayerOptional,
   type DriveKirtanTrack,
@@ -629,13 +631,17 @@ export default function GranthsAndKirtanPage() {
   );
   const [selectedEditionIdx, setSelectedEditionIdx] = useState(0);
   const [selectedChapterIdx, setSelectedChapterIdx] = useState(0);
-  const [isFullscreenModal, setIsFullscreenModal] = useState(false);
+  const angRequest = React.useRef<AbortController | null>(null);
+  const readingArea = React.useRef<HTMLDivElement>(null);
+  const chapterSection = React.useRef<HTMLDivElement>(null);
 
   // Live Ang-by-Ang Reader State (for SGGS Darpan & Puratan Manuscript)
   const [angInput, setAngInput] = useState("1");
   const [activeAng, setActiveAng] = useState(1);
   const [angVerses, setAngVerses] = useState<LiveAngVerse[]>([]);
   const [loadingAng, setLoadingAng] = useState(false);
+  const [angError, setAngError] = useState(false);
+  const [curatedAng, setCuratedAng] = useState(false);
   const [larivaarMode, setLarivaarMode] = useState(false);
 
   const { user } = useAuth();
@@ -1096,33 +1102,37 @@ export default function GranthsAndKirtanPage() {
   };
 
   const fetchLiveAng = useCallback(async (angNumber: number) => {
-    const clamped = Math.max(1, Math.min(1430, angNumber));
+    const clamped = Math.max(1, Math.min(1430, Math.trunc(angNumber)));
+    angRequest.current?.abort();
+    const request = new AbortController();
+    angRequest.current = request;
     setActiveAng(clamped);
     setAngInput(String(clamped));
+    setAngVerses([]);
+    setAngError(false);
+    setCuratedAng(false);
     setLoadingAng(true);
+    readingArea.current?.scrollTo(0, 0);
     try {
-      const res = await fetch(`/api/banidb?ang=${clamped}`);
+      const res = await fetch(`/api/banidb?ang=${clamped}`, { signal: request.signal });
       const data = await res.json();
-      if (data?.ok && Array.isArray(data.verses)) {
-        setAngVerses(data.verses);
+      if (request.signal.aborted) return;
+      if (!res.ok || !data?.ok || data.ang !== clamped ||
+          !Array.isArray(data.verses) || !data.verses.length ||
+          data.verses.some((verse: LiveAngVerse) => verse.pageNo !== clamped)) {
+        setAngError(true);
+        return;
       }
+      setAngVerses(data.verses);
+      setCuratedAng(data.source === "curated-archive");
     } catch {
-      // Keep existing verses if offline
+      if (!request.signal.aborted) setAngError(true);
     } finally {
-      setLoadingAng(false);
+      if (!request.signal.aborted) setLoadingAng(false);
     }
   }, []);
 
-  useEffect(() => {
-    if (selectedGranth?.supportsLiveAngReader) {
-      void fetchLiveAng(selectedGranth.defaultAng || 1);
-      if (selectedGranth.id === "puratan-sggs-manuscript") {
-        setLarivaarMode(true);
-      } else {
-        setLarivaarMode(false);
-      }
-    }
-  }, [fetchLiveAng, selectedGranth]);
+  useEffect(() => () => angRequest.current?.abort(), []);
 
   const filteredGranths = useMemo(() => {
     const matched = HISTORICAL_GRANTHS.filter((g) => {
@@ -1252,8 +1262,47 @@ export default function GranthsAndKirtanPage() {
     setSelectedGranth(granth);
     setSelectedEditionIdx(0);
     setSelectedChapterIdx(0);
+    setLarivaarMode(granth.id === "puratan-sggs-manuscript");
     setModalMode(initialMode);
+    if (granth.supportsLiveAngReader) void fetchLiveAng(granth.defaultAng || 1);
+    silenceReadingAudio();
   };
+
+  const silenceReadingAudio = () => {
+    window.dispatchEvent(new CustomEvent(AUDIO_FOCUS_EVENT, { detail: { owner: "granth-reader" } }));
+  };
+
+  const closeGranthReader = () => {
+    angRequest.current?.abort();
+    silenceReadingAudio();
+    setSelectedGranth(null);
+  };
+
+  const switchReaderMode = (mode: "bookreader" | "native") => {
+    if (modalMode === mode) return;
+    silenceReadingAudio();
+    setModalMode(mode);
+  };
+
+  const toggleReaderMusic = () => {
+    if (drivePlayer?.isPlaying || isPlaying) {
+      silenceReadingAudio();
+      return;
+    }
+    if (drivePlayer && driveTracks.length) {
+      if (!drivePlayer.isReadingMode) drivePlayer.toggleReadingMode();
+      drivePlayer.playTrack(drivePlayer.activeTrack || driveTracks[0]);
+    } else {
+      const track = currentTrack || filteredKirtanTracks[0];
+      if (!track) return;
+      setVolume(0.25);
+      playTrack(track);
+    }
+  };
+
+  const edition = selectedGranth?.editions[selectedEditionIdx];
+  const hasNativeReader = Boolean(selectedGranth?.supportsLiveAngReader || selectedGranth?.chapters.length);
+
 
   return (
     <div
@@ -2208,7 +2257,7 @@ export default function GranthsAndKirtanPage() {
                       onClick={() => openGranthModal(granth, "bookreader")}
                       className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
                     >
-                      Open 2-Up BookReader Theater →
+                      Open Interactive BookReader →
                     </button>
                     <button
                       type="button"
@@ -2270,167 +2319,41 @@ export default function GranthsAndKirtanPage() {
         {/* ================================================================
             DUAL-MODE BUILT-IN GRANTH READER EXTENSION MODAL
         ================================================================ */}
-        <AnimatedModal open={!!selectedGranth} onClose={() => setSelectedGranth(null)}>
-          {selectedGranth && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={selectedGranth.title}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2 sm:p-4 backdrop-blur-sm overflow-y-auto"
-            >
-              <div
-                className={`glass-modal relative w-full ${
-                  isFullscreenModal ? "max-w-[98vw] min-h-[94vh]" : "max-w-6xl"
-                } rounded-3xl border-2 border-[#C59B27] p-5 sm:p-7 space-y-5 my-4`}
-              >
-                {/* Modal Top Bar */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--card-border)] pb-4">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--accent-text)]">
-                    {selectedGranth.category} • {selectedGranth.volumesCount}
-                  </span>
-                  <h2 className="text-xl sm:text-2xl font-serif font-bold mt-0.5 text-[var(--theme-text-primary)]">
-                    {selectedGranth.title}
-                  </h2>
-                  <p className="text-xs text-[var(--theme-text-muted)]">{selectedGranth.author}</p>
+        {selectedGranth && (
+          <GranthReadingWindow
+            title={selectedGranth.title}
+            description={[selectedGranth.category, selectedGranth.volumesCount, selectedGranth.author].filter(Boolean).join(" • ")}
+            onClose={closeGranthReader}
+            controls={
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-1.5" aria-label="Reading mode">
+                  <button type="button" className={readerControl} aria-pressed={modalMode === "bookreader"} disabled={!selectedGranth.editions.length} onClick={() => switchReaderMode("bookreader")}>BookReader</button>
+                  <button type="button" className={readerControl} aria-pressed={modalMode === "native"} disabled={!hasNativeReader} onClick={() => switchReaderMode("native")}>Native reader</button>
+                  {modalMode === "native" && (
+                    <button type="button" className={readerControl} disabled={!driveTracks.length && !currentTrack && !filteredKirtanTracks.length} onClick={toggleReaderMusic}>
+                      {drivePlayer?.isPlaying || isPlaying ? "Pause reading music" : "Play reading music"}
+                    </button>
+                  )}
                 </div>
-
-                {/* Mode Switcher + Reading Music + Fullscreen + Close */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleToggleReadingMode}
-                    aria-pressed={isReadingModeActive}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold border transition ${
-                      isReadingModeActive
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-[#C59B27] font-extrabold"
-                        : "bg-[#121C15] border-[#C59B27]/45 text-[#E5C158] hover:border-[#C59B27]"
-                    }`}
-                    title="Background reading volume: 25%"
-                  >
-                    🎻 {isReadingModeActive ? "25% Reading Mode: ON" : "25% Reading Mode"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalMode("bookreader")}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                      modalMode === "bookreader"
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
-                        : "bg-[#121C15] border border-[#C59B27]/40 text-[#E5C158]"
-                    }`}
-                  >
-                    ੧ · Interactive BookReader (2-Up Flipbook)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalMode("native")}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                      modalMode === "native"
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
-                        : "bg-[#121C15] border border-[#C59B27]/40 text-[#E5C158]"
-                    }`}
-                  >
-                    ੨ · Native On-Page Chapter &amp; Ang Reader
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsFullscreenModal((v) => !v)}
-                    className="px-3 py-2 rounded-xl border border-[#C59B27]/45 text-xs font-semibold hover:border-[#C59B27]"
-                  >
-                    {isFullscreenModal ? "Standard Size" : "⤢ Expand View"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedGranth(null)}
-                    aria-label="Close reader modal"
-                    className="px-3.5 py-2 rounded-xl border border-[#C59B27]/45 text-xs font-bold hover:border-[#C59B27]"
-                  >
-                    ✕ Close
-                  </button>
-                </div>
-              </div>
-
-              {/* ============================================================
-                  MODE 1: INTERACTIVE ARCHIVE.ORG BOOKREADER THEATER (?ui=embed#mode/2up)
-              ============================================================ */}
-              {modalMode === "bookreader" && (
-                <div className="space-y-4">
-                  {/* Edition / Volume Switcher if multiple editions exist */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap gap-2">
-                      {selectedGranth.editions.map((ed, idx) => (
-                        <button
-                          key={ed.label}
-                          type="button"
-                          onClick={() => setSelectedEditionIdx(idx)}
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                            selectedEditionIdx === idx
-                              ? "bg-[#121C15] border-2 border-[#C59B27] text-[#C59B27]"
-                              : "bg-[#121C15]/60 border border-[#C59B27]/30 text-[#4A554E]"
-                          }`}
-                        >
-                          {ed.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <a
-                      href={
-                        selectedGranth.editions[selectedEditionIdx]
-                          ?.archiveDetailsUrl ||
-                        selectedGranth.editions[0].archiveDetailsUrl
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs font-bold text-[#C59B27] hover:underline"
-                    >
-                      Open Full Archive.org BookReader in New Tab ↗
-                    </a>
+                {modalMode === "bookreader" ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedGranth.editions.length > 1 && (
+                      <select aria-label="Archive edition" value={selectedEditionIdx} onChange={(event) => setSelectedEditionIdx(Number(event.target.value))} className={`${readerControl} max-w-full bg-[var(--bg-primary)]`}>
+                        {selectedGranth.editions.map((item, index) => <option key={item.embedUrl} value={index}>{item.label}</option>)}
+                      </select>
+                    )}
+                    {edition?.archiveDetailsUrl && <a className={readerControl} href={edition.archiveDetailsUrl} target="_blank" rel="noopener noreferrer">Open Archive.org ↗</a>}
+                    {selectedGranth.gurmatVeecharUrl && <a className="text-sm font-semibold underline" href={selectedGranth.gurmatVeecharUrl} target="_blank" rel="noopener noreferrer">Browse GurmatVeechar Repository ↗</a>}
                   </div>
-
-                  {/* Full-Height 75vh Interactive BookReader Container */}
-                  <div className="w-full h-[75vh] rounded-2xl overflow-hidden border-2 border-[#C59B27]/60 bg-[#0F172A] shadow-inner">
-                    <iframe
-                      key={
-                        selectedGranth.editions[selectedEditionIdx]?.embedUrl ||
-                        selectedGranth.editions[0].embedUrl
-                      }
-                      src={
-                        selectedGranth.editions[selectedEditionIdx]?.embedUrl ||
-                        selectedGranth.editions[0].embedUrl
-                      }
-                      title={`${selectedGranth.title} Interactive BookReader`}
-                      className="w-full h-full border-0"
-                      allowFullScreen
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* ============================================================
-                  MODE 2: NATIVE ON-PAGE CHAPTER & LIVE ANG 1-1430 READER
-              ============================================================ */}
-              {modalMode === "native" && (
-                <div className="space-y-6">
-                  {/* Live BaniDB Ang-by-Ang Reader for SGGS Darpan & Puratan Manuscript */}
-                  {selectedGranth.supportsLiveAngReader && (
-                    <div className="p-5 rounded-2xl bg-[#121C15] border-2 border-[#C59B27]/50 space-y-5">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#C59B27]/25 pb-4">
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
-                            LIVE NATIVE ANG-BY-ANG READER (ANG 1 TO 1430)
-                          </span>
-                          <h3 className="text-lg font-serif font-bold">
-                            Ang {activeAng} • Gurmukhi + Prof. Sahib Singh Darpan Teeka + English
-                          </h3>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
+                ) : (
+                  <>
+                    {selectedGranth.supportsLiveAngReader && (
+                      <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             disabled={activeAng <= 1 || loadingAng}
                             onClick={() => void fetchLiveAng(activeAng - 1)}
-                            className="px-3 py-1.5 rounded-xl border border-[#C59B27]/40 text-xs font-bold disabled:opacity-40"
+                            className={readerControl}
                           >
                             ← Prev Ang
                           </button>
@@ -2452,11 +2375,11 @@ export default function GranthsAndKirtanPage() {
                               max={1430}
                               value={angInput}
                               onChange={(e) => setAngInput(e.target.value)}
-                              className="w-20 rounded-xl border border-[#C59B27]/50 bg-[#1B2A20] px-2.5 py-1.5 text-xs font-bold text-center"
+                              className="min-h-10 w-16 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-1.5 text-center text-sm"
                             />
                             <button
                               type="submit"
-                              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold"
+                              className={readerControl}
                             >
                               Go
                             </button>
@@ -2466,7 +2389,7 @@ export default function GranthsAndKirtanPage() {
                             type="button"
                             disabled={activeAng >= 1430 || loadingAng}
                             onClick={() => void fetchLiveAng(activeAng + 1)}
-                            className="px-3 py-1.5 rounded-xl border border-[#C59B27]/40 text-xs font-bold disabled:opacity-40"
+                            className={readerControl}
                           >
                             Next Ang →
                           </button>
@@ -2474,23 +2397,46 @@ export default function GranthsAndKirtanPage() {
                           <button
                             type="button"
                             onClick={() => setLarivaarMode((v) => !v)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                              larivaarMode
-                                ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] border-[#C59B27]"
-                                : "border-[#C59B27]/40"
-                            }`}
+                            aria-pressed={larivaarMode}
+                            className={readerControl}
                           >
                             {larivaarMode ? "Larivaar (Unbroken)" : "Padchhed (Spaced)"}
                           </button>
                         </div>
-                      </div>
-
+                    )}
+                    {selectedGranth.chapters.length > 0 && (
+                      <select aria-label="Curated chapter" value={selectedChapterIdx} onChange={(event) => {
+                        setSelectedChapterIdx(Number(event.target.value));
+                        chapterSection.current?.scrollIntoView({ block: "start" });
+                      }} className={`${readerControl} max-w-full bg-[var(--bg-primary)]`}>
+                        {selectedGranth.chapters.map((chapter, index) => <option key={chapter.title} value={index}>{chapter.title}</option>)}
+                      </select>
+                    )}
+                  </>
+                )}
+              </div>
+            }
+          >
+            {modalMode === "bookreader" ? (
+              <ArchiveBookReader title={selectedGranth.title} embedUrl={edition?.embedUrl || ""} />
+            ) : (
+              <div ref={readingArea} role="region" aria-label="Native reading area" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]">
+                <div className="mx-auto max-w-4xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
+                  {selectedGranth.supportsLiveAngReader && (
+                    <section className="space-y-4">
+                      <h3 className="font-serif text-lg font-bold sm:text-xl">Ang {activeAng} • Gurmukhi + Prof. Sahib Singh Darpan Teeka + English</h3>
                       {loadingAng ? (
-                        <div className="py-12 text-center text-sm text-[#4A554E]">
+                        <div role="status" className="py-10 text-center text-sm text-[var(--theme-text-muted)]">
                           Loading Ang {activeAng} and Prof. Sahib Singh Darpan Teeka...
+                        </div>
+                      ) : angError ? (
+                        <div role="status" className="space-y-3 rounded-xl border border-[var(--border-subtle)] p-4">
+                          <p>Ang {activeAng} is temporarily unavailable.</p>
+                          <button type="button" className={readerControl} onClick={() => void fetchLiveAng(activeAng)}>Retry Ang {activeAng}</button>
                         </div>
                       ) : (
                         <>
+                        {curatedAng && <p role="status" className="text-sm text-[var(--theme-text-muted)]">Showing available curated verses from Ang {activeAng}.</p>}
                         <VoiceReaderBar
                           title={`Ang ${activeAng} Translation`}
                           text={angVerses
@@ -2505,7 +2451,7 @@ export default function GranthsAndKirtanPage() {
                           label={`Listen to Ang ${activeAng}`}
                           className="mb-3"
                         />
-                        <div className="max-h-[55vh] overflow-y-auto space-y-4 pr-2">
+                        <div className="space-y-4">
                           {angVerses.map((v) => (
                             <div
                               key={v.verseId}
@@ -2547,7 +2493,7 @@ export default function GranthsAndKirtanPage() {
                                 </p>
                               )}
                               {v.englishTranslation && (
-                                <p className="text-xs sm:text-sm leading-relaxed">
+                                <p className="text-sm leading-relaxed sm:text-base">
                                   {v.englishTranslation}
                                 </p>
                               )}
@@ -2556,37 +2502,11 @@ export default function GranthsAndKirtanPage() {
                         </div>
                         </>
                       )}
-                    </div>
+                    </section>
                   )}
 
                   {/* Curated Native Chapters & Exegesis Viewer */}
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap gap-2">
-                      {selectedGranth.chapters.map((ch, idx) => (
-                        <button
-                          key={ch.title}
-                          type="button"
-                          onClick={() => setSelectedChapterIdx(idx)}
-                          style={
-                            selectedChapterIdx === idx
-                              ? undefined
-                              : {
-                                  backgroundColor: "var(--bg-tertiary)",
-                                  borderColor: "var(--border-subtle)",
-                                  color: "var(--text-primary)",
-                                }
-                          }
-                          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                            selectedChapterIdx === idx
-                              ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                              : "border hover:border-[var(--accent-primary)]"
-                          }`}
-                        >
-                          {ch.title}
-                        </button>
-                      ))}
-                    </div>
-
+                  <div ref={chapterSection} className="space-y-4">
                     {selectedGranth.chapters[selectedChapterIdx] && (
                       <div
                         style={{
@@ -2594,7 +2514,7 @@ export default function GranthsAndKirtanPage() {
                           borderColor: "var(--border-subtle)",
                           color: "var(--text-primary)",
                         }}
-                        className="p-6 rounded-2xl border space-y-4"
+                        className="space-y-4 rounded-2xl border p-4 sm:p-6"
                       >
                         <VoiceReaderBar
                           title={selectedGranth.chapters[selectedChapterIdx].title}
@@ -2660,38 +2580,17 @@ export default function GranthsAndKirtanPage() {
                       </div>
                     )}
                   </div>
-                </div>
-              )}
 
-              {/* Modal Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#C59B27]/30">
-                <div className="flex flex-wrap gap-3">
-                  <a
-                    href={
-                      selectedGranth.editions[selectedEditionIdx]
-                        ?.archiveDetailsUrl ||
-                      selectedGranth.editions[0].archiveDetailsUrl
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider"
-                  >
-                    View Complete Volume on Archive.org ↗
-                  </a>
-                  <a
-                    href={selectedGranth.gurmatVeecharUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2.5 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-xs font-semibold hover:border-[#C59B27]"
-                  >
-                    Browse GurmatVeechar Repository ↗
-                  </a>
+                  {!hasNativeReader && <p role="status">Native text is unavailable for this edition.</p>}
+                  <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
+                    {edition?.archiveDetailsUrl && <a className={readerControl} href={edition.archiveDetailsUrl} target="_blank" rel="noopener noreferrer">View Complete Volume on Archive.org ↗</a>}
+                    {selectedGranth.gurmatVeecharUrl && <a className={readerControl} href={selectedGranth.gurmatVeecharUrl} target="_blank" rel="noopener noreferrer">Browse GurmatVeechar Repository ↗</a>}
+                  </div>
                 </div>
               </div>
-              </div>
-            </div>
-          )}
-        </AnimatedModal>
+            )}
+          </GranthReadingWindow>
+        )}
 
         {/* Submit Kirtan / PDF / Resource for Admin Approval Queue */}
         {isSubmitApprovalOpen && (
