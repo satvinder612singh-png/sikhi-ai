@@ -408,12 +408,14 @@ export function ThemeSwitcher({
                       backgroundColor: active
                         ? "var(--accent-primary)"
                         : "var(--bg-tertiary)",
-                      color: active ? "var(--cta-text)" : "var(--text-primary)",
+                      color: active ? "#0F1115" : "var(--text-primary)",
                       borderColor: active
                         ? "var(--accent-primary)"
                         : "var(--border-subtle)",
                     }}
-                    className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors"
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                      active ? "!text-[#0F1115]" : ""
+                    }`}
                   >
                     {opt.label}
                   </button>

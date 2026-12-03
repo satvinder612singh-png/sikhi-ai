@@ -829,16 +829,16 @@ function SlideWho() {
                   }}
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <EditableCardIcon
                           icon={ov.icon}
                           iconUrl={ov.iconUrl}
                           fallback={<SikhiIcon name={p.icon} size={38} />}
                           size={38}
                         />
-                        <div className="min-w-0">
-                          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27]">
+                        <div className="min-w-0 flex-1">
+                          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27] truncate">
                             {p.gurmukhi}
                           </p>
                           <h4 className="font-serif text-lg font-bold truncate">
@@ -847,7 +847,7 @@ function SlideWho() {
                         </div>
                       </div>
                       <span
-                        className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border"
+                        className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border whitespace-nowrap"
                         style={{
                           backgroundColor: isSelected ? "rgba(197, 155, 39, 0.16)" : "var(--bg-tertiary)",
                           borderColor: isSelected ? "#C59B27" : "var(--border-subtle)",
@@ -1448,7 +1448,7 @@ function SlideFiveKs({
                   isMicroElement={true}
                 >
                   <h3
-                    style={{ color: kEdit?.textColor || layoutCfg.headingTextColor || undefined }}
+                    style={{ color: kEdit?.textColor || "var(--text-primary)" }}
                     className={`font-serif ${headingCls} font-bold`}
                   >
                     {k.name} — {k.meaning}
@@ -1988,7 +1988,7 @@ function SlidePyare({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <h4 style={{ color: ov?.textColor || layoutCfg.headingTextColor || undefined }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{p.name}</h4>
+                  <h4 style={{ color: ov?.textColor || "var(--text-primary)" }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{p.name}</h4>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`pyare-sub-${p.art.artKey}`}
@@ -2181,7 +2181,7 @@ function SlideSahibzaade({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <h4 style={{ color: ov?.textColor || layoutCfg.headingTextColor || undefined }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
+                  <h4 style={{ color: ov?.textColor || "var(--text-primary)" }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`sahibzaade-sub-${s.art.artKey}`}
@@ -2376,7 +2376,7 @@ function SlideShaheeds({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <h4 style={{ color: ov?.textColor || layoutCfg.headingTextColor || undefined }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
+                  <h4 style={{ color: ov?.textColor || "var(--text-primary)" }} className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || layoutCfg.headingScale)} font-bold`}>{s.name}</h4>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`shaheed-year-${s.art.artKey}`}
@@ -2650,7 +2650,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
         </div>
         <Heading
           style={{
-            color: deckInline?.textColor || layoutCfg.headingTextColor || undefined,
+            color: deckInline?.textColor || "var(--text-primary)",
           }}
           className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight"
         >
@@ -2845,7 +2845,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
                     isMicroElement={true}
                   >
                     <h4
-                      style={{ color: ov?.textColor || ct.textColor || layoutCfg.headingTextColor || undefined }}
+                      style={{ color: ov?.textColor || ct.textColor || "var(--text-primary)" }}
                       className={`font-serif ${resolveCmsHeadingClass(ov?.fontScale || ct.fontScale || layoutCfg.headingScale)} font-bold`}
                     >
                       {ov?.title || ct.title}

@@ -963,6 +963,17 @@ body.god-mode-active [data-god-card="true"] {
   font-weight: 800;
 }
 
+.admin-studio-ui button:not([data-admin-active="true"]):not(.admin-pill-active):not(.bg-amber-400):not(.bg-emerald-400):not(.bg-emerald-500):not(.bg-red-600),
+.admin-studio-ui a:not(.bg-amber-400) {
+  color: #e2e8f0 !important;
+}
+
+.admin-studio-ui .bg-amber-400,
+.admin-studio-ui .bg-emerald-400,
+.admin-studio-ui .bg-emerald-500 {
+  color: #090d16 !important;
+}
+
 .god-mode-grid,
 body.god-mode-grid-visible .god-mode-canvas-active,
 body.god-mode-grid-visible {

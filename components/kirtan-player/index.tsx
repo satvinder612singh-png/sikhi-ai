@@ -1058,7 +1058,7 @@ function StickyDriveMiniPlayer() {
                     </span>
                   )}
                   {activeTrack.peharId && (
-                    <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-[#CBD5E1]">
+                    <span className="rounded-full border border-white/25 bg-black/45 px-2 py-0.5 text-[10px] font-semibold text-[#F5F3EE]">
                       {activeTrack.peharLabel || activeTrack.peharId} ·{" "}
                       {activeTrack.peharTimeWindow}
                     </span>

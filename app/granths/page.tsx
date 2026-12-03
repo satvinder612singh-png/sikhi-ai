@@ -2258,7 +2258,7 @@ export default function GranthsAndKirtanPage() {
         {/* ================================================================
             DUAL-MODE BUILT-IN GRANTH READER EXTENSION MODAL
         ================================================================ */}
-        <AnimatedModal open={!!selectedGranth}>
+        <AnimatedModal open={!!selectedGranth} onClose={() => setSelectedGranth(null)}>
           {selectedGranth && (
             <div
               role="dialog"
