@@ -15,6 +15,7 @@ import {
   LayoutDashboard,
   Loader2,
   Megaphone,
+  Music2,
   Palette,
   RefreshCw,
   Search,
@@ -25,6 +26,7 @@ import {
   Trash2,
   Users,
   VolumeX,
+  Wrench,
 } from "lucide-react";
 import {
   collection,
@@ -59,8 +61,12 @@ import {
   saveSiteAppearanceSettings,
   updateModerationReportStatus,
   updateUserRoleOrSanction,
+  type BackgroundEffectId,
   type CardSurfaceStyle,
+  type EffectIntensityId,
   type FeaturedAccentId,
+  type FontStyleId,
+  type GurmukhiFontId,
   type ManagedUserProfile,
   type ModerationLogRecord,
   type ModerationReportRecord,
@@ -69,7 +75,9 @@ import {
   type SiteDefaultThemeId,
   type SiteFontScaleId,
   type SitePageTransitionId,
+  type WatermarkPositionId,
 } from "@/lib/admin-command";
+import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
 import type {
   AdminOverviewStats,
   DashboardStatMetric,
@@ -88,16 +96,21 @@ import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 
 type CommandSection =
   | "overview"
+  | "kirtan"
+  | "content"
   | "editorial"
   | "moderation"
   | "applications"
   | "users"
   | "appearance"
-  | "content"
-  | "audit";
+  | "audit"
+  | "diagnostics";
+
+type NavGroupId = "Overview" | "Content" | "Community" | "Governance" | "Design Studio" | "System";
 
 const NAV_ITEMS: {
   id: CommandSection;
+  group: NavGroupId;
   label: string;
   description: string;
   icon: React.ReactNode;
@@ -105,59 +118,83 @@ const NAV_ITEMS: {
 }[] = [
   {
     id: "overview",
+    group: "Overview",
     label: "Overview",
     description: "Live sanctuary pulse & metrics",
     icon: <LayoutDashboard className="h-4 w-4" />,
     roles: ["founder", "sevadar"],
   },
   {
-    id: "editorial",
-    label: "Editorial Review",
-    description: "Pending & independent reviews",
-    icon: <BadgeCheck className="h-4 w-4" />,
-    roles: ["founder", "sevadar", "scholar"],
-  },
-  {
-    id: "moderation",
-    label: "Moderation Queue",
-    description: "AI flags & community reports",
-    icon: <ShieldAlert className="h-4 w-4" />,
+    id: "kirtan",
+    group: "Content",
+    label: "Kirtan Library",
+    description: "Uploads, playlists & BaniDB matches",
+    icon: <Music2 className="h-4 w-4" />,
     roles: ["founder", "sevadar"],
   },
   {
-    id: "applications",
-    label: "Role Applications",
-    description: "Private scholar & Seva requests",
-    icon: <Sparkles className="h-4 w-4" />,
-    roles: ["founder"],
+    id: "content",
+    group: "Content",
+    label: "Articles & Flyers",
+    description: "Feature essays & verify flyers",
+    icon: <FileText className="h-4 w-4" />,
+    roles: ["founder", "sevadar"],
   },
   {
     id: "users",
-    label: "Users & Roles",
+    group: "Community",
+    label: "Members & Roles",
     description: "Assign roles, mute or ban",
     icon: <Users className="h-4 w-4" />,
     roles: ["founder", "sevadar"],
   },
   {
-    id: "appearance",
-    label: "Appearance & Cards",
-    description: "Banners, accents & surfaces",
-    icon: <Palette className="h-4 w-4" />,
+    id: "applications",
+    group: "Community",
+    label: "Role Applications",
+    description: "Scholar & Sevadar requests",
+    icon: <Sparkles className="h-4 w-4" />,
     roles: ["founder"],
   },
   {
-    id: "content",
-    label: "Flyer & Content",
-    description: "Verify flyers & feature posts",
-    icon: <FileText className="h-4 w-4" />,
+    id: "editorial",
+    group: "Governance",
+    label: "Editorial Review",
+    description: "Pending & scholarly reviews",
+    icon: <BadgeCheck className="h-4 w-4" />,
+    roles: ["founder", "sevadar", "scholar"],
+  },
+  {
+    id: "moderation",
+    group: "Governance",
+    label: "Moderation Queue",
+    description: "Community reports & safety flags",
+    icon: <ShieldAlert className="h-4 w-4" />,
     roles: ["founder", "sevadar"],
   },
   {
     id: "audit",
-    label: "Audit Log",
-    description: "Append-only moderation trail",
+    group: "Governance",
+    label: "Audit Trail",
+    description: "Append-only moderation history",
     icon: <Shield className="h-4 w-4" />,
     roles: ["founder", "sevadar"],
+  },
+  {
+    id: "appearance",
+    group: "Design Studio",
+    label: "Themes & Typography",
+    description: "Presets, backgrounds & banners",
+    icon: <Palette className="h-4 w-4" />,
+    roles: ["founder"],
+  },
+  {
+    id: "diagnostics",
+    group: "System",
+    label: "Advanced Diagnostics",
+    description: "Technical status & revision info",
+    icon: <Wrench className="h-4 w-4" />,
+    roles: ["founder"],
   },
 ];
 
@@ -207,6 +244,25 @@ export default function AdminCommandCenterPage() {
   } | null>(null);
 
   const [section, setSection] = useState<CommandSection>("overview");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const allowed: CommandSection[] = [
+      "overview",
+      "kirtan",
+      "content",
+      "editorial",
+      "moderation",
+      "applications",
+      "users",
+      "appearance",
+      "audit",
+      "diagnostics",
+    ];
+    if (tab && (allowed as string[]).includes(tab)) {
+      setSection(tab as CommandSection);
+    }
+  }, []);
   const [accessChecked, setAccessChecked] = useState(false);
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [isFounder, setIsFounder] = useState(false);
@@ -1288,61 +1344,77 @@ export default function AdminCommandCenterPage() {
                   aria-label="Admin sections"
                   className="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar lg:overflow-visible pb-1 lg:pb-0 max-w-full"
                 >
-                  {NAV_ITEMS.filter((item) => {
+                  {(() => {
                     const effectiveRole = isFounder
                       ? "founder"
                       : myRole === "sevadar"
                         ? "sevadar"
                         : "scholar";
-                    return item.roles.includes(effectiveRole);
-                  }).map((item) => {
-                    const active = section === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSection(item.id)}
-                        style={
-                          active
-                            ? {
-                                backgroundColor: "var(--card-hover)",
-                                borderColor: "var(--accent-primary)",
-                                color: "var(--text-primary)",
-                              }
-                            : {
-                                borderColor: "transparent",
-                                color: "var(--theme-text-muted)",
-                              }
-                        }
-                        className="shrink-0 lg:shrink flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition hover:text-[var(--text-primary)]"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span
+                    const visibleItems = NAV_ITEMS.filter((item) =>
+                      item.roles.includes(effectiveRole)
+                    );
+                    return visibleItems.map((item, idx) => {
+                      const prevGroup = idx > 0 ? visibleItems[idx - 1].group : null;
+                      const showGroupHeader = item.group !== prevGroup;
+                      const active = section === item.id;
+                      return (
+                        <React.Fragment key={item.id}>
+                          {showGroupHeader && (
+                            <p
+                              style={{ color: "var(--theme-text-muted)" }}
+                              className={`hidden lg:block px-2.5 text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-75 ${
+                                idx > 0 ? "pt-2.5" : "pt-0.5"
+                              }`}
+                            >
+                              {item.group}
+                            </p>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSection(item.id)}
                             style={
                               active
-                                ? { color: "var(--accent-primary)" }
-                                : undefined
+                                ? {
+                                    backgroundColor: "var(--card-hover)",
+                                    borderColor: "var(--accent-primary)",
+                                    color: "var(--text-primary)",
+                                  }
+                                : {
+                                    borderColor: "transparent",
+                                    color: "var(--theme-text-muted)",
+                                  }
                             }
+                            className="shrink-0 lg:shrink flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition hover:text-[var(--text-primary)]"
                           >
-                            {item.icon}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold truncate">
-                              {item.label}
-                            </p>
-                            <p className="hidden lg:block text-[10px] opacity-75 truncate">
-                              {item.description}
-                            </p>
-                          </div>
-                        </div>
-                        {item.id === "moderation" && pendingReportsCount > 0 && (
-                          <span className="shrink-0 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                            {pendingReportsCount}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                style={
+                                  active
+                                    ? { color: "var(--accent-primary)" }
+                                    : undefined
+                                }
+                              >
+                                {item.icon}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold truncate">
+                                  {item.label}
+                                </p>
+                                <p className="hidden lg:block text-[10px] opacity-75 truncate">
+                                  {item.description}
+                                </p>
+                              </div>
+                            </div>
+                            {item.id === "moderation" && pendingReportsCount > 0 && (
+                              <span className="shrink-0 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                                {pendingReportsCount}
+                              </span>
+                            )}
+                          </button>
+                        </React.Fragment>
+                      );
+                    });
+                  })()}
                 </nav>
 
                 <div className="pt-3 border-t border-[var(--card-border)] flex flex-wrap lg:flex-col gap-2">
@@ -1999,14 +2071,15 @@ export default function AdminCommandCenterPage() {
                 >
                   <div>
                     <h2 className="font-serif text-2xl font-bold">
-                      Appearance &amp; Card Controls
+                      Design Studio — Themes, Backgrounds &amp; Typography
                     </h2>
                     <p
                       style={{ color: "var(--theme-text-muted)" }}
                       className="text-xs mt-0.5"
                     >
-                      Saved to <code>site_settings/appearance</code> — updates
-                      reflect live across every page immediately.
+                      Configure the default Learn Sikhi theme, ambient
+                      background effects, typography, and announcement banner.
+                      Visitors can still choose their own personal reading theme.
                     </p>
                   </div>
 
@@ -2030,7 +2103,7 @@ export default function AdminCommandCenterPage() {
                           type="checkbox"
                           checked={appearance.announcement_enabled}
                           onChange={(e) =>
-                            setAppearance((prev) => ({
+                            updateAppearanceDraft((prev) => ({
                               ...prev,
                               announcement_enabled: e.target.checked,
                             }))
@@ -2047,7 +2120,7 @@ export default function AdminCommandCenterPage() {
                         maxLength={280}
                         value={appearance.announcement_text}
                         onChange={(e) =>
-                          setAppearance((prev) => ({
+                          updateAppearanceDraft((prev) => ({
                             ...prev,
                             announcement_text: e.target.value,
                           }))
@@ -2065,7 +2138,7 @@ export default function AdminCommandCenterPage() {
                         maxLength={300}
                         value={appearance.announcement_link}
                         onChange={(e) =>
-                          setAppearance((prev) => ({
+                          updateAppearanceDraft((prev) => ({
                             ...prev,
                             announcement_link: e.target.value,
                           }))
@@ -2101,14 +2174,14 @@ export default function AdminCommandCenterPage() {
                         }`}
                       >
                         {appearanceSaveState === "saved"
-                          ? `Saved to Firebase (v${appearance.version ?? 1})`
+                          ? `Published Live (Rev ${appearance.version ?? 1})`
                           : appearanceSaveState === "saving"
-                            ? "Saving…"
+                            ? "Publishing…"
                             : appearanceSaveState === "unsaved"
-                              ? "Unsaved Changes"
+                              ? "Unsaved Draft"
                               : appearanceSaveState === "failed"
                                 ? "Save Failed"
-                                : `Synced (v${appearance.version ?? 0})`}
+                                : `Published (Rev ${appearance.version ?? 0})`}
                       </span>
                     </div>
                     {appearanceError && (
@@ -2150,18 +2223,21 @@ export default function AdminCommandCenterPage() {
                     </div>
                   </div>
 
-                  {/* Administrator Default Site Theme (user theme preference still overrides individually) */}
+                  {/* Administrator Default Site Theme (6 Modern Heritage Presets) */}
                   <div className="space-y-2.5">
                     <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
-                      Default Site Theme (For Visitors Without Personal Theme Override)
+                      Default Site Theme (6 Modern Presets)
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {(
                         [
-                          { id: "ivory", label: "Sunlit Ivory (Light)", desc: "Warm parchment & dark gold" },
-                          { id: "indigo", label: "Darbar Dark", desc: "Deep charcoal & luminous gold" },
-                          { id: "obsidian", label: "OLED Obsidian", desc: "True black high-contrast Darbar" },
-                        ] as { id: SiteDefaultThemeId; label: string; desc: string }[]
+                          { id: "ivory", label: "Ivory Editorial", desc: "Crisp sunlit paper & warm gold", bg: "#FAF8F4", accent: "#B4831D" },
+                          { id: "parchment", label: "Puratan Parchment", desc: "Warm manuscript sepia & brass", bg: "#F4ECD8", accent: "#9A6B16" },
+                          { id: "indigo", label: "Midnight Heritage", desc: "Deep charcoal & Darbar gold", bg: "#0E1015", accent: "#D4AF37" },
+                          { id: "emerald", label: "Emerald Sanctuary", desc: "Serene pine forest & gold", bg: "#0B1612", accent: "#D4AF37" },
+                          { id: "sapphire", label: "Royal Sapphire", desc: "Deep blue night & luminous gold", bg: "#0B1222", accent: "#EAB308" },
+                          { id: "obsidian", label: "Titanium OLED", desc: "True black high-contrast studio", bg: "#000000", accent: "#E5C158" },
+                        ] as { id: SiteDefaultThemeId; label: string; desc: string; bg: string; accent: string }[]
                       ).map((t) => {
                         const active = (appearance.default_theme || "ivory") === t.id;
                         return (
@@ -2182,9 +2258,15 @@ export default function AdminCommandCenterPage() {
                                 ? "var(--accent-primary)"
                                 : "var(--card-border)",
                             }}
-                            className="rounded-2xl border-2 p-3.5 text-left space-y-1 transition"
+                            className="rounded-2xl border-2 p-3.5 text-left space-y-1.5 transition"
                           >
-                            <p className="text-sm font-bold">{t.label}</p>
+                            <div className="flex items-center gap-2">
+                              <span
+                                style={{ backgroundColor: t.bg, borderColor: t.accent }}
+                                className="h-4 w-4 rounded-full border-2 shrink-0"
+                              />
+                              <p className="text-sm font-bold">{t.label}</p>
+                            </div>
                             <p
                               style={{ color: "var(--theme-text-muted)" }}
                               className="text-[11px]"
@@ -2194,6 +2276,231 @@ export default function AdminCommandCenterPage() {
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+
+                  {/* Independent Background Effects & Watermark Controls */}
+                  <div
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--card-border)",
+                    }}
+                    className="rounded-2xl border p-4 sm:p-5 space-y-4"
+                  >
+                    <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                      Background Effect &amp; Sacred Watermark Controls
+                    </label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                      {(
+                        [
+                          { id: "minimal", label: "Minimal" },
+                          { id: "aurora", label: "Soft Aurora" },
+                          { id: "watermark", label: "Watermark" },
+                          { id: "ambient_glow", label: "Ambient Glow" },
+                          { id: "pure_oled", label: "Pure Flat" },
+                          { id: "off", label: "Off" },
+                        ] as { id: BackgroundEffectId; label: string }[]
+                      ).map((eff) => {
+                        const active = (appearance.background_effect || "minimal") === eff.id;
+                        return (
+                          <button
+                            key={eff.id}
+                            type="button"
+                            onClick={() =>
+                              updateAppearanceDraft((prev) => ({
+                                ...prev,
+                                background_effect: eff.id,
+                              }))
+                            }
+                            style={{
+                              backgroundColor: active
+                                ? "var(--accent-primary)"
+                                : "var(--card-bg)",
+                              color: active
+                                ? "var(--cta-text)"
+                                : "var(--text-primary)",
+                              borderColor: active
+                                ? "var(--accent-primary)"
+                                : "var(--card-border)",
+                            }}
+                            className="rounded-xl border px-2.5 py-2 text-xs font-bold transition"
+                          >
+                            {eff.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      <label className="space-y-1">
+                        <span className="font-bold">
+                          Watermark Opacity ({Math.round((appearance.watermark_opacity ?? 0.08) * 100)}%)
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={0.25}
+                          step={0.01}
+                          value={appearance.watermark_opacity ?? 0.08}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              watermark_opacity: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full accent-[var(--accent-primary)]"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold">
+                          Watermark Scale ({(appearance.watermark_scale ?? 1).toFixed(1)}x)
+                        </span>
+                        <input
+                          type="range"
+                          min={0.6}
+                          max={1.6}
+                          step={0.1}
+                          value={appearance.watermark_scale ?? 1}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              watermark_scale: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full accent-[var(--accent-primary)]"
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold block">Watermark Position</span>
+                        <select
+                          value={appearance.watermark_position || "center"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              watermark_position: e.target.value as WatermarkPositionId,
+                            }))
+                          }
+                          style={{
+                            backgroundColor: "var(--card-bg)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="w-full rounded-lg border px-2.5 py-1.5"
+                        >
+                          <option value="center">Centered</option>
+                          <option value="top_right">Top Right</option>
+                          <option value="bottom_right">Bottom Right</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold block">Effect Intensity</span>
+                        <select
+                          value={appearance.effect_intensity || "subtle"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              effect_intensity: e.target.value as EffectIntensityId,
+                            }))
+                          }
+                          style={{
+                            backgroundColor: "var(--card-bg)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="w-full rounded-lg border px-2.5 py-1.5"
+                        >
+                          <option value="subtle">Subtle</option>
+                          <option value="balanced">Balanced</option>
+                          <option value="rich">Rich</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Independent Typography Family Controls */}
+                  <div className="space-y-2.5">
+                    <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
+                      Independent Typography Families
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                      <label className="space-y-1">
+                        <span className="font-bold block">UI Interface Font</span>
+                        <select
+                          value={appearance.ui_font || "sans"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              ui_font: e.target.value as FontStyleId,
+                            }))
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2"
+                        >
+                          <option value="sans">Modern Sans (Inter / Jakarta)</option>
+                          <option value="serif">Heritage Serif</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold block">Heading Font</span>
+                        <select
+                          value={appearance.heading_font || "serif"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              heading_font: e.target.value as FontStyleId,
+                            }))
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2"
+                        >
+                          <option value="serif">Editorial Serif (Playfair)</option>
+                          <option value="sans">Clean Modern Sans</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold block">Long-Form Reading Font</span>
+                        <select
+                          value={appearance.reading_font || "serif"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              reading_font: e.target.value as FontStyleId,
+                            }))
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2"
+                        >
+                          <option value="serif">Classic Reading Serif</option>
+                          <option value="sans">Clean Modern Sans</option>
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className="font-bold block">Gurmukhi Script Font</span>
+                        <select
+                          value={appearance.gurmukhi_font || "noto"}
+                          onChange={(e) =>
+                            updateAppearanceDraft((prev) => ({
+                              ...prev,
+                              gurmukhi_font: e.target.value as GurmukhiFontId,
+                            }))
+                          }
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--card-border)",
+                          }}
+                          className="w-full rounded-xl border px-3 py-2"
+                        >
+                          <option value="noto">Noto Sans Gurmukhi</option>
+                          <option value="classic">Classic Manuscript Gurmukhi</option>
+                        </select>
+                      </label>
                     </div>
                   </div>
 
@@ -2412,6 +2719,76 @@ export default function AdminCommandCenterPage() {
                     </button>
                   </div>
                 </form>
+              )}
+
+              {/* ------------------------------------------------------------
+                  SECTION: KIRTAN LIBRARY & UPLOAD MANAGER
+              ------------------------------------------------------------ */}
+              {section === "kirtan" && <KirtanManagerPanel />}
+
+              {/* ------------------------------------------------------------
+                  SECTION: ADVANCED DIAGNOSTICS (FOUNDER ONLY)
+              ------------------------------------------------------------ */}
+              {section === "diagnostics" && isFounder && (
+                <section className="theme-card rounded-3xl border p-5 sm:p-7 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-2xl font-bold">
+                      Advanced Technical Diagnostics
+                    </h2>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs mt-0.5"
+                    >
+                      Internal persistence metadata, storage revisions, and
+                      configuration health (hidden from standard editorial screens).
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    <div
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                      }}
+                      className="rounded-xl border p-3.5 space-y-1"
+                    >
+                      <p className="font-bold">Appearance Document</p>
+                      <p className="font-mono opacity-80">site_settings/appearance</p>
+                      <p style={{ color: "var(--theme-text-muted)" }}>
+                        Revision: v{appearance.version ?? 0} · Theme:{" "}
+                        {appearance.default_theme || "ivory"}
+                      </p>
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                      }}
+                      className="rounded-xl border p-3.5 space-y-1"
+                    >
+                      <p className="font-bold">Kirtan Audio Pipeline</p>
+                      <p className="font-mono opacity-80">kirtan_tracks + /kirtan-audio/**</p>
+                      <p style={{ color: "var(--theme-text-muted)" }}>
+                        Stage A/B BaniDB Active · Stage C AI Disabled (Zero Cost)
+                      </p>
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                      }}
+                      className="rounded-xl border p-3.5 space-y-1"
+                    >
+                      <p className="font-bold">Active Session Identity</p>
+                      <p className="font-mono opacity-80 truncate">
+                        {user?.email || "—"}
+                      </p>
+                      <p style={{ color: "var(--theme-text-muted)" }}>
+                        Role: {myRole} · Email Verified:{" "}
+                        {user?.emailVerified ? "Yes" : "No"}
+                      </p>
+                    </div>
+                  </div>
+                </section>
               )}
 
               {/* ------------------------------------------------------------

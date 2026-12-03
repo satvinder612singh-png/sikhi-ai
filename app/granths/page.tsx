@@ -41,6 +41,7 @@ import {
 } from "@/components/inline-cms-editor";
 import { AnimatedModal } from "@/components/animated-modal";
 import { ModalPortal } from "@/components/ui/modal-portal";
+import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { SGGS_31_RAAGS, type RaagInfo } from "@/lib/raags-data";
 import { SikhiIcon } from "@/components/sikhi-icons";
 import {
@@ -2477,29 +2478,59 @@ export default function GranthsAndKirtanPage() {
                           Loading Ang {activeAng} and Prof. Sahib Singh Darpan Teeka...
                         </div>
                       ) : (
+                        <>
+                        <VoiceReaderBar
+                          title={`Ang ${activeAng} Translation`}
+                          text={angVerses
+                            .map((v) => v.englishTranslation)
+                            .filter(Boolean)
+                            .join(" ")}
+                          punjabiText={angVerses
+                            .map((v) => v.punjabiViakhia || v.gurmukhiUnicode)
+                            .filter(Boolean)
+                            .join(" ")}
+                          sourceKey={`granth-ang-${activeAng}`}
+                          label={`Listen to Ang ${activeAng}`}
+                          className="mb-3"
+                        />
                         <div className="max-h-[55vh] overflow-y-auto space-y-4 pr-2">
                           {angVerses.map((v) => (
                             <div
                               key={v.verseId}
-                              className="p-4 rounded-xl bg-[#1B2A20] border border-[#C59B27]/30 space-y-2"
+                              style={{
+                                backgroundColor: "var(--bg-tertiary)",
+                                borderColor: "var(--border-subtle)",
+                                color: "var(--text-primary)",
+                              }}
+                              className="p-4 rounded-xl border space-y-2"
                             >
                               <p
                                 lang="pa"
-                                className="font-gurmukhi text-xl sm:text-2xl leading-relaxed text-[#C59B27]"
+                                style={{ color: "var(--accent-text)" }}
+                                className="font-gurmukhi text-xl sm:text-2xl leading-relaxed"
                               >
                                 {larivaarMode ? v.larivaarUnicode : v.gurmukhiUnicode}
                               </p>
                               {v.transliteration && (
-                                <p className="text-xs italic text-[#4A554E]">
+                                <p
+                                  style={{ color: "var(--theme-text-muted)" }}
+                                  className="text-xs italic"
+                                >
                                   {v.transliteration}
                                 </p>
                               )}
                               {v.punjabiViakhia && (
                                 <p
                                   lang="pa"
-                                  className="font-gurmukhi text-sm sm:text-base text-[#D97706] leading-relaxed pt-1 border-t border-[#C59B27]/15"
+                                  style={{
+                                    borderColor: "var(--border-subtle)",
+                                    color: "var(--text-primary)",
+                                  }}
+                                  className="font-gurmukhi text-sm sm:text-base leading-relaxed pt-1 border-t"
                                 >
-                                  <strong>ਪ੍ਰੋ. ਸਾਹਿਬ ਸਿੰਘ ਦਰਪਣ ਟੀਕਾ:</strong>{" "}
+                                  <strong style={{ color: "var(--accent-text)" }}>
+                                    ਪ੍ਰੋ. ਸਾਹਿਬ ਸਿੰਘ ਦਰਪਣ ਟੀਕਾ:
+                                  </strong>{" "}
                                   {v.punjabiViakhia}
                                 </p>
                               )}
@@ -2511,6 +2542,7 @@ export default function GranthsAndKirtanPage() {
                             </div>
                           ))}
                         </div>
+                        </>
                       )}
                     </div>
                   )}
@@ -2523,10 +2555,19 @@ export default function GranthsAndKirtanPage() {
                           key={ch.title}
                           type="button"
                           onClick={() => setSelectedChapterIdx(idx)}
+                          style={
+                            selectedChapterIdx === idx
+                              ? undefined
+                              : {
+                                  backgroundColor: "var(--bg-tertiary)",
+                                  borderColor: "var(--border-subtle)",
+                                  color: "var(--text-primary)",
+                                }
+                          }
                           className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                             selectedChapterIdx === idx
                               ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                              : "bg-[#121C15] border border-[#C59B27]/35 text-[#4A554E]"
+                              : "border hover:border-[var(--accent-primary)]"
                           }`}
                         >
                           {ch.title}
@@ -2535,17 +2576,38 @@ export default function GranthsAndKirtanPage() {
                     </div>
 
                     {selectedGranth.chapters[selectedChapterIdx] && (
-                      <div className="p-6 rounded-2xl bg-[#121C15] border border-[#C59B27]/40 space-y-4">
-                        <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                      <div
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="p-6 rounded-2xl border space-y-4"
+                      >
+                        <VoiceReaderBar
+                          title={selectedGranth.chapters[selectedChapterIdx].title}
+                          text={`${selectedGranth.chapters[selectedChapterIdx].title}. ${selectedGranth.chapters[selectedChapterIdx].englishTranslation} ${selectedGranth.chapters[selectedChapterIdx].scholarlyNote}`}
+                          punjabiText={selectedGranth.chapters[selectedChapterIdx].punjabiTeeka}
+                          sourceKey={`granth-ch-${selectedGranth.id}-${selectedChapterIdx}`}
+                          label="Listen to Exegesis"
+                        />
+                        <span
+                          style={{ color: "var(--accent-text)" }}
+                          className="block text-xs font-bold uppercase tracking-[0.18em]"
+                        >
                           {selectedGranth.chapters[selectedChapterIdx].reference}
                         </span>
                         <p
                           lang="pa"
-                          className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed text-[#C59B27]"
+                          style={{ color: "var(--accent-text)" }}
+                          className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed"
                         >
                           {selectedGranth.chapters[selectedChapterIdx].gurmukhi}
                         </p>
-                        <p className="text-sm italic text-[#4A554E]">
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-sm italic"
+                        >
                           {
                             selectedGranth.chapters[selectedChapterIdx]
                               .transliteration
@@ -2553,7 +2615,8 @@ export default function GranthsAndKirtanPage() {
                         </p>
                         <p
                           lang="pa"
-                          className="font-gurmukhi text-base text-[#D97706] leading-relaxed pt-2 border-t border-[#C59B27]/20"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="font-gurmukhi text-base leading-relaxed pt-2 border-t"
                         >
                           {selectedGranth.chapters[selectedChapterIdx].punjabiTeeka}
                         </p>
@@ -2563,8 +2626,18 @@ export default function GranthsAndKirtanPage() {
                               .englishTranslation
                           }
                         </p>
-                        <div className="p-4 rounded-xl bg-[#1B2A20] border border-[#C59B27]/25 text-xs sm:text-sm text-[#4A554E] leading-relaxed">
-                          <strong className="text-[#C59B27] block mb-1">
+                        <div
+                          style={{
+                            backgroundColor: "var(--bg-surface)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--theme-text-muted)",
+                          }}
+                          className="p-4 rounded-xl border text-xs sm:text-sm leading-relaxed"
+                        >
+                          <strong
+                            style={{ color: "var(--accent-text)" }}
+                            className="block mb-1"
+                          >
                             Scholarly &amp; Historical Commentary:
                           </strong>
                           {

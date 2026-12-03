@@ -9,6 +9,7 @@ import { Footer } from "@/components/footer";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ScholarReviewsPanel } from "@/components/articles/scholar-reviews-panel";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
+import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import type { ArticleRecord } from "@/lib/articles-store";
@@ -243,6 +244,14 @@ export default function ArticleReaderPage() {
                     <span>{formatLongDate(article.created_at)}</span>
                   </div>
                 </header>
+
+                {/* Built-In Device-Native Voice Reader */}
+                <VoiceReaderBar
+                  title={article.title}
+                  text={`${article.title}. ${article.summary_short || ""} ${article.content_markdown}`}
+                  sourceKey={`article-${article.slug}`}
+                  label="Listen to Essay"
+                />
 
                 {/* Full In-Page Formatted Essay Content */}
                 <ArticleMarkdownRenderer content={article.content_markdown} />

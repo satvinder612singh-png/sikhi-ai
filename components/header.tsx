@@ -108,7 +108,24 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const pathname = usePathname();
   const activePageSlug = normalizePageSlug(pathname);
-  const { layout: pageLayout, mutateLayout } = usePageLayout(activePageSlug);
+  const {
+    layout: pageLayout,
+    mutateLayout,
+    canUndo,
+    canRedo,
+    undoLayout,
+    redoLayout,
+    restoreLayoutVersion,
+    saveError: layoutSaveError,
+  } = usePageLayout(activePageSlug);
+  const [studioTab, setStudioTab] = useState<"layout" | "style" | "ai">("layout");
+  const [isHistoryDrawerOpen, setIsHistoryDrawerOpen] = useState(false);
+  const [pendingAiDraft, setPendingAiDraft] = useState<{
+    summary: string;
+    patch: Partial<typeof cms>;
+    engine: string;
+  } | null>(null);
+  const colorDebounceRef = useRef<number | null>(null);
   const hiddenLayoutCards = Object.entries(pageLayout.cardOverrides || {})
     .filter(([, ov]) => ov?.hidden === true)
     .map(([id, ov]) => ({
@@ -216,13 +233,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
     let appearanceOk = true;
     const appearancePayload: Record<string, unknown> = {};
     if (patch.defaultSiteTheme) {
-      const mapped =
-        patch.defaultSiteTheme === "indigo" ||
-        patch.defaultSiteTheme === "obsidian" ||
-        patch.defaultSiteTheme === "ivory"
-          ? patch.defaultSiteTheme
-          : "ivory";
-      appearancePayload.default_theme = mapped;
+      const validThemes = new Set([
+        "ivory",
+        "parchment",
+        "indigo",
+        "emerald",
+        "sapphire",
+        "obsidian",
+      ]);
+      appearancePayload.default_theme = validThemes.has(patch.defaultSiteTheme)
+        ? patch.defaultSiteTheme
+        : "ivory";
+      // Clear legacy color overrides when switching named theme presets
+      if (patch.pageBgColor === undefined) appearancePayload.custom_bg_color = null;
+      if (patch.cardBgColor === undefined) appearancePayload.custom_card_color = null;
+      if (patch.bodyTextColor === undefined) appearancePayload.custom_text_color = null;
     }
     if (patch.pageTransition) {
       appearancePayload.page_transition =
@@ -283,14 +308,43 @@ export function Header({ solid = false }: { solid?: boolean }) {
     const fullySaved = ok && appearanceOk;
     setAdminSaving(
       fullySaved
-        ? `✓ Saved to Firebase: ${label}`
-        : `✗ Save failed — ${label} was NOT persisted to Firebase`
+        ? `✓ Published live: ${label}`
+        : `✗ Save failed — ${label} was NOT saved`
     );
     window.setTimeout(() => {
       setAdminSaving((curr) =>
-        curr === `✓ Saved to Firebase: ${label}` ? null : curr
+        curr === `✓ Published live: ${label}` ? null : curr
       );
     }, 3000);
+  };
+
+  const applyDebouncedColorPatch = (
+    patch: Partial<CmsLayoutConfig>,
+    label: string
+  ) => {
+    if (typeof window === "undefined") return;
+    if (colorDebounceRef.current !== null) {
+      window.clearTimeout(colorDebounceRef.current);
+    }
+    colorDebounceRef.current = window.setTimeout(() => {
+      colorDebounceRef.current = null;
+      void applyAdminLayoutPatch(patch, label);
+    }, 260);
+  };
+
+  const publishPendingAiDraft = async () => {
+    if (!pendingAiDraft) return;
+    setAdminSaving("Publishing draft live…");
+    const applied = await pushAdminCmsPatch(pendingAiDraft.patch);
+    setAdminSaving(
+      applied
+        ? `✓ Published draft: ${pendingAiDraft.summary}`
+        : `✗ Could not publish draft — changes were NOT saved`
+    );
+    if (applied) {
+      setPendingAiDraft(null);
+    }
+    window.setTimeout(() => setAdminSaving(null), 3200);
   };
 
   const runAiArchitect = async (
@@ -344,12 +398,13 @@ export function Header({ solid = false }: { solid?: boolean }) {
       }
 
       if (mode === "live-layout" && data.updatedStatePatch) {
-        const applied = await pushAdminCmsPatch(data.updatedStatePatch);
-        setAdminSaving(
-          applied
-            ? `✓ Saved to Firebase: ${data.summary || "Live layout updated"}`
-            : `✗ Save failed — ${data.summary || "layout"} was NOT persisted to Firebase`
-        );
+        // Stage AI Architect / Layout Shuffle as an explicit Draft Preview instead of blind publishing
+        setPendingAiDraft({
+          summary: data.summary || "Proposed layout update",
+          patch: data.updatedStatePatch,
+          engine: data.engine || "local",
+        });
+        setAdminSaving("Draft ready — review and click Publish Draft to apply live");
       } else if (mode === "antigravity-bridge") {
         const copyText = data.wroteTaskFile
           ? "Execute antigravity-task.md"
@@ -1033,30 +1088,83 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </ul>
       </div>
 
-      {/* Live Top Admin Studio Dropdown Toolbar */}
+      {/* Collapsible Tabbed Admin Studio Inspector */}
       {hasAdminAccess && isAdminBarOpen && (
         <div
-          className="admin-studio-ui admin-studio-bar-top border-t border-b border-amber-400/50 bg-[#090d16] text-[#f8fafc] shadow-2xl px-4 sm:px-6 lg:px-8 py-4"
+          className="admin-studio-ui admin-studio-bar-top border-t border-b border-amber-400/50 bg-[#090d16] text-[#f8fafc] shadow-2xl px-4 sm:px-6 lg:px-8 py-3.5"
         >
-          <div className="mx-auto max-w-7xl space-y-4">
-            {/* Top Action Row: Master Live Edit Mode + Hidden Items + Vault Link */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="mx-auto max-w-7xl space-y-3">
+            {/* Top Action Row: Edit Toggle, Undo/Redo, History, Tabs, Dashboard Link */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   data-admin-active={liveEditMode ? "true" : undefined}
                   onClick={() => setLiveEditMode(!liveEditMode)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
                     liveEditMode
                       ? "admin-pill-active shadow-sm"
                       : "border-amber-400/50 bg-slate-900 text-amber-300 hover:border-amber-400"
                   }`}
                 >
-                  ✏️ Edit Text &amp; Cards: {liveEditMode ? "ON" : "OFF"}
+                  ✏️ Live Editing: {liveEditMode ? "ON" : "OFF"}
                 </button>
-                <span className="admin-label-muted text-[11px] font-medium hidden sm:inline">
-                  Drag &amp; dot-grid paused for rock-solid layout stability
-                </span>
+
+                <div className="inline-flex items-center rounded-xl border border-white/15 bg-slate-900 p-0.5 text-[11px] font-bold">
+                  {(
+                    [
+                      { id: "layout", label: "Layout" },
+                      { id: "style", label: "Style & Theme" },
+                      { id: "ai", label: "AI Drafts" },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setStudioTab(t.id)}
+                      className={`rounded-lg px-2.5 py-1 transition ${
+                        studioTab === t.id
+                          ? "bg-amber-400 text-[#090d16] font-extrabold"
+                          : "text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={!canUndo}
+                    onClick={() => void undoLayout()}
+                    title="Undo last page layout change"
+                    className="px-2 py-1.5 rounded-lg border border-white/20 bg-slate-900 text-[11px] font-bold text-slate-200 hover:border-amber-400/60 disabled:opacity-35"
+                  >
+                    ↶ Undo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canRedo}
+                    onClick={() => void redoLayout()}
+                    title="Redo page layout change"
+                    className="px-2 py-1.5 rounded-lg border border-white/20 bg-slate-900 text-[11px] font-bold text-slate-200 hover:border-amber-400/60 disabled:opacity-35"
+                  >
+                    ↷ Redo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsHistoryDrawerOpen((v) => !v)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition ${
+                      isHistoryDrawerOpen
+                        ? "admin-pill-active"
+                        : "border-white/20 bg-slate-900 text-slate-200 hover:border-amber-400/60"
+                    }`}
+                  >
+                    🕒 History ({pageLayout.versionHistory?.length || 0})
+                  </button>
+                </div>
+
                 {adminSaving && (
                   <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-xs font-bold text-emerald-200">
                     {adminSaving}
@@ -1069,7 +1177,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   type="button"
                   onClick={() => setIsHiddenDrawerOpen((v) => !v)}
                   data-admin-active={isHiddenDrawerOpen ? "true" : undefined}
-                  className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
                     isHiddenDrawerOpen
                       ? "admin-pill-active"
                       : archivedIds.length > 0
@@ -1077,30 +1185,88 @@ export function Header({ solid = false }: { solid?: boolean }) {
                         : "border-white/25 bg-slate-900 text-slate-200 hover:border-amber-400/60"
                   }`}
                 >
-                  👁️ Hide / Unhide &amp; Delete ({hiddenLayoutCards.length + archivedIds.length} Hidden)
+                  👁️ Hidden ({hiddenLayoutCards.length + archivedIds.length})
                 </button>
                 <Link
                   href="/admin"
                   onClick={() => setIsAdminBarOpen(false)}
-                  className="px-3.5 py-2 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
+                  className="px-3 py-1.5 rounded-xl bg-amber-400 text-[#090d16] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
                 >
-                  🛡️ Security &amp; Moderation Vault (/admin)
+                  Admin Console
                 </Link>
                 <button
                   type="button"
                   onClick={() => setIsAdminBarOpen(false)}
-                  className="px-3 py-2 rounded-xl border border-white/25 bg-slate-900 text-xs font-bold text-slate-200 hover:text-white"
+                  className="px-2.5 py-1.5 rounded-xl border border-white/25 bg-slate-900 text-xs font-bold text-slate-200 hover:text-white"
                 >
-                  Close ✕
+                  ✕
                 </button>
               </div>
             </div>
 
-            {/* ⚡ AI Architect & Antigravity Command Bar */}
+            {layoutSaveError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-red-400/50 bg-red-500/15 px-3 py-2 text-xs text-red-200 font-semibold"
+              >
+                {layoutSaveError}
+              </div>
+            )}
+
+            {/* Bounded Layout Version History Drawer (Last 10 Revisions) */}
+            {isHistoryDrawerOpen && (
+              <div className="rounded-xl border border-amber-400/35 bg-slate-900/95 p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-amber-300">
+                    Layout Revision History for /{activePageSlug} (v{pageLayout.version ?? 0})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsHistoryDrawerOpen(false)}
+                    className="text-[11px] text-slate-300 hover:text-white"
+                  >
+                    Close ✕
+                  </button>
+                </div>
+                {!pageLayout.versionHistory || pageLayout.versionHistory.length === 0 ? (
+                  <p className="text-[11px] text-slate-400">
+                    No previous layout revisions recorded for this page yet.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto">
+                    {pageLayout.versionHistory.map((rev, idx) => (
+                      <div
+                        key={`${rev.version}-${rev.savedAt}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-white/15 bg-[#090d16] px-2.5 py-1.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-bold text-white truncate">
+                            Rev v{rev.version} {rev.label ? `· ${rev.label}` : ""}
+                          </p>
+                          <p className="text-[10px] text-slate-400 truncate">
+                            {new Date(rev.savedAt).toLocaleString()}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void restoreLayoutVersion(idx)}
+                          className="shrink-0 rounded-lg bg-emerald-500 px-2 py-1 text-[10px] font-extrabold text-[#090d16] hover:brightness-110"
+                        >
+                          Restore
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB: AI DRAFT STUDIO (Preview Drafts before Publishing) */}
+            {studioTab === "ai" && (
             <div className="rounded-2xl border border-amber-400/45 bg-slate-900/95 p-3 space-y-2.5 shadow-lg">
               <div className="flex flex-col lg:flex-row lg:items-center gap-2">
                 <div className="flex-1 flex items-center gap-2 rounded-xl border border-amber-400/40 bg-[#090d16] px-3 py-2">
-                  <span className="text-amber-400 text-sm shrink-0">⚡</span>
+                  <span className="text-amber-400 text-sm shrink-0">✨</span>
                   <input
                     type="text"
                     value={aiCommand}
@@ -1111,7 +1277,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                         void runAiArchitect("live-layout");
                       }
                     }}
-                    placeholder="Ask AI Architect to redesign this page, shuffle layout, fix alignment, or dispatch a task to Antigravity..."
+                    placeholder="Describe a layout draft to preview (e.g., 2-column reading grid, calm editorial layout)…"
                     className="w-full bg-transparent text-xs text-white placeholder:text-slate-400 focus:outline-none border-0 p-0"
                   />
                 </div>
@@ -1122,17 +1288,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     onClick={() => void runAiArchitect("live-layout")}
                     className="px-3 py-2 rounded-xl bg-amber-400 text-[#090d16] font-extrabold hover:bg-amber-300 transition disabled:opacity-50"
                   >
-                    {aiBusy === "live-layout" ? "Applying..." : "✨ Apply Live to Page"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={aiBusy !== null}
-                    onClick={() => void runAiArchitect("antigravity-bridge")}
-                    className="px-3 py-2 rounded-xl border border-sky-400/55 bg-sky-500/20 text-sky-100 font-extrabold hover:bg-sky-500/30 transition disabled:opacity-50"
-                  >
-                    {aiBusy === "antigravity-bridge"
-                      ? "Dispatching..."
-                      : "🚀 Send Task to Antigravity"}
+                    {aiBusy === "live-layout" ? "Drafting…" : "✨ Generate Draft Preview"}
                   </button>
                   <button
                     type="button"
@@ -1140,53 +1296,56 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     onClick={() => void runAiArchitect("live-layout", "shuffle layout")}
                     className="px-3 py-2 rounded-xl border border-amber-400/50 bg-[#090d16] text-amber-300 font-extrabold hover:bg-amber-500/20 transition disabled:opacity-50"
                   >
-                    🎲 Magic Layout Shuffle
+                    🎲 Draft Layout Shuffle
                   </button>
                 </div>
               </div>
 
-              {aiOutput && (
-                <div className="rounded-xl border border-amber-400/30 bg-[#090d16]/90 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+              {pendingAiDraft && (
+                <div className="rounded-xl border border-emerald-400/50 bg-emerald-950/40 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div className="space-y-0.5 min-w-0 flex-1">
-                    <p className="font-bold text-amber-300 truncate">
-                      ✓ [{aiOutput.engine === "gemini" ? "Gemini AI" : "Local Architect"}]{" "}
-                      {aiOutput.summary}
+                    <p className="font-extrabold text-emerald-300">
+                      Draft Ready for Review — Not Published Yet
                     </p>
-                    {aiOutput.wroteTaskFile && (
-                      <p className="text-[10px] text-slate-300 font-mono truncate">
-                        Task written to antigravity-task.md — Type in Antigravity: Execute antigravity-task.md
-                      </p>
-                    )}
+                    <p className="text-[11px] text-slate-200 truncate">
+                      {pendingAiDraft.summary}
+                    </p>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (typeof navigator !== "undefined" && navigator.clipboard) {
-                          void navigator.clipboard.writeText(
-                            aiOutput.wroteTaskFile
-                              ? "Execute antigravity-task.md"
-                              : aiOutput.prompt
-                          );
-                          setAdminSaving("✓ Copied command to clipboard");
-                          window.setTimeout(() => setAdminSaving(null), 1800);
-                        }
-                      }}
-                      className="px-2 py-1 rounded-lg border border-amber-400/45 text-amber-200 text-[10px] font-bold hover:bg-amber-500/20"
+                      onClick={() => setPendingAiDraft(null)}
+                      className="px-3 py-1.5 rounded-lg border border-white/25 text-slate-200 text-[11px] font-bold hover:text-white"
                     >
-                      📋 Copy Command
+                      Discard Draft
                     </button>
                     <button
                       type="button"
-                      onClick={() => setAiOutput(null)}
-                      className="px-2 py-1 rounded-lg border border-white/20 text-slate-300 text-[10px] hover:text-white"
+                      onClick={() => void publishPendingAiDraft()}
+                      className="px-3.5 py-1.5 rounded-lg bg-emerald-400 text-[#090d16] text-[11px] font-extrabold hover:brightness-105"
                     >
-                      ✕
+                      Publish Draft Live
                     </button>
                   </div>
                 </div>
               )}
+
+              {aiOutput && !pendingAiDraft && (
+                <div className="rounded-xl border border-amber-400/30 bg-[#090d16]/90 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-amber-300 truncate flex-1">
+                    ✓ {aiOutput.summary}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAiOutput(null)}
+                    className="px-2 py-1 rounded-lg border border-white/20 text-slate-300 text-[10px] hover:text-white"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
+            )}
 
             {isHiddenDrawerOpen && (
               <div
@@ -1306,7 +1465,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </div>
             )}
 
-            {/* Row 2: Page Transition + Quick Theme Switches + Grid Layout */}
+            {/* TAB: LAYOUT & STYLE CONTROLS */}
+            {(studioTab === "layout" || studioTab === "style") && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
               <div className="space-y-1.5">
                 <span className="admin-label-muted block text-[11px] font-bold uppercase tracking-wider">
@@ -1407,6 +1567,42 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     onClick={() =>
                       void applyAdminLayoutPatch(
                         {
+                          defaultSiteTheme: "emerald",
+                          pageBgColor: undefined,
+                          cardBgColor: undefined,
+                          headingTextColor: undefined,
+                          bodyTextColor: undefined,
+                        },
+                        "Emerald Sanctuary Theme"
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
+                  >
+                    Emerald Sanctuary
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void applyAdminLayoutPatch(
+                        {
+                          defaultSiteTheme: "sapphire",
+                          pageBgColor: undefined,
+                          cardBgColor: undefined,
+                          headingTextColor: undefined,
+                          bodyTextColor: undefined,
+                        },
+                        "Royal Sapphire Theme"
+                      )
+                    }
+                    className="px-2.5 py-1.5 rounded-lg border border-amber-400/40 bg-slate-900 text-slate-100 font-semibold hover:border-amber-400"
+                  >
+                    Royal Sapphire
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void applyAdminLayoutPatch(
+                        {
                           defaultSiteTheme: "parchment",
                           pageBgColor: undefined,
                           cardBgColor: undefined,
@@ -1495,8 +1691,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 </div>
               </div>
             </div>
+            )}
 
-            {/* Row 3: Live Color Pickers */}
+            {/* TAB: STYLE COLOR PICKERS (Debounced 260ms so dragging never spams API) */}
+            {studioTab === "style" && (
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
               {(
                 [
@@ -1518,7 +1716,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       type="color"
                       value={/^#[0-9a-f]{6}$/i.test(cur) ? cur : c.def}
                       onChange={(e) =>
-                        void applyAdminLayoutPatch(
+                        applyDebouncedColorPatch(
                           { [c.key]: e.target.value },
                           `${c.label} color updated`
                         )
@@ -1529,6 +1727,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 );
               })}
             </div>
+            )}
           </div>
         </div>
       )}

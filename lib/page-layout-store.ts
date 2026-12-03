@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 
@@ -52,6 +52,18 @@ export interface CustomLayoutRow {
   cards: CustomLayoutCard[];
 }
 
+export interface PageLayoutRevision {
+  version: number;
+  savedAt: string;
+  savedBy?: string;
+  label?: string;
+  cardOrder: string[];
+  cardOverrides: Record<string, CardOverride>;
+  customCards: CustomLayoutCard[];
+  customRows: CustomLayoutRow[];
+  gridColumns?: 1 | 2 | 3 | 4;
+}
+
 export interface PageLayoutDocument {
   pageSlug: string;
   cardOrder: string[];
@@ -59,9 +71,13 @@ export interface PageLayoutDocument {
   customCards: CustomLayoutCard[];
   customRows: CustomLayoutRow[];
   gridColumns?: 1 | 2 | 3 | 4;
+  version?: number;
+  versionHistory?: PageLayoutRevision[];
   updatedAt: string;
   updatedBy?: string;
 }
+
+const MAX_LAYOUT_HISTORY = 10;
 
 const LAYOUT_STORAGE_PREFIX = "learnsikhi_page_layout_v1_";
 
@@ -233,6 +249,71 @@ function sanitizePageLayout(
     cleanDoc.updatedBy = author;
   }
 
+  if (typeof raw?.version === "number" && Number.isFinite(raw.version)) {
+    cleanDoc.version = Math.max(0, Math.floor(raw.version));
+  }
+
+  if (Array.isArray(raw?.versionHistory)) {
+    cleanDoc.versionHistory = raw.versionHistory
+      .slice(0, MAX_LAYOUT_HISTORY)
+      .map((rev, idx) => ({
+        version:
+          typeof rev?.version === "number" && Number.isFinite(rev.version)
+            ? rev.version
+            : idx + 1,
+        savedAt:
+          typeof rev?.savedAt === "string" && rev.savedAt
+            ? rev.savedAt
+            : new Date().toISOString(),
+        ...(typeof rev?.savedBy === "string" && rev.savedBy
+          ? { savedBy: rev.savedBy }
+          : {}),
+        ...(typeof rev?.label === "string" && rev.label
+          ? { label: rev.label }
+          : {}),
+        cardOrder: Array.isArray(rev?.cardOrder)
+          ? rev.cardOrder.filter((id): id is string => typeof id === "string")
+          : [],
+        cardOverrides:
+          rev?.cardOverrides && typeof rev.cardOverrides === "object"
+            ? Object.fromEntries(
+                Object.entries(rev.cardOverrides).map(([k, v]) => [
+                  k,
+                  sanitizeCardOverride(v),
+                ])
+              )
+            : {},
+        customCards: Array.isArray(rev?.customCards)
+          ? rev.customCards.map(sanitizeCustomCard)
+          : [],
+        customRows: Array.isArray(rev?.customRows)
+          ? rev.customRows.map((row, rIdx) => ({
+              id: String(row.id || `row-${rIdx}`),
+              columns:
+                row.columns === 1 ||
+                row.columns === 2 ||
+                row.columns === 3 ||
+                row.columns === 4
+                  ? row.columns
+                  : 3,
+              order: typeof row.order === "number" ? row.order : rIdx,
+              cards: Array.isArray(row.cards)
+                ? row.cards.map(sanitizeCustomCard)
+                : [],
+              ...(typeof row.title === "string" && row.title.trim()
+                ? { title: row.title }
+                : {}),
+            }))
+          : [],
+        ...(rev?.gridColumns === 1 ||
+        rev?.gridColumns === 2 ||
+        rev?.gridColumns === 3 ||
+        rev?.gridColumns === 4
+          ? { gridColumns: rev.gridColumns }
+          : {}),
+      }));
+  }
+
   return cleanDoc;
 }
 
@@ -252,11 +333,15 @@ interface LayoutStoreSnapshot {
   loading: boolean;
   saving: boolean;
   saveError: string | null;
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 interface LayoutStoreEntry {
   snapshot: LayoutStoreSnapshot;
   lastSerialized: string;
+  undoStack: PageLayoutDocument[];
+  redoStack: PageLayoutDocument[];
   listeners: Set<(snap: LayoutStoreSnapshot) => void>;
   unsub: (() => void) | null;
 }
@@ -271,6 +356,7 @@ function serializeLayoutCore(docObj: PageLayoutDocument): string {
     customCards: docObj.customCards,
     customRows: docObj.customRows,
     gridColumns: docObj.gridColumns ?? null,
+    version: docObj.version ?? 0,
     updatedAt: docObj.updatedAt,
     updatedBy: docObj.updatedBy ?? null,
   });
@@ -286,8 +372,12 @@ function getOrCreateLayoutEntry(pageSlug: string): LayoutStoreEntry {
         loading: true,
         saving: false,
         saveError: null,
+        canUndo: false,
+        canRedo: false,
       },
       lastSerialized: serializeLayoutCore(initial),
+      undoStack: [],
+      redoStack: [],
       listeners: new Set(),
       unsub: null,
     };
@@ -407,19 +497,49 @@ export function usePageLayout(pageSlug: string) {
     };
   }, [pageSlug]);
 
-  const mutateLayout = useCallback(
-    async (updater: (current: PageLayoutDocument) => PageLayoutDocument) => {
+  const persistNextLayout = useCallback(
+    async (
+      nextDoc: PageLayoutDocument,
+      baseDoc: PageLayoutDocument,
+      options?: { pushUndo?: boolean; label?: string }
+    ) => {
       const entry = getOrCreateLayoutEntry(pageSlug);
-      const base = entry.snapshot.layout || readCachedLayout(pageSlug) || createEmptyPageLayout(pageSlug);
+      const prevVersion = baseDoc.version ?? 0;
+      const nextVersion = prevVersion + 1;
+
+      const snapshotEntry: PageLayoutRevision = {
+        version: prevVersion,
+        savedAt: baseDoc.updatedAt || new Date().toISOString(),
+        ...(baseDoc.updatedBy ? { savedBy: baseDoc.updatedBy } : {}),
+        ...(options?.label ? { label: options.label } : {}),
+        cardOrder: baseDoc.cardOrder,
+        cardOverrides: baseDoc.cardOverrides,
+        customCards: baseDoc.customCards,
+        customRows: baseDoc.customRows,
+        ...(baseDoc.gridColumns ? { gridColumns: baseDoc.gridColumns } : {}),
+      };
+
+      const nextHistory = [
+        snapshotEntry,
+        ...(baseDoc.versionHistory || []),
+      ].slice(0, MAX_LAYOUT_HISTORY);
+
       const updated = sanitizePageLayout(
         pageSlug,
         {
-          ...updater(base),
+          ...nextDoc,
           pageSlug,
+          version: nextVersion,
+          versionHistory: nextHistory,
           updatedAt: new Date().toISOString(),
         },
         user?.email || undefined
       );
+
+      if (options?.pushUndo !== false) {
+        entry.undoStack = [...entry.undoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), baseDoc];
+        entry.redoStack = [];
+      }
 
       entry.lastSerialized = serializeLayoutCore(updated);
       writeCachedLayout(pageSlug, updated);
@@ -427,6 +547,8 @@ export function usePageLayout(pageSlug: string) {
         ...entry.snapshot,
         layout: updated,
         saveError: null,
+        canUndo: entry.undoStack.length > 0,
+        canRedo: entry.redoStack.length > 0,
       };
       notifyLayoutListeners(entry);
 
@@ -437,17 +559,109 @@ export function usePageLayout(pageSlug: string) {
       notifyLayoutListeners(entry);
       try {
         const ref = doc(db, "site_layouts", pageSlug);
+        const remoteSnap = await getDoc(ref);
+        if (remoteSnap.exists()) {
+          const remoteData = remoteSnap.data() as Partial<PageLayoutDocument>;
+          const remoteVersion =
+            typeof remoteData.version === "number" ? remoteData.version : 0;
+          if (remoteVersion > prevVersion) {
+            const refreshed = sanitizePageLayout(pageSlug, remoteData);
+            entry.lastSerialized = serializeLayoutCore(refreshed);
+            writeCachedLayout(pageSlug, refreshed);
+            entry.snapshot = {
+              ...entry.snapshot,
+              layout: refreshed,
+              saveError:
+                "Another editor saved a newer revision of this page. Your view has been refreshed — please re-apply your change.",
+              saving: false,
+            };
+            notifyLayoutListeners(entry);
+            return;
+          }
+        }
         await setDoc(ref, updated);
       } catch (err) {
         const msg =
-          err instanceof Error ? err.message : "Failed to save layout to Firestore";
-        entry.snapshot = { ...entry.snapshot, saveError: msg };
+          err instanceof Error
+            ? err.message
+            : "Failed to save layout changes.";
+        // Roll back local state to last confirmed document on save failure
+        entry.lastSerialized = serializeLayoutCore(baseDoc);
+        writeCachedLayout(pageSlug, baseDoc);
+        entry.snapshot = {
+          ...entry.snapshot,
+          layout: baseDoc,
+          saveError: msg,
+        };
       } finally {
-        entry.snapshot = { ...entry.snapshot, saving: false };
+        entry.snapshot = {
+          ...entry.snapshot,
+          saving: false,
+          canUndo: entry.undoStack.length > 0,
+          canRedo: entry.redoStack.length > 0,
+        };
         notifyLayoutListeners(entry);
       }
     },
     [pageSlug, user?.email]
+  );
+
+  const mutateLayout = useCallback(
+    async (
+      updater: (current: PageLayoutDocument) => PageLayoutDocument,
+      label?: string
+    ) => {
+      const entry = getOrCreateLayoutEntry(pageSlug);
+      const base =
+        entry.snapshot.layout ||
+        readCachedLayout(pageSlug) ||
+        createEmptyPageLayout(pageSlug);
+      const next = updater(base);
+      await persistNextLayout(next, base, { pushUndo: true, label });
+    },
+    [pageSlug, persistNextLayout]
+  );
+
+  const undoLayout = useCallback(async () => {
+    const entry = getOrCreateLayoutEntry(pageSlug);
+    if (entry.undoStack.length === 0) return;
+    const base = entry.snapshot.layout;
+    const previous = entry.undoStack[entry.undoStack.length - 1];
+    entry.undoStack = entry.undoStack.slice(0, -1);
+    entry.redoStack = [...entry.redoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), base];
+    await persistNextLayout(previous, base, { pushUndo: false, label: "Undo" });
+  }, [pageSlug, persistNextLayout]);
+
+  const redoLayout = useCallback(async () => {
+    const entry = getOrCreateLayoutEntry(pageSlug);
+    if (entry.redoStack.length === 0) return;
+    const base = entry.snapshot.layout;
+    const next = entry.redoStack[entry.redoStack.length - 1];
+    entry.redoStack = entry.redoStack.slice(0, -1);
+    entry.undoStack = [...entry.undoStack.slice(-(MAX_LAYOUT_HISTORY - 1)), base];
+    await persistNextLayout(next, base, { pushUndo: false, label: "Redo" });
+  }, [pageSlug, persistNextLayout]);
+
+  const restoreLayoutVersion = useCallback(
+    async (revisionIndex: number) => {
+      const entry = getOrCreateLayoutEntry(pageSlug);
+      const base = entry.snapshot.layout;
+      const rev = base.versionHistory?.[revisionIndex];
+      if (!rev) return;
+      const restored: PageLayoutDocument = {
+        ...base,
+        cardOrder: rev.cardOrder,
+        cardOverrides: rev.cardOverrides,
+        customCards: rev.customCards,
+        customRows: rev.customRows,
+        gridColumns: rev.gridColumns,
+      };
+      await persistNextLayout(restored, base, {
+        pushUndo: true,
+        label: `Restored v${rev.version}`,
+      });
+    },
+    [pageSlug, persistNextLayout]
   );
 
   return {
@@ -455,7 +669,12 @@ export function usePageLayout(pageSlug: string) {
     loading: snapState.loading,
     saving: snapState.saving,
     saveError: snapState.saveError,
+    canUndo: snapState.canUndo,
+    canRedo: snapState.canRedo,
     mutateLayout,
+    undoLayout,
+    redoLayout,
+    restoreLayoutVersion,
   };
 }
 

@@ -501,7 +501,7 @@ export default function MatriarchsPage() {
                   "The Unsung Matriarchs & Warriors of the Panth"
                 }
                 style={{
-                  color: heroOv?.textColor || layoutCfg.headingTextColor || undefined,
+                  color: heroOv?.textColor || "var(--text-primary)",
                 }}
                 className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight`}
               />
@@ -515,12 +515,20 @@ export default function MatriarchsPage() {
                   matSec?.customSubtitle ||
                   "Over five centuries before modern gender movements, Guru Nanak Dev Ji declared the sovereign dignity of women on Ang 473. Explore 13 foundational Sikh women—spiritual pioneers, battlefield commanders, scriptural scholars, and martyrs from 1469 to 1984—with primary historical citations."
                 }
-                className={`${heroBodyCls} text-[#4A554E] leading-relaxed`}
+                style={{ color: "var(--theme-text-muted)" }}
+                className={`${heroBodyCls} leading-relaxed`}
               />
             </div>
 
             <GodModeBox id="matriarchs-quote-box" pageKey="matriarchs" label="Ang 473 Quote Box" className="w-full lg:w-auto lg:max-w-xs shrink-0 min-w-0">
-            <div className="p-5 rounded-2xl bg-[#121C15] border border-[#C59B27]/40 text-center w-full lg:max-w-xs space-y-1.5 min-w-0">
+            <div
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="p-5 rounded-2xl border text-center w-full lg:max-w-xs space-y-1.5 min-w-0"
+            >
               <GodModeText
                 id="matriarchs-quote-gurmukhi"
                 pageKey="matriarchs"
@@ -756,7 +764,7 @@ export default function MatriarchsPage() {
                   >
                     <h2
                       style={{
-                        color: ov?.textColor || layoutCfg.headingTextColor || undefined,
+                        color: ov?.textColor || "var(--text-primary)",
                       }}
                       className={`${cardHeadingCls} font-serif font-bold mt-0.5`}
                     >
