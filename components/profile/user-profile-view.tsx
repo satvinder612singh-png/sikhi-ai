@@ -401,37 +401,17 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="flex items-start gap-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!profile) return;
-                      openProfileCard({
-                        uid: profile.id,
-                        displayName: profile.display_name,
-                        handle: profile.username,
-                        bio: profile.bio,
-                        roleBadge: profile.sangat_profile?.role_badge || "Sangat Member",
-                        avatarPreset: profile.sangat_profile?.avatar_preset || "khanda-crest",
-                        customAvatarUrl: profile.sangat_profile?.custom_avatar_data_url || null,
-                        accentColor: profile.sangat_profile?.accent_color || "darbar-gold",
-                        interests: profile.sangat_profile?.interests || [],
-                        contributionsCount: articles.length + pins.length,
-                      });
-                    }}
-                    title="Open Sangat Profile Card"
-                    className="shrink-0 transition-transform hover:scale-105"
-                  >
-                    <SikhHeritageAvatar
-                      preset={profile?.sangat_profile?.avatar_preset || "khanda-crest"}
-                      customDataUrl={
-                        avatarUrl ||
-                        profile?.avatar_url ||
-                        profile?.sangat_profile?.custom_avatar_data_url ||
-                        null
-                      }
-                      size="lg"
-                    />
-                  </button>
+                  <SikhHeritageAvatar
+                    preset={profile?.sangat_profile?.avatar_preset || "khanda-crest"}
+                    customDataUrl={
+                      avatarUrl ||
+                      profile?.avatar_url ||
+                      profile?.sangat_profile?.custom_avatar_data_url ||
+                      null
+                    }
+                    enlargeFor={profile?.display_name || "Sangat Member"}
+                    size="lg"
+                  />
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
@@ -475,6 +455,27 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                         @{profile.username}
                       </p>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!profile) return;
+                        openProfileCard({
+                          uid: profile.id,
+                          displayName: profile.display_name,
+                          handle: profile.username,
+                          bio: profile.bio,
+                          roleBadge: profile.sangat_profile?.role_badge || "Sangat Member",
+                          avatarPreset: profile.sangat_profile?.avatar_preset || "khanda-crest",
+                          customAvatarUrl: profile.sangat_profile?.custom_avatar_data_url || null,
+                          accentColor: profile.sangat_profile?.accent_color || "darbar-gold",
+                          interests: profile.sangat_profile?.interests || [],
+                          contributionsCount: articles.length + pins.length,
+                        });
+                      }}
+                      className="text-xs font-semibold underline underline-offset-2"
+                    >
+                      Open Sangat profile card
+                    </button>
                     {profile?.bio && (
                       <p
                         style={{ color: "var(--theme-text-muted)" }}
