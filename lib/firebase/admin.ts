@@ -289,7 +289,8 @@ export interface VerifiedSessionUser {
  * or the HTTP-only `__session` cookie.
  */
 export async function getCurrentUser(
-  req?: Request
+  req?: Request,
+  bearerOnly = false
 ): Promise<VerifiedSessionUser | null> {
   try {
     const adminAuth = getAdminAuth();
@@ -301,7 +302,7 @@ export async function getCurrentUser(
         const token = authHeader.slice(7).trim();
         if (token && !verifyAdminToken(token)) {
           try {
-            const decoded = await adminAuth.verifyIdToken(token);
+            const decoded = await adminAuth.verifyIdToken(token, bearerOnly);
             return {
               id: decoded.uid,
               email: decoded.email ?? null,
@@ -313,6 +314,8 @@ export async function getCurrentUser(
         }
       }
     }
+
+    if (bearerOnly) return null;
 
     // 2. Check __session HTTP-only cookie
     const cookieStore = await cookies();
@@ -344,11 +347,11 @@ export async function getCurrentUser(
   }
 }
 
-export async function getVerifiedSessionUser(req?: Request): Promise<{
+export async function getVerifiedSessionUser(req?: Request, bearerOnly = false): Promise<{
   user: VerifiedSessionUser | null;
   isAdmin: boolean;
 }> {
-  const user = await getCurrentUser(req).catch(() => null);
+  const user = await getCurrentUser(req, bearerOnly).catch(() => null);
   if (!user) {
     return { user: null, isAdmin: false };
   }
@@ -397,9 +400,10 @@ function normalizeServerRole(raw: unknown): ServerSangatRole {
  * sanction state from Firestore via the Admin SDK.
  */
 export async function getVerifiedUserWithRole(
-  req?: Request
+  req?: Request,
+  bearerOnly = false
 ): Promise<VerifiedUserWithRole> {
-  const { user, isAdmin } = await getVerifiedSessionUser(req);
+  const { user, isAdmin } = await getVerifiedSessionUser(req, bearerOnly);
   if (!user) {
     return {
       user: null,
@@ -439,6 +443,7 @@ export async function getVerifiedUserWithRole(
       }
     } catch {
       // Fail closed to member role if Firestore is unreachable
+      if (bearerOnly) isRestricted = true;
     }
   }
 

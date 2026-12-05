@@ -1014,6 +1014,7 @@ service cloud.firestore {
     // qna_votes, qna_bookmarks, puratan_library, hidden_vichaars, reshares,
     // site_state, approved_sources, chitrakari_artworks, etc.)
     // are accessed exclusively server-side via Firebase Admin SDK.
+    // Automation drafts, credentials, fingerprints, settings, and activity use this server-only default.
     match /{document=**} {
       allow read, write: if false;
     }
