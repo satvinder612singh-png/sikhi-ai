@@ -5,6 +5,7 @@ import { submitAutomationDrafts, verifyFeedScheduler, type Publisher } from "@/l
 import { defaultFeedLimits, feedDailyHardCap, feedLeaseMs, feedSettingsId, publisherCategories } from "@/lib/feed-collector-config";
 import { fetchPublisherFeed } from "@/lib/feed-fetch";
 import { parsePublisherFeed } from "@/lib/feed-xml";
+import { allowsFeedDelivery, feedPermissionActive, feedPermissionVersion } from "@/lib/feed-permissions";
 
 type Trigger = { founder: string } | { token: string };
 type FeedHealth = {
@@ -76,8 +77,8 @@ export async function collectPublisherFeeds(db: Firestore, trigger: Trigger) {
     const snapshot = await db.collection("automation_publishers").where("collectFeed", "==", true).limit(40).get();
     const sources = snapshot.docs.map(doc => ({
       id: doc.id, publisher: doc.data() as Publisher & { feedHealth?: FeedHealth },
-    })).filter(({ publisher }) => publisher.enabled && publisher.feedUrl && publisher.rightsUrl &&
-      publisher.reuse !== "link_only" && publisher.publisherCategory);
+    })).filter(({ publisher }) => publisher.enabled && publisher.publisherCategory &&
+      feedPermissionActive(publisher, gate.at) && allowsFeedDelivery(publisher));
     sources.sort((a, b) => {
       const lastChecked = (source: typeof a) => source.publisher.feedHealth?.url === source.publisher.feedUrl
         ? source.publisher.feedHealth?.checkedAt || "" : "";
@@ -93,13 +94,15 @@ export async function collectPublisherFeeds(db: Firestore, trigger: Trigger) {
         message: "No eligible entries.",
       };
       try {
-        const xml = await fetchPublisherFeed(url, publisher.host);
+        if (!publisher.feedPermissions || !feedPermissionActive(publisher, new Date().toISOString())) continue;
+        const permissionVersion = feedPermissionVersion(publisher)!;
+        const xml = await fetchPublisherFeed(url, publisher.host, Boolean(publisher.feedPermissions.deliveryEvidenceUrl));
         const parsed = parsePublisherFeed(xml, { name: publisher.name, host: publisher.host, url,
-          reuse: publisher.reuse, kind: publisher.feedKind || "news" }, gate.config.itemsPerSource);
+          reuse: publisher.reuse, kind: publisher.feedKind || "news", permissions: publisher.feedPermissions }, gate.config.itemsPerSource);
         health.skipped = parsed.skipped;
         if (parsed.drafts.length) {
           const result = await submitAutomationDrafts(db, parsed.drafts, {
-            collector: gate.actor, runId, publisherId: id, origin: parsed.origin, feedUrl: url,
+            collector: gate.actor, runId, publisherId: id, origin: parsed.origin, feedUrl: url, permissionVersion,
             ...("token" in trigger ? { schedulerToken: trigger.token } : {}),
           });
           health.accepted = result.created.length;

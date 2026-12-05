@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { listArticles, type ArticleRecord } from "@/lib/articles-store";
 import { getSafeAdminDb } from "@/lib/firebase/admin";
 import { automationExpired } from "@/lib/automation-input";
-import { listPublishedAutomation } from "@/lib/automation-store";
+import { filterPublishedFeedPermissions, listPublishedAutomation } from "@/lib/automation-store";
 import { BoundedTtlCache } from "@/lib/bounded-cache";
 
 export const runtime = "nodejs";
@@ -91,11 +91,14 @@ async function automationNews(): Promise<SikhiNewsItem[]> {
     entries = await loadingAutomation;
   }
   const now = new Date().toISOString();
+  const permitted = await filterPublishedFeedPermissions(db, entries, now).catch(() =>
+    entries.filter(entry => !entry.publisherId && !entry.permissionVersion));
   const categories: Record<PublishedAutomation[number]["kind"], SikhiNewsCategory> = {
     news: "Global Sangat", event: "Seva & Community", flyer: "Kirtan & Culture",
     research: "Youth & Education", history: "Punjab & Heritage",
   };
-  return entries.filter(entry => !automationExpired(entry, now)).map(entry => ({
+  return permitted.filter(entry => !automationExpired(entry, now) &&
+    (!entry.permissionExpiresAt || entry.permissionExpiresAt > now)).map(entry => ({
     id: "automation-" + entry.id,
     title: entry.title,
     summary: entry.summary,

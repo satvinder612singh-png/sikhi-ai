@@ -4,16 +4,20 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { automationKinds, copyrightStatuses, machineOrigins, type AutomationDraft, type AutomationLimits } from "@/lib/automation-input";
 import { publisherCategories } from "@/lib/feed-collector-config";
+import { feedPermissionFields, type FeedPermissions, type FeedMaterial } from "@/lib/feed-permissions";
 
 type Draft = AutomationDraft & {
   id: string; state: string; revision: number; expired: boolean; origin: string;
   verifiedAt: string | null; createdAt: string; publishAt?: string;
   provenance?: { originalSourceUrl: string; originalAttribution: string; reuse: string; rightsUrl: string | null };
   sourceRequest?: { kind: "correction" | "removal"; reason: string; requestedAt: string };
+  permissionUnavailable?: boolean;
+  feedMaterial?: FeedMaterial;
 };
 type Publisher = {
   id: string; name: string; host: string; feedUrl: string | null; rightsUrl: string | null; ownerUid: string | null; reuse: string; enabled: boolean;
   collectFeed?: boolean; publisherCategory?: string; feedKind?: string;
+  feedPermissions?: FeedPermissions | null;
   feedHealth?: { url: string; checkedAt: string; status: string; accepted: number; duplicates: number; skipped: number; message: string };
 };
 type Credential = { id: string; label: string; origin?: string; expiresAt: string; revokedAt: string | null; lastUsedAt?: string };
@@ -32,6 +36,14 @@ const example = [
   "## Submission title", "- kind: news", "- sourceUrl: https://publisher.org/article",
   "- attribution: Publisher name", "- sourcePublishedAt: 2026-12-05", "- copyright: link_only", "", "Original summary.",
 ].join("\n");
+const permissionLabels: Record<(typeof feedPermissionFields)[number], string> = {
+  factualMetadata: "Publication and event dates",
+  headlines: "Original headlines",
+  excerpts: "Feed excerpts",
+  photographs: "Photograph links",
+  flyers: "Flyer links",
+  fullSyndication: "Full text for syndication review",
+};
 
 async function request<T>(path = "", body?: object): Promise<T> {
   const token = await getFirebaseAuth()?.currentUser?.getIdToken();
@@ -57,6 +69,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
   const [selected, setSelected] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<AutomationDraft | null>(null);
   const [verified, setVerified] = useState(false);
+  const [rewriteConfirmed, setRewriteConfirmed] = useState(false);
   const [schedule, setSchedule] = useState("");
   const [report, setReport] = useState("");
   const [label, setLabel] = useState("");
@@ -85,6 +98,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         .map(key => [key, item[key]])
     ) as AutomationDraft : null);
     setVerified(false);
+    setRewriteConfirmed(false);
     setSchedule("");
   }
 
@@ -111,7 +125,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
   function submitReview(action: string) {
     if (!selected) return;
     const body = { action, id: selected.id, revision: selected.revision };
-    if (action === "edit") return run({ ...body, draft }, "Draft changes saved.");
+    if (action === "edit") return run({ ...body, draft, rewriteConfirmed }, "Draft changes saved.");
     if (action === "schedule") {
       if (!schedule || !Number.isFinite(Date.parse(schedule))) return;
       return run({ ...body, sourceVerified: verified, publishAt: new Date(schedule).toISOString() }, "Publication scheduled.");
@@ -120,7 +134,8 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
   }
 
   const isDirty = Boolean(draft && selected && Object.keys(draft).some(key => draft[key as keyof AutomationDraft] !== selected[key as keyof AutomationDraft]));
-  const canPublish = verified && !isDirty && !selected?.expired && draft?.copyright !== "unknown";
+  const canPublish = verified && !isDirty && !selected?.expired && !selected?.permissionUnavailable &&
+    Boolean(draft?.title && draft.summary && (draft.kind !== "event" || draft.eventStartsAt)) && draft?.copyright !== "unknown";
   const editable = selected?.state === "pending";
   const cancellable = selected?.state === "scheduled" && Date.parse(selected.publishAt || "") > Date.now();
   const textFields = [
@@ -205,8 +220,16 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           return <form key={publisher?.id || "new"} className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={e => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
+            const contact = String(data.get("contact") || "").trim();
+            const expiry = String(data.get("permissionExpiry") || "");
+            const feedPermissions = contact || data.has("collectFeed") ? {
+              ...Object.fromEntries(feedPermissionFields.map(key => [key, data.has(key)])),
+              contact,
+              expiresAt: expiry ? new Date(expiry).toISOString() : null,
+              deliveryEvidenceUrl: String(data.get("deliveryEvidenceUrl") || ""),
+            } : null;
             void run({ action: "save_publisher", ...Object.fromEntries(data), enabled: data.has("enabled"),
-              collectFeed: data.has("collectFeed") }, "Publisher saved.");
+              collectFeed: data.has("collectFeed"), feedPermissions }, "Publisher saved.");
           }}>
             <label>Publisher name<input className={field} name="name" defaultValue={publisher?.name} required /></label>
             <label>Publisher domain<input className={field} name="host" defaultValue={publisher?.host} readOnly={Boolean(publisher)} required /></label>
@@ -216,6 +239,19 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
               {copyrightStatuses.filter(status => status !== "unknown").map(status => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
             </select></label>
             <label>Reuse permission evidence URL<input className={field} name="rightsUrl" type="url" defaultValue={publisher?.rightsUrl || ""} /></label>
+            <label>Permissions contact<input className={field} name="contact" defaultValue={publisher?.feedPermissions?.contact || ""} maxLength={200} /></label>
+            <label>Permission expiry (local time)<input className={field} name="permissionExpiry" type="datetime-local"
+              defaultValue={publisher?.feedPermissions?.expiresAt
+                ? new Date(Date.parse(publisher.feedPermissions.expiresAt) - new Date(publisher.feedPermissions.expiresAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+                : ""} /></label>
+            <label>Publisher page listing hosted feed<input className={field} name="deliveryEvidenceUrl" type="url" defaultValue={publisher?.feedPermissions?.deliveryEvidenceUrl || ""} /></label>
+            <fieldset className="space-y-1 sm:col-span-2">
+              <legend className="font-medium">Fields the publisher permits Learn Sikhi to retain</legend>
+              <p className="text-sm">Discovery stores the direct source URL and publisher. Select extra fields only when the evidence covers them.</p>
+              {feedPermissionFields.map(key => <label className="flex items-center gap-2" key={key}>
+                <input name={key} type="checkbox" defaultChecked={publisher?.feedPermissions?.[key] ?? false} />{permissionLabels[key]}
+              </label>)}
+            </fieldset>
             <label>Official organisation type<select className={field} name="publisherCategory" defaultValue={publisher?.publisherCategory || ""}>
               <option value="">Choose a type</option>
               {publisherCategories.map(category => <option key={category} value={category}>{category.replaceAll("_", " ")}</option>)}
@@ -323,7 +359,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           {queue?.items.map(item => <li key={item.id}>
             <button className={button + " w-full break-words text-left"} aria-expanded={selected?.id === item.id}
               onClick={() => choose(selected?.id === item.id ? null : item)}>
-              <span className="block font-semibold">{item.title}</span>
+              <span className="block font-semibold">{item.title || item.attribution + " · Source link awaiting a title"}</span>
               <span className="block text-sm">{item.kind} · {item.state === "scheduled" && Date.parse(item.publishAt || "") <= Date.now()
                 ? "published" : item.state} · {item.origin}{item.expired && " · Expired event"}{item.sourceRequest && " · Source request"}</span>
             </button>
@@ -336,10 +372,16 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
       </section>
 
       {selected && draft && <section className={card + " space-y-3"} aria-label="Submission details">
-        <h3 className="break-words font-semibold">{selected.title}</h3>
+        <h3 className="break-words font-semibold">{selected.title || selected.attribution + " · Source discovery"}</h3>
         <p className="text-sm">Received {dateLabel(selected.createdAt)} · Source {selected.verifiedAt ? "verified " + dateLabel(selected.verifiedAt) : "unverified"}
           {selected.publishAt && " · Publication " + dateLabel(selected.publishAt)}{selected.expired && " · Expired event"}</p>
         <a className="block break-all underline" href={selected.sourceUrl} target="_blank" rel="noopener noreferrer">Open original source {selected.sourceUrl}</a>
+        {(!selected.title || !selected.summary) && <p className="text-sm">Write your own title and factual summary before publishing. Copy source text only if its use is authorised.</p>}
+        {selected.permissionUnavailable && <p className="text-sm">Publisher permissions expired or changed. Renew the permission and write replacement copy before reviewing again.</p>}
+        {selected.feedMaterial?.photographUrl && <a className="block break-all underline" href={selected.feedMaterial.photographUrl} target="_blank" rel="noopener noreferrer">Open authorised photograph source</a>}
+        {selected.feedMaterial?.flyerUrl && <a className="block break-all underline" href={selected.feedMaterial.flyerUrl} target="_blank" rel="noopener noreferrer">Open authorised flyer source</a>}
+        {selected.feedMaterial?.syndicationText && <details><summary>Authorised full text for review</summary>
+          <p className="mt-2 whitespace-pre-wrap break-words">{selected.feedMaterial.syndicationText}</p></details>}
         {selected.provenance && <div className="space-y-1 break-all text-sm">
           <p>Submitted attribution {selected.provenance.originalAttribution} · Reuse {selected.provenance.reuse.replaceAll("_", " ")}</p>
           {selected.provenance.originalSourceUrl !== selected.sourceUrl && <p>Originally submitted URL {selected.provenance.originalSourceUrl}</p>}
@@ -375,12 +417,14 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
             maxLength={2400} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
         </fieldset>
         {editable && !selected.sourceRequest && <div className="space-y-3">
+          {selected.permissionUnavailable && <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" checked={rewriteConfirmed}
+            onChange={e => setRewriteConfirmed(e.target.checked)} />I wrote this replacement title and summary and checked the current permission.</label>}
           <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" checked={verified} disabled={isDirty || busy}
             onChange={e => setVerified(e.target.checked)} />I opened the original source and verified its final URL, publisher, dates, content and copyright status.</label>
           <label className="block">{queue?.scheduledPublishingEnabled ? "Schedule in your local time" : "Scheduled publication is disabled"}<input className={field} type="datetime-local" value={schedule} disabled={!queue?.scheduledPublishingEnabled}
             onChange={e => setSchedule(e.target.value)} /></label>
           <div className="flex flex-wrap gap-2">
-            <button className={button} disabled={busy || !isDirty} onClick={() => void submitReview("edit")}>Save edits</button>
+            <button className={button} disabled={busy || !isDirty || (selected.permissionUnavailable && !rewriteConfirmed)} onClick={() => void submitReview("edit")}>Save edits</button>
             <button className={button} disabled={busy || !canPublish} onClick={() => {
               if (window.confirm("Approve and publish this submission now?")) void submitReview("approve");
             }}>Approve and publish</button>

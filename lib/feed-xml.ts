@@ -1,7 +1,8 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
-import { AutomationError, automationExpired, directSource, parseAutomationDate, parseAutomationDraft, sourceHost,
+import { AutomationError, automationExpired, automationText, directSource, parseAutomationDate, sourceHost,
   type AutomationDraft, type MachineOrigin } from "@/lib/automation-input";
 import { maxFeedBytes } from "@/lib/feed-fetch";
+import type { FeedDraft, FeedMaterial, FeedPermissions } from "@/lib/feed-permissions";
 
 const parser = new XMLParser({
   maxNestedTags: 32, ignoreAttributes: false, removeNSPrefix: true, processEntities: false,
@@ -22,7 +23,7 @@ function plain(value: unknown): string {
       return Number.isInteger(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
         ? String.fromCodePoint(code) : " ";
     })
-    .replace(/<\/?(?:p|div|br|em|strong|b|i|ul|ol|li|blockquote|span)(?:\s[^<>]*?)?\s*\/?>/gi, " ")
+    .replace(/<\/?(?:p|div|br|em|strong|b|i|ul|ol|li|blockquote|span|a|img|figure|figcaption|hr|h[1-6])(?:\s[^<>]*?)?\s*\/?>/gi, " ")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -42,7 +43,45 @@ type FeedPublisher = {
   url: string;
   kind: AutomationDraft["kind"];
   reuse: AutomationDraft["copyright"];
+  permissions: FeedPermissions;
 };
+
+function permittedText(value: unknown, label: string, limit: number): string {
+  const content = plain(value);
+  if (!content) return "";
+  // Validate the complete plain text before limiting how much can be retained.
+  return automationText(content, label, maxFeedBytes).slice(0, limit).trimEnd();
+}
+
+function permittedMediaUrl(value: unknown, publisher: FeedPublisher): string | undefined {
+  try {
+    if (typeof value !== "string" || !value || value.startsWith("//")) return undefined;
+    const url = directSource(new URL(value.replace(/&amp;/g, "&"), publisher.url).href);
+    return sourceHost(url) === publisher.host ? url : undefined;
+  } catch { return undefined; }
+}
+
+function mediaOf(item: Record<string, unknown>, publisher: FeedPublisher): FeedMaterial | undefined {
+  const permissions = publisher.permissions;
+  const material: FeedMaterial = {};
+  if (permissions.photographs) {
+    const image = [...values(item.content), ...values(item.enclosure)].map(record).find(candidate =>
+      /^image\/(?:jpeg|png|webp|gif)$/i.test(String(candidate["@_type"] || "")));
+    const url = permittedMediaUrl(image?.["@_url"], publisher);
+    if (url) material.photographUrl = url;
+  }
+  if (permissions.flyers) {
+    const flyer = record(item.flyer);
+    const url = permittedMediaUrl(flyer["@_url"] ?? text(item.flyer), publisher);
+    if (url && /\.(?:pdf|png|jpe?g|webp)$/i.test(new URL(url).pathname)) material.flyerUrl = url;
+  }
+  if (permissions.fullSyndication) {
+    const full = plain(item.encoded ?? item.content);
+    // Keep full text only if it is complete within the storage cap.
+    if (full && full.length <= 16000) material.syndicationText = automationText(full, "Syndicated text", 16000);
+  }
+  return Object.keys(material).length ? material : undefined;
+}
 
 export function parsePublisherFeed(xml: string, publisher: FeedPublisher, limit: number, now = new Date().toISOString()) {
   if (Buffer.byteLength(xml) > maxFeedBytes || /<!\s*(?:doctype|entity)\b/i.test(xml) ||
@@ -63,7 +102,7 @@ export function parsePublisherFeed(xml: string, publisher: FeedPublisher, limit:
     roots.length === 1 && roots[0] === "feed" && atomNamespace ? "atom" : null;
   if (!origin) throw new AutomationError("Expected an RSS channel or Atom feed.", 502);
   const entries = values(origin === "rss" ? rss.item : feed.entry).slice(0, 50);
-  const drafts: AutomationDraft[] = [];
+  const drafts: FeedDraft[] = [];
   let skipped = 0;
   for (const value of entries) {
     const item = record(value);
@@ -72,16 +111,21 @@ export function parsePublisherFeed(xml: string, publisher: FeedPublisher, limit:
         (link["@_rel"] === "alternate" || link["@_rel"] === undefined) &&
         (!link["@_type"] || link["@_type"] === "text/html" || link["@_type"] === "application/xhtml+xml"));
       const raw = origin === "rss" ? text(item.link) : String(alt?.["@_href"] || "");
-      if (!raw || raw.startsWith("//")) throw new AutomationError("Missing item link.");
-      const sourceUrl = directSource(new URL(raw.replace(/&amp;/g, "&"), publisher.url).href);
-      if (sourceHost(sourceUrl) !== publisher.host) throw new AutomationError("Unexpected item domain.");
-      const draft = parseAutomationDraft({
-        kind: publisher.kind, title: plain(item.title), summary: plain(item.summary ?? item.description ?? item.content),
+      const sourceUrl = permittedMediaUrl(raw, publisher);
+      if (!sourceUrl) throw new AutomationError("Missing or off-domain item link.");
+      const permissions = publisher.permissions;
+      const feedMaterial = mediaOf(item, publisher);
+      const draft: FeedDraft = {
+        kind: publisher.kind,
+        title: permissions.headlines ? permittedText(item.title, "Headline", 160) : "",
+        summary: permissions.excerpts ? permittedText(item.summary ?? item.description, "Excerpt", 2400) : "",
         sourceUrl, attribution: publisher.name, copyright: publisher.reuse,
-        sourcePublishedAt: sourceDate(item.published ?? item.pubDate ?? item.date ?? item.updated),
-        eventStartsAt: text(item.startDate ?? item.dtstart) || null,
-        eventEndsAt: text(item.endDate ?? item.dtend) || null,
-      });
+        sourcePublishedAt: permissions.factualMetadata ? sourceDate(item.published ?? item.pubDate ?? item.date ?? item.updated) : null,
+        eventStartsAt: permissions.factualMetadata ? parseAutomationDate(text(item.startDate ?? item.dtstart), "Event start") : null,
+        eventEndsAt: permissions.factualMetadata ? parseAutomationDate(text(item.endDate ?? item.dtend), "Event end") : null,
+        ...(feedMaterial ? { feedMaterial } : {}),
+      };
+      if (draft.eventEndsAt && (!draft.eventStartsAt || draft.eventEndsAt < draft.eventStartsAt)) throw new AutomationError("Invalid event dates.");
       if (automationExpired(draft, now)) throw new AutomationError("Event has expired.");
       drafts.push(draft);
     } catch { skipped++; }

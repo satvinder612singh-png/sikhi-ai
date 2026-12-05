@@ -53,6 +53,12 @@ https.request = function (url, opts, cb) {
 
   const input = url.hostname === "rss.sikh-qa.org" ? "<rss version=\"2.0\"><channel>" + rssRows.join("") + "</channel></rss>" :
     url.hostname === "atom.sikh-qa.org" ? '<atom:feed xmlns:atom="http://www.w3.org/2005/Atom">' + atomRows.join("") + "</atom:feed>" :
+    url.hostname === "discovery.sikh-qa.org" ? `<rss xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+      <channel><item><title>Discovery headline canary</title><link>/story-${url.searchParams.get("edition") || "one"}</link>
+      <description><![CDATA[<p>Discovery description canary <a href="https://example.org/news">learn more</a><img src="/another.jpg"/></p>]]></description>
+      <pubDate>Thu, 03 Dec 2026 08:00:00 GMT</pubDate>
+      <media:content url="/photo.jpg" type="image/jpeg"/><flyer url="/event.pdf"/>
+      <content:encoded><![CDATA[<p>Full syndication canary.</p>]]></content:encoded></item></channel></rss>` :
     '<!DOCTYPE rss [<!ENTITY remote SYSTEM "file:///private.txt">]><rss><channel><title>&remote;</title></channel></rss>';
   const res = Readable.from([Buffer.from(input)]);
   res.statusCode = url.hostname === "redirect.sikh-qa.org" ? 302 : 200;
