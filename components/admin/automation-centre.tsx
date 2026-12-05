@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { automationKinds, copyrightStatuses, machineOrigins, type AutomationDraft, type AutomationLimits } from "@/lib/automation-input";
+import { publisherCategories } from "@/lib/feed-collector-config";
 
 type Draft = AutomationDraft & {
   id: string; state: string; revision: number; expired: boolean; origin: string;
@@ -10,12 +11,18 @@ type Draft = AutomationDraft & {
   provenance?: { originalSourceUrl: string; originalAttribution: string; reuse: string; rightsUrl: string | null };
   sourceRequest?: { kind: "correction" | "removal"; reason: string; requestedAt: string };
 };
-type Publisher = { id: string; name: string; host: string; feedUrl: string | null; rightsUrl: string | null; ownerUid: string | null; reuse: string; enabled: boolean };
+type Publisher = {
+  id: string; name: string; host: string; feedUrl: string | null; rightsUrl: string | null; ownerUid: string | null; reuse: string; enabled: boolean;
+  collectFeed?: boolean; publisherCategory?: string; feedKind?: string;
+  feedHealth?: { url: string; checkedAt: string; status: string; accepted: number; duplicates: number; skipped: number; message: string };
+};
 type Credential = { id: string; label: string; origin?: string; expiresAt: string; revokedAt: string | null; lastUsedAt?: string };
 type Queue = {
   items: Draft[]; next: string | null; enabled?: boolean; credentials?: Credential[];
   scheduledPublishingEnabled?: boolean;
   publishers?: Publisher[]; limits?: AutomationLimits;
+  feedCollection?: { enabled: boolean; scheduled: boolean; dailyLimit: number; sourceLimit: number; itemsPerSource: number;
+    acceptedToday: number; lastRun?: { at: string; checked: number; accepted: number; duplicates: number; errors: number } };
   logs?: { id: string; action: string; actor: string; at: string; draftId?: string; duplicates?: number; created?: string[]; credentialId?: string }[];
 };
 const field = "w-full min-w-0 rounded-md border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-[var(--text-primary)]";
@@ -86,12 +93,12 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
     setError("");
     setNotice("");
     try {
-      const response = await request<{ token?: string; created?: string[]; duplicates?: number }>("", body);
+      const response = await request<{ token?: string; created?: string[]; duplicates?: number; skipped?: boolean }>("", body);
       if (response.token) setToken(response.token);
       if (response.created) {
         setReport("");
         setNotice(response.created.length + " drafts added. " + (response.duplicates || 0) + " duplicates skipped.");
-      } else setNotice(message);
+      } else setNotice(response.skipped ? "Collection skipped. The daily limit or scheduled run limit was reached." : message);
       choose(null);
       await load();
     } catch (err) {
@@ -198,7 +205,8 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           return <form key={publisher?.id || "new"} className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={e => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
-            void run({ action: "save_publisher", ...Object.fromEntries(data), enabled: data.has("enabled") }, "Publisher saved.");
+            void run({ action: "save_publisher", ...Object.fromEntries(data), enabled: data.has("enabled"),
+              collectFeed: data.has("collectFeed") }, "Publisher saved.");
           }}>
             <label>Publisher name<input className={field} name="name" defaultValue={publisher?.name} required /></label>
             <label>Publisher domain<input className={field} name="host" defaultValue={publisher?.host} readOnly={Boolean(publisher)} required /></label>
@@ -208,6 +216,14 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
               {copyrightStatuses.filter(status => status !== "unknown").map(status => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
             </select></label>
             <label>Reuse permission evidence URL<input className={field} name="rightsUrl" type="url" defaultValue={publisher?.rightsUrl || ""} /></label>
+            <label>Official organisation type<select className={field} name="publisherCategory" defaultValue={publisher?.publisherCategory || ""}>
+              <option value="">Choose a type</option>
+              {publisherCategories.map(category => <option key={category} value={category}>{category.replaceAll("_", " ")}</option>)}
+            </select></label>
+            <label>Feed draft category<select className={field} name="feedKind" defaultValue={publisher?.feedKind || "news"}>
+              {automationKinds.map(kind => <option key={kind} value={kind}>{kind}</option>)}
+            </select></label>
+            <label className="flex items-center gap-2"><input name="collectFeed" type="checkbox" defaultChecked={publisher?.collectFeed ?? false} />I verified the reuse permission. Include this publisher in feed collection.</label>
             <label className="flex items-center gap-2"><input name="enabled" type="checkbox" defaultChecked={publisher?.enabled ?? true} />Allow submissions</label>
             <button className={button} disabled={busy}>Save publisher</button>
           </form>;
@@ -224,6 +240,44 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           <p className="text-sm">Applies to new activity and new rejections. Nothing is automatically deleted.</p>
           <button className={button} disabled={busy}>Save limits</button>
         </form>}
+      </details>}
+
+      {founder && queue?.feedCollection && <details className={card}>
+        <summary className="cursor-pointer font-semibold">RSS and Atom collection</summary>
+        <p className="my-3 text-sm">{queue.feedCollection.acceptedToday} of {queue.feedCollection.dailyLimit} feed drafts collected today (UTC).</p>
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={e => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          void run({ action: "configure_feed_collection", enabled: data.has("enabled"), scheduled: data.has("scheduled"),
+            dailyLimit: Number(data.get("dailyLimit")), sourceLimit: Number(data.get("sourceLimit")),
+            itemsPerSource: Number(data.get("itemsPerSource")) }, "Feed collection settings saved.");
+        }}>
+          <label className="flex items-center gap-2"><input name="enabled" type="checkbox" defaultChecked={queue.feedCollection.enabled} />Allow feed collection</label>
+          <label className="flex items-center gap-2"><input name="scheduled" type="checkbox" defaultChecked={queue.feedCollection.scheduled} />Allow daily scheduled runs</label>
+          <label>Daily new drafts<input className={field} type="number" name="dailyLimit" min={1} max={10} defaultValue={queue.feedCollection.dailyLimit} required /></label>
+          <label>Sources per run<input className={field} type="number" name="sourceLimit" min={1} max={6} defaultValue={queue.feedCollection.sourceLimit} required /></label>
+          <label>Entries per source<input className={field} type="number" name="itemsPerSource" min={1} max={10} defaultValue={queue.feedCollection.itemsPerSource} required /></label>
+          <button className={button} disabled={busy}>Save feed collection settings</button>
+        </form>
+        <div className="my-3 flex flex-wrap gap-2">
+          <button className={button} disabled={busy || !queue.enabled || !queue.feedCollection.enabled} onClick={() =>
+            void run({ action: "collect_feeds" }, "Feed collection finished. See source health and the review queue.")}>Fetch Now</button>
+          <button className={button} disabled={busy} onClick={() => {
+            setToken("");
+            void run({ action: "issue_feed_scheduler", label: "Daily feed scheduler" }, "Scheduler credential issued. Copy it above.");
+          }}>Issue scheduler credential</button>
+        </div>
+        {!queue.enabled && <p className="text-sm">Agent submissions must be enabled before collecting feeds.</p>}
+        {queue.feedCollection.lastRun && <p className="text-sm">Last run {dateLabel(queue.feedCollection.lastRun.at)} · {queue.feedCollection.lastRun.checked} checked · {queue.feedCollection.lastRun.accepted} drafted · {queue.feedCollection.lastRun.duplicates} duplicates · {queue.feedCollection.lastRun.errors} errors</p>}
+        <ul className="mt-3 space-y-2">
+          {queue.publishers?.filter(publisher => publisher.collectFeed).map(publisher => {
+            const health = publisher.feedHealth?.url === publisher.feedUrl ? publisher.feedHealth : undefined;
+            return <li key={publisher.id} className="break-words text-sm">
+              <strong>{publisher.name}</strong> · {!publisher.enabled ? "Paused" : health?.status || "Awaiting first check"}
+              {health && <span className="block">{dateLabel(health.checkedAt)} · {health.message} {health.skipped > 0 && health.skipped + " skipped."}</span>}
+            </li>;
+          })}
+        </ul>
       </details>}
 
       <details className={card}>

@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { generateKeyPairSync } = require("node:crypto");
+const { resolve } = require("node:path");
 
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, "127.0.0.1:9099");
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
@@ -25,6 +26,7 @@ const env = {
   ADMIN_SIGNING_SECRET: "local-automation-test-only",
   FOUNDER_ADMIN_EMAIL: "student1313@learnsikhi.com",
   NEXT_TELEMETRY_DISABLED: "1",
+  NODE_OPTIONS: (process.env.NODE_OPTIONS || "") + ' --require "' + resolve(__dirname, "feed-network-fixture.cjs").replaceAll("\\", "/") + '"',
 };
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "--hostname", "127.0.0.1", "--port", "3195"], { env, stdio: "inherit" });
 

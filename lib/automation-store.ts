@@ -1,9 +1,11 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Timestamp, type Firestore, type Transaction, type DocumentSnapshot } from "firebase-admin/firestore";
 import { getAdminSigningSecret, type VerifiedUserWithRole } from "@/lib/firebase/admin";
-import { AutomationError, automationExpired, automationText, copyrightStatuses, defaultAutomationLimits, directSource,
+import { AutomationError, automationExpired, automationKinds, automationText, copyrightStatuses, defaultAutomationLimits, directSource,
   machineOrigins, parseAutomationDate, parseAutomationDraft, sourceHost,
   type AutomationDraft, type AutomationLimits, type DraftOrigin } from "@/lib/automation-input";
+import { defaultFeedLimits, feedDailyHardCap, feedSchedulerScope, feedSettingsId, publisherCategories,
+  type PublisherCategory } from "@/lib/feed-collector-config";
 
 const scope = "automation:drafts:create";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -21,9 +23,10 @@ export function canReviewAutomation(auth: VerifiedUserWithRole): boolean {
     (auth.isAdmin || auth.role === "sevadar" || auth.isPageEditor));
 }
 
+export type FeedActor = { collector: string; runId: string; publisherId: string; origin: "rss" | "atom"; feedUrl: string; schedulerToken?: string };
 type Actor = { editor: string; origin?: "manual" | "markdown" | "json" } |
-  { organizer: string; publisherId: string } | { token: string };
-type Publisher = {
+  { organizer: string; publisherId: string } | { token: string } | FeedActor;
+export type Publisher = {
   name: string;
   host: string;
   feedUrl: string | null;
@@ -31,6 +34,9 @@ type Publisher = {
   enabled: boolean;
   reuse: Exclude<AutomationDraft["copyright"], "unknown">;
   rightsUrl: string | null;
+  collectFeed?: boolean;
+  publisherCategory?: PublisherCategory | null;
+  feedKind?: AutomationDraft["kind"];
 };
 type SourceRequest = { kind: "correction" | "removal"; reason: string; requestedAt: string; requestedBy: string };
 type DraftRecord = AutomationDraft & {
@@ -107,9 +113,9 @@ function audit(db: Firestore, tx: Transaction, action: string, actor: string, da
     retentionEligibleAt: retentionDate(at, retentionDays ?? defaultAutomationLimits.retentionDays) });
 }
 
-function verifyCredential(snapshot: DocumentSnapshot, digest: string, now: string) {
+function verifyCredential(snapshot: DocumentSnapshot, digest: string, now: string, expectedScope = scope) {
   const data = snapshot.data();
-  if (!data || data.scope !== scope || data.revokedAt || data.expiresAt <= now ||
+  if (!data || data.scope !== expectedScope || data.revokedAt || data.expiresAt <= now ||
       typeof data.digest !== "string" || !/^[a-f0-9]{64}$/.test(data.digest) ||
       !timingSafeEqual(Buffer.from(data.digest, "hex"), Buffer.from(digest, "hex"))) {
     throw new AutomationError("Invalid, expired or revoked automation credential.", 401);
@@ -117,31 +123,53 @@ function verifyCredential(snapshot: DocumentSnapshot, digest: string, now: strin
   return data;
 }
 
+export async function verifyFeedScheduler(db: Firestore, tx: Transaction, token: string, at: string) {
+  const { id, digest } = credential(token);
+  verifyCredential(await tx.get(document(db, "keys", id)), digest, at, feedSchedulerScope);
+  return "credential:" + id;
+}
+
 export async function submitAutomationDrafts(db: Firestore, items: AutomationDraft[], actor: Actor) {
   const now = new Date().toISOString();
   const day = now.slice(0, 10);
   const agent = "token" in actor ? credential(actor.token) : null;
+  const collector = "collector" in actor ? actor : null;
   const organizer = "organizer" in actor ? actor.organizer : undefined;
-  const actorId = "editor" in actor ? actor.editor : organizer || "credential:" + agent!.id;
+  const actorId = "editor" in actor ? actor.editor : collector?.collector || organizer || "credential:" + agent!.id;
   const limitRef = document(db, "settings", "submission_quota");
   const switchRef = document(db, "settings", "ingestion");
   const keyRef = agent ? document(db, "keys", agent.id) : null;
+  const feedSettings = collector ? document(db, "settings", feedSettingsId) : null;
   const claims = new Map(items.flatMap(item => fingerprints(item)).map(key => [key, document(db, "claims", key)]));
   return db.runTransaction(async tx => {
     const keyData = agent && keyRef ? verifyCredential(await tx.get(keyRef), agent.digest, now) : null;
     const [limit, settings] = await Promise.all([tx.get(limitRef), tx.get(switchRef)]);
-    if (agent && settings?.get("enabled") !== true) throw new AutomationError("Automation submissions are disabled.", 503);
+    if ((agent || collector) && settings.get("enabled") !== true) throw new AutomationError("Automation submissions are disabled.", 503);
     const globalUsed = limit.get("day") === day ? Number(limit.get("count")) : 0;
     const agentUsed = keyData?.day === day ? Number(keyData.count) : 0;
     const limits = limitsOf(settings);
     const publisherId: string | undefined = "publisherId" in actor ? actor.publisherId : keyData?.publisherId || undefined;
-    const origin: DraftOrigin = "editor" in actor ? actor.origin || "manual" : organizer ? "organization" : keyData?.origin || "antigravity";
+    const origin: DraftOrigin = "editor" in actor ? actor.origin || "manual" : collector?.origin || (organizer ? "organization" : keyData?.origin || "antigravity");
     const publisher = publisherId ? requirePublisher(await tx.get(document(db, "publishers", publisherId)), organizer) : null;
     if ((origin === "rss" || origin === "atom") && !publisher?.feedUrl) throw new AutomationError("A registered feed URL is required.", 403);
+    const collection = feedSettings ? (await tx.get(feedSettings)).data() : null;
+    const collectorUsed = collection?.day === day ? Number(collection.accepted) : 0;
+    const collectorCap = Math.min(feedDailyHardCap, Number(collection?.dailyLimit ?? defaultFeedLimits.dailyLimit));
+    if (collector) {
+      if (collector.schedulerToken) await verifyFeedScheduler(db, tx, collector.schedulerToken, now);
+      if (!collection?.enabled || (collector.schedulerToken && !collection.scheduled) ||
+          collection.runId !== collector.runId || Number(collection.leaseUntil) <= Date.now() ||
+          !publisher?.collectFeed || !publisher.publisherCategory || !publisher.rightsUrl ||
+          publisher.reuse === "link_only" || publisher.feedUrl !== collector.feedUrl) {
+        throw new AutomationError("Collector lease or approved source changed.", 409);
+      }
+    }
     const publisherQuota = organizer && publisherId ? document(db, "settings", "publisher_quota_" + publisherId) : null;
     const publisherUse = publisherQuota ? await tx.get(publisherQuota) : null;
     const organizerUsed = publisherUse?.get("day") === day ? Number(publisherUse.get("count")) : 0;
-    if (items.length > limits.reportItems || globalUsed + items.length > limits.totalDaily ||
+    const batch = collector ? items.slice(0, Math.min(limits.reportItems, Math.max(0, limits.totalDaily - globalUsed))) : items;
+    if (!batch.length || (collector && collectorUsed >= collectorCap) ||
+        batch.length > limits.reportItems || globalUsed + batch.length > limits.totalDaily ||
         ((agent || organizer) && agentUsed + organizerUsed + items.length > limits.credentialDaily)) {
       throw new AutomationError("Daily draft submission limit reached.", 429);
     }
@@ -149,12 +177,18 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
     const seen = new Map(existing.filter(snapshot => snapshot.exists).map(snapshot => [snapshot.id, String(snapshot.get("owner"))]));
     const created: string[] = [];
     let duplicates = 0;
-    items.forEach(item => {
+    let examined = 0;
+    for (const item of batch) {
+      if (collector && collectorUsed + created.length >= collectorCap) break;
+      examined++;
       if (publisher) validatePublisherDraft(item, publisher);
+      if (collector && (item.copyright !== publisher?.reuse || item.kind !== (publisher.feedKind ?? "news"))) {
+        throw new AutomationError("Publisher reuse policy or category changed.", 409);
+      }
       const keys = fingerprints(item);
       if (keys.some(id => seen.has(id))) {
         duplicates++;
-        return;
+        continue;
       }
       const ref = db.collection(collections.drafts).doc();
       const record: DraftRecord = {
@@ -174,8 +208,9 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
         seen.set(key, ref.id);
       }
       created.push(ref.id);
-    });
-    tx.set(limitRef, { day, count: globalUsed + items.length });
+    }
+    tx.set(limitRef, { day, count: globalUsed + examined });
+    if (feedSettings) tx.update(feedSettings, { day, accepted: collectorUsed + created.length });
     if (publisherQuota) tx.set(publisherQuota, { day, count: organizerUsed + items.length });
     if (keyRef) tx.update(keyRef, { day, count: agentUsed + items.length, lastUsedAt: now });
     audit(db, tx, "report_submitted", actorId, { created, duplicates, origin, publisherId: publisherId ?? null }, now, limits.retentionDays);
@@ -323,10 +358,17 @@ export async function configureAutomation(db: Firestore, founder: string, input:
         (feedUrl && sourceHost(feedUrl) !== normalizedHost) || (ownerUid && !/^[A-Za-z0-9_-]{1,128}$/.test(ownerUid)) ||
         typeof input.enabled !== "boolean") throw new AutomationError("Check the feed domain, owner UID and reuse evidence.");
     const id = hash(normalizedHost);
-    const publisher: Publisher = { name, host: normalizedHost, feedUrl, ownerUid, enabled: input.enabled, reuse, rightsUrl };
+    const collectFeed = input.collectFeed === true;
+    const publisherCategory = publisherCategories.find(value => value === input.publisherCategory) ?? null;
+    const feedKind = automationKinds.find(value => value === input.feedKind) ?? "news";
+    if (collectFeed && (!feedUrl || !rightsUrl || reuse === "link_only" || !publisherCategory)) {
+      throw new AutomationError("Collection needs an official publisher category, feed URL and verified reuse evidence.");
+    }
+    const publisher: Publisher = { name, host: normalizedHost, feedUrl, ownerUid, enabled: input.enabled, reuse, rightsUrl,
+      collectFeed, publisherCategory, feedKind };
     await db.runTransaction(async tx => {
       const retention = limitsOf(await tx.get(settings)).retentionDays;
-      tx.set(document(db, "publishers", id), { ...publisher, updatedAt: now });
+      tx.set(document(db, "publishers", id), { ...publisher, updatedAt: now }, { merge: true });
       audit(db, tx, "publisher_updated", founder, { publisherId: id, enabled: publisher.enabled }, now, retention);
     });
     return { id };
@@ -351,11 +393,12 @@ export async function configureAutomation(db: Firestore, founder: string, input:
     });
     return { revoked: true };
   }
-  if (input.action !== "issue" || typeof input.label !== "string" ||
+  const scheduler = input.action === "issue_feed_scheduler";
+  if ((!scheduler && input.action !== "issue") || typeof input.label !== "string" ||
       !/^[\p{L}\p{N} ._-]{1,60}$/u.test(input.label.trim())) throw new AutomationError("Provide a short credential label.");
   const label = input.label.trim();
-  const origin = input.origin === undefined ? "antigravity" : machineOrigins.find(value => value === input.origin);
-  const publisherId = typeof input.publisherId === "string" && input.publisherId ? input.publisherId : null;
+  const origin = scheduler || input.origin === undefined ? "antigravity" : machineOrigins.find(value => value === input.origin);
+  const publisherId = !scheduler && typeof input.publisherId === "string" && input.publisherId ? input.publisherId : null;
   if (!origin || (origin !== "antigravity" && !publisherId)) throw new AutomationError("RSS and Atom credentials require an approved publisher.");
   const id = randomBytes(12).toString("hex");
   const body = "lsdraft_" + id + "_" + randomBytes(32).toString("hex");
@@ -365,8 +408,9 @@ export async function configureAutomation(db: Firestore, founder: string, input:
     const retention = limitsOf(await tx.get(settings)).retentionDays;
     const publisher = publisherId ? requirePublisher(await tx.get(document(db, "publishers", publisherId))) : null;
     if (origin !== "antigravity" && !publisher?.feedUrl) throw new AutomationError("Register the publisher's feed URL before issuing a feed credential.");
-    tx.create(document(db, "keys", id), { label, scope, origin, publisherId, digest: hash(token), createdAt: now, expiresAt, revokedAt: null });
-    audit(db, tx, "credential_issued", founder, { credentialId: id, origin, publisherId }, now, retention);
+    tx.create(document(db, "keys", id), { label, scope: scheduler ? feedSchedulerScope : scope,
+      origin: scheduler ? "scheduler" : origin, publisherId, digest: hash(token), createdAt: now, expiresAt, revokedAt: null });
+    audit(db, tx, "credential_issued", founder, { credentialId: id, origin: scheduler ? "scheduler" : origin, publisherId }, now, retention);
   });
   return { token, expiresAt };
 }
@@ -383,13 +427,14 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id || "") || !parseAutomationDate(date, "Queue cursor")) throw new AutomationError("Invalid queue cursor.");
     query = query.startAfter(date, id);
   }
-  const [page, logs, settings, keys, publishers] = await Promise.all([
+  const [page, logs, settings, keys, publishers, collection] = await Promise.all([
     query.get(),
     cursor ? null : db.collection(collections.logs).orderBy("at", "desc").limit(15).get(),
     !cursor ? document(db, "settings", "ingestion").get() : null,
     founder && !cursor ? db.collection(collections.keys).orderBy("createdAt", "desc").limit(30)
       .select("label", "scope", "origin", "publisherId", "expiresAt", "revokedAt", "lastUsedAt").get() : null,
     founder && !cursor ? db.collection(collections.publishers).orderBy("host").limit(40).get() : null,
+    founder && !cursor ? document(db, "settings", feedSettingsId).get() : null,
   ]);
   const items = page.docs.slice(0, pageSize).map(doc => {
     const item = doc.data() as DraftRecord;
@@ -405,6 +450,15 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
     limits: settings && founder ? limitsOf(settings) : undefined,
     credentials: keys?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
     publishers: publishers?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
+    feedCollection: collection ? {
+      enabled: collection.get("enabled") === true,
+      scheduled: collection.get("scheduled") === true,
+      dailyLimit: collection.get("dailyLimit") ?? defaultFeedLimits.dailyLimit,
+      sourceLimit: collection.get("sourceLimit") ?? defaultFeedLimits.sourceLimit,
+      itemsPerSource: collection.get("itemsPerSource") ?? defaultFeedLimits.itemsPerSource,
+      acceptedToday: collection.get("day") === now.slice(0, 10) ? collection.get("accepted") : 0,
+      lastRun: collection.get("lastRun") ?? null,
+    } : undefined,
   };
 }
 

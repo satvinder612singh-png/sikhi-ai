@@ -1,0 +1,26 @@
+name: Daily Sikh Publisher Feed Collection
+
+on:
+  schedule:
+    - cron: "23 8 * * *"
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: production-feed-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: vars.LEARNSIKHI_FEED_COLLECTION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      SCHEDULER_TOKEN: ${{ secrets.LEARNSIKHI_FEED_SCHEDULER_TOKEN }}
+    steps:
+      - name: Collect approved feeds into the editorial queue
+        run: |
+          test -n "$SCHEDULER_TOKEN"
+          curl --fail-with-body --silent --show-error --max-time 58 --request POST \
+            --header "Authorization: Bearer $SCHEDULER_TOKEN" \
+            https://learnsikhi.com/api/automation/collect
