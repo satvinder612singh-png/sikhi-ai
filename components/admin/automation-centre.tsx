@@ -14,6 +14,7 @@ type Publisher = { id: string; name: string; host: string; feedUrl: string | nul
 type Credential = { id: string; label: string; origin?: string; expiresAt: string; revokedAt: string | null; lastUsedAt?: string };
 type Queue = {
   items: Draft[]; next: string | null; enabled?: boolean; credentials?: Credential[];
+  scheduledPublishingEnabled?: boolean;
   publishers?: Publisher[]; limits?: AutomationLimits;
   logs?: { id: string; action: string; actor: string; at: string; draftId?: string; duplicates?: number; created?: string[]; credentialId?: string }[];
 };
@@ -136,6 +137,12 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         <button className={button} disabled={busy || !queue} onClick={() => void run(
           { action: "set_enabled", enabled: !queue?.enabled }, queue?.enabled ? "Agent submissions disabled." : "Agent submissions enabled."
         )}>{queue?.enabled ? "Disable agent submissions" : "Enable agent submissions"}</button>
+        <button className={button + " ml-2"} disabled={busy || !queue} onClick={() => {
+          const enabled = !queue?.scheduledPublishingEnabled;
+          if (window.confirm(enabled ? "Enable scheduled publishing? Due scheduled items may appear publicly." : "Disable scheduled publishing? Scheduled items will leave the public feed.")) {
+            void run({ action: "set_scheduled_publishing", enabled }, enabled ? "Scheduled publishing enabled." : "Scheduled publishing disabled.");
+          }
+        }}>{queue?.scheduledPublishingEnabled ? "Disable scheduled publishing" : "Enable scheduled publishing"}</button>
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e: FormEvent<HTMLFormElement>) => {
           e.preventDefault();
           setToken("");
@@ -316,14 +323,14 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         {editable && !selected.sourceRequest && <div className="space-y-3">
           <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" checked={verified} disabled={isDirty || busy}
             onChange={e => setVerified(e.target.checked)} />I opened the original source and verified its final URL, publisher, dates, content and copyright status.</label>
-          <label className="block">Schedule in your local time<input className={field} type="datetime-local" value={schedule}
+          <label className="block">{queue?.scheduledPublishingEnabled ? "Schedule in your local time" : "Scheduled publication is disabled"}<input className={field} type="datetime-local" value={schedule} disabled={!queue?.scheduledPublishingEnabled}
             onChange={e => setSchedule(e.target.value)} /></label>
           <div className="flex flex-wrap gap-2">
             <button className={button} disabled={busy || !isDirty} onClick={() => void submitReview("edit")}>Save edits</button>
             <button className={button} disabled={busy || !canPublish} onClick={() => {
               if (window.confirm("Approve and publish this submission now?")) void submitReview("approve");
             }}>Approve and publish</button>
-            <button className={button} disabled={busy || !canPublish || !schedule} onClick={() => void submitReview("schedule")}>Schedule publication</button>
+            <button className={button} disabled={busy || !canPublish || !schedule || !queue?.scheduledPublishingEnabled} onClick={() => void submitReview("schedule")}>Schedule publication</button>
           </div>
         </div>}
         {(editable || cancellable) && !selected.sourceRequest && <button className={button} disabled={busy} onClick={() => {

@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     if (input.action === "request_source_change") {
       return automationResponse(await requestAutomationSourceChange(db, uid, true, input), 201);
     }
-    if (["issue", "revoke", "set_enabled", "set_limits", "save_publisher"].includes(String(input.action))) {
+    if (["issue", "revoke", "set_enabled", "set_scheduled_publishing", "set_limits", "save_publisher"].includes(String(input.action))) {
       if (!founder) throw new AutomationError("Only the Founder can manage automation credentials and ingestion.", 403);
       return automationResponse(await configureAutomation(db, uid, input));
     }

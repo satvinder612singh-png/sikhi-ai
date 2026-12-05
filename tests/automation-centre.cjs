@@ -215,6 +215,9 @@ async function run() {
     "\n- attribution: Archive\n- copyright: public_domain\n\nAn archived historical resource.";
   const imported = await request(studio, 201, editor, { action: "import", report: markdown });
   const future = new Date(Date.now() + 720000).toISOString();
+  await request(studio, 409, editor, { action: "schedule", id: imported.created[0], revision: 1, sourceVerified: true, publishAt: future });
+  await request(studio, 403, editor, { action: "set_scheduled_publishing", enabled: true });
+  await request(studio, 200, founder, { action: "set_scheduled_publishing", enabled: true });
   await request(studio, 200, editor, { action: "schedule", id: imported.created[0], revision: 1, sourceVerified: true, publishAt: future });
   await visible(imported.created[0], false);
   await request(studio, 200, editor, { action: "reject", id: imported.created[0], revision: 2 });

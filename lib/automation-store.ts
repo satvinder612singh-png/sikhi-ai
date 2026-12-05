@@ -240,6 +240,9 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
         throw new AutomationError("Confirm the original source and record a copyright decision before publication.");
       }
       const publishAt = action === "schedule" ? parseAutomationDate(input.publishAt, "Publication schedule") : now;
+      if (action === "schedule" && settings.get("scheduledPublishingEnabled") !== true) {
+        throw new AutomationError("Scheduled publication is disabled.", 409);
+      }
       if (!publishAt || (action === "schedule" && publishAt <= now)) throw new AutomationError("Schedule a future publication time.");
       if (automationExpired(item, publishAt)) throw new AutomationError("Expired events cannot be published.");
       next.state = action === "schedule" ? "scheduled" : "approved";
@@ -283,6 +286,15 @@ export async function requestAutomationSourceChange(db: Firestore, actor: string
 export async function configureAutomation(db: Firestore, founder: string, input: Record<string, unknown>) {
   const now = new Date().toISOString();
   const settings = document(db, "settings", "ingestion");
+  if (input.action === "set_scheduled_publishing" && typeof input.enabled === "boolean") {
+    const enabled = input.enabled;
+    await db.runTransaction(async tx => {
+      const retention = limitsOf(await tx.get(settings)).retentionDays;
+      tx.set(settings, { scheduledPublishingEnabled: enabled, changedAt: now }, { merge: true });
+      audit(db, tx, enabled ? "scheduled_publishing_enabled" : "scheduled_publishing_disabled", founder, {}, now, retention);
+    });
+    return { scheduledPublishingEnabled: enabled };
+  }
   if (input.action === "set_limits") {
     const { reportItems, credentialDaily, totalDaily, retentionDays } = input;
     for (const [value, max] of [[reportItems, 10], [credentialDaily, 100], [totalDaily, 300], [retentionDays, 730]]) {
@@ -374,7 +386,7 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
   const [page, logs, settings, keys, publishers] = await Promise.all([
     query.get(),
     cursor ? null : db.collection(collections.logs).orderBy("at", "desc").limit(15).get(),
-    founder && !cursor ? document(db, "settings", "ingestion").get() : null,
+    !cursor ? document(db, "settings", "ingestion").get() : null,
     founder && !cursor ? db.collection(collections.keys).orderBy("createdAt", "desc").limit(30)
       .select("label", "scope", "origin", "publisherId", "expiresAt", "revokedAt", "lastUsedAt").get() : null,
     founder && !cursor ? db.collection(collections.publishers).orderBy("host").limit(40).get() : null,
@@ -388,21 +400,24 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
     items,
     next: page.size > pageSize && last ? last.createdAt + "|" + last.id : null,
     logs: logs?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
-    enabled: settings ? settings.get("enabled") === true : undefined,
-    limits: settings ? limitsOf(settings) : undefined,
+    enabled: settings && founder ? settings.get("enabled") === true : undefined,
+    scheduledPublishingEnabled: settings ? settings.get("scheduledPublishingEnabled") === true : undefined,
+    limits: settings && founder ? limitsOf(settings) : undefined,
     credentials: keys?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
     publishers: publishers?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
   };
 }
 
 export async function listPublishedAutomation(db: Firestore, now = new Date().toISOString()) {
-  const snapshot = await db.collection(collections.drafts)
+  const [settings, snapshot] = await Promise.all([document(db, "settings", "ingestion").get(), db.collection(collections.drafts)
     .where("publishAt", "<=", now).orderBy("publishAt", "desc").limit(35)
     .select("kind", "title", "summary", "attribution", "sourceUrl", "sourcePublishedAt", "eventStartsAt",
-      "eventEndsAt", "copyright", "publishAt", "verifiedAt", "state").get();
+      "eventEndsAt", "copyright", "publishAt", "verifiedAt", "state").get()]);
+  const scheduledPublishing = settings.get("scheduledPublishingEnabled") === true;
   return snapshot.docs.flatMap(doc => {
     const item = doc.data() as DraftRecord;
-    if (!item.verifiedAt || (item.state !== "approved" && item.state !== "scheduled") || automationExpired(item, now)) return [];
+    if (!item.verifiedAt || (item.state !== "approved" && !(scheduledPublishing && item.state === "scheduled")) ||
+        automationExpired(item, now)) return [];
     return [{
       id: doc.id, kind: item.kind, title: item.title, summary: item.summary, attribution: item.attribution,
       sourceUrl: item.sourceUrl, sourcePublishedAt: item.sourcePublishedAt, copyright: item.copyright,
