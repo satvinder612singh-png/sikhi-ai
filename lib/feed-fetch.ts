@@ -18,9 +18,11 @@ export function publicFeedAddress(address: string): boolean {
 export const maxFeedBytes = 256 * 1024;
 const feedType = /^(?:application\/(?:rss\+xml|atom\+xml|rdf\+xml|xml)|text\/xml)(?:\s*;|$)/i;
 
-export async function fetchPublisherFeed(feed: string, allowedHost: string): Promise<string> {
+export async function fetchPublisherFeed(feed: string, allowedHost: string, approvedFeedBurner = false): Promise<string> {
   const url = new URL(directSource(feed));
-  if (sourceHost(url.href) !== allowedHost) throw new AutomationError("Feed domain does not match the publisher.");
+  if (sourceHost(url.href) !== allowedHost && !(approvedFeedBurner && url.hostname === "feeds.feedburner.com")) {
+    throw new AutomationError("Feed domain does not match the publisher.");
+  }
   const resolver = new Resolver({ timeout: 1800, tries: 1 });
   const answers = await resolver.resolve4(url.hostname).catch(() => {
     throw new AutomationError("Feed DNS lookup failed.", 502);

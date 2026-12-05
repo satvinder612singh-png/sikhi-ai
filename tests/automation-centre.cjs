@@ -60,11 +60,11 @@ async function checkPublisherIntake(founder, editor, member) {
   await db.collection("profiles").doc(other.uid).update({ role: "verified_organizer" });
   const config = {
     action: "save_publisher", name: "Approved Gurdwara", host: "publisher.org",
-    ownerUid: organizer.uid, feedUrl: "https://publisher.org/feed.xml", reuse: "link_only", enabled: true,
+    ownerUid: organizer.uid, feedUrl: "https://publisher.org/feed.xml", rightsUrl: "https://publisher.org/rights", reuse: "permission_granted", enabled: true,
   };
   await request(studio, 403, editor, config);
   await request(studio, 400, founder, { ...config, feedUrl: "https://other.org/feed.xml" });
-  await request(studio, 400, founder, { ...config, reuse: "permission_granted" });
+  await request(studio, 400, founder, { ...config, rightsUrl: null });
   const publisher = await request(studio, 200, founder, config);
   assert.equal((await request(studio, 200, editor)).publishers, undefined);
   await request(studio, 400, founder, { action: "issue", label: "RSS", origin: "rss" });
@@ -77,7 +77,7 @@ async function checkPublisherIntake(founder, editor, member) {
   await request(publisherIngress, 403, other, submission);
   await request(publisherIngress, 403, unverified, submission);
   await request(ingress, 400, rss, { items: [{ ...item, sourceUrl: "https://another.org/story" }] });
-  await request(ingress, 400, rss, { items: [{ ...item, copyright: "permission_granted" }] });
+  await request(ingress, 400, rss, { items: [{ ...item, copyright: "public_domain" }] });
   await request(ingress, 201, rss, { items: [item] });
   assert.equal((await request(ingress, 200, atom, { items: [item] })).duplicates, 1);
   assert.equal((await request(publisherIngress, 201, organizer, submission)).duplicates, 1);
@@ -145,6 +145,8 @@ async function checkFeedCollector(founder, editor, member) {
     enabled: true, collectFeed: true, publisherCategory, feedKind: "news",
     feedUrl: "https://" + host + ".sikh-qa.org/feed",
     rightsUrl: "https://" + host + ".sikh-qa.org/reuse", reuse: "permission_granted",
+    feedPermissions: { factualMetadata: true, headlines: true, excerpts: true, photographs: false, flyers: false,
+      fullSyndication: false, contact: "publisher@sikh-qa.org", expiresAt: null, deliveryEvidenceUrl: null },
   });
   await request(studio, 400, founder, { ...publisher("unlicensed", "community"), reuse: "link_only" });
   const registered = {};
@@ -196,6 +198,77 @@ async function checkFeedCollector(founder, editor, member) {
   await request(studio, 400, editor, { action: "approve", id: reviewed.id, revision: 1 });
   await request(studio, 200, editor, { action: "approve", id: reviewed.id, revision: 1, sourceVerified: true });
   return reviewed.id;
+}
+
+async function checkGranularFeedPermissions(founder, editor) {
+  const directory = await db.collection("automation_publishers").where("collectFeed", "==", true).get();
+  for (const source of directory.docs) await source.ref.update({ collectFeed: false });
+  const basePolicy = {
+    factualMetadata: false, headlines: false, excerpts: false, photographs: false, flyers: false, fullSyndication: false,
+    contact: "permissions@sikh-qa.org", expiresAt: null, deliveryEvidenceUrl: null,
+  };
+  const publisher = {
+    action: "save_publisher", name: "Discovery fixture publisher", host: "discovery.sikh-qa.org",
+    enabled: true, collectFeed: true, publisherCategory: "education", feedKind: "news",
+    feedUrl: "https://discovery.sikh-qa.org/feed", rightsUrl: "https://discovery.sikh-qa.org/permission", reuse: "link_only",
+  };
+  await request(studio, 400, founder, publisher);
+  await request(studio, 400, founder, { ...publisher, feedPermissions: { ...basePolicy, expiresAt: "2020-01-01T00:00:00Z" } });
+  await request(studio, 400, founder, { ...publisher, feedPermissions: { ...basePolicy, headlines: true } });
+  await request(studio, 400, founder, { ...publisher, feedUrl: "https://feeds.feedburner.com/local-fixture", feedPermissions: basePolicy });
+  await request(studio, 400, founder, { ...publisher, feedUrl: "https://unexpected.org/feed",
+    feedPermissions: { ...basePolicy, deliveryEvidenceUrl: "https://discovery.sikh-qa.org/feeds" } });
+  await request(studio, 200, founder, { ...publisher, feedUrl: "https://feeds.feedburner.com/local-fixture",
+    feedPermissions: { ...basePolicy, deliveryEvidenceUrl: "https://discovery.sikh-qa.org/feeds" } });
+  const saved = await request(studio, 200, founder, { ...publisher, feedPermissions: basePolicy });
+  const runtime = db.collection("automation_settings").doc("feed_collector");
+  const fetchNow = async () => {
+    await runtime.update({ lastStartedAt: 0 });
+    return request(studio, 200, founder, { action: "collect_feeds" });
+  };
+  async function dataFor(edition) {
+    const hits = await db.collection("automation_drafts").where("sourceUrl", "==", "https://discovery.sikh-qa.org/story-" + edition).get();
+    assert.equal(hits.size, 1);
+    return hits.docs[0].data();
+  }
+  assert.equal((await fetchNow()).accepted, 1);
+  const item = await dataFor("one");
+  const raw = JSON.stringify(item);
+  for (const disallowed of ["headline canary", "description canary", "syndication canary", "photo.jpg", "event.pdf"]) {
+    assert.ok(!raw.includes(disallowed), "Disallowed material persisted: " + disallowed);
+  }
+  assert.equal(item.attribution, publisher.name);
+  assert.equal(item.title, "");
+  assert.equal(item.summary, "");
+  assert.equal(item.sourcePublishedAt, null);
+  assert.equal((await db.collection("automation_fingerprints").where("owner", "==", item.id).get()).size, 1);
+  assert.equal((await fetchNow()).duplicates, 1);
+  await request(studio, 400, editor, { action: "approve", id: item.id, revision: 1, sourceVerified: true });
+  await visible(item.id, false);
+  const own = { kind: "news", title: "Editor's description of a community announcement", summary: "Editors confirmed the organisation posted an announcement.",
+    sourceUrl: item.sourceUrl, attribution: publisher.name, copyright: "link_only" };
+  await request(studio, 200, editor, { action: "edit", id: item.id, revision: 1, draft: own });
+  await request(studio, 200, editor, { action: "approve", id: item.id, revision: 2, sourceVerified: true });
+
+  const flags = { ...basePolicy, excerpts: true, photographs: true, fullSyndication: true, factualMetadata: true };
+  await request(studio, 200, founder, { ...publisher, reuse: "permission_granted", feedPermissions: flags,
+    feedUrl: publisher.feedUrl + "?edition=two" });
+  assert.equal((await fetchNow()).accepted, 1);
+  const limited = await dataFor("two");
+  assert.equal(limited.title, "");
+  assert.match(limited.summary, /^Discovery description canary learn more/);
+  assert.ok(!limited.summary.includes("https://"));
+  assert.match(limited.feedMaterial.photographUrl, /photo\.jpg$/);
+  assert.equal(limited.feedMaterial.flyerUrl, undefined);
+  assert.match(limited.feedMaterial.syndicationText, /Full syndication canary/);
+  assert.equal(limited.sourcePublishedAt, "2026-12-03T08:00:00.000Z");
+  await db.collection("automation_publishers").doc(saved.id).update({ "feedPermissions.expiresAt": "2020-01-01T00:00:00Z" });
+  const withheld = (await request(studio, 200, editor)).items.find(row => row.id === limited.id);
+  assert.equal(withheld.permissionUnavailable, true);
+  assert.equal(withheld.summary, "");
+  assert.equal(withheld.feedMaterial, undefined);
+  await request(studio, 409, editor, { action: "approve", id: limited.id, revision: 1, sourceVerified: true });
+  assert.equal((await fetchNow()).checked, 0);
 }
 
 async function run() {
@@ -324,6 +397,7 @@ async function run() {
   await db.collection("profiles").doc(editor.uid).update({ role: "page_editor" });
   await checkPublisherIntake(founder, editor, member);
   const approvedFeedId = await checkFeedCollector(founder, editor, member);
+  await checkGranularFeedPermissions(founder, editor);
 
   const timeout = Date.now() + 40000;
   for (;;) {

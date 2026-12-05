@@ -6,6 +6,8 @@ import { AutomationError, automationExpired, automationKinds, automationText, co
   type AutomationDraft, type AutomationLimits, type DraftOrigin } from "@/lib/automation-input";
 import { defaultFeedLimits, feedDailyHardCap, feedSchedulerScope, feedSettingsId, publisherCategories,
   type PublisherCategory } from "@/lib/feed-collector-config";
+import { allowsFeedDelivery, feedPermissionActive, feedPermissionFields, feedPermissionVersion, parseFeedPermissions,
+  projectFeedDraft, type FeedDraft, type FeedPermissions } from "@/lib/feed-permissions";
 
 const scope = "automation:drafts:create";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -23,7 +25,7 @@ export function canReviewAutomation(auth: VerifiedUserWithRole): boolean {
     (auth.isAdmin || auth.role === "sevadar" || auth.isPageEditor));
 }
 
-export type FeedActor = { collector: string; runId: string; publisherId: string; origin: "rss" | "atom"; feedUrl: string; schedulerToken?: string };
+export type FeedActor = { collector: string; runId: string; publisherId: string; origin: "rss" | "atom"; feedUrl: string; permissionVersion: string; schedulerToken?: string };
 type Actor = { editor: string; origin?: "manual" | "markdown" | "json" } |
   { organizer: string; publisherId: string } | { token: string } | FeedActor;
 export type Publisher = {
@@ -37,9 +39,10 @@ export type Publisher = {
   collectFeed?: boolean;
   publisherCategory?: PublisherCategory | null;
   feedKind?: AutomationDraft["kind"];
+  feedPermissions?: FeedPermissions | null;
 };
 type SourceRequest = { kind: "correction" | "removal"; reason: string; requestedAt: string; requestedBy: string };
-type DraftRecord = AutomationDraft & {
+type DraftRecord = FeedDraft & {
   id: string;
   state: "pending" | "approved" | "scheduled" | "rejected";
   revision: number;
@@ -53,6 +56,8 @@ type DraftRecord = AutomationDraft & {
   sourceRequest?: SourceRequest;
   needsSourceReview?: boolean;
   retentionEligibleAt?: Timestamp;
+  permissionVersion?: string;
+  permissionExpiresAt?: string | null;
 };
 type Fingerprint = { key: string; owner: string };
 
@@ -61,7 +66,19 @@ function fingerprints(item: AutomationDraft): string[] {
   const normalizedUrl = source.hostname.replace(/^www\./, "") + source.pathname.replace(/\/+$/, "") + source.search;
   const headline = item.title.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").trim();
   const occurrence = item.eventStartsAt?.slice(0, 10) || "";
-  return [hash("url:" + normalizedUrl), hash([item.kind, headline, occurrence].join(":"))];
+  return [hash("url:" + normalizedUrl), ...(headline ? [hash([item.kind, headline, occurrence].join(":"))] : [])];
+}
+
+function hasCurrentPermission(item: Pick<DraftRecord, "permissionVersion">, publisher: Publisher | undefined, at: string) {
+  return !item.permissionVersion || Boolean(publisher?.enabled && feedPermissionActive(publisher, at) &&
+    item.permissionVersion === feedPermissionVersion(publisher));
+}
+
+async function relevantPublishers(db: Firestore, items: DraftRecord[]) {
+  const ids = [...new Set(items.flatMap(item => item.permissionVersion && item.provenance ? [item.provenance.publisherId] : []))];
+  if (!ids.length) return new Map<string, Publisher>();
+  const snapshots = await db.getAll(...ids.map(id => document(db, "publishers", id)));
+  return new Map(snapshots.flatMap(snap => snap.exists ? [[snap.id, snap.data() as Publisher] as const] : []));
 }
 
 function credentialTag(value: string): string {
@@ -129,7 +146,7 @@ export async function verifyFeedScheduler(db: Firestore, tx: Transaction, token:
   return "credential:" + id;
 }
 
-export async function submitAutomationDrafts(db: Firestore, items: AutomationDraft[], actor: Actor) {
+export async function submitAutomationDrafts(db: Firestore, items: FeedDraft[], actor: Actor) {
   const now = new Date().toISOString();
   const day = now.slice(0, 10);
   const agent = "token" in actor ? credential(actor.token) : null;
@@ -140,7 +157,6 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
   const switchRef = document(db, "settings", "ingestion");
   const keyRef = agent ? document(db, "keys", agent.id) : null;
   const feedSettings = collector ? document(db, "settings", feedSettingsId) : null;
-  const claims = new Map(items.flatMap(item => fingerprints(item)).map(key => [key, document(db, "claims", key)]));
   return db.runTransaction(async tx => {
     const keyData = agent && keyRef ? verifyCredential(await tx.get(keyRef), agent.digest, now) : null;
     const [limit, settings] = await Promise.all([tx.get(limitRef), tx.get(switchRef)]);
@@ -155,24 +171,38 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
     const collection = feedSettings ? (await tx.get(feedSettings)).data() : null;
     const collectorUsed = collection?.day === day ? Number(collection.accepted) : 0;
     const collectorCap = Math.min(feedDailyHardCap, Number(collection?.dailyLimit ?? defaultFeedLimits.dailyLimit));
+    const version = publisher && feedPermissionVersion(publisher);
+    if (publisher?.feedPermissions && !feedPermissionActive(publisher, now)) {
+      throw new AutomationError("Publisher permissions are expired or incomplete.", 403);
+    }
     if (collector) {
       if (collector.schedulerToken) await verifyFeedScheduler(db, tx, collector.schedulerToken, now);
       if (!collection?.enabled || (collector.schedulerToken && !collection.scheduled) ||
           collection.runId !== collector.runId || Number(collection.leaseUntil) <= Date.now() ||
-          !publisher?.collectFeed || !publisher.publisherCategory || !publisher.rightsUrl ||
-          publisher.reuse === "link_only" || publisher.feedUrl !== collector.feedUrl) {
+          !publisher?.collectFeed || !publisher.publisherCategory || !allowsFeedDelivery(publisher) ||
+          !version || version !== collector.permissionVersion || publisher.feedUrl !== collector.feedUrl) {
         throw new AutomationError("Collector lease or approved source changed.", 409);
       }
     }
     const publisherQuota = organizer && publisherId ? document(db, "settings", "publisher_quota_" + publisherId) : null;
     const publisherUse = publisherQuota ? await tx.get(publisherQuota) : null;
     const organizerUsed = publisherUse?.get("day") === day ? Number(publisherUse.get("count")) : 0;
-    const batch = collector ? items.slice(0, Math.min(limits.reportItems, Math.max(0, limits.totalDaily - globalUsed))) : items;
+    const batch = (collector ? items.slice(0, Math.min(limits.reportItems, Math.max(0, limits.totalDaily - globalUsed))) : items)
+      .map(item => {
+        if (!publisher) return item;
+        validatePublisherDraft(item, publisher);
+        if (collector && (item.copyright !== publisher.reuse || item.kind !== (publisher.feedKind ?? "news"))) {
+          throw new AutomationError("Publisher reuse policy or category changed.", 409);
+        }
+        if (!publisher.feedPermissions && publisher.reuse !== "link_only") return item;
+        return { ...projectFeedDraft(item, publisher.feedPermissions ?? undefined), attribution: publisher.name };
+      });
     if (!batch.length || (collector && collectorUsed >= collectorCap) ||
         batch.length > limits.reportItems || globalUsed + batch.length > limits.totalDaily ||
         ((agent || organizer) && agentUsed + organizerUsed + items.length > limits.credentialDaily)) {
       throw new AutomationError("Daily draft submission limit reached.", 429);
     }
+    const claims = new Map(batch.flatMap(item => fingerprints(item)).map(key => [key, document(db, "claims", key)]));
     const existing = await tx.getAll(...claims.values());
     const seen = new Map(existing.filter(snapshot => snapshot.exists).map(snapshot => [snapshot.id, String(snapshot.get("owner"))]));
     const created: string[] = [];
@@ -181,10 +211,6 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
     for (const item of batch) {
       if (collector && collectorUsed + created.length >= collectorCap) break;
       examined++;
-      if (publisher) validatePublisherDraft(item, publisher);
-      if (collector && (item.copyright !== publisher?.reuse || item.kind !== (publisher.feedKind ?? "news"))) {
-        throw new AutomationError("Publisher reuse policy or category changed.", 409);
-      }
       const keys = fingerprints(item);
       if (keys.some(id => seen.has(id))) {
         duplicates++;
@@ -201,6 +227,10 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
           publisherId, originalSourceUrl: item.sourceUrl, originalAttribution: item.attribution,
           reuse: publisher.reuse, rightsUrl: publisher.rightsUrl,
         };
+      }
+      if (version) {
+        record.permissionVersion = version;
+        record.permissionExpiresAt = publisher?.feedPermissions?.expiresAt ?? null;
       }
       tx.create(ref, record);
       for (const key of keys) {
@@ -243,6 +273,14 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
     const publisher = item.provenance && (changes || action === "schedule" || action === "approve")
       ? requirePublisher(await tx.get(document(db, "publishers", item.provenance.publisherId))) : null;
     if (publisher) {
+      if (!hasCurrentPermission(item, publisher, now)) {
+        if (!changes || input.rewriteConfirmed !== true || !feedPermissionActive(publisher, now)) {
+          throw new AutomationError("Publisher permissions expired or changed. Renew them and replace the imported text with your own writing.", 409);
+        }
+        next.permissionVersion = feedPermissionVersion(publisher)!;
+        next.permissionExpiresAt = publisher.feedPermissions?.expiresAt ?? null;
+        delete next.feedMaterial;
+      }
       validatePublisherDraft(changes || item, publisher);
       if (next.provenance) next.provenance = { ...next.provenance, reuse: publisher.reuse, rightsUrl: publisher.rightsUrl };
       next.attribution = publisher.name;
@@ -271,6 +309,9 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
       next.state = "rejected";
       delete next.publishAt;
     } else {
+      if (!item.title || !item.summary || (item.kind === "event" && !item.eventStartsAt)) {
+        throw new AutomationError("Write a title and factual summary and fill in required event dates before publication.");
+      }
       if (input.sourceVerified !== true || item.copyright === "unknown") {
         throw new AutomationError("Confirm the original source and record a copyright decision before publication.");
       }
@@ -279,6 +320,7 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
         throw new AutomationError("Scheduled publication is disabled.", 409);
       }
       if (!publishAt || (action === "schedule" && publishAt <= now)) throw new AutomationError("Schedule a future publication time.");
+      if (item.permissionExpiresAt && publishAt >= item.permissionExpiresAt) throw new AutomationError("Publication must precede permission expiry.");
       if (automationExpired(item, publishAt)) throw new AutomationError("Expired events cannot be published.");
       next.state = action === "schedule" ? "scheduled" : "approved";
       next.publishAt = publishAt;
@@ -289,7 +331,7 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
     tx.set(ref, next);
     audit(db, tx, String(action), editor, { draftId: id, revision: next.revision,
       ...(resolvesSource ? { sourceRequest: item.sourceRequest } : {}) }, now, limits.retentionDays);
-    return { ...next, expired: automationExpired(next, now) };
+    return { id, state: next.state, revision: next.revision };
   });
 }
 
@@ -355,17 +397,22 @@ export async function configureAutomation(db: Firestore, founder: string, input:
     const reuse = copyrightStatuses.find(value => value !== "unknown" && value === input.reuse);
     const ownerUid = input.ownerUid ? String(input.ownerUid).trim() : null;
     if (!reuse || reuse === "unknown" || (reuse !== "link_only" && !rightsUrl) ||
-        (feedUrl && sourceHost(feedUrl) !== normalizedHost) || (ownerUid && !/^[A-Za-z0-9_-]{1,128}$/.test(ownerUid)) ||
+        (ownerUid && !/^[A-Za-z0-9_-]{1,128}$/.test(ownerUid)) ||
         typeof input.enabled !== "boolean") throw new AutomationError("Check the feed domain, owner UID and reuse evidence.");
     const id = hash(normalizedHost);
     const collectFeed = input.collectFeed === true;
     const publisherCategory = publisherCategories.find(value => value === input.publisherCategory) ?? null;
     const feedKind = automationKinds.find(value => value === input.feedKind) ?? "news";
-    if (collectFeed && (!feedUrl || !rightsUrl || reuse === "link_only" || !publisherCategory)) {
-      throw new AutomationError("Collection needs an official publisher category, feed URL and verified reuse evidence.");
-    }
+    const feedPermissions = input.feedPermissions ? parseFeedPermissions(input.feedPermissions, normalizedHost) : null;
     const publisher: Publisher = { name, host: normalizedHost, feedUrl, ownerUid, enabled: input.enabled, reuse, rightsUrl,
-      collectFeed, publisherCategory, feedKind };
+      collectFeed, publisherCategory, feedKind, feedPermissions };
+    if ((feedUrl && !allowsFeedDelivery(publisher)) ||
+        (feedPermissions && reuse === "link_only" && feedPermissionFields.some(key => key !== "factualMetadata" && feedPermissions[key]))) {
+      throw new AutomationError("Feed delivery or selected reuse fields do not match the publisher's permission.");
+    }
+    if (collectFeed && (!publisherCategory || !feedUrl || !feedPermissionActive(publisher, now))) {
+      throw new AutomationError("Collection needs an official category, feed URL, current permission evidence and a permissions contact.");
+    }
     await db.runTransaction(async tx => {
       const retention = limitsOf(await tx.get(settings)).retentionDays;
       tx.set(document(db, "publishers", id), { ...publisher, updatedAt: now }, { merge: true });
@@ -436,9 +483,13 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
     founder && !cursor ? db.collection(collections.publishers).orderBy("host").limit(40).get() : null,
     founder && !cursor ? document(db, "settings", feedSettingsId).get() : null,
   ]);
-  const items = page.docs.slice(0, pageSize).map(doc => {
-    const item = doc.data() as DraftRecord;
-    return { ...item, expired: automationExpired(item, now) };
+  const records = page.docs.slice(0, pageSize).map(doc => doc.data() as DraftRecord);
+  const directory = await relevantPublishers(db, records);
+  const items = records.map(item => {
+    const permissionUnavailable = !hasCurrentPermission(item, directory.get(item.provenance?.publisherId || ""), now);
+    if (!permissionUnavailable) return { ...item, expired: automationExpired(item, now), permissionUnavailable };
+    const { feedMaterial: _withheld, ...remaining } = item;
+    return { ...remaining, ...projectFeedDraft(item), expired: automationExpired(item, now), permissionUnavailable };
   });
   const last = items.at(-1);
   return {
@@ -466,7 +517,7 @@ export async function listPublishedAutomation(db: Firestore, now = new Date().to
   const [settings, snapshot] = await Promise.all([document(db, "settings", "ingestion").get(), db.collection(collections.drafts)
     .where("publishAt", "<=", now).orderBy("publishAt", "desc").limit(35)
     .select("kind", "title", "summary", "attribution", "sourceUrl", "sourcePublishedAt", "eventStartsAt",
-      "eventEndsAt", "copyright", "publishAt", "verifiedAt", "state").get()]);
+      "eventEndsAt", "copyright", "publishAt", "verifiedAt", "state", "provenance.publisherId", "permissionVersion", "permissionExpiresAt").get()]);
   const scheduledPublishing = settings.get("scheduledPublishingEnabled") === true;
   return snapshot.docs.flatMap(doc => {
     const item = doc.data() as DraftRecord;
@@ -476,6 +527,16 @@ export async function listPublishedAutomation(db: Firestore, now = new Date().to
       id: doc.id, kind: item.kind, title: item.title, summary: item.summary, attribution: item.attribution,
       sourceUrl: item.sourceUrl, sourcePublishedAt: item.sourcePublishedAt, copyright: item.copyright,
       eventStartsAt: item.eventStartsAt, eventEndsAt: item.eventEndsAt, publishAt: item.publishAt!,
+      permissionExpiresAt: item.permissionExpiresAt ?? null, permissionVersion: item.permissionVersion,
+      publisherId: item.provenance?.publisherId,
     }];
   });
+}
+
+export async function filterPublishedFeedPermissions(db: Firestore, items: Awaited<ReturnType<typeof listPublishedAutomation>>, now: string) {
+  const ids = [...new Set(items.flatMap(item => item.permissionVersion && item.publisherId ? [item.publisherId] : []))];
+  if (!ids.length) return items.filter(item => !item.permissionVersion);
+  const snapshots = await db.getAll(...ids.map(id => document(db, "publishers", id)));
+  const publishers = new Map(snapshots.map(snapshot => [snapshot.id, snapshot.data() as Publisher | undefined]));
+  return items.filter(item => hasCurrentPermission(item, publishers.get(item.publisherId || ""), now));
 }
