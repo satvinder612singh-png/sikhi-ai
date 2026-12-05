@@ -2,9 +2,11 @@ import { getSafeAdminDb, getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import { automationFailure, automationJson, automationResponse } from "@/lib/automation-http";
 import { AutomationError, parseAutomationDraft, parseAutomationReport } from "@/lib/automation-input";
 import { automationQueue, canReviewAutomation, configureAutomation, requestAutomationSourceChange, reviewAutomationDraft, submitAutomationDrafts } from "@/lib/automation-store";
+import { collectPublisherFeeds, configureFeedCollection } from "@/lib/feed-collector";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 async function staff(req: Request) {
   // Require the Studio's Firebase bearer token; do not accept cookie-only mutations.
@@ -45,8 +47,11 @@ export async function POST(req: Request) {
     if (input.action === "request_source_change") {
       return automationResponse(await requestAutomationSourceChange(db, uid, true, input), 201);
     }
-    if (["issue", "revoke", "set_enabled", "set_scheduled_publishing", "set_limits", "save_publisher"].includes(String(input.action))) {
+    if (["collect_feeds", "configure_feed_collection", "issue_feed_scheduler", "issue", "revoke", "set_enabled",
+      "set_scheduled_publishing", "set_limits", "save_publisher"].includes(String(input.action))) {
       if (!founder) throw new AutomationError("Only the Founder can manage automation credentials and ingestion.", 403);
+      if (input.action === "collect_feeds") return automationResponse(await collectPublisherFeeds(db, { founder: uid }));
+      if (input.action === "configure_feed_collection") return automationResponse(await configureFeedCollection(db, uid, input));
       return automationResponse(await configureAutomation(db, uid, input));
     }
     return automationResponse(await reviewAutomationDraft(db, uid, input));

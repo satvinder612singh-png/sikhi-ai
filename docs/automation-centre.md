@@ -34,7 +34,19 @@ Register an approved publisher in Admin Studio with its official domain and name
 
 An Antigravity credential may be used for general intake or bound to a publisher. RSS and Atom credentials must be bound to an enabled publisher with a feed URL on its official domain. Channel and publisher identity come from the credential record, and the submitted direct item URL must match that publisher domain. The same draft JSON accepts entries mapped from a future RSS or Atom collector. The queue preserves the submitted attribution and URL in provenance and uses the directory's official name for public attribution.
 
-This PR adds no feed fetcher, XML parsing, polling jobs, or AI integration. A future collector can use a deterministic parser, bounded collection limits and the draft endpoint. Any fetcher should pin requests to registered feed URLs, validate public DNS and connection destinations including redirects, and enforce response size and time limits before parsing. Keep wire formats and collection schedules outside the draft store.
+### Collect feeds in Automation Centre
+
+Use Approved publishers and collection limits to record the official domain, source type, feed URL, draft category, and evidence of licensed or public-domain reuse. Read the terms and confirm that they cover the feed summary before opting the publisher into collection. No publishers are pre-enrolled. Link-only publishers and entries on third-party domains are excluded from collection. The existing manual and API draft intake remains available.
+
+Enable agent submissions and feed collection, then run **Fetch Now**. It uses the same collection engine and budget as scheduled runs. Both start with a combined cap of ten new drafts per UTC day, which the Founder can lower. The Founder can also set the number of sources per run and candidate entries per source. The collector checks the least recently checked eligible publishers first and uses official publisher type to break ties. It reads bounded RSS or Atom XML, maps entries to the shared draft format, skips expired events, and uses the existing cross-source duplicate checks. All resulting entries are unpublished and require editorial verification and a human publication decision.
+
+The RSS and Atom collection panel shows the last run and per-source health, including errors, skipped entries and duplicate counts. URLs must be direct HTTPS resources. The fetcher pins the connection to a verified public IPv4 address and rejects redirects, unsupported encodings, oversized responses, and XML entity declarations. It reads no article pages or linked media. Some publishers use redirecting, IPv6-only, compressed-only, or non-UTF-8 feeds. Confirm a compatible official feed URL with the publisher or use manual intake.
+
+### Enable the daily schedule after deployment approval
+
+The GitHub workflow runs daily at 08:23 UTC when enabled. It starts disabled. After approving and deploying this release, the Founder can enable scheduled runs in Automation Centre, issue a scheduler credential, store it in the repository secret named LEARNSIKHI_FEED_SCHEDULER_TOKEN, and set the repository variable LEARNSIKHI_FEED_COLLECTION_ENABLED to true. GitHub Actions needs no Firebase credentials, source-code access, or publication permissions. Use workflow dispatch to check the scheduled trigger after setup. Each UTC day admits one scheduled run. Fetch Now can retry after the cooldown, with the same daily cap. Leave scheduled publishing off if the site should only use immediate human approval.
+
+Disable agent intake or feed collection to stop new collection runs. To stop the scheduled trigger independently, disable the scheduled setting, unset the GitHub variable, or revoke its credential. The scheduler returns counts only. GitHub scheduled runs may start late. No AI model or new paid service is used.
 
 ## Verified organisations and Gurdwaras
 

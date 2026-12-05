@@ -9,6 +9,7 @@ const base = "http://127.0.0.1:3195";
 const studio = "/api/admin/automation";
 const ingress = "/api/automation/drafts";
 const publisherIngress = "/api/automation/publisher";
+const collectorIngress = "/api/automation/collect";
 const feed = "/api/sikhi-news";
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, "127.0.0.1:9099");
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
@@ -123,6 +124,78 @@ async function checkPublisherIntake(founder, editor, member) {
 async function visible(id, expected) {
   const data = await request(feed, 200);
   assert.equal(data.items.some(item => item.id === "automation-" + id), expected);
+}
+
+async function checkFeedCollector(founder, editor, member) {
+  await request(studio, 200, founder, {
+    action: "set_limits", reportItems: 10, credentialDaily: 30, totalDaily: 150, retentionDays: 180,
+  });
+  const worker = await request(studio, 200, founder, { action: "issue_feed_scheduler", label: "Fixture collector" });
+  const schedulerId = worker.token.split("_")[1];
+  const draftKey = await request(studio, 200, founder, { action: "issue", label: "Fixture draft credential" });
+  for (const actor of [undefined, member, draftKey]) await request(collectorIngress, 401, actor, {});
+  await request(ingress, 401, worker, { items: [draft("scheduler-cannot-submit")] });
+  await request(studio, 401, worker, { action: "collect_feeds" });
+  await request(studio, 403, editor, { action: "collect_feeds" });
+  await request(studio, 403, editor, { action: "issue_feed_scheduler", label: "Not allowed" });
+  await request(collectorIngress, 503, worker, {});
+
+  const publisher = (host, publisherCategory) => ({
+    action: "save_publisher", name: "Fixture " + host, host: host + ".sikh-qa.org",
+    enabled: true, collectFeed: true, publisherCategory, feedKind: "news",
+    feedUrl: "https://" + host + ".sikh-qa.org/feed",
+    rightsUrl: "https://" + host + ".sikh-qa.org/reuse", reuse: "permission_granted",
+  });
+  await request(studio, 400, founder, { ...publisher("unlicensed", "community"), reuse: "link_only" });
+  const registered = {};
+  for (const [host, category] of [["rss", "sikh_publisher"], ["atom", "education"],
+    ["private", "gurdwara"], ["invalid", "gurdwara"], ["redirect", "gurdwara"]]) {
+    registered[host] = (await request(studio, 200, founder, publisher(host, category))).id;
+  }
+  const config = { action: "configure_feed_collection", enabled: true, scheduled: false, dailyLimit: 3, sourceLimit: 6, itemsPerSource: 10 };
+  await request(studio, 403, editor, config);
+  await request(studio, 400, founder, { ...config, dailyLimit: 11 });
+  await request(studio, 200, founder, config);
+  await request(collectorIngress, 503, worker, {});
+  const manual = await request(studio, 200, founder, { action: "collect_feeds" });
+  assert.equal(manual.accepted, 3, JSON.stringify(manual));
+  assert.equal(manual.acceptedToday, 3);
+  assert.equal((await request(studio, 200, founder, { action: "collect_feeds" })).skipped, true);
+  const runtime = db.collection("automation_settings").doc("feed_collector");
+  await runtime.update({ day: "2000-01-01", lastStartedAt: 0 });
+  await request(studio, 200, founder, { ...config, dailyLimit: 10, scheduled: true });
+  const scheduled = await request(collectorIngress, 200, worker, {});
+  assert.equal(scheduled.accepted, 10, JSON.stringify(scheduled));
+  assert.equal(scheduled.acceptedToday, 10);
+  assert.equal(scheduled.errors, 3);
+  assert.equal(scheduled.duplicates, 4);
+  await runtime.update({ accepted: 0, lastStartedAt: 0 });
+  assert.equal((await request(collectorIngress, 200, worker, {})).skipped, true, "Only one scheduled run per UTC day");
+  await runtime.update({ leaseUntil: Date.now() + 60_000 });
+  await request(studio, 409, founder, { action: "collect_feeds" });
+  await runtime.update({ leaseUntil: 0 });
+
+  const rows = await db.collection("automation_drafts").get();
+  const drafts = rows.docs.map(row => row.data()).filter(row => /^Feed (?:Education|Sangat)/.test(row.title));
+  assert.equal(drafts.length, 13);
+  assert.equal(drafts.filter(row => row.origin === "atom").length, 7);
+  assert.equal(drafts.filter(row => row.origin === "rss").length, 6);
+  assert.ok(drafts.every(row => row.state === "pending" && !row.verifiedAt && !row.publishAt && row.provenance.rightsUrl));
+  assert.ok(!rows.docs.some(row => /^Feed (?:injection|unsafe|cross-domain)/.test(row.get("title"))));
+  assert.equal((await request(feed, 200)).items.some(row => /^Feed (?:Education|Sangat)/.test(row.title)), false);
+  const queue = await request(studio, 200, founder);
+  const health = Object.fromEntries(queue.publishers.map(row => [row.id, row.feedHealth]));
+  assert.match(health[registered.private].message, /public IPv4/);
+  assert.match(health[registered.invalid].message, /XML failed validation/);
+  assert.match(health[registered.redirect].message, /redirected/);
+  assert.equal(health[registered.atom].status, "healthy");
+  assert.equal(health[registered.rss].skipped, 3);
+  await request(studio, 200, founder, { action: "revoke", id: schedulerId });
+  await request(collectorIngress, 401, worker, {});
+  const reviewed = drafts.find(row => row.origin === "atom");
+  await request(studio, 400, editor, { action: "approve", id: reviewed.id, revision: 1 });
+  await request(studio, 200, editor, { action: "approve", id: reviewed.id, revision: 1, sourceVerified: true });
+  return reviewed.id;
 }
 
 async function run() {
@@ -250,15 +323,18 @@ async function run() {
   assert.ok(!JSON.stringify(logs).includes(key.token));
   await db.collection("profiles").doc(editor.uid).update({ role: "page_editor" });
   await checkPublisherIntake(founder, editor, member);
+  const approvedFeedId = await checkFeedCollector(founder, editor, member);
 
   const timeout = Date.now() + 40000;
   for (;;) {
     const { items } = await request(feed, 200);
     const published = items.find(row => row.id === "automation-" + item.id);
-    if (published && items.some(row => row.id === "automation-" + scheduled.created[0])) {
+    if (published && items.some(row => row.id === "automation-" + scheduled.created[0]) &&
+        items.some(row => row.id === "automation-" + approvedFeedId)) {
       assert.equal(published.sourceUrl, original.sourceUrl);
       assert.equal(published.verifiedBy, undefined);
       assert.ok(!items.some(row => row.id === "automation-" + imported.created[0]));
+      assert.equal(items.filter(row => /^Feed (?:Education|Sangat)/.test(row.title)).length, 1);
       break;
     }
     assert.ok(Date.now() < timeout, "approved and scheduled items did not both appear publicly");
