@@ -91,7 +91,8 @@ async function automationNews(): Promise<SikhiNewsItem[]> {
     entries = await loadingAutomation;
   }
   const now = new Date().toISOString();
-  const permitted = await filterPublishedFeedPermissions(db, entries, now).catch(() => entries.filter(entry => !entry.permissionVersion));
+  const permitted = await filterPublishedFeedPermissions(db, entries, now).catch(() =>
+    entries.filter(entry => !entry.publisherId && !entry.permissionVersion));
   const categories: Record<PublishedAutomation[number]["kind"], SikhiNewsCategory> = {
     news: "Global Sangat", event: "Seva & Community", flyer: "Kirtan & Culture",
     research: "Youth & Education", history: "Punjab & Heritage",

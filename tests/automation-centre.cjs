@@ -398,13 +398,26 @@ async function run() {
   await checkPublisherIntake(founder, editor, member);
   const approvedFeedId = await checkFeedCollector(founder, editor, member);
   await checkGranularFeedPermissions(founder, editor);
+  const current = (await db.collection("automation_drafts").doc(approvedFeedId).get()).data();
+  const legacyPublisher = (await db.collection("automation_publishers").where("host", "==", "publisher.org").limit(1).get()).docs[0];
+  const legacy = db.collection("automation_drafts").doc();
+  const { permissionVersion: _version, permissionExpiresAt: _expiry, ...previousShape } = current;
+  const legacyUrl = "https://publisher.org/news/older-collector-fixture";
+  await legacy.set({
+    ...previousShape, id: legacy.id, title: "Previously collected editorial item", sourceUrl: legacyUrl,
+    provenance: {
+      publisherId: legacyPublisher.id, originalSourceUrl: legacyUrl, originalAttribution: legacyPublisher.get("name"),
+      reuse: legacyPublisher.get("reuse"), rightsUrl: legacyPublisher.get("rightsUrl"),
+    },
+  });
 
   const timeout = Date.now() + 40000;
   for (;;) {
     const { items } = await request(feed, 200);
     const published = items.find(row => row.id === "automation-" + item.id);
     if (published && items.some(row => row.id === "automation-" + scheduled.created[0]) &&
-        items.some(row => row.id === "automation-" + approvedFeedId)) {
+        items.some(row => row.id === "automation-" + approvedFeedId) &&
+        items.some(row => row.id === "automation-" + legacy.id)) {
       assert.equal(published.sourceUrl, original.sourceUrl);
       assert.equal(published.verifiedBy, undefined);
       assert.ok(!items.some(row => row.id === "automation-" + imported.created[0]));
@@ -414,6 +427,13 @@ async function run() {
     assert.ok(Date.now() < timeout, "approved and scheduled items did not both appear publicly");
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
+  // The public list is warm. Rights changes must still take effect on the next request.
+  await legacyPublisher.ref.update({ enabled: false });
+  await db.collection("automation_publishers").doc(current.provenance.publisherId)
+    .update({ "feedPermissions.expiresAt": "2020-01-01T00:00:00Z" });
+  const afterRevocation = (await request(feed, 200)).items;
+  assert.ok(!afterRevocation.some(row => row.id === "automation-" + legacy.id || row.id === "automation-" + approvedFeedId));
+  assert.ok(afterRevocation.some(row => row.id === "automation-" + item.id), "Unaffiliated manual content must remain public");
   console.log("Automation permissions, import, revocation, quotas, duplicates, and editorial/public visibility passed.");
 }
 

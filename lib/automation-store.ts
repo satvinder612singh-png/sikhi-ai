@@ -69,13 +69,31 @@ function fingerprints(item: AutomationDraft): string[] {
   return [hash("url:" + normalizedUrl), ...(headline ? [hash([item.kind, headline, occurrence].join(":"))] : [])];
 }
 
-function hasCurrentPermission(item: Pick<DraftRecord, "permissionVersion">, publisher: Publisher | undefined, at: string) {
-  return !item.permissionVersion || Boolean(publisher?.enabled && feedPermissionActive(publisher, at) &&
-    item.permissionVersion === feedPermissionVersion(publisher));
+type PublisherGrant = {
+  publisherId?: string;
+  permissionVersion?: string;
+  priorReuse?: Publisher["reuse"];
+  priorRightsUrl?: string | null;
+};
+
+function hasCurrentPermission(item: PublisherGrant, publisher: Publisher | undefined, at: string) {
+  if (!item.publisherId) return !item.permissionVersion;
+  if (!publisher?.enabled) return false;
+  if (item.permissionVersion) {
+    return feedPermissionActive(publisher, at) && item.permissionVersion === feedPermissionVersion(publisher);
+  }
+  return !publisher.feedPermissions && publisher.reuse === item.priorReuse && publisher.rightsUrl === item.priorRightsUrl;
+}
+
+function publisherGrant(item: DraftRecord): PublisherGrant {
+  return {
+    publisherId: item.provenance?.publisherId, permissionVersion: item.permissionVersion,
+    priorReuse: item.provenance?.reuse, priorRightsUrl: item.provenance?.rightsUrl,
+  };
 }
 
 async function relevantPublishers(db: Firestore, items: DraftRecord[]) {
-  const ids = [...new Set(items.flatMap(item => item.permissionVersion && item.provenance ? [item.provenance.publisherId] : []))];
+  const ids = [...new Set(items.flatMap(item => item.provenance ? [item.provenance.publisherId] : []))];
   if (!ids.length) return new Map<string, Publisher>();
   const snapshots = await db.getAll(...ids.map(id => document(db, "publishers", id)));
   return new Map(snapshots.flatMap(snap => snap.exists ? [[snap.id, snap.data() as Publisher] as const] : []));
@@ -273,7 +291,7 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
     const publisher = item.provenance && (changes || action === "schedule" || action === "approve")
       ? requirePublisher(await tx.get(document(db, "publishers", item.provenance.publisherId))) : null;
     if (publisher) {
-      if (!hasCurrentPermission(item, publisher, now)) {
+      if (!hasCurrentPermission(publisherGrant(item), publisher, now)) {
         if (!changes || input.rewriteConfirmed !== true || !feedPermissionActive(publisher, now)) {
           throw new AutomationError("Publisher permissions expired or changed. Renew them and replace the imported text with your own writing.", 409);
         }
@@ -486,7 +504,7 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
   const records = page.docs.slice(0, pageSize).map(doc => doc.data() as DraftRecord);
   const directory = await relevantPublishers(db, records);
   const items = records.map(item => {
-    const permissionUnavailable = !hasCurrentPermission(item, directory.get(item.provenance?.publisherId || ""), now);
+    const permissionUnavailable = !hasCurrentPermission(publisherGrant(item), directory.get(item.provenance?.publisherId || ""), now);
     if (!permissionUnavailable) return { ...item, expired: automationExpired(item, now), permissionUnavailable };
     const { feedMaterial: _withheld, ...remaining } = item;
     return { ...remaining, ...projectFeedDraft(item), expired: automationExpired(item, now), permissionUnavailable };
@@ -517,7 +535,8 @@ export async function listPublishedAutomation(db: Firestore, now = new Date().to
   const [settings, snapshot] = await Promise.all([document(db, "settings", "ingestion").get(), db.collection(collections.drafts)
     .where("publishAt", "<=", now).orderBy("publishAt", "desc").limit(35)
     .select("kind", "title", "summary", "attribution", "sourceUrl", "sourcePublishedAt", "eventStartsAt",
-      "eventEndsAt", "copyright", "publishAt", "verifiedAt", "state", "provenance.publisherId", "permissionVersion", "permissionExpiresAt").get()]);
+      "eventEndsAt", "copyright", "publishAt", "verifiedAt", "state", "provenance.publisherId", "provenance.reuse",
+      "provenance.rightsUrl", "permissionVersion", "permissionExpiresAt").get()]);
   const scheduledPublishing = settings.get("scheduledPublishingEnabled") === true;
   return snapshot.docs.flatMap(doc => {
     const item = doc.data() as DraftRecord;
@@ -527,15 +546,14 @@ export async function listPublishedAutomation(db: Firestore, now = new Date().to
       id: doc.id, kind: item.kind, title: item.title, summary: item.summary, attribution: item.attribution,
       sourceUrl: item.sourceUrl, sourcePublishedAt: item.sourcePublishedAt, copyright: item.copyright,
       eventStartsAt: item.eventStartsAt, eventEndsAt: item.eventEndsAt, publishAt: item.publishAt!,
-      permissionExpiresAt: item.permissionExpiresAt ?? null, permissionVersion: item.permissionVersion,
-      publisherId: item.provenance?.publisherId,
+      permissionExpiresAt: item.permissionExpiresAt ?? null, ...publisherGrant(item),
     }];
   });
 }
 
 export async function filterPublishedFeedPermissions(db: Firestore, items: Awaited<ReturnType<typeof listPublishedAutomation>>, now: string) {
-  const ids = [...new Set(items.flatMap(item => item.permissionVersion && item.publisherId ? [item.publisherId] : []))];
-  if (!ids.length) return items.filter(item => !item.permissionVersion);
+  const ids = [...new Set(items.flatMap(item => item.publisherId ? [item.publisherId] : []))];
+  if (!ids.length) return items.filter(item => !item.publisherId && !item.permissionVersion);
   const snapshots = await db.getAll(...ids.map(id => document(db, "publishers", id)));
   const publishers = new Map(snapshots.map(snapshot => [snapshot.id, snapshot.data() as Publisher | undefined]));
   return items.filter(item => hasCurrentPermission(item, publishers.get(item.publisherId || ""), now));
