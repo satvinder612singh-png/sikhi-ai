@@ -3,6 +3,7 @@ import {
   getSafeAdminDb,
   getVerifiedUserWithRole,
 } from "@/lib/firebase/admin";
+import { canReviewAutomation } from "@/lib/automation-store";
 import { canManageKirtan } from "@/lib/kirtan-management";
 import { BoundedTtlCache } from "@/lib/bounded-cache";
 import { DEFAULT_PURATAN_WORKS } from "@/lib/puratan-library";
@@ -80,6 +81,7 @@ export async function GET(req: NextRequest) {
           isFounder: auth.isAdmin,
           emailVerified: auth.user.emailVerified,
           canManageKirtan: canManageKirtan(auth),
+          canReviewAutomation: canReviewAutomation(auth),
           canEditAppearance: false,
           canEditLayouts: false,
         },
@@ -116,6 +118,7 @@ export async function GET(req: NextRequest) {
             canManageFlyers: auth.canManageFlyers,
             emailVerified: auth.user.emailVerified,
             canManageKirtan: canManageKirtan(auth),
+            canReviewAutomation: canReviewAutomation(auth),
             canEditAppearance: auth.isAdmin,
             canEditLayouts: auth.isAdmin || auth.isPageEditor,
           },
@@ -147,6 +150,7 @@ export async function GET(req: NextRequest) {
           canManageFlyers: auth.canManageFlyers,
           emailVerified: auth.user.emailVerified,
           canManageKirtan: canManageKirtan(auth),
+          canReviewAutomation: canReviewAutomation(auth),
           canEditAppearance: auth.isAdmin,
           canEditLayouts: auth.isAdmin || auth.isPageEditor,
         },
@@ -262,6 +266,7 @@ export async function GET(req: NextRequest) {
         canManageFlyers: auth.canManageFlyers,
         emailVerified: auth.user.emailVerified,
         canManageKirtan: canManageKirtan(auth),
+        canReviewAutomation: canReviewAutomation(auth),
         canEditAppearance: auth.isAdmin,
         canEditLayouts: auth.isAdmin || auth.isPageEditor,
       },

@@ -79,6 +79,7 @@ import {
   type WatermarkPositionId,
 } from "@/lib/admin-command";
 import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
+import { AutomationCentre } from "@/components/admin/automation-centre";
 import type {
   AdminOverviewStats,
   DashboardStatMetric,
@@ -98,6 +99,7 @@ import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 type CommandSection =
   | "overview"
   | "kirtan"
+  | "automation"
   | "content"
   | "editorial"
   | "moderation"
@@ -131,6 +133,14 @@ const NAV_ITEMS: {
     label: "Kirtan Library",
     description: "Uploads, playlists & BaniDB matches",
     icon: <Music2 className="h-4 w-4" />,
+    roles: ["founder", "sevadar", "page_editor"],
+  },
+  {
+    id: "automation",
+    group: "Content",
+    label: "Automation Centre",
+    description: "Review and schedule automated drafts",
+    icon: <FileText className="h-4 w-4" />,
     roles: ["founder", "sevadar", "page_editor"],
   },
   {
@@ -251,6 +261,7 @@ export default function AdminCommandCenterPage() {
     const allowed: CommandSection[] = [
       "overview",
       "kirtan",
+      "automation",
       "content",
       "editorial",
       "moderation",
@@ -268,6 +279,7 @@ export default function AdminCommandCenterPage() {
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
   const [isFounder, setIsFounder] = useState(false);
   const [canManageKirtan, setCanManageKirtan] = useState(false);
+  const [canUseAutomation, setCanUseAutomation] = useState(false);
   const [myRole, setMyRole] = useState<SangatRole>("member");
   const [unverifiedAdminWarning, setUnverifiedAdminWarning] = useState(false);
 
@@ -370,6 +382,7 @@ export default function AdminCommandCenterPage() {
       let verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
       let resolvedRole: SangatRole = verifiedEmailAdmin ? "founder" : "member";
       let managementAllowed = false;
+      let automationAllowed = false;
       let serverChecked = false;
 
       // Check authoritative server role & emailVerified via /api/admin/overview first
@@ -387,11 +400,13 @@ export default function AdminCommandCenterPage() {
             isFounder?: boolean;
             emailVerified?: boolean;
             canManageKirtan?: boolean;
+            canReviewAutomation?: boolean;
           };
         } | null;
         if (srvData?.permissions) {
           serverChecked = true;
           managementAllowed = srvData.permissions.canManageKirtan === true;
+          automationAllowed = srvData.permissions.canReviewAutomation === true;
           verifiedEmailAdmin = srvData.permissions.isFounder === true;
           resolvedRole = "member";
           if (srvData.permissions.isFounder) {
@@ -426,6 +441,7 @@ export default function AdminCommandCenterPage() {
 
       if (active && request === verification) {
         setCanManageKirtan(managementAllowed);
+        setCanUseAutomation(automationAllowed);
         setUnverifiedAdminWarning(emailAdmin && !verifiedEmailAdmin);
         const founderFlag = verifiedEmailAdmin;
         setMyRole(resolvedRole);
@@ -438,7 +454,8 @@ export default function AdminCommandCenterPage() {
         );
         const allowed = NAV_ITEMS.filter((item) =>
           item.roles.includes(founderFlag ? "founder" : resolvedRole) &&
-          (item.id !== "kirtan" || managementAllowed)
+          (item.id !== "kirtan" || managementAllowed) &&
+          (item.id !== "automation" || automationAllowed)
         );
         setSection((current) => allowed.some((item) => item.id === current)
           ? current
@@ -1408,7 +1425,8 @@ export default function AdminCommandCenterPage() {
                   {(() => {
                     const effectiveRole = isFounder ? "founder" : myRole;
                     const visibleItems = NAV_ITEMS.filter((item) =>
-                      item.roles.includes(effectiveRole) && (item.id !== "kirtan" || canManageKirtan)
+                      item.roles.includes(effectiveRole) && (item.id !== "kirtan" || canManageKirtan) &&
+                      (item.id !== "automation" || canUseAutomation)
                     );
                     return visibleItems.map((item, idx) => {
                       const prevGroup = idx > 0 ? visibleItems[idx - 1].group : null;
@@ -2784,6 +2802,7 @@ export default function AdminCommandCenterPage() {
               {section === "kirtan" && canManageKirtan && (
                 <KirtanManagerPanel canCleanStaging={isFounder || myRole === "sevadar"} canPermanentlyDelete={isFounder} />
               )}
+              {section === "automation" && canUseAutomation && <AutomationCentre founder={isFounder} />}
 
               {/* ------------------------------------------------------------
                   SECTION: ADVANCED DIAGNOSTICS (FOUNDER ONLY)

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { listArticles, type ArticleRecord } from "@/lib/articles-store";
+import { getSafeAdminDb } from "@/lib/firebase/admin";
+import { automationExpired } from "@/lib/automation-input";
+import { listPublishedAutomation } from "@/lib/automation-store";
+import { BoundedTtlCache } from "@/lib/bounded-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,15 +75,55 @@ function mapArticleToNewsItem(article: ArticleRecord): SikhiNewsItem {
   };
 }
 
+type PublishedAutomation = Awaited<ReturnType<typeof listPublishedAutomation>>;
+const automationCache = new BoundedTtlCache<PublishedAutomation>({ maxEntries: 1, defaultTtlMs: 30_000 });
+let loadingAutomation: Promise<PublishedAutomation> | undefined;
+
+async function automationNews(): Promise<SikhiNewsItem[]> {
+  const { db } = getSafeAdminDb();
+  if (!db) return [];
+  let entries = automationCache.get("published");
+  if (!entries) {
+    loadingAutomation ??= listPublishedAutomation(db).then(items => {
+      automationCache.set("published", items);
+      return items;
+    }).catch(() => []).finally(() => { loadingAutomation = undefined; });
+    entries = await loadingAutomation;
+  }
+  const now = new Date().toISOString();
+  const categories: Record<PublishedAutomation[number]["kind"], SikhiNewsCategory> = {
+    news: "Global Sangat", event: "Seva & Community", flyer: "Kirtan & Culture",
+    research: "Youth & Education", history: "Punjab & Heritage",
+  };
+  return entries.filter(entry => !automationExpired(entry, now)).map(entry => ({
+    id: "automation-" + entry.id,
+    title: entry.title,
+    summary: entry.summary,
+    category: categories[entry.kind],
+    source: entry.attribution,
+    sourceName: entry.attribution,
+    sourceUrl: entry.sourceUrl,
+    url: entry.sourceUrl,
+    publishedAt: formatDate(entry.sourcePublishedAt || entry.publishAt),
+    publishedAtIso: entry.sourcePublishedAt || entry.publishAt,
+    keyPoints: [
+      ...(entry.eventStartsAt ? ["Event starts " + entry.eventStartsAt] : []),
+      ...(entry.eventEndsAt ? ["Event ends " + entry.eventEndsAt] : []),
+    ],
+    whyItMatters: "",
+    imageUrl: null,
+  }));
+}
+
 export async function GET() {
   try {
-    const { articles } = await listArticles({ status: "published" });
-    const items = articles.slice(0, 12).map(mapArticleToNewsItem);
+    const [{ articles }, automationItems] = await Promise.all([listArticles({ status: "published" }), automationNews()]);
+    const items = [...automationItems.slice(0, 12), ...articles.slice(0, 12).map(mapArticleToNewsItem)];
     return NextResponse.json({
       ok: true,
       items,
       updatedAt: new Date().toISOString(),
-      sourceMode: "manual-only",
+      sourceMode: automationItems.length ? "editorial" : "manual-only",
     });
   } catch {
     return NextResponse.json({
