@@ -1,7 +1,9 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import type { Firestore, Transaction, DocumentSnapshot } from "firebase-admin/firestore";
+import { Timestamp, type Firestore, type Transaction, type DocumentSnapshot } from "firebase-admin/firestore";
 import { getAdminSigningSecret, type VerifiedUserWithRole } from "@/lib/firebase/admin";
-import { AutomationError, automationExpired, parseAutomationDate, parseAutomationDraft, type AutomationDraft } from "@/lib/automation-input";
+import { AutomationError, automationExpired, automationText, copyrightStatuses, defaultAutomationLimits, directSource,
+  machineOrigins, parseAutomationDate, parseAutomationDraft, sourceHost,
+  type AutomationDraft, type AutomationLimits, type DraftOrigin } from "@/lib/automation-input";
 
 const scope = "automation:drafts:create";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -11,6 +13,7 @@ const collections = {
   drafts: "automation_drafts",
   claims: "automation_fingerprints",
   logs: "automation_activity",
+  publishers: "automation_publishers",
 };
 
 export function canReviewAutomation(auth: VerifiedUserWithRole): boolean {
@@ -18,7 +21,18 @@ export function canReviewAutomation(auth: VerifiedUserWithRole): boolean {
     (auth.isAdmin || auth.role === "sevadar" || auth.isPageEditor));
 }
 
-type Actor = { editor: string } | { token: string };
+type Actor = { editor: string; origin?: "manual" | "markdown" | "json" } |
+  { organizer: string; publisherId: string } | { token: string };
+type Publisher = {
+  name: string;
+  host: string;
+  feedUrl: string | null;
+  ownerUid: string | null;
+  enabled: boolean;
+  reuse: Exclude<AutomationDraft["copyright"], "unknown">;
+  rightsUrl: string | null;
+};
+type SourceRequest = { kind: "correction" | "removal"; reason: string; requestedAt: string; requestedBy: string };
 type DraftRecord = AutomationDraft & {
   id: string;
   state: "pending" | "approved" | "scheduled" | "rejected";
@@ -28,7 +42,11 @@ type DraftRecord = AutomationDraft & {
   verifiedBy: string | null;
   verifiedAt: string | null;
   publishAt?: string;
-  origin: "manual" | "automation";
+  origin: DraftOrigin | "automation";
+  provenance?: { publisherId: string; originalSourceUrl: string; originalAttribution: string; reuse: Publisher["reuse"]; rightsUrl: string | null };
+  sourceRequest?: SourceRequest;
+  needsSourceReview?: boolean;
+  retentionEligibleAt?: Timestamp;
 };
 type Fingerprint = { key: string; owner: string };
 
@@ -59,8 +77,34 @@ function document(db: Firestore, group: keyof typeof collections, id: string) {
   return db.collection(collections[group]).doc(id);
 }
 
-function audit(db: Firestore, tx: Transaction, action: string, actor: string, data: object, at: string) {
-  tx.create(db.collection(collections.logs).doc(), { action, actor, ...data, at });
+function limitsOf(snapshot: DocumentSnapshot | null): AutomationLimits {
+  return { ...defaultAutomationLimits, ...snapshot?.get("limits") };
+}
+
+function retentionDate(at: string, days: number) {
+  return Timestamp.fromMillis(Date.parse(at) + days * 86400_000);
+}
+
+function requirePublisher(snapshot: DocumentSnapshot, organizer?: string): Publisher {
+  const publisher = snapshot.data() as Publisher | undefined;
+  if (!publisher?.enabled || (organizer && publisher.ownerUid !== organizer)) {
+    throw new AutomationError("An active publisher registration is required.", 403);
+  }
+  return publisher;
+}
+
+function validatePublisherDraft(item: AutomationDraft, publisher: Publisher) {
+  if (sourceHost(item.sourceUrl) !== publisher.host) {
+    throw new AutomationError("The original source URL must match the approved publisher domain.");
+  }
+  if (!["unknown", "link_only", publisher.reuse].includes(item.copyright)) {
+    throw new AutomationError("Copyright status exceeds the approved publisher reuse policy.");
+  }
+}
+
+function audit(db: Firestore, tx: Transaction, action: string, actor: string, data: object, at: string, retentionDays?: number) {
+  tx.create(db.collection(collections.logs).doc(), { action, actor, ...data, at,
+    retentionEligibleAt: retentionDate(at, retentionDays ?? defaultAutomationLimits.retentionDays) });
 }
 
 function verifyCredential(snapshot: DocumentSnapshot, digest: string, now: string) {
@@ -77,18 +121,28 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
   const now = new Date().toISOString();
   const day = now.slice(0, 10);
   const agent = "token" in actor ? credential(actor.token) : null;
-  const actorId = "editor" in actor ? actor.editor : "credential:" + agent!.id;
+  const organizer = "organizer" in actor ? actor.organizer : undefined;
+  const actorId = "editor" in actor ? actor.editor : organizer || "credential:" + agent!.id;
   const limitRef = document(db, "settings", "submission_quota");
   const switchRef = document(db, "settings", "ingestion");
   const keyRef = agent ? document(db, "keys", agent.id) : null;
   const claims = new Map(items.flatMap(item => fingerprints(item)).map(key => [key, document(db, "claims", key)]));
   return db.runTransaction(async tx => {
     const keyData = agent && keyRef ? verifyCredential(await tx.get(keyRef), agent.digest, now) : null;
-    const [limit, settings] = await Promise.all([tx.get(limitRef), agent ? tx.get(switchRef) : null]);
+    const [limit, settings] = await Promise.all([tx.get(limitRef), tx.get(switchRef)]);
     if (agent && settings?.get("enabled") !== true) throw new AutomationError("Automation submissions are disabled.", 503);
     const globalUsed = limit.get("day") === day ? Number(limit.get("count")) : 0;
     const agentUsed = keyData?.day === day ? Number(keyData.count) : 0;
-    if (globalUsed + items.length > 150 || (agent && agentUsed + items.length > 30)) {
+    const limits = limitsOf(settings);
+    const publisherId: string | undefined = "publisherId" in actor ? actor.publisherId : keyData?.publisherId || undefined;
+    const origin: DraftOrigin = "editor" in actor ? actor.origin || "manual" : organizer ? "organization" : keyData?.origin || "antigravity";
+    const publisher = publisherId ? requirePublisher(await tx.get(document(db, "publishers", publisherId)), organizer) : null;
+    if ((origin === "rss" || origin === "atom") && !publisher?.feedUrl) throw new AutomationError("A registered feed URL is required.", 403);
+    const publisherQuota = organizer && publisherId ? document(db, "settings", "publisher_quota_" + publisherId) : null;
+    const publisherUse = publisherQuota ? await tx.get(publisherQuota) : null;
+    const organizerUsed = publisherUse?.get("day") === day ? Number(publisherUse.get("count")) : 0;
+    if (items.length > limits.reportItems || globalUsed + items.length > limits.totalDaily ||
+        ((agent || organizer) && agentUsed + organizerUsed + items.length > limits.credentialDaily)) {
       throw new AutomationError("Daily draft submission limit reached.", 429);
     }
     const existing = await tx.getAll(...claims.values());
@@ -96,6 +150,7 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
     const created: string[] = [];
     let duplicates = 0;
     items.forEach(item => {
+      if (publisher) validatePublisherDraft(item, publisher);
       const keys = fingerprints(item);
       if (keys.some(id => seen.has(id))) {
         duplicates++;
@@ -104,8 +159,15 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
       const ref = db.collection(collections.drafts).doc();
       const record: DraftRecord = {
         ...item, id: ref.id, state: "pending", revision: 1, createdAt: now,
-        updatedAt: now, origin: agent ? "automation" : "manual", verifiedAt: null, verifiedBy: null,
+        updatedAt: now, origin, verifiedAt: null, verifiedBy: null,
       };
+      if (publisher && publisherId) {
+        record.attribution = publisher.name;
+        record.provenance = {
+          publisherId, originalSourceUrl: item.sourceUrl, originalAttribution: item.attribution,
+          reuse: publisher.reuse, rightsUrl: publisher.rightsUrl,
+        };
+      }
       tx.create(ref, record);
       for (const key of keys) {
         tx.create(claims.get(key)!, { key, owner: ref.id } satisfies Fingerprint);
@@ -114,8 +176,9 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
       created.push(ref.id);
     });
     tx.set(limitRef, { day, count: globalUsed + items.length });
+    if (publisherQuota) tx.set(publisherQuota, { day, count: organizerUsed + items.length });
     if (keyRef) tx.update(keyRef, { day, count: agentUsed + items.length, lastUsedAt: now });
-    audit(db, tx, "report_submitted", actorId, { created, duplicates }, now);
+    audit(db, tx, "report_submitted", actorId, { created, duplicates, origin, publisherId: publisherId ?? null }, now, limits.retentionDays);
     return { created, duplicates };
   });
 }
@@ -123,22 +186,43 @@ export async function submitAutomationDrafts(db: Firestore, items: AutomationDra
 export async function reviewAutomationDraft(db: Firestore, editor: string, input: Record<string, unknown>) {
   const { id, action, revision } = input;
   if (typeof id !== "string" || typeof revision !== "number" || !Number.isInteger(revision) ||
-      !["edit", "approve", "schedule", "reject"].includes(String(action))) {
+      !["edit", "approve", "schedule", "reject", "reopen_source", "remove_source", "dismiss_source"].includes(String(action))) {
     throw new AutomationError("Invalid review action.");
   }
   const ref = document(db, "drafts", id);
   const now = new Date().toISOString();
   const changes = action === "edit" ? parseAutomationDraft(input.draft) : null;
   return db.runTransaction(async tx => {
-    const snap = await tx.get(ref);
+    const [snap, settings] = await Promise.all([tx.get(ref), tx.get(document(db, "settings", "ingestion"))]);
     if (!snap.exists) throw new AutomationError("Draft not found.", 404);
     const item = snap.data() as DraftRecord;
     if (item.revision !== revision) throw new AutomationError("Draft changed. Refresh before reviewing.", 409);
+    const limits = limitsOf(settings);
     const pending = item.state === "pending";
     const scheduled = item.state === "scheduled" && item.publishAt && item.publishAt > now;
-    if (!pending && !(scheduled && action === "reject")) throw new AutomationError("This draft cannot be changed in its current state.", 409);
+    const resolvesSource = ["reopen_source", "remove_source", "dismiss_source"].includes(String(action));
+    if (resolvesSource ? !item.sourceRequest : Boolean(item.sourceRequest) || (!pending && !(scheduled && action === "reject"))) {
+      throw new AutomationError("This draft cannot be changed in its current state. Resolve any open source request first.", 409);
+    }
     const next: DraftRecord = { ...item, updatedAt: now, revision: revision + 1 };
-    if (changes) {
+    const publisher = item.provenance && (changes || action === "schedule" || action === "approve")
+      ? requirePublisher(await tx.get(document(db, "publishers", item.provenance.publisherId))) : null;
+    if (publisher) {
+      validatePublisherDraft(changes || item, publisher);
+      if (next.provenance) next.provenance = { ...next.provenance, reuse: publisher.reuse, rightsUrl: publisher.rightsUrl };
+      next.attribution = publisher.name;
+    }
+    if (resolvesSource) {
+      delete next.sourceRequest;
+      delete next.needsSourceReview;
+      if (action !== "dismiss_source") {
+        next.state = action === "reopen_source" ? "pending" : "rejected";
+        delete next.publishAt;
+        next.verifiedAt = null;
+        next.verifiedBy = null;
+        delete next.retentionEligibleAt;
+      }
+    } else if (changes) {
       const keys = fingerprints(changes);
       const references = keys.map(key => document(db, "claims", key));
       const matches = await tx.getAll(...references);
@@ -147,6 +231,7 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
         if (!match.exists) tx.create(references[index], { key: keys[index], owner: id } satisfies Fingerprint);
       });
       Object.assign(next, changes);
+      if (publisher) next.attribution = publisher.name;
     } else if (action === "reject") {
       next.state = "rejected";
       delete next.publishAt;
@@ -162,44 +247,114 @@ export async function reviewAutomationDraft(db: Firestore, editor: string, input
       next.verifiedAt = now;
       next.verifiedBy = editor;
     }
+    if (next.state === "rejected" && !next.retentionEligibleAt) next.retentionEligibleAt = retentionDate(now, limits.retentionDays);
     tx.set(ref, next);
-    audit(db, tx, String(action), editor, { draftId: id, revision: next.revision }, now);
+    audit(db, tx, String(action), editor, { draftId: id, revision: next.revision,
+      ...(resolvesSource ? { sourceRequest: item.sourceRequest } : {}) }, now, limits.retentionDays);
     return { ...next, expired: automationExpired(next, now) };
+  });
+}
+
+export async function requestAutomationSourceChange(db: Firestore, actor: string, editor: boolean, input: Record<string, unknown>) {
+  if (typeof input.id !== "string" || (input.kind !== "correction" && input.kind !== "removal")) {
+    throw new AutomationError("Choose a submission and request a correction or removal.");
+  }
+  const kind = input.kind;
+  const reason = automationText(input.reason, "Source request reason", 500);
+  const now = new Date().toISOString();
+  const ref = document(db, "drafts", input.id);
+  return db.runTransaction(async tx => {
+    const [snapshot, settings] = await Promise.all([tx.get(ref), tx.get(document(db, "settings", "ingestion"))]);
+    const item = snapshot.data() as DraftRecord | undefined;
+    if (!item) throw new AutomationError("Submission not found.", 404);
+    if (!editor) {
+      const id = item.provenance?.publisherId;
+      const publisher = id ? await tx.get(document(db, "publishers", id)) : null;
+      if (publisher?.get("ownerUid") !== actor) throw new AutomationError("Submission not found.", 404);
+    }
+    if (item.state === "rejected" || item.sourceRequest) throw new AutomationError("This submission already has a request or was rejected.", 409);
+    const sourceRequest: SourceRequest = { kind, reason, requestedAt: now, requestedBy: actor };
+    tx.update(ref, { sourceRequest, needsSourceReview: true, updatedAt: now, revision: item.revision + 1 });
+    audit(db, tx, "source_" + kind + "_requested", actor, { draftId: ref.id }, now, limitsOf(settings).retentionDays);
+    return { accepted: true };
   });
 }
 
 export async function configureAutomation(db: Firestore, founder: string, input: Record<string, unknown>) {
   const now = new Date().toISOString();
   const settings = document(db, "settings", "ingestion");
+  if (input.action === "set_limits") {
+    const { reportItems, credentialDaily, totalDaily, retentionDays } = input;
+    for (const [value, max] of [[reportItems, 10], [credentialDaily, 100], [totalDaily, 300], [retentionDays, 730]]) {
+      if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > Number(max)) {
+        throw new AutomationError("Use integer limits in the supported ranges.");
+      }
+    }
+    const limits = { reportItems, credentialDaily, totalDaily, retentionDays } as AutomationLimits;
+    if (limits.reportItems > limits.credentialDaily || limits.credentialDaily > limits.totalDaily) throw new AutomationError("Limits must increase from report to credential to total.");
+    await db.runTransaction(async tx => {
+      tx.set(settings, { limits, changedAt: now }, { merge: true });
+      audit(db, tx, "limits_updated", founder, { limits }, now, limits.retentionDays);
+    });
+    return { limits };
+  }
+  if (input.action === "save_publisher") {
+    const name = automationText(input.name, "Publisher name", 120);
+    const host = String(input.host || "").trim().toLowerCase();
+    if (!/^[a-z0-9.-]{3,253}$/.test(host)) throw new AutomationError("Enter the publisher's domain only.");
+    const normalizedHost = sourceHost(directSource("https://" + host + "/source"));
+    const feedUrl = input.feedUrl ? directSource(input.feedUrl) : null;
+    const rightsUrl = input.rightsUrl ? directSource(input.rightsUrl) : null;
+    const reuse = copyrightStatuses.find(value => value !== "unknown" && value === input.reuse);
+    const ownerUid = input.ownerUid ? String(input.ownerUid).trim() : null;
+    if (!reuse || reuse === "unknown" || (reuse !== "link_only" && !rightsUrl) ||
+        (feedUrl && sourceHost(feedUrl) !== normalizedHost) || (ownerUid && !/^[A-Za-z0-9_-]{1,128}$/.test(ownerUid)) ||
+        typeof input.enabled !== "boolean") throw new AutomationError("Check the feed domain, owner UID and reuse evidence.");
+    const id = hash(normalizedHost);
+    const publisher: Publisher = { name, host: normalizedHost, feedUrl, ownerUid, enabled: input.enabled, reuse, rightsUrl };
+    await db.runTransaction(async tx => {
+      const retention = limitsOf(await tx.get(settings)).retentionDays;
+      tx.set(document(db, "publishers", id), { ...publisher, updatedAt: now });
+      audit(db, tx, "publisher_updated", founder, { publisherId: id, enabled: publisher.enabled }, now, retention);
+    });
+    return { id };
+  }
   if (input.action === "set_enabled" && typeof input.enabled === "boolean") {
     const enabled = input.enabled;
     await db.runTransaction(async tx => {
-      tx.set(settings, { enabled, changedAt: now });
-      audit(db, tx, enabled ? "enabled" : "disabled", founder, {}, now);
+      const retention = limitsOf(await tx.get(settings)).retentionDays;
+      tx.set(settings, { enabled, changedAt: now }, { merge: true });
+      audit(db, tx, enabled ? "enabled" : "disabled", founder, {}, now, retention);
     });
     return { enabled };
   }
   if (input.action === "revoke" && typeof input.id === "string") {
     const ref = document(db, "keys", input.id);
     await db.runTransaction(async tx => {
-      const snapshot = await tx.get(ref);
+      const [snapshot, policy] = await Promise.all([tx.get(ref), tx.get(settings)]);
       if (!snapshot.exists) throw new AutomationError("Credential not found.", 404);
       if (snapshot.get("revokedAt")) return;
       tx.update(ref, { revokedAt: now });
-      audit(db, tx, "credential_revoked", founder, { credentialId: ref.id }, now);
+      audit(db, tx, "credential_revoked", founder, { credentialId: ref.id }, now, limitsOf(policy).retentionDays);
     });
     return { revoked: true };
   }
   if (input.action !== "issue" || typeof input.label !== "string" ||
       !/^[\p{L}\p{N} ._-]{1,60}$/u.test(input.label.trim())) throw new AutomationError("Provide a short credential label.");
   const label = input.label.trim();
+  const origin = input.origin === undefined ? "antigravity" : machineOrigins.find(value => value === input.origin);
+  const publisherId = typeof input.publisherId === "string" && input.publisherId ? input.publisherId : null;
+  if (!origin || (origin !== "antigravity" && !publisherId)) throw new AutomationError("RSS and Atom credentials require an approved publisher.");
   const id = randomBytes(12).toString("hex");
   const body = "lsdraft_" + id + "_" + randomBytes(32).toString("hex");
   const token = body + "." + credentialTag(body);
   const expiresAt = new Date(Date.now() + 90 * 86400_000).toISOString();
   await db.runTransaction(async tx => {
-    tx.create(document(db, "keys", id), { label, scope, digest: hash(token), createdAt: now, expiresAt, revokedAt: null });
-    audit(db, tx, "credential_issued", founder, { credentialId: id }, now);
+    const retention = limitsOf(await tx.get(settings)).retentionDays;
+    const publisher = publisherId ? requirePublisher(await tx.get(document(db, "publishers", publisherId))) : null;
+    if (origin !== "antigravity" && !publisher?.feedUrl) throw new AutomationError("Register the publisher's feed URL before issuing a feed credential.");
+    tx.create(document(db, "keys", id), { label, scope, origin, publisherId, digest: hash(token), createdAt: now, expiresAt, revokedAt: null });
+    audit(db, tx, "credential_issued", founder, { credentialId: id, origin, publisherId }, now, retention);
   });
   return { token, expiresAt };
 }
@@ -208,19 +363,21 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
   const now = new Date().toISOString();
   const pageSize = 20;
   const drafts = db.collection(collections.drafts);
-  const filter = view === "pending" ? drafts.where("state", "==", "pending") : drafts;
+  const filter = view === "pending" ? drafts.where("state", "==", "pending") :
+    view === "requests" ? drafts.where("needsSourceReview", "==", true) : drafts;
   let query: FirebaseFirestore.Query = filter.orderBy("createdAt", "desc").orderBy("__name__", "desc").limit(pageSize + 1);
   if (cursor) {
     const [date, id] = cursor.split("|");
     if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id || "") || !parseAutomationDate(date, "Queue cursor")) throw new AutomationError("Invalid queue cursor.");
     query = query.startAfter(date, id);
   }
-  const [page, logs, settings, keys] = await Promise.all([
+  const [page, logs, settings, keys, publishers] = await Promise.all([
     query.get(),
     cursor ? null : db.collection(collections.logs).orderBy("at", "desc").limit(15).get(),
     founder && !cursor ? document(db, "settings", "ingestion").get() : null,
     founder && !cursor ? db.collection(collections.keys).orderBy("createdAt", "desc").limit(30)
-      .select("label", "scope", "expiresAt", "revokedAt", "lastUsedAt").get() : null,
+      .select("label", "scope", "origin", "publisherId", "expiresAt", "revokedAt", "lastUsedAt").get() : null,
+    founder && !cursor ? db.collection(collections.publishers).orderBy("host").limit(40).get() : null,
   ]);
   const items = page.docs.slice(0, pageSize).map(doc => {
     const item = doc.data() as DraftRecord;
@@ -232,7 +389,9 @@ export async function automationQueue(db: Firestore, founder: boolean, cursor: s
     next: page.size > pageSize && last ? last.createdAt + "|" + last.id : null,
     logs: logs?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
     enabled: settings ? settings.get("enabled") === true : undefined,
+    limits: settings ? limitsOf(settings) : undefined,
     credentials: keys?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
+    publishers: publishers?.docs.map(doc => ({ id: doc.id, ...doc.data() })),
   };
 }
 

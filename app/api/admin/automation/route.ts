@@ -1,7 +1,7 @@
 import { getSafeAdminDb, getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import { automationFailure, automationJson, automationResponse } from "@/lib/automation-http";
-import { AutomationError, parseAutomationReport } from "@/lib/automation-input";
-import { automationQueue, canReviewAutomation, configureAutomation, reviewAutomationDraft, submitAutomationDrafts } from "@/lib/automation-store";
+import { AutomationError, parseAutomationDraft, parseAutomationReport } from "@/lib/automation-input";
+import { automationQueue, canReviewAutomation, configureAutomation, requestAutomationSourceChange, reviewAutomationDraft, submitAutomationDrafts } from "@/lib/automation-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,9 +36,16 @@ export async function POST(req: Request) {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new AutomationError("Expected an action object.");
     const input = payload as Record<string, unknown>;
     if (input.action === "import") {
-      return automationResponse(await submitAutomationDrafts(db, parseAutomationReport(input.report), { editor: uid }), 201);
+      const origin = typeof input.report === "string" && !/^[{\[]/.test(input.report.trim()) ? "markdown" : "json";
+      return automationResponse(await submitAutomationDrafts(db, parseAutomationReport(input.report), { editor: uid, origin }), 201);
     }
-    if (["issue", "revoke", "set_enabled"].includes(String(input.action))) {
+    if (input.action === "create") {
+      return automationResponse(await submitAutomationDrafts(db, [parseAutomationDraft(input.draft)], { editor: uid }), 201);
+    }
+    if (input.action === "request_source_change") {
+      return automationResponse(await requestAutomationSourceChange(db, uid, true, input), 201);
+    }
+    if (["issue", "revoke", "set_enabled", "set_limits", "save_publisher"].includes(String(input.action))) {
       if (!founder) throw new AutomationError("Only the Founder can manage automation credentials and ingestion.", 403);
       return automationResponse(await configureAutomation(db, uid, input));
     }

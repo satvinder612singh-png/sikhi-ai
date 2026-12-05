@@ -8,6 +8,7 @@ const projectId = "demo-learnsikhi-kirtan";
 const base = "http://127.0.0.1:3195";
 const studio = "/api/admin/automation";
 const ingress = "/api/automation/drafts";
+const publisherIngress = "/api/automation/publisher";
 const feed = "/api/sikhi-news";
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, "127.0.0.1:9099");
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
@@ -49,6 +50,74 @@ function draft(suffix, fields = {}) {
     sourceUrl: "https://publisher.org/news/" + stamp + "-" + suffix, attribution: "Publisher", copyright: "link_only",
     ...fields,
   };
+}
+
+async function checkPublisherIntake(founder, editor, member) {
+  const [organizer, other, unverified] = await Promise.all([
+    account("verified_organizer"), account("verified_organizer_alt"), account("verified_organizer", false),
+  ]);
+  await db.collection("profiles").doc(other.uid).update({ role: "verified_organizer" });
+  const config = {
+    action: "save_publisher", name: "Approved Gurdwara", host: "publisher.org",
+    ownerUid: organizer.uid, feedUrl: "https://publisher.org/feed.xml", reuse: "link_only", enabled: true,
+  };
+  await request(studio, 403, editor, config);
+  await request(studio, 400, founder, { ...config, feedUrl: "https://other.org/feed.xml" });
+  await request(studio, 400, founder, { ...config, reuse: "permission_granted" });
+  const publisher = await request(studio, 200, founder, config);
+  assert.equal((await request(studio, 200, editor)).publishers, undefined);
+  await request(studio, 400, founder, { action: "issue", label: "RSS", origin: "rss" });
+  const rss = await request(studio, 200, founder, { action: "issue", label: "RSS", origin: "rss", publisherId: publisher.id });
+  const atom = await request(studio, 200, founder, { action: "issue", label: "Atom", origin: "atom", publisherId: publisher.id });
+  const item = draft("rss");
+  const submission = { action: "submit", publisherId: publisher.id, report: { items: [item] } };
+  await request(publisherIngress, 401, rss, submission);
+  await request(publisherIngress, 403, member, submission);
+  await request(publisherIngress, 403, other, submission);
+  await request(publisherIngress, 403, unverified, submission);
+  await request(ingress, 400, rss, { items: [{ ...item, sourceUrl: "https://another.org/story" }] });
+  await request(ingress, 400, rss, { items: [{ ...item, copyright: "permission_granted" }] });
+  await request(ingress, 201, rss, { items: [item] });
+  assert.equal((await request(ingress, 200, atom, { items: [item] })).duplicates, 1);
+  assert.equal((await request(publisherIngress, 201, organizer, submission)).duplicates, 1);
+  assert.equal((await request(studio, 201, editor, { action: "create", draft: item })).duplicates, 1);
+  const manual = await request(studio, 201, editor, { action: "create", draft: draft("manual") });
+  assert.equal((await db.collection("automation_drafts").doc(manual.created[0]).get()).get("origin"), "manual");
+  const organizerItem = await request(publisherIngress, 201, organizer, { ...submission, report: { items: [draft("organization")] } });
+  const organizerDraft = (await db.collection("automation_drafts").doc(organizerItem.created[0]).get()).data();
+  assert.equal(organizerDraft.origin, "organization");
+  const queued = (await request(studio + "?view=pending", 200, editor)).items.find(row => row.title === item.title);
+  assert.equal(queued.origin, "rss");
+  assert.equal(queued.attribution, config.name);
+  assert.equal(queued.provenance.originalAttribution, item.attribution);
+  assert.equal(queued.state, "pending");
+  const change = { action: "request_source_change", id: queued.id, kind: "correction", reason: "Update the event description." };
+  await request(publisherIngress, 404, other, change);
+  await request(publisherIngress, 201, organizer, change);
+  await request(publisherIngress, 409, organizer, change);
+  const requests = await request(studio + "?view=requests", 200, editor);
+  const opened = requests.items.find(row => row.id === queued.id);
+  assert.equal(opened.sourceRequest.kind, "correction");
+  await request(studio, 409, editor, { action: "approve", id: queued.id, revision: opened.revision, sourceVerified: true });
+  await request(studio, 200, editor, { action: "reopen_source", id: queued.id, revision: opened.revision });
+  assert.equal((await request(studio + "?view=requests", 200, editor)).items.length, 0);
+  await request(studio, 200, editor, { action: "approve", id: queued.id, revision: opened.revision + 1, sourceVerified: true });
+  await request(publisherIngress, 201, organizer, { ...change, kind: "removal" });
+  await request(studio, 403, editor, { action: "set_limits", reportItems: 1, credentialDaily: 20, totalDaily: 50, retentionDays: 3 });
+  await request(studio, 200, founder, { action: "set_limits", reportItems: 1, credentialDaily: 20, totalDaily: 50, retentionDays: 3 });
+  await request(ingress, 429, atom, { items: [draft("over-one"), draft("over-two")] });
+  await request(studio, 200, editor, { action: "remove_source", id: queued.id, revision: opened.revision + 3 });
+  const removed = (await db.collection("automation_drafts").doc(queued.id).get()).data();
+  assert.equal(removed.state, "rejected");
+  assert.equal(removed.publishAt, undefined);
+  assert.equal(removed.retentionEligibleAt.toMillis() - Date.parse(removed.updatedAt), 3 * 86400_000);
+  await request(studio, 200, founder, { ...config, enabled: false });
+  await request(ingress, 403, rss, { items: [draft("disabled-publisher")] });
+  await request(publisherIngress, 403, organizer, submission);
+  await request(studio, 200, founder, { ...config, enabled: true });
+  await db.collection("profiles").doc(organizer.uid).update({ role: "member" });
+  await request(publisherIngress, 403, organizer, submission);
+  await visible(queued.id, false);
 }
 
 async function visible(id, expected) {
@@ -176,18 +245,20 @@ async function run() {
   assert.ok(logs.some(log => log.action === "approve"));
   assert.ok(logs.some(log => log.action === "report_submitted" && log.duplicates));
   assert.ok(!JSON.stringify(logs).includes(key.token));
+  await db.collection("profiles").doc(editor.uid).update({ role: "page_editor" });
+  await checkPublisherIntake(founder, editor, member);
 
-  const timeout = Date.now() + 34000;
+  const timeout = Date.now() + 40000;
   for (;;) {
-    const published = (await request(feed, 200)).items.find(row => row.id === "automation-" + item.id);
-    if (published) {
+    const { items } = await request(feed, 200);
+    const published = items.find(row => row.id === "automation-" + item.id);
+    if (published && items.some(row => row.id === "automation-" + scheduled.created[0])) {
       assert.equal(published.sourceUrl, original.sourceUrl);
       assert.equal(published.verifiedBy, undefined);
-      await visible(scheduled.created[0], true);
-      await visible(imported.created[0], false);
+      assert.ok(!items.some(row => row.id === "automation-" + imported.created[0]));
       break;
     }
-    assert.ok(Date.now() < timeout, "approved item did not appear publicly");
+    assert.ok(Date.now() < timeout, "approved and scheduled items did not both appear publicly");
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
   console.log("Automation permissions, import, revocation, quotas, duplicates, and editorial/public visibility passed.");

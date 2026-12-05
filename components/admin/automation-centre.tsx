@@ -2,15 +2,19 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { getFirebaseAuth } from "@/lib/firebase/client";
-import { automationKinds, copyrightStatuses, type AutomationDraft } from "@/lib/automation-input";
+import { automationKinds, copyrightStatuses, machineOrigins, type AutomationDraft, type AutomationLimits } from "@/lib/automation-input";
 
 type Draft = AutomationDraft & {
   id: string; state: string; revision: number; expired: boolean; origin: string;
   verifiedAt: string | null; createdAt: string; publishAt?: string;
+  provenance?: { originalSourceUrl: string; originalAttribution: string; reuse: string; rightsUrl: string | null };
+  sourceRequest?: { kind: "correction" | "removal"; reason: string; requestedAt: string };
 };
-type Credential = { id: string; label: string; expiresAt: string; revokedAt: string | null; lastUsedAt?: string };
+type Publisher = { id: string; name: string; host: string; feedUrl: string | null; rightsUrl: string | null; ownerUid: string | null; reuse: string; enabled: boolean };
+type Credential = { id: string; label: string; origin?: string; expiresAt: string; revokedAt: string | null; lastUsedAt?: string };
 type Queue = {
   items: Draft[]; next: string | null; enabled?: boolean; credentials?: Credential[];
+  publishers?: Publisher[]; limits?: AutomationLimits;
   logs?: { id: string; action: string; actor: string; at: string; draftId?: string; duplicates?: number; created?: string[]; credentialId?: string }[];
 };
 const field = "w-full min-w-0 rounded-md border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-[var(--text-primary)]";
@@ -48,6 +52,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
   const [schedule, setSchedule] = useState("");
   const [report, setReport] = useState("");
   const [label, setLabel] = useState("");
+  const [publisherId, setPublisherId] = useState("");
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -131,14 +136,22 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         <button className={button} disabled={busy || !queue} onClick={() => void run(
           { action: "set_enabled", enabled: !queue?.enabled }, queue?.enabled ? "Agent submissions disabled." : "Agent submissions enabled."
         )}>{queue?.enabled ? "Disable agent submissions" : "Enable agent submissions"}</button>
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e: FormEvent) => {
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e: FormEvent<HTMLFormElement>) => {
           e.preventDefault();
           setToken("");
-          void run({ action: "issue", label }, "Credential issued.");
+          const data = new FormData(e.currentTarget);
+          void run({ action: "issue", label, origin: data.get("origin"), publisherId: data.get("publisherId") }, "Credential issued.");
         }}>
           <label className="min-w-0 max-w-full">Credential label
             <input className={field} value={label} onChange={e => setLabel(e.target.value)} maxLength={60} required />
           </label>
+          <label>Intake type<select name="origin" className={field}>
+            {machineOrigins.map(origin => <option key={origin} value={origin}>{origin}</option>)}
+          </select></label>
+          <label>Approved publisher<select name="publisherId" className={field}>
+            <option value="">Unbound Antigravity</option>
+            {queue?.publishers?.filter(publisher => publisher.enabled).map(publisher => <option key={publisher.id} value={publisher.id}>{publisher.name}</option>)}
+          </select></label>
           <button className={button} disabled={busy}>Issue credential</button>
         </form>
         {token && <div className="space-y-2">
@@ -149,7 +162,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         </div>}
         <ul className="space-y-2">
           {queue?.credentials?.map(key => <li key={key.id} className="flex flex-wrap items-center justify-between gap-2">
-            <span className="break-words">{key.label} · {key.revokedAt ? "Revoked" : "Expires " + dateLabel(key.expiresAt)}
+            <span className="break-words">{key.label} · {key.origin || "antigravity"} · {key.revokedAt ? "Revoked" : "Expires " + dateLabel(key.expiresAt)}
               <span className="block font-mono text-xs">{key.id}</span>
               {key.lastUsedAt && " · Last used " + dateLabel(key.lastUsedAt)}</span>
             {!key.revokedAt && <button className={button} disabled={busy} onClick={() => {
@@ -166,6 +179,60 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           <button className={button} disabled={busy}>Revoke by ID</button>
         </form>
       </section>}
+
+      {founder && <details className={card}>
+        <summary className="cursor-pointer font-semibold">Approved publishers and collection limits</summary>
+        <label className="mt-3 block">Publisher record<select className={field} value={publisherId} onChange={e => setPublisherId(e.target.value)}>
+          <option value="">New publisher</option>
+          {queue?.publishers?.map(publisher => <option key={publisher.id} value={publisher.id}>{publisher.name} · {publisher.host}</option>)}
+        </select></label>
+        {(() => {
+          const publisher = queue?.publishers?.find(entry => entry.id === publisherId);
+          return <form key={publisher?.id || "new"} className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={e => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            void run({ action: "save_publisher", ...Object.fromEntries(data), enabled: data.has("enabled") }, "Publisher saved.");
+          }}>
+            <label>Publisher name<input className={field} name="name" defaultValue={publisher?.name} required /></label>
+            <label>Publisher domain<input className={field} name="host" defaultValue={publisher?.host} readOnly={Boolean(publisher)} required /></label>
+            <label>RSS or Atom URL<input className={field} name="feedUrl" type="url" defaultValue={publisher?.feedUrl || ""} /></label>
+            <label>Verified organiser UID<input className={field} name="ownerUid" defaultValue={publisher?.ownerUid || ""} /></label>
+            <label>Content reuse<select className={field} name="reuse" defaultValue={publisher?.reuse || "link_only"}>
+              {copyrightStatuses.filter(status => status !== "unknown").map(status => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
+            </select></label>
+            <label>Reuse permission evidence URL<input className={field} name="rightsUrl" type="url" defaultValue={publisher?.rightsUrl || ""} /></label>
+            <label className="flex items-center gap-2"><input name="enabled" type="checkbox" defaultChecked={publisher?.enabled ?? true} />Allow submissions</label>
+            <button className={button} disabled={busy}>Save publisher</button>
+          </form>;
+        })()}
+        {queue?.limits && <form className="mt-4 grid gap-3 border-t border-[var(--card-border)] pt-4 sm:grid-cols-2" onSubmit={e => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          void run({ action: "set_limits", ...Object.fromEntries([...data].map(([key, value]) => [key, Number(value)])) }, "Collection and retention limits saved.");
+        }}>
+          <label>Items per report<input className={field} type="number" name="reportItems" min={1} max={10} defaultValue={queue.limits.reportItems} required /></label>
+          <label>Daily items per credential or organisation<input className={field} type="number" name="credentialDaily" min={1} max={100} defaultValue={queue.limits.credentialDaily} required /></label>
+          <label>Total daily items<input className={field} type="number" name="totalDaily" min={1} max={300} defaultValue={queue.limits.totalDaily} required /></label>
+          <label>Retention eligibility (days)<input className={field} type="number" name="retentionDays" min={1} max={730} defaultValue={queue.limits.retentionDays} required /></label>
+          <p className="text-sm">Applies to new activity and new rejections. Nothing is automatically deleted.</p>
+          <button className={button} disabled={busy}>Save limits</button>
+        </form>}
+      </details>}
+
+      <details className={card}>
+        <summary className="cursor-pointer font-semibold">Create a draft</summary>
+        <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={e => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          void run({ action: "create", draft: Object.fromEntries(data) }, "Draft created.");
+        }}>
+          {textFields.map(([key, name], i) => <label key={key}>{name}<input className={field} name={key} required={i < 3} /></label>)}
+          <label>Category<select className={field} name="kind">{automationKinds.map(kind => <option key={kind}>{kind}</option>)}</select></label>
+          <label>Copyright status<select className={field} name="copyright">{copyrightStatuses.map(status => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}</select></label>
+          <label className="sm:col-span-2">Summary<textarea className={field} name="summary" maxLength={2400} required /></label>
+          <button className={button} disabled={busy}>Create draft</button>
+        </form>
+      </details>
 
       <details className={card}>
         <summary className="cursor-pointer font-semibold">Import a Markdown or JSON report</summary>
@@ -187,7 +254,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           <h3 className="font-semibold">Review queue</h3>
           <label>Show <select className={field + " w-auto"} value={view} onChange={e => {
             choose(null); setQueue(null); setView(e.target.value);
-          }}><option value="pending">Pending review</option><option value="all">All submissions</option></select></label>
+          }}><option value="pending">Pending review</option><option value="requests">Source requests</option><option value="all">All submissions</option></select></label>
         </div>
         {!queue && !error && <p role="status">Loading submissions…</p>}
         {queue?.items.length === 0 && <p>No submissions in this view.</p>}
@@ -197,7 +264,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
               onClick={() => choose(selected?.id === item.id ? null : item)}>
               <span className="block font-semibold">{item.title}</span>
               <span className="block text-sm">{item.kind} · {item.state === "scheduled" && Date.parse(item.publishAt || "") <= Date.now()
-                ? "published" : item.state} · {item.origin}{item.expired && " · Expired event"}</span>
+                ? "published" : item.state} · {item.origin}{item.expired && " · Expired event"}{item.sourceRequest && " · Source request"}</span>
             </button>
           </li>)}
         </ul>
@@ -212,7 +279,28 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         <p className="text-sm">Received {dateLabel(selected.createdAt)} · Source {selected.verifiedAt ? "verified " + dateLabel(selected.verifiedAt) : "unverified"}
           {selected.publishAt && " · Publication " + dateLabel(selected.publishAt)}{selected.expired && " · Expired event"}</p>
         <a className="block break-all underline" href={selected.sourceUrl} target="_blank" rel="noopener noreferrer">Open original source {selected.sourceUrl}</a>
-        <fieldset disabled={busy || !editable} className="grid gap-3 sm:grid-cols-2">
+        {selected.provenance && <div className="space-y-1 break-all text-sm">
+          <p>Submitted attribution {selected.provenance.originalAttribution} · Reuse {selected.provenance.reuse.replaceAll("_", " ")}</p>
+          {selected.provenance.originalSourceUrl !== selected.sourceUrl && <p>Originally submitted URL {selected.provenance.originalSourceUrl}</p>}
+          {selected.provenance.rightsUrl && <a className="underline" href={selected.provenance.rightsUrl} target="_blank" rel="noopener noreferrer">Open reuse evidence</a>}
+        </div>}
+        {selected.sourceRequest && <div className="space-y-2">
+          <p className="break-words">Source {selected.sourceRequest.kind} requested {dateLabel(selected.sourceRequest.requestedAt)} · {selected.sourceRequest.reason}</p>
+          <div className="flex flex-wrap gap-2">{([
+            ["reopen_source", "Withdraw and reopen for correction"], ["remove_source", "Remove from publication"], ["dismiss_source", "Dismiss request"],
+          ] as const).map(([action, label]) => <button key={action} className={button} disabled={busy} onClick={() => {
+            if (window.confirm(label + "?")) void run({ action, id: selected.id, revision: selected.revision }, "Source request resolved.");
+          }}>{label}</button>)}</div>
+        </div>}
+        {!selected.sourceRequest && selected.state !== "rejected" && <form className="flex flex-wrap items-end gap-2" onSubmit={e => {
+          e.preventDefault();
+          void run({ action: "request_source_change", id: selected.id, ...Object.fromEntries(new FormData(e.currentTarget)) }, "Source request queued.");
+        }}>
+          <label>Request type<select className={field} name="kind"><option value="correction">Correction</option><option value="removal">Removal</option></select></label>
+          <label>Reason<input className={field} name="reason" maxLength={500} required /></label>
+          <button className={button} disabled={busy}>Request source change</button>
+        </form>}
+        <fieldset disabled={busy || !editable || Boolean(selected.sourceRequest)} className="grid gap-3 sm:grid-cols-2">
           {textFields.map(([key, name]) => <label className="min-w-0" key={key}>{name}
             <input className={field} value={draft[key] || ""} onChange={e => setDraft({ ...draft, [key]: e.target.value })} />
           </label>)}
@@ -225,7 +313,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
           <label className="sm:col-span-2">Summary<textarea className={field + " min-h-32"} value={draft.summary}
             maxLength={2400} onChange={e => setDraft({ ...draft, summary: e.target.value })} /></label>
         </fieldset>
-        {editable && <div className="space-y-3">
+        {editable && !selected.sourceRequest && <div className="space-y-3">
           <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" checked={verified} disabled={isDirty || busy}
             onChange={e => setVerified(e.target.checked)} />I opened the original source and verified its final URL, publisher, dates, content and copyright status.</label>
           <label className="block">Schedule in your local time<input className={field} type="datetime-local" value={schedule}
@@ -238,7 +326,7 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
             <button className={button} disabled={busy || !canPublish || !schedule} onClick={() => void submitReview("schedule")}>Schedule publication</button>
           </div>
         </div>}
-        {(editable || cancellable) && <button className={button} disabled={busy} onClick={() => {
+        {(editable || cancellable) && !selected.sourceRequest && <button className={button} disabled={busy} onClick={() => {
           if (window.confirm("Reject this submission?")) void submitReview("reject");
         }}>{cancellable ? "Cancel scheduled publication" : "Reject submission"}</button>}
       </section>}

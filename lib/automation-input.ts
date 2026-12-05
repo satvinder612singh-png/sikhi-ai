@@ -1,5 +1,10 @@
 export const automationKinds = ["news", "event", "flyer", "research", "history"] as const;
 export const copyrightStatuses = ["unknown", "link_only", "permission_granted", "public_domain"] as const;
+export const machineOrigins = ["antigravity", "rss", "atom"] as const;
+export type MachineOrigin = (typeof machineOrigins)[number];
+export type DraftOrigin = MachineOrigin | "manual" | "markdown" | "json" | "organization";
+export const defaultAutomationLimits = { reportItems: 10, credentialDaily: 30, totalDaily: 150, retentionDays: 180 };
+export type AutomationLimits = typeof defaultAutomationLimits;
 
 export type AutomationDraft = {
   kind: (typeof automationKinds)[number];
@@ -23,7 +28,7 @@ const unsafeText = /[<>\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u206
 const redirectParams = /^(?:url|uri|u|target|redirect(?:_uri|_url|_to)?|dest(?:ination)?|next|continue|return(?:_to|_url)?|q)$/i;
 const blockedHosts = /(?:^|\.)(?:localhost|local|internal|test|invalid|example|onion|googleusercontent\.com|bit\.ly|t\.co|tinyurl\.com|linktr\.ee|ow\.ly|rb\.gy|buff\.ly|goo\.gl|lnkd\.in|l\.facebook\.com|google\.com|learnsikhi\.com)$/i;
 
-function plain(value: unknown, label: string, max: number): string {
+export function automationText(value: unknown, label: string, max: number): string {
   if (typeof value !== "string") throw new AutomationError(label + " is required.");
   const text = value.normalize("NFKC").replace(/\r\n/g, "\n").trim();
   if (!text || text.length > max || unsafeText.test(text)) {
@@ -95,10 +100,10 @@ export function parseAutomationDraft(raw: unknown): AutomationDraft {
   }
   return {
     kind,
-    title: plain(item.title, "Title", 160),
-    summary: plain(item.summary, "Summary", 2400),
+    title: automationText(item.title, "Title", 160),
+    summary: automationText(item.summary, "Summary", 2400),
     sourceUrl: directSource(item.sourceUrl),
-    attribution: plain(item.attribution, "Attribution", 160),
+    attribution: automationText(item.attribution, "Attribution", 160),
     sourcePublishedAt: parseAutomationDate(item.sourcePublishedAt, "Source publication date", true),
     eventStartsAt,
     eventEndsAt,
@@ -148,4 +153,8 @@ export function parseAutomationReport(raw: unknown): AutomationDraft[] {
 export function automationExpired(item: Pick<AutomationDraft, "eventStartsAt" | "eventEndsAt">, at: string): boolean {
   const end = item.eventEndsAt || item.eventStartsAt;
   return Boolean(end && end <= at);
+}
+
+export function sourceHost(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, "");
 }
