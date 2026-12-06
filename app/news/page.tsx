@@ -66,7 +66,11 @@ export default function ExploreNewsPage() {
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
   const [newsLoading, setNewsLoading] = useState(true);
 
-  const nsToday = useMemo(() => getNanakshahiDate(new Date()), []);
+  const [nsToday, setNsToday] = useState<ReturnType<typeof getNanakshahiDate> | null>(null);
+
+  useEffect(() => {
+    setNsToday(getNanakshahiDate(new Date()));
+  }, []);
 
   const loadNews = useCallback(async () => {
     setNewsLoading(true);
@@ -150,21 +154,23 @@ export default function ExploreNewsPage() {
                       defaultText="Explore & Global Sikh Hub"
                     />
                   </span>
-                  <span
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--card-border)",
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
-                  >
-                    <CalendarDays className="h-3 w-3 text-[#C59B27]" />
-                    <span lang="pa" className="font-gurmukhi text-[#C59B27]">
-                      {nsToday.month.gurmukhi}
+                  {nsToday && (
+                    <span
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
+                    >
+                      <CalendarDays className="h-3 w-3 text-[#C59B27]" />
+                      <span lang="pa" className="font-gurmukhi text-[#C59B27]">
+                        {nsToday.month.gurmukhi}
+                      </span>
+                      <span>
+                        {nsToday.day}, NS {nsToday.nsYear}
+                      </span>
                     </span>
-                    <span>
-                      {nsToday.day}, NS {nsToday.nsYear}
-                    </span>
-                  </span>
+                  )}
                 </div>
 
                 <CmsText

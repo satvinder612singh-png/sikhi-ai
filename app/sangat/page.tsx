@@ -44,6 +44,7 @@ import {
   saveAndSyncFrame,
   useAdminEditMode,
   useCmsSiteState,
+  fetchSiteFramesOnce,
   writeCmsCache,
   resolveCmsFontFamily,
   resolveCmsHeadingClass,
@@ -675,10 +676,7 @@ function SangatHubContent() {
         cache: "no-store",
         signal: controller.signal,
       }).then((r) => (r.ok ? r.json() : null)),
-      fetch(`/api/site-frames?t=${Date.now()}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      }).then((r) => (r.ok ? r.json() : null)),
+      fetchSiteFramesOnce(),
     ])
       .then(([sikhInterestData, data]) => {
         const dbPins: SangatVisualPin[] = Array.isArray(sikhInterestData?.posts)
