@@ -129,10 +129,10 @@ export function VisualCmsStudio() {
           color: "var(--text-primary)",
           backdropFilter: "blur(16px)",
         }}
-        className={`fixed bottom-3 z-[120] rounded-2xl border px-3 py-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 text-xs transition-all duration-200 ${
+        className={`fixed bottom-2 sm:bottom-3 z-[120] rounded-2xl border px-2 sm:px-3 py-1.5 sm:py-2 shadow-2xl flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 text-xs transition-all duration-200 overflow-x-hidden ${
           sidebarOpen
-            ? "left-3 right-3 lg:left-4 lg:right-[376px] mx-auto w-fit max-w-[calc(100vw-1.5rem)] lg:max-w-[calc(100vw-392px)]"
-            : "left-1/2 -translate-x-1/2 max-w-[96vw]"
+            ? "left-2 right-2 lg:left-4 lg:right-[376px] mx-auto w-fit max-w-[calc(100vw-1rem)] lg:max-w-[calc(100vw-392px)]"
+            : "left-1/2 -translate-x-1/2 w-max max-w-[calc(100vw-1rem)]"
         }`}
       >
         <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 border border-amber-400/40 px-2.5 py-1 font-bold text-amber-500">
@@ -270,7 +270,16 @@ export function VisualCmsStudio() {
         </button>
       </div>
 
-      {/* Right-Hand Element Properties Sidebar */}
+      {/* Mobile Inspector Backdrop */}
+      {sidebarOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setSidebarOpen(false)}
+          className="sm:hidden fixed inset-0 z-[122] bg-black/45"
+        />
+      )}
+
+      {/* Right-Hand Element Properties Sidebar (Bottom sheet on <640px) */}
       {sidebarOpen && (
         <aside
           aria-label="Visual CMS Element Properties Sidebar"
@@ -280,15 +289,15 @@ export function VisualCmsStudio() {
             color: "var(--text-primary)",
             backdropFilter: "blur(18px)",
           }}
-          className="fixed top-0 right-0 bottom-0 z-[125] h-[100dvh] w-[min(360px,94vw)] border-l shadow-2xl flex flex-col overflow-hidden"
+          className="fixed inset-x-0 bottom-0 sm:inset-x-auto sm:top-0 sm:right-0 sm:bottom-0 z-[125] h-[82dvh] sm:h-[100dvh] w-full sm:w-[min(360px,92vw)] max-w-[100vw] rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-l shadow-2xl flex flex-col overflow-hidden overflow-x-hidden"
         >
           {/* Sidebar Header */}
-          <div className="shrink-0 border-b border-[var(--border-subtle)] px-4 py-3 flex items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+          <div className="shrink-0 border-b border-[var(--border-subtle)] px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2 min-w-0">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27] truncate">
                 Universal Visual CMS · v{published.version}
               </p>
-              <p className="text-xs opacity-75">
+              <p className="text-xs opacity-75 truncate">
                 Role: {capabilities?.isFounder ? "Founder" : "Page & Content Editor"}
                 {draft ? ` · Draft v${draft.draftVersion}` : ""}
               </p>
@@ -297,9 +306,58 @@ export function VisualCmsStudio() {
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Collapse Inspector"
-              className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-amber-400/60"
+              className="shrink-0 rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-amber-400/60"
             >
               <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Mobile Quick Controls inside Drawer Header */}
+          <div className="sm:hidden shrink-0 border-b border-[var(--border-subtle)] px-3 py-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!canUndo || saving}
+              aria-label="Drawer Undo"
+              className="rounded-lg border border-[var(--border-subtle)] p-1.5 disabled:opacity-35"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={redo}
+              disabled={!canRedo || saving}
+              aria-label="Drawer Redo"
+              className="rounded-lg border border-[var(--border-subtle)] p-1.5 disabled:opacity-35"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void saveDraft(noteInput.trim() || undefined)}
+              disabled={saving}
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 font-semibold disabled:opacity-50"
+            >
+              <Save className="w-3 h-3" />
+              <span>{saving ? "Saving…" : "Save Draft"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void publish(noteInput.trim() || undefined)}
+              disabled={saving || !canPublish}
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-2.5 py-1 font-bold disabled:opacity-40"
+            >
+              <UploadCloud className="w-3 h-3" />
+              <span>{canPublish ? "Publish" : "Founder"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditMode(false)}
+              aria-label="Drawer Exit Visual Edit Mode"
+              className="ml-auto inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2 py-1 font-semibold"
+            >
+              <X className="w-3 h-3" />
+              <span>Exit</span>
             </button>
           </div>
 
@@ -352,7 +410,7 @@ export function VisualCmsStudio() {
           </div>
 
           {/* Single Scrollable Inspector Body */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-24 space-y-4 text-xs">
+          <div className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-4 pb-20 sm:pb-24 space-y-4 text-xs">
             {/* Revision / Save Note */}
             <div className="space-y-1">
               <label className="text-[11px] font-semibold opacity-75">
