@@ -4,9 +4,23 @@ export interface CmsSlotValue {
   text?: string;
   href?: string;
   imageUrl?: string;
+  posX?: number;
+  posY?: number;
+  zoom?: number;
   hidden?: boolean;
   updatedAt?: string;
   updatedBy?: string;
+}
+
+export interface CmsSectionConfig {
+  order?: number;
+  hidden?: boolean;
+}
+
+export interface CmsAnnouncement {
+  enabled: boolean;
+  text: string;
+  href: string;
 }
 
 export interface CmsNavChildItem {
@@ -29,12 +43,15 @@ export interface CmsNavItem {
 
 export interface CmsVisualTokens {
   magneticCards: boolean;
+  magneticIntensity: "subtle" | "medium" | "strong";
   cardSurface: "glass" | "solid" | "subtle-border";
   cardRadius: "md" | "lg" | "xl" | "2xl";
   cardShadow: "none" | "soft" | "elevated";
   sectionSpacing: "compact" | "standard" | "airy";
   hoverAnimation: "none" | "lift" | "glow" | "magnetic";
   gridStyle: "standard" | "bento" | "editorial";
+  fontScale: "compact" | "standard" | "comfortable";
+  accentPreset: "theme" | "gold" | "indigo" | "emerald" | "saffron" | "crimson";
 }
 
 export interface CmsEditorPermissions {
@@ -46,6 +63,8 @@ export interface CmsEditorPermissions {
 export interface VisualCmsState {
   slots: Record<string, CmsSlotValue>;
   navigation: CmsNavItem[];
+  sections: Record<string, CmsSectionConfig>;
+  announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
   editorPermissions: CmsEditorPermissions;
   version: number;
@@ -53,9 +72,13 @@ export interface VisualCmsState {
   updatedBy?: string;
 }
 
+export type PublicVisualCmsState = Omit<VisualCmsState, "editorPermissions">;
+
 export interface VisualCmsDraft {
   slots: Record<string, CmsSlotValue>;
   navigation: CmsNavItem[];
+  sections: Record<string, CmsSectionConfig>;
+  announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
   baseVersion: number;
   draftVersion: number;
@@ -95,8 +118,10 @@ export const PROTECTED_SLOT_PREFIXES = [
 ] as const;
 
 const SLOT_KEY_RE = /^[a-z0-9][a-z0-9._-]{1,95}$/;
-const MAX_SLOTS = 250;
+const MAX_SLOTS = 400;
 const MAX_NAV_ITEMS = 20;
+const MAX_SECTIONS = 120;
+export const MAX_CMS_PAYLOAD_BYTES = 700_000;
 
 export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   {
@@ -166,12 +191,21 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
 
 export const DEFAULT_CMS_VISUAL_TOKENS: CmsVisualTokens = {
   magneticCards: false,
+  magneticIntensity: "subtle",
   cardSurface: "glass",
   cardRadius: "2xl",
   cardShadow: "soft",
   sectionSpacing: "standard",
   hoverAnimation: "lift",
   gridStyle: "standard",
+  fontScale: "standard",
+  accentPreset: "theme",
+};
+
+export const DEFAULT_CMS_ANNOUNCEMENT: CmsAnnouncement = {
+  enabled: false,
+  text: "",
+  href: "",
 };
 
 export const DEFAULT_CMS_EDITOR_PERMISSIONS: CmsEditorPermissions = {
@@ -183,6 +217,8 @@ export const DEFAULT_CMS_EDITOR_PERMISSIONS: CmsEditorPermissions = {
 export const DEFAULT_VISUAL_CMS_STATE: VisualCmsState = {
   slots: {},
   navigation: DEFAULT_CMS_NAVIGATION,
+  sections: {},
+  announcement: DEFAULT_CMS_ANNOUNCEMENT,
   visualTokens: DEFAULT_CMS_VISUAL_TOKENS,
   editorPermissions: DEFAULT_CMS_EDITOR_PERMISSIONS,
   version: 0,
@@ -216,11 +252,37 @@ const VALID_HOVER_ANIMATIONS = new Set<CmsVisualTokens["hoverAnimation"]>([
   "glow",
   "magnetic",
 ]);
+const VALID_MAGNETIC_INTENSITY = new Set<CmsVisualTokens["magneticIntensity"]>([
+  "subtle",
+  "medium",
+  "strong",
+]);
+const VALID_FONT_SCALES = new Set<CmsVisualTokens["fontScale"]>([
+  "compact",
+  "standard",
+  "comfortable",
+]);
+const VALID_ACCENT_PRESETS = new Set<CmsVisualTokens["accentPreset"]>([
+  "theme",
+  "gold",
+  "indigo",
+  "emerald",
+  "saffron",
+  "crimson",
+]);
 const VALID_GRID_STYLES = new Set<CmsVisualTokens["gridStyle"]>([
   "standard",
   "bento",
   "editorial",
 ]);
+
+export function estimateUtf8Bytes(val: unknown): number {
+  const json = JSON.stringify(val) || "";
+  if (typeof TextEncoder !== "undefined") {
+    return new TextEncoder().encode(json).byteLength;
+  }
+  return Buffer.byteLength(json, "utf8");
+}
 
 /**
  * Returns true if the slot key is invalid or belongs to a protected canonical/security domain
@@ -276,18 +338,26 @@ export function sanitizeVisualTokens(
 ): CmsVisualTokens {
   const input =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const magneticIntensity = String(
+    input.magneticIntensity || fallback.magneticIntensity
+  ) as CmsVisualTokens["magneticIntensity"];
   const cardSurface = String(input.cardSurface || fallback.cardSurface) as CmsVisualTokens["cardSurface"];
   const cardRadius = String(input.cardRadius || fallback.cardRadius) as CmsVisualTokens["cardRadius"];
   const cardShadow = String(input.cardShadow || fallback.cardShadow) as CmsVisualTokens["cardShadow"];
   const sectionSpacing = String(input.sectionSpacing || fallback.sectionSpacing) as CmsVisualTokens["sectionSpacing"];
   const hoverAnimation = String(input.hoverAnimation || fallback.hoverAnimation) as CmsVisualTokens["hoverAnimation"];
   const gridStyle = String(input.gridStyle || fallback.gridStyle) as CmsVisualTokens["gridStyle"];
+  const fontScale = String(input.fontScale || fallback.fontScale) as CmsVisualTokens["fontScale"];
+  const accentPreset = String(input.accentPreset || fallback.accentPreset) as CmsVisualTokens["accentPreset"];
 
   return {
     magneticCards:
       typeof input.magneticCards === "boolean"
         ? input.magneticCards
         : fallback.magneticCards,
+    magneticIntensity: VALID_MAGNETIC_INTENSITY.has(magneticIntensity)
+      ? magneticIntensity
+      : fallback.magneticIntensity,
     cardSurface: VALID_CARD_SURFACES.has(cardSurface)
       ? cardSurface
       : fallback.cardSurface,
@@ -306,6 +376,59 @@ export function sanitizeVisualTokens(
     gridStyle: VALID_GRID_STYLES.has(gridStyle)
       ? gridStyle
       : fallback.gridStyle,
+    fontScale: VALID_FONT_SCALES.has(fontScale)
+      ? fontScale
+      : fallback.fontScale,
+    accentPreset: VALID_ACCENT_PRESETS.has(accentPreset)
+      ? accentPreset
+      : fallback.accentPreset,
+  };
+}
+
+export function sanitizeCmsSections(
+  raw: unknown
+): Record<string, CmsSectionConfig> {
+  const out: Record<string, CmsSectionConfig> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  let count = 0;
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (count >= MAX_SECTIONS) break;
+    const cleanKey = key.trim().toLowerCase();
+    if (!SLOT_KEY_RE.test(cleanKey) || isProtectedSlotKey(cleanKey)) continue;
+    if (!val || typeof val !== "object" || Array.isArray(val)) continue;
+    const rec = val as Record<string, unknown>;
+    const cfg: CmsSectionConfig = {};
+    if (typeof rec.order === "number" && Number.isFinite(rec.order)) {
+      cfg.order = Math.max(0, Math.min(500, Math.round(rec.order)));
+    }
+    if (typeof rec.hidden === "boolean") {
+      cfg.hidden = rec.hidden;
+    }
+    if (cfg.order !== undefined || cfg.hidden !== undefined) {
+      out[cleanKey] = cfg;
+      count += 1;
+    }
+  }
+  return out;
+}
+
+export function sanitizeCmsAnnouncement(
+  raw: unknown,
+  fallback: CmsAnnouncement = DEFAULT_CMS_ANNOUNCEMENT
+): CmsAnnouncement {
+  const rec =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    enabled:
+      typeof rec.enabled === "boolean" ? rec.enabled : fallback.enabled,
+    text:
+      typeof rec.text === "string"
+        ? sanitizeCmsText(rec.text, 280)
+        : fallback.text,
+    href:
+      typeof rec.href === "string"
+        ? sanitizeCmsHref(rec.href)
+        : fallback.href,
   };
 }
 
@@ -428,6 +551,15 @@ export function sanitizeCmsSlots(
         nextSlot.imageUrl = safeImg;
       }
     }
+    if (typeof rec.posX === "number" && Number.isFinite(rec.posX)) {
+      nextSlot.posX = Math.max(0, Math.min(100, Math.round(rec.posX)));
+    }
+    if (typeof rec.posY === "number" && Number.isFinite(rec.posY)) {
+      nextSlot.posY = Math.max(0, Math.min(100, Math.round(rec.posY)));
+    }
+    if (typeof rec.zoom === "number" && Number.isFinite(rec.zoom)) {
+      nextSlot.zoom = Math.max(80, Math.min(200, Math.round(rec.zoom)));
+    }
     if (typeof rec.hidden === "boolean") {
       nextSlot.hidden = rec.hidden;
     }
@@ -436,6 +568,9 @@ export function sanitizeCmsSlots(
       nextSlot.text !== undefined ||
       nextSlot.href !== undefined ||
       nextSlot.imageUrl !== undefined ||
+      nextSlot.posX !== undefined ||
+      nextSlot.posY !== undefined ||
+      nextSlot.zoom !== undefined ||
       nextSlot.hidden !== undefined
     ) {
       nextSlot.updatedAt =
@@ -484,6 +619,11 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
   return {
     slots,
     navigation: sanitizeNavItems(rec.navigation, DEFAULT_CMS_NAVIGATION),
+    sections: sanitizeCmsSections(rec.sections),
+    announcement: sanitizeCmsAnnouncement(
+      rec.announcement,
+      DEFAULT_CMS_ANNOUNCEMENT
+    ),
     visualTokens: sanitizeVisualTokens(rec.visualTokens, DEFAULT_CMS_VISUAL_TOKENS),
     editorPermissions: sanitizeEditorPermissions(
       rec.editorPermissions,
@@ -493,6 +633,13 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
     updatedAt: typeof rec.updatedAt === "string" ? rec.updatedAt : "",
     updatedBy: typeof rec.updatedBy === "string" ? rec.updatedBy : undefined,
   };
+}
+
+export function toPublicVisualCmsState(
+  state: VisualCmsState
+): PublicVisualCmsState {
+  const { editorPermissions: _omitted, ...publicState } = state;
+  return publicState;
 }
 
 export function normalizeVisualCmsDraft(
@@ -505,6 +652,11 @@ export function normalizeVisualCmsDraft(
   return {
     slots,
     navigation: sanitizeNavItems(rec.navigation, published.navigation),
+    sections: sanitizeCmsSections(rec.sections),
+    announcement: sanitizeCmsAnnouncement(
+      rec.announcement,
+      published.announcement
+    ),
     visualTokens: sanitizeVisualTokens(rec.visualTokens, published.visualTokens),
     baseVersion: Number.isFinite(Number(rec.baseVersion))
       ? Number(rec.baseVersion)
@@ -532,6 +684,8 @@ export function normalizeVisualCmsRevision(raw: unknown): VisualCmsRevision | nu
     state: {
       slots: state.slots,
       navigation: state.navigation,
+      sections: state.sections,
+      announcement: state.announcement,
       visualTokens: state.visualTokens,
       editorPermissions: state.editorPermissions,
       updatedAt: state.updatedAt,

@@ -13,6 +13,7 @@ import { GurmatScenarioSimulator } from "@/components/games/gurmat-scenario-simu
 import { AdaptiveMatchGame } from "@/components/games/adaptive-match-game";
 import { getTodayDateSeed } from "@/components/games/daily-session";
 import { CalendarDays } from "lucide-react";
+import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
 import {
   AGE_GROUP_OPTIONS,
   GAMES_CATALOG,
@@ -518,24 +519,32 @@ function GamesHubContent() {
                   >
                     Adaptive Self-Paced Learning • {profileBadge}
                   </p>
-                  <h1 className="relative z-10 font-serif text-4xl sm:text-5xl font-bold tracking-tight">
-                    Sikhi Learning Games
-                  </h1>
-                  <p
+                  <CmsText
+                    slotKey="games.hero.title"
+                    label="Games Hero Title"
+                    as="h1"
+                    defaultText="Sikhi Learning Games"
+                    className="relative z-10 font-serif text-4xl sm:text-5xl font-bold tracking-tight"
+                  />
+                  <CmsText
+                    slotKey="games.hero.subtitle"
+                    label="Games Hero Subtitle"
+                    as="p"
+                    defaultText={
+                      effectiveProfile.knowledgeLevel === "advanced"
+                        ? "Elementary alphabet and surface trivia are hidden. Explore high-level Gurbani synthesis, Raag musicology, and real-world Gurmat dilemmas."
+                        : effectiveProfile.knowledgeLevel === "intermediate"
+                          ? "Foundational basics are bypassed. Challenge yourself with real-life dilemmas, Raag resonance, Pankti decoding, and historical crossroads."
+                          : "Start warmly with foundational Gurmukhi, Sakhis, and core values—plus interactive real-life Gurmat scenarios tailored to your pace."
+                    }
                     style={{ color: "var(--theme-text-muted)" }}
                     className="relative z-10 text-base sm:text-lg leading-relaxed"
-                  >
-                    {effectiveProfile.knowledgeLevel === "advanced"
-                      ? "Elementary alphabet and surface trivia are hidden. Explore high-level Gurbani synthesis, Raag musicology, and real-world Gurmat dilemmas."
-                      : effectiveProfile.knowledgeLevel === "intermediate"
-                        ? "Foundational basics are bypassed. Challenge yourself with real-life dilemmas, Raag resonance, Pankti decoding, and historical crossroads."
-                        : "Start warmly with foundational Gurmukhi, Sakhis, and core values—plus interactive real-life Gurmat scenarios tailored to your pace."}
-                  </p>
+                  />
                 </header>
 
                 {/* Today's Daily Challenge Card */}
-                <section
-                  aria-label="Today's Daily Challenge"
+                <CmsMagneticCard
+                  as="section"
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-subtle)",
@@ -550,17 +559,21 @@ function GamesHubContent() {
                       <CalendarDays className="w-3.5 h-3.5" />
                       Today&apos;s Daily Challenge · {getTodayDateSeed()}
                     </div>
-                    <h2 className="font-serif text-xl sm:text-2xl font-bold">
-                      Fresh Daily Chardi Kala Sprint
-                    </h2>
-                    <p
+                    <CmsText
+                      slotKey="games.daily.title"
+                      label="Daily Challenge Title"
+                      as="h2"
+                      defaultText="Fresh Daily Chardi Kala Sprint"
+                      className="font-serif text-xl sm:text-2xl font-bold"
+                    />
+                    <CmsText
+                      slotKey="games.daily.description"
+                      label="Daily Challenge Description"
+                      as="p"
+                      defaultText="A new non-repeating set every day across Gurbani concepts, Sikh history, 31 Raags, unsung Sikh women, and real-life Gurmat reflections."
                       style={{ color: "var(--theme-text-muted)" }}
                       className="text-xs sm:text-sm leading-relaxed max-w-2xl"
-                    >
-                      A new non-repeating set every day across Gurbani concepts,
-                      Sikh history, 31 Raags, unsung Sikh women, and real-life
-                      Gurmat reflections.
-                    </p>
+                    />
                   </div>
                   <button
                     type="button"
@@ -571,9 +584,14 @@ function GamesHubContent() {
                     }}
                     className="shrink-0 rounded-lg px-4 py-2.5 text-xs sm:text-sm font-semibold transition-opacity duration-150 hover:opacity-95"
                   >
-                    Play Today&apos;s Challenge →
+                    <CmsText
+                      slotKey="games.daily.cta"
+                      label="Daily Challenge Button"
+                      as="span"
+                      defaultText="Play Today's Challenge →"
+                    />
                   </button>
-                </section>
+                </CmsMagneticCard>
 
                 {/* Advanced-Exclusive Challenges shown first for Intermediate/Advanced adults */}
                 <GameCardGrid

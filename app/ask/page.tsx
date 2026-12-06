@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { CmsText } from "@/components/cms/editable-text";
 
 const GURMUKHI_NUMERALS = ["੧", "੨", "੩", "੪", "੫", "੬"];
 
@@ -79,26 +80,37 @@ function AskContent() {
 
       <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12">
         <div className="text-center mb-8 space-y-2">
-          <p
+          <CmsText
+            slotKey="khoj.hero.eyebrow"
+            label="Khoj AI Eyebrow"
+            as="p"
+            defaultText="Khoj AI"
             style={{ color: "var(--accent-text)" }}
             className="text-xs uppercase tracking-[0.22em] font-semibold"
-          >
-            Khoj AI
-          </p>
-          <h1 className="text-3xl sm:text-5xl font-serif font-bold">
-            Khoj AI — Gurmat &amp; Classical Sources
-          </h1>
-          <p
+          />
+          <CmsText
+            slotKey="khoj.hero.title"
+            label="Khoj AI Page Title"
+            as="h1"
+            defaultText="Khoj AI — Gurmat & Classical Sources"
+            className="text-3xl sm:text-5xl font-serif font-bold"
+          />
+          <CmsText
+            slotKey="khoj.hero.subtitle"
+            label="Khoj AI Page Subtitle"
+            as="p"
+            defaultText="Ask a question grounded in Sri Guru Granth Sahib Ji, classical Kavis, Nirmale scholarship, and traditional Sikh historians."
             style={{ color: "var(--theme-text-muted)" }}
             className="text-sm max-w-2xl mx-auto leading-relaxed"
-          >
-            Ask a question grounded in Sri Guru Granth Sahib Ji, classical
-            Kavis, Nirmale scholarship, and traditional Sikh historians.
-          </p>
+          />
           <div className="pt-2 flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 font-semibold text-[#C59B27]">
-              AI-Assisted Supporting Tool (Private)
-            </span>
+            <CmsText
+              slotKey="khoj.hero.badge"
+              label="Khoj AI Supporting Badge"
+              as="span"
+              defaultText="AI-Assisted Supporting Tool (Private)"
+              className="rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 font-semibold text-[#C59B27]"
+            />
             <Link
               href={
                 question.trim()
@@ -111,7 +123,12 @@ function AskContent() {
               }}
               className="rounded-full border px-3.5 py-1 font-bold hover:border-[var(--accent-primary)] transition-colors"
             >
-              Ask the Sangat &amp; Verified Scholars Instead →
+              <CmsText
+                slotKey="khoj.hero.qnacta"
+                label="Khoj AI Q&A CTA"
+                as="span"
+                defaultText="Ask the Sangat & Verified Scholars Instead →"
+              />
             </Link>
           </div>
         </div>

@@ -33,6 +33,7 @@ import {
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
 import { SikhiIcon } from "@/components/sikhi-icons";
+import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
 
 type MatriarchCategory =
   | "Spiritual Pioneers"
@@ -475,26 +476,27 @@ export default function MatriarchsPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8 min-w-0">
             <div className={`space-y-3 max-w-3xl min-w-0 ${alignCls}`}>
               <div className="flex flex-wrap items-center gap-2.5">
-                <GodModeText
-                  id="matriarchs-hero-badge"
-                  pageKey="matriarchs"
-                  tag="span"
+                <CmsText
+                  slotKey="matriarchs.hero.eyebrow"
+                  label="Matriarchs Hero Eyebrow"
+                  as="span"
                   defaultText={heroOv?.badge || "SOVEREIGN EQUALITY ARCHIVE • ANG 473 & ANG 967"}
                   className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27] px-3 py-1 rounded-full border border-[#C59B27]/40 bg-[#121C15]"
                 />
-                <GodModeText
-                  id="matriarchs-hero-gurmukhi"
-                  pageKey="matriarchs"
-                  tag="span"
+                <CmsText
+                  slotKey="canonical.matriarchs.hero.gurmukhi"
+                  label="Matriarchs Hero Ang 473 Pankti"
+                  as="span"
                   lang="pa"
+                  lockedCanonical
                   defaultText={heroOv?.gurmukhi || "ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ"}
                   className="font-gurmukhi text-sm text-[#D97706]"
                 />
               </div>
-              <GodModeText
-                id="matriarchs-hero-title"
-                pageKey="matriarchs"
-                tag="h1"
+              <CmsText
+                slotKey="matriarchs.hero.title"
+                label="Matriarchs Hero Title"
+                as="h1"
                 defaultText={
                   heroOv?.title ||
                   matSec?.customTitle ||
@@ -505,10 +507,10 @@ export default function MatriarchsPage() {
                 }}
                 className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight`}
               />
-              <GodModeText
-                id="matriarchs-hero-subtitle"
-                pageKey="matriarchs"
-                tag="p"
+              <CmsText
+                slotKey="matriarchs.hero.subtitle"
+                label="Matriarchs Hero Subtitle"
+                as="p"
                 defaultText={
                   heroOv?.subtitle ||
                   heroOv?.description ||
@@ -529,25 +531,28 @@ export default function MatriarchsPage() {
               }}
               className="p-5 rounded-2xl border text-center w-full lg:max-w-xs space-y-1.5 min-w-0"
             >
-              <GodModeText
-                id="matriarchs-quote-gurmukhi"
-                pageKey="matriarchs"
-                tag="p"
+              <CmsText
+                slotKey="canonical.matriarchs.quote.gurmukhi"
+                label="Ang 473 Quote (Gurmukhi)"
+                as="p"
                 lang="pa"
+                lockedCanonical
                 defaultText="ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ ॥"
                 className="font-gurmukhi text-xl font-semibold text-[#C59B27]"
               />
-              <GodModeText
-                id="matriarchs-quote-translation"
-                pageKey="matriarchs"
-                tag="p"
+              <CmsText
+                slotKey="canonical.matriarchs.quote.translation"
+                label="Ang 473 Quote (Translation)"
+                as="p"
+                lockedCanonical
                 defaultText="“Why call her inferior, from whom sovereigns are born?”"
                 className="text-xs text-[#4A554E] italic"
               />
-              <GodModeText
-                id="matriarchs-quote-citation"
-                pageKey="matriarchs"
-                tag="span"
+              <CmsText
+                slotKey="canonical.matriarchs.quote.citation"
+                label="Ang 473 Citation"
+                as="span"
+                lockedCanonical
                 defaultText="— Sri Guru Granth Sahib Ji, Ang 473"
                 className="text-[11px] font-bold text-[#D97706] block"
               />
@@ -631,8 +636,9 @@ export default function MatriarchsPage() {
             const effectiveSummary = layoutOv.body || profile.shortSummary;
 
             return (
-              <article
-                id={`topic-${profile.id}`}
+              <CmsMagneticCard
+                as="article"
+                key={profile.id}
                 style={{
                   fontFamily: ov?.fontFamily
                     ? resolveCmsFontFamily(ov.fontFamily)
@@ -840,7 +846,7 @@ export default function MatriarchsPage() {
                   </button>
                 </SlidePresentationCanvas>
               </div>
-            </article>
+            </CmsMagneticCard>
             );
           }}
         />

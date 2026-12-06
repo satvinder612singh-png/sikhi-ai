@@ -12,15 +12,18 @@ import React, {
 import dynamic from "next/dynamic";
 import { getFreshAuthHeaders, useCurrentUserRole } from "@/lib/admin-command";
 import {
+  DEFAULT_CMS_ANNOUNCEMENT,
   DEFAULT_VISUAL_CMS_STATE,
   isProtectedSlotKey,
   normalizeVisualCmsState,
   sanitizeCmsHref,
   sanitizeCmsImageUrl,
   sanitizeCmsText,
+  type CmsAnnouncement,
   type CmsEditorCapabilities,
   type CmsEditorPermissions,
   type CmsNavItem,
+  type CmsSectionConfig,
   type CmsSlotValue,
   type CmsVisualTokens,
   type VisualCmsDraft,
@@ -47,11 +50,20 @@ export interface CmsSlotMeta {
   allowsHref?: boolean;
   allowsImage?: boolean;
   defaultHref?: string;
+  defaultImageUrl?: string;
+}
+
+export interface CmsSectionMeta {
+  sectionKey: string;
+  label: string;
+  defaultOrder: number;
 }
 
 interface WorkingSnapshot {
   slots: Record<string, CmsSlotValue>;
   navigation: CmsNavItem[];
+  sections: Record<string, CmsSectionConfig>;
+  announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
 }
 
@@ -71,12 +83,18 @@ interface VisualCmsContextValue {
   setSelectedSlotKey: (key: string | null) => void;
   activeSlots: Record<string, CmsSlotValue>;
   navigation: CmsNavItem[];
+  sections: Record<string, CmsSectionConfig>;
+  announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
   slotRegistry: Record<string, CmsSlotMeta>;
+  sectionRegistry: Record<string, CmsSectionMeta>;
   registerSlotMeta: (meta: CmsSlotMeta) => void;
+  registerSectionMeta: (meta: CmsSectionMeta) => void;
   updateSlot: (slotKey: string, patch: Partial<CmsSlotValue>) => void;
   resetSlot: (slotKey: string) => void;
   updateNavigation: (nextNav: CmsNavItem[]) => void;
+  updateSection: (sectionKey: string, patch: Partial<CmsSectionConfig>) => void;
+  updateAnnouncement: (patch: Partial<CmsAnnouncement>) => void;
   updateVisualTokens: (patch: Partial<CmsVisualTokens>) => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -173,6 +191,8 @@ function cloneSnapshot(snap: WorkingSnapshot): WorkingSnapshot {
   return {
     slots: JSON.parse(JSON.stringify(snap.slots)) as Record<string, CmsSlotValue>,
     navigation: JSON.parse(JSON.stringify(snap.navigation)) as CmsNavItem[],
+    sections: JSON.parse(JSON.stringify(snap.sections)) as Record<string, CmsSectionConfig>,
+    announcement: { ...snap.announcement },
     visualTokens: { ...snap.visualTokens },
   };
 }
@@ -203,6 +223,8 @@ export function VisualCmsProvider({
   const [working, setWorking] = useState<WorkingSnapshot>(() => ({
     slots: {},
     navigation: DEFAULT_VISUAL_CMS_STATE.navigation,
+    sections: {},
+    announcement: DEFAULT_CMS_ANNOUNCEMENT,
     visualTokens: DEFAULT_VISUAL_CMS_STATE.visualTokens,
   }));
   const [past, setPast] = useState<WorkingSnapshot[]>([]);
@@ -217,6 +239,10 @@ export function VisualCmsProvider({
   const [slotRegistry, setSlotRegistry] = useState<Record<string, CmsSlotMeta>>(
     {}
   );
+  const sectionRegistryRef = useRef<Record<string, CmsSectionMeta>>({});
+  const [sectionRegistry, setSectionRegistry] = useState<
+    Record<string, CmsSectionMeta>
+  >({});
 
   // Initial deduplicated public load (max 1 fetch per page load)
   useEffect(() => {
@@ -227,6 +253,8 @@ export function VisualCmsProvider({
       setWorking({
         slots: state.slots,
         navigation: state.navigation,
+        sections: state.sections,
+        announcement: state.announcement,
         visualTokens: state.visualTokens,
       });
     });
@@ -267,6 +295,8 @@ export function VisualCmsProvider({
         cloneSnapshot({
           slots: source.slots,
           navigation: source.navigation,
+          sections: source.sections || {},
+          announcement: source.announcement || DEFAULT_CMS_ANNOUNCEMENT,
           visualTokens: source.visualTokens,
         })
       );
@@ -328,6 +358,12 @@ export function VisualCmsProvider({
     root.setAttribute("data-cms-hover", effectiveTokens.hoverAnimation);
     root.setAttribute("data-cms-grid", effectiveTokens.gridStyle);
     root.setAttribute("data-cms-surface", effectiveTokens.cardSurface);
+    root.setAttribute("data-cms-font-scale", effectiveTokens.fontScale);
+    root.setAttribute("data-cms-accent", effectiveTokens.accentPreset);
+    root.setAttribute(
+      "data-cms-magnetic-intensity",
+      effectiveTokens.magneticIntensity
+    );
     root.setAttribute(
       "data-cms-magnetic",
       effectiveTokens.magneticCards ? "on" : "off"
@@ -341,12 +377,27 @@ export function VisualCmsProvider({
       existing &&
       existing.label === meta.label &&
       existing.defaultText === meta.defaultText &&
-      Boolean(existing.lockedCanonical) === Boolean(meta.lockedCanonical)
+      Boolean(existing.lockedCanonical) === Boolean(meta.lockedCanonical) &&
+      Boolean(existing.allowsImage) === Boolean(meta.allowsImage) &&
+      Boolean(existing.allowsHref) === Boolean(meta.allowsHref)
     ) {
       return;
     }
     slotRegistryRef.current[meta.slotKey] = meta;
     setSlotRegistry({ ...slotRegistryRef.current });
+  }, []);
+
+  const registerSectionMeta = useCallback((meta: CmsSectionMeta) => {
+    const existing = sectionRegistryRef.current[meta.sectionKey];
+    if (
+      existing &&
+      existing.label === meta.label &&
+      existing.defaultOrder === meta.defaultOrder
+    ) {
+      return;
+    }
+    sectionRegistryRef.current[meta.sectionKey] = meta;
+    setSectionRegistry({ ...sectionRegistryRef.current });
   }, []);
 
   const commitWorkingChange = useCallback(
@@ -391,6 +442,15 @@ export function VisualCmsProvider({
         if (patch.imageUrl !== undefined) {
           nextSlot.imageUrl = sanitizeCmsImageUrl(patch.imageUrl);
         }
+        if (typeof patch.posX === "number" && Number.isFinite(patch.posX)) {
+          nextSlot.posX = Math.max(0, Math.min(100, Math.round(patch.posX)));
+        }
+        if (typeof patch.posY === "number" && Number.isFinite(patch.posY)) {
+          nextSlot.posY = Math.max(0, Math.min(100, Math.round(patch.posY)));
+        }
+        if (typeof patch.zoom === "number" && Number.isFinite(patch.zoom)) {
+          nextSlot.zoom = Math.max(80, Math.min(200, Math.round(patch.zoom)));
+        }
         if (patch.hidden !== undefined) {
           nextSlot.hidden = Boolean(patch.hidden);
         }
@@ -421,6 +481,37 @@ export function VisualCmsProvider({
       commitWorkingChange((prev) => ({
         ...prev,
         navigation: nextNav.map((item, idx) => ({ ...item, order: idx })),
+      }));
+    },
+    [commitWorkingChange]
+  );
+
+  const updateSection = useCallback(
+    (sectionKey: string, patch: Partial<CmsSectionConfig>) => {
+      const cleanKey = sectionKey.trim().toLowerCase();
+      commitWorkingChange((prev) => ({
+        ...prev,
+        sections: {
+          ...prev.sections,
+          [cleanKey]: { ...(prev.sections[cleanKey] || {}), ...patch },
+        },
+      }));
+    },
+    [commitWorkingChange]
+  );
+
+  const updateAnnouncement = useCallback(
+    (patch: Partial<CmsAnnouncement>) => {
+      commitWorkingChange((prev) => ({
+        ...prev,
+        announcement: {
+          ...prev.announcement,
+          ...(patch.enabled !== undefined ? { enabled: Boolean(patch.enabled) } : {}),
+          ...(patch.text !== undefined
+            ? { text: sanitizeCmsText(patch.text, 280) }
+            : {}),
+          ...(patch.href !== undefined ? { href: sanitizeCmsHref(patch.href) } : {}),
+        },
       }));
     },
     [commitWorkingChange]
@@ -532,6 +623,8 @@ export function VisualCmsProvider({
           action: "save_draft",
           slots: working.slots,
           navigation: working.navigation,
+          sections: working.sections,
+          announcement: working.announcement,
           visualTokens: working.visualTokens,
           expectedDraftVersion: draft?.draftVersion,
           note,
@@ -549,6 +642,8 @@ export function VisualCmsProvider({
           action: "publish",
           slots: working.slots,
           navigation: working.navigation,
+          sections: working.sections,
+          announcement: working.announcement,
           visualTokens: working.visualTokens,
           expectedVersion: published.version,
           note,
@@ -569,6 +664,8 @@ export function VisualCmsProvider({
         cloneSnapshot({
           slots: published.slots,
           navigation: published.navigation,
+          sections: published.sections,
+          announcement: published.announcement,
           visualTokens: published.visualTokens,
         })
       );
@@ -618,6 +715,16 @@ export function VisualCmsProvider({
     return published.navigation;
   }, [editMode, previewDraft, working.navigation, published.navigation]);
 
+  const activeSections = useMemo(() => {
+    if (editMode && previewDraft) return working.sections;
+    return published.sections;
+  }, [editMode, previewDraft, working.sections, published.sections]);
+
+  const activeAnnouncement = useMemo(() => {
+    if (editMode && previewDraft) return working.announcement;
+    return published.announcement;
+  }, [editMode, previewDraft, working.announcement, published.announcement]);
+
   const previewShellStyle = useMemo<React.CSSProperties | undefined>(() => {
     if (!editMode || viewportPreview === "desktop") return undefined;
     return {
@@ -648,12 +755,18 @@ export function VisualCmsProvider({
     setSelectedSlotKey,
     activeSlots,
     navigation: activeNavigation,
+    sections: activeSections,
+    announcement: activeAnnouncement,
     visualTokens: effectiveTokens,
     slotRegistry,
+    sectionRegistry,
     registerSlotMeta,
+    registerSectionMeta,
     updateSlot,
     resetSlot,
     updateNavigation,
+    updateSection,
+    updateAnnouncement,
     updateVisualTokens,
     canUndo: past.length > 0,
     canRedo: future.length > 0,
@@ -699,12 +812,18 @@ export function useVisualCms(): VisualCmsContextValue {
       setSelectedSlotKey: () => {},
       activeSlots: {},
       navigation: DEFAULT_VISUAL_CMS_STATE.navigation,
+      sections: {},
+      announcement: DEFAULT_CMS_ANNOUNCEMENT,
       visualTokens: DEFAULT_VISUAL_CMS_STATE.visualTokens,
       slotRegistry: {},
+      sectionRegistry: {},
       registerSlotMeta: () => {},
+      registerSectionMeta: () => {},
       updateSlot: () => {},
       resetSlot: () => {},
       updateNavigation: () => {},
+      updateSection: () => {},
+      updateAnnouncement: () => {},
       updateVisualTokens: () => {},
       canUndo: false,
       canRedo: false,

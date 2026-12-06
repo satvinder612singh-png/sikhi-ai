@@ -26,6 +26,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import { RoleApplicationCard } from "@/components/profile/role-application-card";
+import { CmsText } from "@/components/cms/editable-text";
 import { summaryToSnapshot } from "@/lib/sangat-social";
 import {
   clearProfileAvatar,
@@ -714,9 +715,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   >
                     {profile?.research_interests && (
                       <div>
-                        <span className="font-semibold opacity-75 block">
-                          Research Interests
-                        </span>
+                        <CmsText
+                          slotKey="profile.section.research"
+                          label="Profile Research Interests Heading"
+                          as="span"
+                          defaultText="Research Interests"
+                          className="font-semibold opacity-75 block"
+                        />
                         <p className="mt-0.5 leading-relaxed">
                           {profile.research_interests}
                         </p>
@@ -724,9 +729,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     )}
                     {profile?.traditional_education && (
                       <div>
-                        <span className="font-semibold opacity-75 block">
-                          Traditional Sikh Education & Experience
-                        </span>
+                        <CmsText
+                          slotKey="profile.section.traditional"
+                          label="Profile Traditional Education Heading"
+                          as="span"
+                          defaultText="Traditional Sikh Education & Experience"
+                          className="font-semibold opacity-75 block"
+                        />
                         <p className="mt-0.5 leading-relaxed">
                           {profile.traditional_education}
                         </p>
@@ -734,9 +743,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     )}
                     {profile?.academic_affiliations && (
                       <div>
-                        <span className="font-semibold opacity-75 block">
-                          Academic / Institutional Affiliations
-                        </span>
+                        <CmsText
+                          slotKey="profile.section.academic"
+                          label="Profile Academic Affiliations Heading"
+                          as="span"
+                          defaultText="Academic / Institutional Affiliations"
+                          className="font-semibold opacity-75 block"
+                        />
                         <p className="mt-0.5 leading-relaxed">
                           {profile.academic_affiliations}
                         </p>
@@ -744,9 +757,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     )}
                     {profile?.languages_scripts && (
                       <div>
-                        <span className="font-semibold opacity-75 block">
-                          Languages & Scripts
-                        </span>
+                        <CmsText
+                          slotKey="profile.section.languages"
+                          label="Profile Languages Heading"
+                          as="span"
+                          defaultText="Languages & Scripts"
+                          className="font-semibold opacity-75 block"
+                        />
                         <p className="mt-0.5 leading-relaxed">
                           {profile.languages_scripts}
                         </p>
@@ -755,9 +772,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     {profile?.published_works &&
                       profile.published_works.length > 0 && (
                         <div className="sm:col-span-2">
-                          <span className="font-semibold opacity-75 block mb-1">
-                            Published Works & Research Links
-                          </span>
+                          <CmsText
+                            slotKey="profile.section.works"
+                            label="Profile Published Works Heading"
+                            as="span"
+                            defaultText="Published Works & Research Links"
+                            className="font-semibold opacity-75 block mb-1"
+                          />
                           <div className="flex flex-wrap gap-2">
                             {profile.published_works.map((w, idx) => (
                               <a

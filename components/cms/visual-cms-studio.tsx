@@ -46,11 +46,16 @@ export function VisualCmsStudio() {
     setSelectedSlotKey,
     activeSlots,
     navigation,
+    sections,
+    announcement,
     visualTokens,
     slotRegistry,
+    sectionRegistry,
     updateSlot,
     resetSlot,
     updateNavigation,
+    updateSection,
+    updateAnnouncement,
     updateVisualTokens,
     canUndo,
     canRedo,
@@ -388,10 +393,10 @@ export function VisualCmsStudio() {
                       <>
                         <div className="space-y-1">
                           <label className="font-semibold opacity-80">
-                            Text Content
+                            {selectedMeta?.allowsImage ? "Alt Text / Caption" : "Text Content"}
                           </label>
                           <textarea
-                            rows={4}
+                            rows={selectedMeta?.allowsImage ? 2 : 4}
                             value={
                               selectedSlot?.text ??
                               selectedMeta?.defaultText ??
@@ -407,6 +412,78 @@ export function VisualCmsStudio() {
                             className="w-full rounded-xl border px-3 py-2 text-xs leading-relaxed"
                           />
                         </div>
+
+                        {(selectedMeta?.allowsImage || selectedSlot?.imageUrl) && (
+                          <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-2.5">
+                            <label className="font-semibold opacity-80 block">
+                              Image URL (https:// or /...)
+                            </label>
+                            <input
+                              type="url"
+                              value={
+                                selectedSlot?.imageUrl ??
+                                selectedMeta?.defaultImageUrl ??
+                                ""
+                              }
+                              onChange={(e) =>
+                                updateSlot(selectedSlotKey, { imageUrl: e.target.value })
+                              }
+                              placeholder="https://..."
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                              className="w-full rounded-lg border px-2.5 py-1 text-xs font-mono"
+                            />
+                            <div className="grid grid-cols-3 gap-2 text-[10px]">
+                              <label className="space-y-0.5">
+                                <span>X ({selectedSlot?.posX ?? 50}%)</span>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={100}
+                                  value={selectedSlot?.posX ?? 50}
+                                  onChange={(e) =>
+                                    updateSlot(selectedSlotKey, {
+                                      posX: Number(e.target.value),
+                                    })
+                                  }
+                                  className="w-full"
+                                />
+                              </label>
+                              <label className="space-y-0.5">
+                                <span>Y ({selectedSlot?.posY ?? 50}%)</span>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={100}
+                                  value={selectedSlot?.posY ?? 50}
+                                  onChange={(e) =>
+                                    updateSlot(selectedSlotKey, {
+                                      posY: Number(e.target.value),
+                                    })
+                                  }
+                                  className="w-full"
+                                />
+                              </label>
+                              <label className="space-y-0.5">
+                                <span>Zoom ({selectedSlot?.zoom ?? 100}%)</span>
+                                <input
+                                  type="range"
+                                  min={80}
+                                  max={180}
+                                  value={selectedSlot?.zoom ?? 100}
+                                  onChange={(e) =>
+                                    updateSlot(selectedSlotKey, {
+                                      zoom: Number(e.target.value),
+                                    })
+                                  }
+                                  className="w-full"
+                                />
+                              </label>
+                            </div>
+                          </div>
+                        )}
 
                         <div className="flex items-center justify-between gap-2 pt-1">
                           <label className="inline-flex items-center gap-2 font-semibold cursor-pointer">
@@ -487,12 +564,118 @@ export function VisualCmsStudio() {
             )}
 
             {activeTab === "navigation" && (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {!canEditNav && (
                   <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 text-[11px]">
                     Navigation editing is currently restricted to Founders.
                   </div>
                 )}
+
+                {/* Site-Wide Announcement Banner */}
+                <div className="rounded-xl border border-[var(--border-subtle)] p-3 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold">Site Announcement Banner</span>
+                    <input
+                      type="checkbox"
+                      checked={announcement.enabled}
+                      onChange={(e) =>
+                        updateAnnouncement({ enabled: e.target.checked })
+                      }
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={announcement.text}
+                    onChange={(e) =>
+                      updateAnnouncement({ text: e.target.value })
+                    }
+                    placeholder="Announcement text..."
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-lg border px-2.5 py-1 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={announcement.href}
+                    onChange={(e) =>
+                      updateAnnouncement({ href: e.target.value })
+                    }
+                    placeholder="Link (/news or https://...)"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="w-full rounded-lg border px-2.5 py-1 text-xs font-mono"
+                  />
+                </div>
+
+                {/* Page Sections Visibility & Order */}
+                {Object.values(sectionRegistry).length > 0 && (
+                  <div className="rounded-xl border border-[var(--border-subtle)] p-3 space-y-2">
+                    <p className="font-bold uppercase tracking-wider text-[11px] opacity-75">
+                      Page Sections ({Object.values(sectionRegistry).length})
+                    </p>
+                    {Object.values(sectionRegistry)
+                      .sort(
+                        (a, b) =>
+                          (sections[a.sectionKey]?.order ?? a.defaultOrder) -
+                          (sections[b.sectionKey]?.order ?? b.defaultOrder)
+                      )
+                      .map((sec) => {
+                        const cfg = sections[sec.sectionKey] || {};
+                        const ord = cfg.order ?? sec.defaultOrder;
+                        return (
+                          <div
+                            key={sec.sectionKey}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5"
+                          >
+                            <span className="font-semibold truncate">{sec.label}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSection(sec.sectionKey, {
+                                    order: Math.max(0, ord - 1),
+                                  })
+                                }
+                                aria-label={`Move ${sec.label} earlier`}
+                                className="rounded border border-[var(--border-subtle)] p-0.5"
+                              >
+                                <ArrowUp className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateSection(sec.sectionKey, {
+                                    order: ord + 1,
+                                  })
+                                }
+                                aria-label={`Move ${sec.label} later`}
+                                className="rounded border border-[var(--border-subtle)] p-0.5"
+                              >
+                                <ArrowDown className="w-3 h-3" />
+                              </button>
+                              <label className="inline-flex items-center gap-1 text-[10px]">
+                                <input
+                                  type="checkbox"
+                                  checked={!cfg.hidden}
+                                  onChange={(e) =>
+                                    updateSection(sec.sectionKey, {
+                                      hidden: !e.target.checked,
+                                    })
+                                  }
+                                />
+                                <span>Show</span>
+                              </label>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
+
                 {navigation.map((item, idx) => (
                   <div
                     key={item.id}
@@ -620,6 +803,11 @@ export function VisualCmsStudio() {
                 {(
                   [
                     {
+                      key: "magneticIntensity",
+                      label: "Magnetic Card Intensity",
+                      options: ["subtle", "medium", "strong"],
+                    },
+                    {
                       key: "cardSurface",
                       label: "Card Surface",
                       options: ["glass", "solid", "subtle-border"],
@@ -638,6 +826,16 @@ export function VisualCmsStudio() {
                       key: "sectionSpacing",
                       label: "Section Spacing",
                       options: ["compact", "standard", "airy"],
+                    },
+                    {
+                      key: "fontScale",
+                      label: "Font Scale",
+                      options: ["compact", "standard", "comfortable"],
+                    },
+                    {
+                      key: "accentPreset",
+                      label: "Accent Override",
+                      options: ["theme", "gold", "indigo", "emerald", "saffron", "crimson"],
                     },
                     {
                       key: "hoverAnimation",

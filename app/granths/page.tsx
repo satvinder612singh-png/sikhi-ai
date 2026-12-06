@@ -11,6 +11,7 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { PuratanLibrarySection } from "@/components/library/puratan-library-section";
 import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
+import { CmsText } from "@/components/cms/editable-text";
 import {
   EditableHeritageImage,
   useCmsSiteState,
@@ -1345,29 +1346,29 @@ export default function GranthsAndKirtanPage() {
               <div className={`flex flex-col justify-between space-y-5 min-w-0 max-w-full ${alignCls}`}>
                 <div className={`space-y-3 flex flex-col max-w-4xl min-w-0 ${alignCls}`}>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <GodModeText
-                      id="granths-hero-badge"
-                      pageKey="granths"
-                      tag="span"
+                    <CmsText
+                      slotKey="granths.hero.eyebrow"
+                      label="Granths & Kirtan Eyebrow"
+                      as="span"
                       defaultText={
                         heroOv?.badge ||
                         "SANCTUARY ARCHIVE • PURATAN KIRTAN & GRANTH BOOKREADER"
                       }
                       className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C158] px-3 py-1 rounded-full border border-[#C59B27]/45 bg-[#121C15] max-w-full"
                     />
-                    <GodModeText
-                      id="granths-hero-gurmukhi"
-                      pageKey="granths"
-                      tag="span"
+                    <CmsText
+                      slotKey="granths.hero.gurmukhi"
+                      label="Granths & Kirtan Gurmukhi Label"
+                      as="span"
                       lang="pa"
                       defaultText={heroOv?.gurmukhi || "ਗੁਰਮਤਿ ਸੰਗੀਤ ਅਤੇ ਇਤਿਹਾਸਕ ਗ੍ਰੰਥ"}
                       className="font-gurmukhi text-sm text-[#E5C158]"
                     />
                   </div>
-                  <GodModeText
-                    id="granths-hero-title"
-                    pageKey="granths"
-                    tag="h1"
+                  <CmsText
+                    slotKey="granths.hero.title"
+                    label="Granths & Kirtan Title"
+                    as="h1"
                     defaultText={
                       heroOv?.title ||
                       hubSec.customTitle ||
@@ -1378,10 +1379,10 @@ export default function GranthsAndKirtanPage() {
                     }}
                     className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight leading-tight`}
                   />
-                  <GodModeText
-                    id="granths-hero-subtitle"
-                    pageKey="granths"
-                    tag="p"
+                  <CmsText
+                    slotKey="granths.hero.subtitle"
+                    label="Granths & Kirtan Subtitle"
+                    as="p"
                     defaultText={
                       heroOv?.subtitle ||
                       heroOv?.description ||
@@ -1423,10 +1424,10 @@ export default function GranthsAndKirtanPage() {
                         />
                       )}
                       <span className="relative z-10">
-                        <GodModeText
-                          id="granths-tab-kirtan"
-                          pageKey="granths"
-                          tag="span"
+                        <CmsText
+                          slotKey="granths.tab.kirtan"
+                          label="Kirtan Library Tab Label"
+                          as="span"
                           defaultText="੧ · Kirtan Playlist & Raags"
                         />
                       </span>
@@ -1450,10 +1451,10 @@ export default function GranthsAndKirtanPage() {
                         />
                       )}
                       <span className="relative z-10">
-                        <GodModeText
-                          id="granths-tab-bookreader"
-                          pageKey="granths"
-                          tag="span"
+                        <CmsText
+                          slotKey="granths.tab.bookreader"
+                          label="Granth Library Tab Label"
+                          as="span"
                           defaultText="੨ · Granth BookReader"
                         />
                       </span>

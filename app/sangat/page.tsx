@@ -2328,15 +2328,21 @@ function SangatHubContent() {
                 className="rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <p
+                  <CmsText
+                    slotKey="home.sikhinterest.eyebrow"
+                    label="SikhInterest Section Eyebrow"
+                    as="p"
+                    defaultText="SikhInterest • Visual Heritage Gallery"
                     style={{ color: "var(--accent-text)" }}
                     className="text-[11px] font-semibold uppercase tracking-[0.18em]"
-                  >
-                    SikhInterest • Visual Heritage Gallery
-                  </p>
-                  <h2 className="font-serif text-xl sm:text-2xl font-bold">
-                    Paintings, Gurmukhi Calligraphy &amp; Visual Graphics
-                  </h2>
+                  />
+                  <CmsText
+                    slotKey="home.sikhinterest.heading"
+                    label="SikhInterest Section Heading"
+                    as="h2"
+                    defaultText="Paintings, Gurmukhi Calligraphy & Visual Graphics"
+                    className="font-serif text-xl sm:text-2xl font-bold"
+                  />
                 </div>
 
                 {isMaintenancePaused ? (

@@ -1541,6 +1541,25 @@ html[data-cms-spacing="compact"] { --cms-section-gap: 1.5rem; }
 html[data-cms-spacing="standard"] { --cms-section-gap: 2.5rem; }
 html[data-cms-spacing="airy"] { --cms-section-gap: 3.5rem; }
 
+html[data-cms-font-scale="compact"] { font-size: 15px; }
+html[data-cms-font-scale="standard"] { font-size: 16px; }
+html[data-cms-font-scale="comfortable"] { font-size: 17px; }
+
+html[data-cms-accent="gold"] { --accent-primary: #C59B27; --accent-text: #D97706; }
+html[data-cms-accent="indigo"] { --accent-primary: #6366F1; --accent-text: #818CF8; }
+html[data-cms-accent="emerald"] { --accent-primary: #10B981; --accent-text: #34D399; }
+html[data-cms-accent="saffron"] { --accent-primary: #EA580C; --accent-text: #FB923C; }
+html[data-cms-accent="crimson"] { --accent-primary: #E11D48; --accent-text: #FB7185; }
+
+html[data-cms-surface="solid"] .cms-controlled-card {
+  backdrop-filter: none;
+  background-color: var(--bg-secondary);
+}
+html[data-cms-surface="subtle-border"] .cms-controlled-card {
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
 .cms-controlled-card {
   border-radius: var(--cms-card-radius);
   box-shadow: var(--cms-card-shadow);

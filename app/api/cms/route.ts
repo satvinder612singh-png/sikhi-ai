@@ -13,14 +13,19 @@ import {
 } from "@/lib/public-content-cache";
 import {
   DEFAULT_VISUAL_CMS_STATE,
+  MAX_CMS_PAYLOAD_BYTES,
+  estimateUtf8Bytes,
   normalizeVisualCmsDraft,
   normalizeVisualCmsRevision,
   normalizeVisualCmsState,
+  sanitizeCmsAnnouncement,
+  sanitizeCmsSections,
   sanitizeCmsSlots,
   sanitizeCmsText,
   sanitizeEditorPermissions,
   sanitizeNavItems,
   sanitizeVisualTokens,
+  toPublicVisualCmsState,
   type CmsEditorCapabilities,
   type VisualCmsDraft,
   type VisualCmsRevision,
@@ -96,6 +101,34 @@ function tokensChanged(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) !== JSON.stringify(b);
 }
 
+async function pruneExcessRevisions(
+  pubRef: FirebaseFirestore.DocumentReference
+): Promise<VisualCmsRevision[]> {
+  const revSnap = await pubRef
+    .collection("revisions")
+    .orderBy("version", "desc")
+    .limit(MAX_REVISIONS + 20)
+    .get();
+
+  const kept: VisualCmsRevision[] = [];
+  const toDelete: FirebaseFirestore.DocumentReference[] = [];
+  revSnap.docs.forEach((docSnap, idx) => {
+    if (idx < MAX_REVISIONS) {
+      const parsed = normalizeVisualCmsRevision(docSnap.data());
+      if (parsed) kept.push(parsed);
+    } else {
+      toDelete.push(docSnap.ref);
+    }
+  });
+
+  if (toDelete.length > 0 && pubRef.firestore) {
+    const pruneBatch = pubRef.firestore.batch();
+    for (const ref of toDelete) pruneBatch.delete(ref);
+    await pruneBatch.commit().catch(() => {});
+  }
+  return kept;
+}
+
 /**
  * GET /api/cms
  * - Default (public): returns epoch-cached published visual CMS state (zero draft/private data).
@@ -110,7 +143,11 @@ export async function GET(req: NextRequest) {
     try {
       const { state, fallback } = await readPublishedCmsState(bypassCache);
       return NextResponse.json(
-        { ok: true, published: state, ...(fallback ? { fallback: true } : {}) },
+        {
+          ok: true,
+          published: toPublicVisualCmsState(state),
+          ...(fallback ? { fallback: true } : {}),
+        },
         {
           headers: {
             "Cache-Control": "public, max-age=30, stale-while-revalidate=120",
@@ -121,7 +158,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         {
           ok: true,
-          published: normalizeVisualCmsState(DEFAULT_VISUAL_CMS_STATE),
+          published: toPublicVisualCmsState(
+            normalizeVisualCmsState(DEFAULT_VISUAL_CMS_STATE)
+          ),
           fallback: true,
         },
         { headers: { "Cache-Control": "no-store, max-age=0" } }
@@ -266,6 +305,13 @@ export async function POST(req: NextRequest) {
       }
 
       const incomingNav = sanitizeNavItems(body.navigation, published.navigation);
+      const incomingSections = sanitizeCmsSections(
+        body.sections !== undefined ? body.sections : published.sections
+      );
+      const incomingAnnouncement = sanitizeCmsAnnouncement(
+        body.announcement,
+        published.announcement
+      );
       const incomingTokens = sanitizeVisualTokens(
         body.visualTokens,
         published.visualTokens
@@ -317,6 +363,8 @@ export async function POST(req: NextRequest) {
       const nextDraft: VisualCmsDraft = {
         slots,
         navigation: incomingNav,
+        sections: incomingSections,
+        announcement: incomingAnnouncement,
         visualTokens: incomingTokens,
         baseVersion: published.version,
         draftVersion: (existingDraft?.draftVersion || 0) + 1,
@@ -324,6 +372,17 @@ export async function POST(req: NextRequest) {
         updatedBy: actor,
         note: sanitizeCmsText(body.note, 200) || undefined,
       };
+
+      const draftBytes = estimateUtf8Bytes(nextDraft);
+      if (draftBytes > MAX_CMS_PAYLOAD_BYTES) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Visual CMS draft exceeds the ${Math.round(MAX_CMS_PAYLOAD_BYTES / 1024)} KB Firestore safety limit (${Math.round(draftBytes / 1024)} KB).`,
+          },
+          { status: 413 }
+        );
+      }
 
       await draftRef.set({
         ...nextDraft,
@@ -389,12 +448,30 @@ export async function POST(req: NextRequest) {
       const nextPublished: VisualCmsState = {
         slots,
         navigation: sanitizeNavItems(body.navigation, published.navigation),
+        sections: sanitizeCmsSections(
+          body.sections !== undefined ? body.sections : published.sections
+        ),
+        announcement: sanitizeCmsAnnouncement(
+          body.announcement,
+          published.announcement
+        ),
         visualTokens: sanitizeVisualTokens(body.visualTokens, published.visualTokens),
         editorPermissions: published.editorPermissions,
         version: nextVersion,
         updatedAt: nowIso,
         updatedBy: actor,
       };
+
+      const pubBytes = estimateUtf8Bytes(nextPublished);
+      if (pubBytes > MAX_CMS_PAYLOAD_BYTES) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Visual CMS payload exceeds the ${Math.round(MAX_CMS_PAYLOAD_BYTES / 1024)} KB Firestore safety limit (${Math.round(pubBytes / 1024)} KB).`,
+          },
+          { status: 413 }
+        );
+      }
 
       const note = sanitizeCmsText(body.note, 200) || `Published v${nextVersion}`;
       const batch = db.batch();
@@ -408,6 +485,8 @@ export async function POST(req: NextRequest) {
         state: {
           slots: published.slots,
           navigation: published.navigation,
+          sections: published.sections,
+          announcement: published.announcement,
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           updatedAt: published.updatedAt,
@@ -434,14 +513,7 @@ export async function POST(req: NextRequest) {
         moderatorRole: auth.role,
       });
 
-      const revSnap = await pubRef
-        .collection("revisions")
-        .orderBy("version", "desc")
-        .limit(MAX_REVISIONS)
-        .get();
-      const revisions = revSnap.docs
-        .map((d) => normalizeVisualCmsRevision(d.data()))
-        .filter((r): r is VisualCmsRevision => Boolean(r));
+      const revisions = await pruneExcessRevisions(pubRef);
 
       return NextResponse.json({
         ok: true,
@@ -509,6 +581,8 @@ export async function POST(req: NextRequest) {
       const restored: VisualCmsState = {
         slots: targetRev.state.slots,
         navigation: targetRev.state.navigation,
+        sections: targetRev.state.sections,
+        announcement: targetRev.state.announcement,
         visualTokens: targetRev.state.visualTokens,
         editorPermissions: published.editorPermissions,
         version: nextVersion,
@@ -525,6 +599,8 @@ export async function POST(req: NextRequest) {
         state: {
           slots: published.slots,
           navigation: published.navigation,
+          sections: published.sections,
+          announcement: published.announcement,
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           updatedAt: published.updatedAt,
@@ -551,14 +627,7 @@ export async function POST(req: NextRequest) {
         moderatorRole: auth.role,
       });
 
-      const revSnap = await pubRef
-        .collection("revisions")
-        .orderBy("version", "desc")
-        .limit(MAX_REVISIONS)
-        .get();
-      const revisions = revSnap.docs
-        .map((d) => normalizeVisualCmsRevision(d.data()))
-        .filter((r): r is VisualCmsRevision => Boolean(r));
+      const revisions = await pruneExcessRevisions(pubRef);
 
       return NextResponse.json({
         ok: true,

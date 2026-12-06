@@ -180,7 +180,14 @@ export function CmsMagneticCard({
   const { visualTokens } = useVisualCms();
   const cardRef = useRef<HTMLDivElement | null>(null);
   const magneticActive =
-    visualTokens.magneticCards || visualTokens.hoverAnimation === "magnetic";
+    (visualTokens.magneticCards || visualTokens.hoverAnimation === "magnetic") &&
+    visualTokens.hoverAnimation !== "none";
+  const maxTilt =
+    visualTokens.magneticIntensity === "strong"
+      ? 7
+      : visualTokens.magneticIntensity === "medium"
+        ? 4.5
+        : 2.5;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!magneticActive || !cardRef.current) return;
@@ -194,8 +201,8 @@ export function CmsMagneticCard({
     if (!rect.width || !rect.height) return;
     const relX = (e.clientX - rect.left) / rect.width - 0.5;
     const relY = (e.clientY - rect.top) / rect.height - 0.5;
-    cardRef.current.style.setProperty("--cms-rx", `${(-relY * 4).toFixed(2)}deg`);
-    cardRef.current.style.setProperty("--cms-ry", `${(relX * 4).toFixed(2)}deg`);
+    cardRef.current.style.setProperty("--cms-rx", `${(-relY * maxTilt).toFixed(2)}deg`);
+    cardRef.current.style.setProperty("--cms-ry", `${(relX * maxTilt).toFixed(2)}deg`);
     cardRef.current.style.setProperty("--cms-mx", `${((relX + 0.5) * 100).toFixed(1)}%`);
     cardRef.current.style.setProperty("--cms-my", `${((relY + 0.5) * 100).toFixed(1)}%`);
   };
@@ -219,5 +226,126 @@ export function CmsMagneticCard({
     >
       {children}
     </Tag>
+  );
+}
+
+/**
+ * Centrally managed image slot supporting URL replacement & posX/posY/zoom focal framing.
+ */
+export function CmsImage({
+  slotKey,
+  defaultSrc,
+  alt,
+  label,
+  className = "",
+  style,
+}: {
+  slotKey: string;
+  defaultSrc: string;
+  alt: string;
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const {
+    editMode,
+    activeSlots,
+    selectedSlotKey,
+    setSelectedSlotKey,
+    registerSlotMeta,
+  } = useVisualCms();
+  const normalizedKey = slotKey.trim().toLowerCase();
+
+  useEffect(() => {
+    if (!editMode) return;
+    registerSlotMeta({
+      slotKey: normalizedKey,
+      label: label || normalizedKey,
+      defaultText: alt,
+      allowsImage: true,
+      defaultImageUrl: defaultSrc,
+    });
+  }, [editMode, normalizedKey, label, alt, defaultSrc, registerSlotMeta]);
+
+  const slot = activeSlots[normalizedKey];
+  if (slot?.hidden && !editMode) return null;
+
+  const src = slot?.imageUrl || defaultSrc;
+  const posX = typeof slot?.posX === "number" ? slot.posX : 50;
+  const posY = typeof slot?.posY === "number" ? slot.posY : 50;
+  const zoom = typeof slot?.zoom === "number" ? slot.zoom : 100;
+  const isSelected = editMode && selectedSlotKey === normalizedKey;
+
+  if (!src) return null;
+
+  return (
+    <img
+      src={src}
+      alt={slot?.text || alt}
+      onClick={
+        editMode
+          ? (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setSelectedSlotKey(normalizedKey);
+            }
+          : undefined
+      }
+      style={{
+        ...style,
+        objectPosition: `${posX}% ${posY}%`,
+        transform: zoom !== 100 ? `scale(${(zoom / 100).toFixed(2)})` : undefined,
+      }}
+      className={`${className} ${
+        editMode
+          ? isSelected
+            ? "outline-2 outline-solid outline-amber-400 cursor-pointer"
+            : "outline-1 outline-dashed outline-amber-400/60 hover:outline-amber-400 cursor-pointer"
+          : ""
+      } ${slot?.hidden ? "opacity-45" : ""}`}
+    />
+  );
+}
+
+/**
+ * Centrally managed section wrapper supporting visibility and CSS flex/grid order.
+ */
+export function CmsSection({
+  sectionKey,
+  label,
+  defaultOrder = 0,
+  children,
+  className = "",
+  style,
+}: {
+  sectionKey: string;
+  label: string;
+  defaultOrder?: number;
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const { editMode, sections, registerSectionMeta } = useVisualCms();
+  const cleanKey = sectionKey.trim().toLowerCase();
+
+  useEffect(() => {
+    if (!editMode) return;
+    registerSectionMeta({ sectionKey: cleanKey, label, defaultOrder });
+  }, [editMode, cleanKey, label, defaultOrder, registerSectionMeta]);
+
+  const cfg = sections[cleanKey];
+  if (cfg?.hidden && !editMode) return null;
+
+  return (
+    <div
+      data-cms-section={cleanKey}
+      style={{
+        ...style,
+        order: typeof cfg?.order === "number" ? cfg.order : defaultOrder,
+      }}
+      className={`${className} ${cfg?.hidden && editMode ? "opacity-45 outline-1 outline-dashed outline-rose-400" : ""}`}
+    >
+      {children}
+    </div>
   );
 }

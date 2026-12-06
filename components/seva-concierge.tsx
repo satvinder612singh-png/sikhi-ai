@@ -8,6 +8,7 @@ import { useKirtanPlayerOptional } from "@/components/kirtan-player";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useCmsSiteState } from "@/components/editable-heritage-image";
+import { CmsText } from "@/components/cms/editable-text";
 
 export type IntentRouteItem = {
   id: string;
@@ -836,9 +837,13 @@ export function SevaConcierge() {
                 >
                   ੴ
                 </span>
-                <span className="font-serif font-bold text-sm tracking-wide truncate">
-                  {headerTitle}
-                </span>
+                <CmsText
+                  slotKey="khoj.widget.title"
+                  label="Khoj AI Widget Title"
+                  as="span"
+                  defaultText={headerTitle}
+                  className="font-serif font-bold text-sm tracking-wide truncate"
+                />
               </div>
               <button
                 type="button"
@@ -852,7 +857,12 @@ export function SevaConcierge() {
 
             <div className="max-h-72 overflow-y-auto p-3.5 space-y-2.5 text-xs">
               <div className="rounded-xl bg-white/10 border border-white/10 px-3 py-2 leading-relaxed">
-                {greeting}
+                <CmsText
+                  slotKey="khoj.widget.greeting"
+                  label="Khoj AI Widget Greeting"
+                  as="span"
+                  defaultText={greeting}
+                />
               </div>
 
               {messages.map((m) => (

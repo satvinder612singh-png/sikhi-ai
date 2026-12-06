@@ -23,6 +23,7 @@ import { LibraryCitationPicker } from "@/components/library/library-citation-pic
 import { QNA_CATEGORIES, type StructuredCitation } from "@/lib/citations";
 import type { SangatQuestionRecord } from "@/app/api/qna/route";
 import type { SangatAnswerRecord } from "@/app/api/qna/[id]/route";
+import { CmsText } from "@/components/cms/editable-text";
 
 type QnaFilter = "all" | "unanswered" | "scholar_answered" | "bookmarked";
 
@@ -655,23 +656,29 @@ export function SangatQnaHub() {
       {/* Header & Ask CTA */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <p
+          <CmsText
+            slotKey="qna.hero.eyebrow"
+            label="Q&A Hero Eyebrow"
+            as="p"
+            defaultText="Human-Led Sangat & Scholar Q&A"
             style={{ color: "var(--accent-text, var(--accent-primary))" }}
             className="text-xs font-extrabold uppercase tracking-[0.2em]"
-          >
-            Human-Led Sangat &amp; Scholar Q&amp;A
-          </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold">
-            Ask the Sangat &amp; Verified Scholars
-          </h1>
-          <p
+          />
+          <CmsText
+            slotKey="qna.hero.title"
+            label="Q&A Hero Title"
+            as="h1"
+            defaultText="Ask the Sangat & Verified Scholars"
+            className="font-serif text-3xl sm:text-4xl font-bold"
+          />
+          <CmsText
+            slotKey="qna.hero.subtitle"
+            label="Q&A Hero Subtitle"
+            as="p"
+            defaultText="Ask questions about Gurbani, Sikh history, Rehat, and Puratan texts. Answered by real Sangat members and Verified Scholars — AI is never auto-posted here."
             style={{ color: "var(--theme-text-muted)" }}
             className="text-xs sm:text-sm max-w-2xl"
-          >
-            Ask questions about Gurbani, Sikh history, Rehat, and Puratan texts.
-            Answered by real Sangat members and Verified Scholars — AI is never
-            auto-posted here.
-          </p>
+          />
         </div>
 
         <button
@@ -684,7 +691,12 @@ export function SangatQnaHub() {
           className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold hover:brightness-105"
         >
           <Plus className="w-4 h-4" />
-          Ask a Question
+          <CmsText
+            slotKey="qna.cta.ask"
+            label="Q&A Ask Button"
+            as="span"
+            defaultText="Ask a Question"
+          />
         </button>
       </div>
 
@@ -900,13 +912,21 @@ export function SangatQnaHub() {
           }}
           className="rounded-2xl border p-8 text-center space-y-2"
         >
-          <p className="font-serif text-lg font-bold">No questions yet</p>
-          <p
+          <CmsText
+            slotKey="qna.empty.title"
+            label="Q&A Empty Title"
+            as="p"
+            defaultText="No questions yet"
+            className="font-serif text-lg font-bold"
+          />
+          <CmsText
+            slotKey="qna.empty.description"
+            label="Q&A Empty Description"
+            as="p"
+            defaultText="Be the first to ask the Sangat and Verified Scholars a question!"
             style={{ color: "var(--theme-text-muted)" }}
             className="text-xs"
-          >
-            Be the first to ask the Sangat and Verified Scholars a question!
-          </p>
+          />
         </div>
       ) : (
         <div className="space-y-3">
