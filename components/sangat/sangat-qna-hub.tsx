@@ -860,7 +860,7 @@ export function SangatQnaHub() {
           ))}
         </select>
 
-        <div className="relative flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]">
+        <div className="relative basis-full sm:basis-auto sm:flex-1 sm:min-w-[200px]">
           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-60" />
           <input
             type="search"

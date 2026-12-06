@@ -321,27 +321,25 @@ export function useCmsSiteState(): CmsSiteState {
   const [cms, setCms] = useState<CmsSiteState>(EMPTY_CMS_STATE);
 
   useEffect(() => {
+    let active = true;
     const cached = readCmsCache();
     if (cached) setCms(cached);
 
     const onUpdated = () => {
+      if (!active) return;
       const fresh = readCmsCache();
       if (fresh) setCms(fresh);
     };
     window.addEventListener(CMS_UPDATED_EVENT, onUpdated);
 
-    void fetch(`/api/site-frames?t=${Date.now()}`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data || typeof data !== "object") return;
-        const next = writeCmsCache(data as Partial<CmsSiteState>);
-        setCms(next);
-      })
-      .catch(() => {
-        // ignore offline errors
-      });
+    void syncRemoteFramesOnce().then(() => {
+      if (!active) return;
+      const fresh = readCmsCache();
+      if (fresh) setCms(fresh);
+    });
 
     return () => {
+      active = false;
       window.removeEventListener(CMS_UPDATED_EVENT, onUpdated);
     };
   }, []);
@@ -874,6 +872,7 @@ export function compressImageFile(
 
 let memoryFramesCache: Record<string, HeritageFrameSettings> = {};
 let remoteSyncPromise: Promise<void> | null = null;
+let lastSyncedCmsState: CmsSiteState | null = null;
 let legacyMigrationRan = false;
 
 export function migrateLegacyChitrakariFramesOnce(): void {
@@ -994,7 +993,7 @@ function syncRemoteFramesOnce(force = false): Promise<void> {
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       if (!data || typeof data !== "object") return;
-      writeCmsCache(data as Partial<CmsSiteState>);
+      lastSyncedCmsState = writeCmsCache(data as Partial<CmsSiteState>);
       if (!data.frames) return;
       const remoteFrames = data.frames as Record<string, HeritageFrameSettings>;
       const localFrames = readAllFrames();
@@ -1021,6 +1020,11 @@ function syncRemoteFramesOnce(force = false): Promise<void> {
     });
 
   return remoteSyncPromise;
+}
+
+export async function fetchSiteFramesOnce(force = false): Promise<CmsSiteState | null> {
+  await syncRemoteFramesOnce(force);
+  return lastSyncedCmsState || readCmsCache();
 }
 
 const framePushTimers: Record<string, number> = {};
