@@ -1,11 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
-import { BookOpen, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Check, Copy, Download, Plus, Trash2 } from "lucide-react";
 import { BaniDbCitationPicker } from "@/components/articles/banidb-citation-picker";
 import { LibraryCitationPicker } from "@/components/library/library-citation-picker";
 import {
   CITATION_TYPE_LABELS,
+  CLAIM_STATUS_LABELS,
+  SOURCE_CLASSIFICATION_LABELS,
+  exportCitationsBibTeX,
+  exportCitationsRIS,
+  formatCitationChicago,
+  formatCitationHarvard,
+  formatCitationMla,
+  type CitationClaimStatus,
+  type CitationSourceClassification,
   type CitationSourceType,
   type StructuredCitation,
 } from "@/lib/citations";
@@ -28,12 +37,23 @@ export function CitationsEditor({
   const [type, setType] = useState<CitationSourceType>("puratan_granth");
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
+  const [publisher, setPublisher] = useState("");
   const [edition, setEdition] = useState("");
   const [year, setYear] = useState("");
   const [page, setPage] = useState("");
+  const [chapter, setChapter] = useState("");
+  const [chhand, setChhand] = useState("");
+  const [doi, setDoi] = useState("");
+  const [isbn, setIsbn] = useState("");
   const [ang, setAng] = useState("");
   const [shabadId, setShabadId] = useState("");
+  const [translation, setTranslation] = useState("");
   const [url, setUrl] = useState("");
+  const [sourceClass, setSourceClass] = useState<CitationSourceClassification>("primary");
+  const [claimStatus, setClaimStatus] = useState<CitationClaimStatus>("verified_fact");
+  const [copyrightStatus, setCopyrightStatus] = useState("");
+  const [citationStyle, setCitationStyle] = useState<"harvard" | "chicago" | "mla">("harvard");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const addManualCitation = () => {
     const cleanTitle = title.trim();
@@ -47,28 +67,73 @@ export function CitationsEditor({
       verification_source: "user_submitted",
       title: cleanTitle,
       author: author.trim() || null,
+      publisher: publisher.trim() || null,
       edition: edition.trim() || null,
       year: year.trim() || null,
       page: page.trim() || null,
+      chapter: chapter.trim() || null,
+      chhand: chhand.trim() || null,
+      doi: doi.trim() || null,
+      isbn: isbn.trim() || null,
       ang:
         Number.isInteger(angNum) && angNum >= 1 && angNum <= 1430
           ? angNum
           : null,
       shabad_id:
         Number.isInteger(shabadNum) && shabadNum >= 1 ? shabadNum : null,
+      translation: translation.trim() || null,
       url: url.trim() || null,
+      source_classification: sourceClass,
+      claim_status: claimStatus,
+      copyright_status: copyrightStatus.trim() || null,
     };
 
     onChange([...citations, nextCit]);
     setTitle("");
     setAuthor("");
+    setPublisher("");
     setEdition("");
     setYear("");
     setPage("");
+    setChapter("");
+    setChhand("");
+    setDoi("");
+    setIsbn("");
     setAng("");
     setShabadId("");
+    setTranslation("");
     setUrl("");
+    setCopyrightStatus("");
     setShowManualForm(false);
+  };
+
+  const formatByStyle = (cit: StructuredCitation) =>
+    citationStyle === "chicago"
+      ? formatCitationChicago(cit)
+      : citationStyle === "mla"
+        ? formatCitationMla(cit)
+        : formatCitationHarvard(cit);
+
+  const handleCopyText = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(key);
+      window.setTimeout(() => setCopiedId((curr) => (curr === key ? null : curr)), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
+  const handleDownloadFile = (filename: string, mime: string, body: string) => {
+    const blob = new Blob([body], { type: mime });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(blobUrl);
   };
 
   const removeCitation = (id: string) => {
@@ -209,9 +274,21 @@ export function CitationsEditor({
             />
             <input
               type="text"
+              value={publisher}
+              onChange={(e) => setPublisher(e.target.value)}
+              placeholder="Publisher (optional)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
               value={edition}
               onChange={(e) => setEdition(e.target.value)}
-              placeholder="Edition / Publisher (optional)"
+              placeholder="Edition (optional)"
               style={{
                 backgroundColor: "var(--bg-secondary)",
                 borderColor: "var(--border-subtle)",
@@ -236,6 +313,54 @@ export function CitationsEditor({
               value={page}
               onChange={(e) => setPage(e.target.value)}
               placeholder="Page / Folio (optional)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={chapter}
+              onChange={(e) => setChapter(e.target.value)}
+              placeholder="Chapter / Sakhi (optional)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={chhand}
+              onChange={(e) => setChhand(e.target.value)}
+              placeholder="Chhand / Pauri (optional)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={doi}
+              onChange={(e) => setDoi(e.target.value)}
+              placeholder="DOI (optional)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
+            <input
+              type="text"
+              value={isbn}
+              onChange={(e) => setIsbn(e.target.value)}
+              placeholder="ISBN (optional)"
               style={{
                 backgroundColor: "var(--bg-secondary)",
                 borderColor: "var(--border-subtle)",
@@ -270,11 +395,71 @@ export function CitationsEditor({
               }}
               className="rounded-lg border px-2.5 py-1.5 text-xs"
             />
+            <select
+              value={sourceClass}
+              onChange={(e) => setSourceClass(e.target.value as CitationSourceClassification)}
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            >
+              {(Object.entries(SOURCE_CLASSIFICATION_LABELS) as [CitationSourceClassification, string][]).map(
+                ([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                )
+              )}
+            </select>
+            <select
+              value={claimStatus}
+              onChange={(e) => setClaimStatus(e.target.value as CitationClaimStatus)}
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            >
+              {(Object.entries(CLAIM_STATUS_LABELS) as [CitationClaimStatus, string][]).map(
+                ([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                )
+              )}
+            </select>
+            <input
+              type="text"
+              value={copyrightStatus}
+              onChange={(e) => setCopyrightStatus(e.target.value)}
+              placeholder="Rights / Licence (e.g., Public Domain)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
             <input
               type="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="Source URL (https://..., optional)"
+              style={{
+                backgroundColor: "var(--bg-secondary)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="rounded-lg border px-2.5 py-1.5 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={translation}
+              onChange={(e) => setTranslation(e.target.value)}
+              placeholder="Verified translation / quote excerpt (optional)"
               style={{
                 backgroundColor: "var(--bg-secondary)",
                 borderColor: "var(--border-subtle)",
@@ -299,45 +484,121 @@ export function CitationsEditor({
       )}
 
       {citations.length > 0 && (
-        <ul className="space-y-2">
-          {citations.map((cit) => (
-            <li
-              key={cit.id}
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="rounded-xl border p-2.5 text-xs flex items-start justify-between gap-2"
-            >
-              <div className="min-w-0 space-y-0.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
-                  {CITATION_TYPE_LABELS[cit.type]}
-                </span>
-                <p className="font-semibold">{cit.title}</p>
-                <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
-                  {[
-                    cit.author,
-                    cit.edition,
-                    cit.year,
-                    cit.page ? `p. ${cit.page}` : null,
-                    cit.ang ? `Ang ${cit.ang}` : null,
-                    cit.shabad_id ? `Shabad #${cit.shabad_id}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div className="flex items-center gap-1">
+              {(["harvard", "chicago", "mla"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setCitationStyle(st)}
+                  className={`rounded-md px-2 py-0.5 font-bold uppercase ${
+                    citationStyle === st
+                      ? "bg-[#C59B27] text-[#14120F]"
+                      : "border border-[var(--border-subtle)] opacity-75 hover:opacity-100"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => removeCitation(cit.id)}
-                aria-label="Remove citation"
-                className="shrink-0 p-1 text-red-400 hover:bg-red-500/10 rounded"
+                onClick={() =>
+                  handleDownloadFile(
+                    "learnsikhi-citations.bib",
+                    "application/x-bibtex",
+                    exportCitationsBibTeX(citations)
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-semibold hover:border-[#C59B27]"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Download className="w-3 h-3" />
+                BibTeX
               </button>
-            </li>
-          ))}
-        </ul>
+              <button
+                type="button"
+                onClick={() =>
+                  handleDownloadFile(
+                    "learnsikhi-citations.ris",
+                    "application/x-research-info-systems",
+                    exportCitationsRIS(citations)
+                  )
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-semibold hover:border-[#C59B27]"
+              >
+                <Download className="w-3 h-3" />
+                RIS
+              </button>
+            </div>
+          </div>
+          <ul className="space-y-2">
+            {citations.map((cit) => {
+              const formatted = formatByStyle(cit);
+              return (
+                <li
+                  key={cit.id}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="rounded-xl border p-2.5 text-xs space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                        {CITATION_TYPE_LABELS[cit.type]}
+                        {cit.source_classification ? ` · ${cit.source_classification}` : ""}
+                      </span>
+                      <p className="font-semibold">{cit.title}</p>
+                      <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
+                        {[
+                          cit.author,
+                          cit.publisher,
+                          cit.edition,
+                          cit.year,
+                          cit.chapter ? `ch. ${cit.chapter}` : null,
+                          cit.chhand ? `Chhand ${cit.chhand}` : null,
+                          cit.page ? `p. ${cit.page}` : null,
+                          cit.ang ? `Ang ${cit.ang}` : null,
+                          cit.doi ? `DOI: ${cit.doi}` : null,
+                          cit.isbn ? `ISBN: ${cit.isbn}` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyText(cit.id, formatted)}
+                        aria-label="Copy formatted citation"
+                        title={`Copy ${citationStyle.toUpperCase()} citation`}
+                        className="p-1 rounded hover:bg-black/10"
+                      >
+                        {copiedId === cit.id ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeCitation(cit.id)}
+                        aria-label="Remove citation"
+                        className="p-1 text-red-400 hover:bg-red-500/10 rounded"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] opacity-80 italic break-words">{formatted}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

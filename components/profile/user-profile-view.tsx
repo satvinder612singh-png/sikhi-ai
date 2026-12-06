@@ -36,6 +36,7 @@ import {
 import type { UserProfileRecord } from "@/app/api/profiles/route";
 import type { ReshareRecord } from "@/app/api/reshares/route";
 import type { ArticleRecord } from "@/lib/articles-store";
+import type { ResearchCollection } from "@/lib/research-studio";
 
 interface PinSummary {
   id: string;
@@ -49,7 +50,7 @@ interface PinSummary {
   createdAt?: string;
 }
 
-type ProfileTab = "sikhstacks" | "sikhinterest" | "reshares";
+type ProfileTab = "sikhstacks" | "collections" | "sikhinterest" | "reshares";
 
 export function UserProfileView({ profileId }: { profileId?: string }) {
   const { user } = useAuth();
@@ -67,6 +68,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
 
   const [profile, setProfile] = useState<UserProfileRecord | null>(null);
   const [articles, setArticles] = useState<ArticleRecord[]>([]);
+  const [publicCollections, setPublicCollections] = useState<ResearchCollection[]>([]);
   const [pins, setPins] = useState<PinSummary[]>([]);
   const [reshares, setReshares] = useState<ReshareRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -89,6 +91,8 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
   const [traditionalEducation, setTraditionalEducation] = useState("");
   const [languagesScripts, setLanguagesScripts] = useState("");
   const [publishedWorksText, setPublishedWorksText] = useState("");
+  const [orcidId, setOrcidId] = useState("");
+  const [qualifications, setQualifications] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const avatarInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -127,6 +131,8 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
         setAcademicAffiliations(loadedProf.academic_affiliations || "");
         setTraditionalEducation(loadedProf.traditional_education || "");
         setLanguagesScripts(loadedProf.languages_scripts || "");
+        setOrcidId(loadedProf.orcid_id || "");
+        setQualifications(loadedProf.qualifications || "");
         setPublishedWorksText(
           Array.isArray(loadedProf.published_works)
             ? loadedProf.published_works
@@ -145,14 +151,23 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
       const resolvedName = (loadedProf?.display_name || "").toLowerCase();
       const resolvedUsername = (loadedProf?.username || "").toLowerCase();
 
-      const [articlesRes, sikhinterestRes, framesRes, resharesRes] = await Promise.all([
+      const [articlesRes, collectionsRes, sikhinterestRes, framesRes, resharesRes] = await Promise.all([
         fetch("/api/articles", { cache: "no-store" }),
+        fetch(
+          `/api/research/collections?scope=public&ownerUid=${encodeURIComponent(resolvedId)}`,
+          { cache: "no-store" }
+        ),
         fetch("/api/sikhinterest", { cache: "no-store" }),
         fetch(`/api/site-frames?t=${Date.now()}`, { cache: "no-store" }),
         fetch(`/api/reshares?userId=${encodeURIComponent(resolvedId)}`, {
           cache: "no-store",
         }),
       ]);
+
+      const collectionsJson = await collectionsRes.json().catch(() => null);
+      if (collectionsJson?.ok && Array.isArray(collectionsJson.collections)) {
+        setPublicCollections(collectionsJson.collections as ResearchCollection[]);
+      }
 
       const articlesJson = await articlesRes.json().catch(() => null);
       if (articlesJson?.ok && Array.isArray(articlesJson.articles)) {
@@ -270,6 +285,8 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
           academic_affiliations: academicAffiliations,
           traditional_education: traditionalEducation,
           languages_scripts: languagesScripts,
+          orcid_id: orcidId.trim() || null,
+          qualifications,
           published_works: parsedWorks,
         }),
       });
@@ -705,6 +722,8 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   profile?.academic_affiliations ||
                   profile?.traditional_education ||
                   profile?.languages_scripts ||
+                  profile?.orcid_id ||
+                  profile?.qualifications ||
                   (profile?.published_works && profile.published_works.length > 0)) && (
                   <div
                     style={{
@@ -767,6 +786,33 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                         <p className="mt-0.5 leading-relaxed">
                           {profile.languages_scripts}
                         </p>
+                      </div>
+                    )}
+                    {profile?.qualifications && (
+                      <div>
+                        <span className="font-semibold opacity-75 block">
+                          Academic Qualifications
+                        </span>
+                        <p className="mt-0.5 leading-relaxed">
+                          {profile.qualifications}
+                        </p>
+                      </div>
+                    )}
+                    {profile?.orcid_id && (
+                      <div>
+                        <span className="font-semibold opacity-75 block">
+                          ORCID Identifier
+                        </span>
+                        <a
+                          href={`https://orcid.org/${profile.orcid_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: "var(--accent-text)" }}
+                          className="mt-0.5 inline-flex items-center gap-1 font-mono font-semibold hover:underline"
+                        >
+                          {profile.orcid_id}
+                          <ArrowUpRight className="w-3 h-3" />
+                        </a>
                       </div>
                     )}
                     {profile?.published_works &&
@@ -1039,6 +1085,30 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                         }}
                         className="w-full rounded-lg border px-3 py-2 text-sm"
                       />
+                      <input
+                        type="text"
+                        value={qualifications}
+                        onChange={(e) => setQualifications(e.target.value)}
+                        placeholder="Academic qualifications (optional, e.g., PhD Sikh History)"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={orcidId}
+                        onChange={(e) => setOrcidId(e.target.value)}
+                        placeholder="ORCID iD (e.g., 0000-0002-1825-0097, optional)"
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--text-primary)",
+                        }}
+                        className="w-full rounded-lg border px-3 py-2 text-sm font-mono"
+                      />
                     </div>
                     <textarea
                       rows={2}
@@ -1136,13 +1206,27 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
             </section>
 
             {isOwnProfile && user && (
-              <RoleApplicationCard
-                currentRole={profile?.role || "member"}
-                defaultName={profile?.display_name || displayName || ""}
-              />
+              <div className="space-y-3">
+                <RoleApplicationCard
+                  currentRole={profile?.role || "member"}
+                  defaultName={profile?.display_name || displayName || ""}
+                />
+                <div className="flex justify-end">
+                  <Link
+                    href="/research"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold hover:border-[#C59B27]"
+                  >
+                    Open Personal Research Studio <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
             )}
 
-            {/* 3 Clean Profile Tabs: SikhStacks | SikhInterest | Reshares */}
+            {/* Profile Tabs: SikhStacks | Collections | SikhInterest | Reshares */}
             <div
               className="flex flex-wrap items-center gap-2 border-b pb-3"
               style={{ borderColor: "var(--border-subtle)" }}
@@ -1154,6 +1238,12 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     label: "SikhStacks",
                     count: articles.length,
                     icon: <BookOpen className="w-3.5 h-3.5" />,
+                  },
+                  {
+                    id: "collections",
+                    label: "Collections",
+                    count: publicCollections.length,
+                    icon: <Globe className="w-3.5 h-3.5" />,
                   },
                   {
                     id: "sikhinterest",
@@ -1199,6 +1289,51 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
             </div>
 
             {/* Tab Panel Content */}
+            {activeTab === "collections" && (
+              <div className="space-y-4">
+                {publicCollections.length === 0 ? (
+                  <div
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--theme-text-muted)",
+                    }}
+                    className="rounded-xl border p-8 text-center text-sm"
+                  >
+                    No public research collections shared yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {publicCollections.map((col) => (
+                      <Link
+                        key={col.id}
+                        href={`/research/collections/${encodeURIComponent(col.slug)}`}
+                        style={{
+                          backgroundColor: "var(--bg-surface)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                        className="rounded-xl border p-4 space-y-1.5 hover:border-[#C59B27] transition block"
+                      >
+                        <div className="flex items-center justify-between text-[11px] opacity-75">
+                          <span>Public Collection</span>
+                          <span>{col.item_count} items</span>
+                        </div>
+                        <p className="font-serif text-lg font-bold">{col.title}</p>
+                        {col.description && (
+                          <p
+                            style={{ color: "var(--theme-text-muted)" }}
+                            className="text-xs line-clamp-2"
+                          >
+                            {col.description}
+                          </p>
+                        )}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {activeTab === "sikhstacks" && (
               <div className="space-y-4">
                 {articles.length === 0 ? (
