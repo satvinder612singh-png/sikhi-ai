@@ -434,6 +434,9 @@ export function AutomationCentre({ founder }: { founder: boolean }) {
         {(editable || cancellable) && !selected.sourceRequest && <button className={button} disabled={busy} onClick={() => {
           if (window.confirm("Reject this submission?")) void submitReview("reject");
         }}>{cancellable ? "Cancel scheduled publication" : "Reject submission"}</button>}
+        {selected.state !== "rejected" && <button className={button + " ml-2"} disabled={busy} onClick={() =>
+          void run({ action: "transfer_to_research", id: selected.id }, "Transferred discovery into your Research Studio collection.")
+        }>Send to Research Studio</button>}
       </section>}
 
       <section className={card + " space-y-2"}>
