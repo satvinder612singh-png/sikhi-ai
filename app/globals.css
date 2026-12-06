@@ -1513,4 +1513,48 @@ html[data-featured-accent="crimson"] {
     transition-duration: 1ms !important;
     transform: none !important;
   }
+  .cms-controlled-card,
+  .cms-magnetic-enabled {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+   UNIVERSAL VISUAL CMS CONTROLLED DESIGN TOKENS (Safe, Theme-Preserving)
+   ============================================================================ */
+:root {
+  --cms-card-radius: 1rem;
+  --cms-card-shadow: 0 6px 24px -10px rgba(20, 18, 12, 0.14);
+  --cms-section-gap: 2.5rem;
+}
+html[data-cms-radius="md"] { --cms-card-radius: 0.5rem; }
+html[data-cms-radius="lg"] { --cms-card-radius: 0.75rem; }
+html[data-cms-radius="xl"] { --cms-card-radius: 1rem; }
+html[data-cms-radius="2xl"] { --cms-card-radius: 1.5rem; }
+
+html[data-cms-shadow="none"] { --cms-card-shadow: none; }
+html[data-cms-shadow="soft"] { --cms-card-shadow: 0 6px 24px -10px rgba(20, 18, 12, 0.14); }
+html[data-cms-shadow="elevated"] { --cms-card-shadow: 0 18px 42px -14px rgba(20, 18, 12, 0.28); }
+
+html[data-cms-spacing="compact"] { --cms-section-gap: 1.5rem; }
+html[data-cms-spacing="standard"] { --cms-section-gap: 2.5rem; }
+html[data-cms-spacing="airy"] { --cms-section-gap: 3.5rem; }
+
+.cms-controlled-card {
+  border-radius: var(--cms-card-radius);
+  box-shadow: var(--cms-card-shadow);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+
+html[data-cms-hover="lift"] .cms-controlled-card:hover {
+  transform: translateY(-2px);
+}
+html[data-cms-hover="glow"] .cms-controlled-card:hover {
+  box-shadow: 0 12px 32px -10px rgba(197, 155, 39, 0.32);
+}
+html[data-cms-magnetic="on"] .cms-magnetic-enabled:hover,
+html[data-cms-hover="magnetic"] .cms-magnetic-enabled:hover {
+  transform: perspective(900px) rotateX(var(--cms-rx, 0deg)) rotateY(var(--cms-ry, 0deg)) translateY(-2px);
+  background-image: radial-gradient(280px circle at var(--cms-mx, 50%) var(--cms-my, 50%), rgba(197, 155, 39, 0.1), transparent 65%);
 }

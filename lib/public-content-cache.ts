@@ -24,6 +24,7 @@ export type PublicCacheScope =
   | "qna"
   | "library"
   | "appearance"
+  | "visual_cms"
   | "kirtan"
   | "banidb";
 

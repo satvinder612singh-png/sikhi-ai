@@ -30,6 +30,7 @@ import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
+import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
@@ -106,6 +107,19 @@ export function Header({ solid = false }: { solid?: boolean }) {
   } = useSangatSocial();
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
+  const {
+    navigation: cmsNavigation,
+    editMode: visualCmsEditMode,
+    setEditMode: setVisualCmsEditMode,
+    canEdit: canUseVisualCms,
+  } = useVisualCms();
+  const headerLinks = (() => {
+    const mapped = cmsNavigation
+      .filter((item) => item.visible && (item.location === "header" || item.location === "both"))
+      .sort((a, b) => a.order - b.order)
+      .map((item) => ({ href: item.href, title: item.label, sub: item.sub }));
+    return mapped.length > 0 ? mapped : LINKS;
+  })();
   const pathname = usePathname();
   const activePageSlug = normalizePageSlug(pathname);
   const {
@@ -644,6 +658,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
               >
                 ✏️ Edit Mode: {liveEditMode ? "ON" : "OFF"}
               </button>
+              {canUseVisualCms && (
+                <button
+                  type="button"
+                  onClick={() => setVisualCmsEditMode(!visualCmsEditMode)}
+                  title="Open Universal Visual CMS (Inline Text, Nav, Design Tokens & Revisions)"
+                  className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-extrabold border transition ${
+                    visualCmsEditMode
+                      ? "bg-amber-400 text-[#14120F] border-amber-300 shadow-sm"
+                      : "border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:border-cyan-300"
+                  } ${focusRing}`}
+                >
+                  <Sparkles className="inline w-3 h-3 mr-1" />
+                  Visual CMS: {visualCmsEditMode ? "ON" : "OFF"}
+                </button>
+              )}
               {liveEditMode && (
                 <>
                   <button
@@ -770,7 +799,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
 
         <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0">
-          {LINKS.map((l) => {
+          {headerLinks.map((l) => {
             const active = isActive(l.href);
             return (
               <li key={l.href} className="shrink-0">
@@ -1032,7 +1061,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         className="mx-3 sm:mx-4 mt-2 mb-3 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2.5 shadow-xl backdrop-blur-sm xl:hidden"
       >
         <ul className="flex flex-col gap-0.5">
-          {LINKS.map((l) => (
+          {headerLinks.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}

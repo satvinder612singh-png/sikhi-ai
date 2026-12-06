@@ -50,6 +50,7 @@ import { ReportContentButton } from "@/components/social/report-content-button";
 import { checkContentWithAiModeration } from "@/lib/admin-command";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 import type { ArticleRecord } from "@/lib/articles-store";
+import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
 
 const ThreadedComments = dynamic(
   () =>
@@ -257,6 +258,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
   const effectiveSummary = layoutOverride?.body || post.summary_short;
 
   return (
+    <CmsMagneticCard className="h-full min-w-0 max-w-full rounded-xl">
     <div
       role="button"
       tabIndex={0}
@@ -485,6 +487,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
         </div>
       </div>
     </div>
+    </CmsMagneticCard>
   );
 });
 
@@ -2070,16 +2073,21 @@ export function SikhStacksHub() {
           }}
           className="rounded-2xl border p-8 sm:p-10 text-center space-y-3"
         >
-          <p className="font-serif text-xl font-bold">
-            No posts yet — click Start Writing to create the first one
-          </p>
-          <p
+          <CmsText
+            slotKey="home.sikhstacks.emptytitle"
+            label="SikhStacks Empty State Title"
+            as="p"
+            defaultText="No posts yet — click Start Writing to create the first one"
+            className="font-serif text-xl font-bold"
+          />
+          <CmsText
+            slotKey="home.sikhstacks.emptydesc"
+            label="SikhStacks Empty State Description"
+            as="p"
+            defaultText="Share an essay, Gurmat vichaar, book showcase, or Sikh community initiative directly with the Sangat."
             style={{ color: "var(--theme-text-muted)" }}
             className="text-sm max-w-md mx-auto"
-          >
-            Share an essay, Gurmat vichaar, book showcase, or Sikh community
-            initiative directly with the Sangat.
-          </p>
+          />
           <div className="pt-2">
             <button
               type="button"

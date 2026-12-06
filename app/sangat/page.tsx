@@ -16,6 +16,7 @@ import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
 import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
+import { CmsText } from "@/components/cms/editable-text";
 
 const ReshareModal = dynamic(
   () =>
@@ -2117,10 +2118,10 @@ function SangatHubContent() {
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 min-w-0">
             <div className={`space-y-2 max-w-2xl min-w-0 break-words [overflow-wrap:anywhere] ${alignCls}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <GodModeText
-                  id="sangat-hero-badge"
-                  pageKey="sangat"
-                  tag="p"
+                <CmsText
+                  slotKey="home.hero.eyebrow"
+                  label="Homepage Hero Eyebrow"
+                  as="p"
                   defaultText={
                     heroInline?.badge || "LEARN SIKHI • EDITORIAL & VISUAL COMMONS"
                   }
@@ -2138,10 +2139,10 @@ function SangatHubContent() {
                   }}
                 />
               </div>
-              <GodModeText
-                id="sangat-hero-title"
-                pageKey="sangat"
-                tag="h1"
+              <CmsText
+                slotKey="home.hero.title"
+                label="Homepage Hero Title"
+                as="h1"
                 defaultText={
                   heroInline?.title ||
                   heroSec?.customTitle ||
@@ -2149,10 +2150,10 @@ function SangatHubContent() {
                 }
                 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight"
               />
-              <GodModeText
-                id="sangat-hero-desc"
-                pageKey="sangat"
-                tag="p"
+              <CmsText
+                slotKey="home.hero.description"
+                label="Homepage Hero Description"
+                as="p"
                 defaultText={
                   heroInline?.description ||
                   heroSec?.customSubtitle ||

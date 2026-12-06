@@ -44,6 +44,7 @@ import {
   type InlineTopicEditData,
 } from "@/components/inline-cms-editor";
 import { SikhiIcon, type SikhiIconName } from "@/components/sikhi-icons";
+import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
 import {
   FIVE_KS,
   GURUS,
@@ -1251,12 +1252,21 @@ function SlideFiveKs({
               5 Articles of Faith • Sant-Sipahi Discipline
             </span>
           </div>
-          <h3 className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold leading-snug">
-            More Than Symbols: Living Instruments of Spiritual Consciousness &amp; Moral Courage
-          </h3>
-          <p className="text-sm sm:text-base leading-relaxed" style={muted}>
-            Bestowed by Guru Gobind Singh Ji upon the Khalsa on Vaisakhi 1699 at Sri Anandpur Sahib, the <strong style={{ color: "var(--text-primary)" }}>Panj Kakaar (Five Ks)</strong> are not passive ornaments or charms. Together they form an integrated spiritual and ethical uniform—binding inner remembrance of Ik Onkar with outer accountability, cleanliness, self-restraint, and the solemn duty to protect human dignity.
-          </p>
+          <CmsText
+            slotKey="foundations.fiveks.title"
+            label="Five Ks Overview Heading"
+            as="h3"
+            defaultText="More Than Symbols: Living Instruments of Spiritual Consciousness & Moral Courage"
+            className="font-serif text-xl sm:text-2xl lg:text-3xl font-bold leading-snug"
+          />
+          <CmsText
+            slotKey="foundations.fiveks.intro"
+            label="Five Ks Overview Intro"
+            as="p"
+            defaultText="Bestowed by Guru Gobind Singh Ji upon the Khalsa on Vaisakhi 1699 at Sri Anandpur Sahib, the Panj Kakaar (Five Ks) are not passive ornaments or charms. Together they form an integrated spiritual and ethical uniform—binding inner remembrance of Ik Onkar with outer accountability, cleanliness, self-restraint, and the solemn duty to protect human dignity."
+            className="text-sm sm:text-base leading-relaxed"
+            style={muted}
+          />
         </div>
       </div>
 
@@ -1594,13 +1604,24 @@ function SlideFiveKs({
                   <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
                     ੪ · Puratan Scriptural &amp; Rehatnama Testimony
                   </span>
-                  <span className="text-[11px] font-semibold text-[#D97706]">
-                    {deepStudy.puratanSource}
-                  </span>
+                  <CmsText
+                    slotKey={`canonical.foundations.${k.id}.source`}
+                    label={`${k.name} Primary Source`}
+                    as="span"
+                    lockedCanonical
+                    defaultText={deepStudy.puratanSource}
+                    className="text-[11px] font-semibold text-[#D97706]"
+                  />
                 </div>
-                <p lang="pa" className="font-gurmukhi text-sm sm:text-base leading-relaxed text-[#C59B27]">
-                  {deepStudy.puratanQuoteGurmukhi}
-                </p>
+                <CmsText
+                  slotKey={`canonical.foundations.${k.id}.quote`}
+                  label={`${k.name} Primary Quote`}
+                  as="p"
+                  lang="pa"
+                  lockedCanonical
+                  defaultText={deepStudy.puratanQuoteGurmukhi}
+                  className="font-gurmukhi text-sm sm:text-base leading-relaxed text-[#C59B27]"
+                />
                 <p className="text-xs italic leading-relaxed" style={muted}>
                   &ldquo;{deepStudy.puratanQuoteTranslation}&rdquo;
                 </p>
@@ -1624,7 +1645,7 @@ function SlideFiveKs({
             const info = KAKAAR_DEEP_STUDY[item.id] || KAKAAR_DEEP_STUDY.kesh;
             const isSelected = idx === sel;
             return (
-              <div
+              <CmsMagneticCard
                 key={item.id}
                 className="rounded-2xl border p-4 flex flex-col justify-between transition-all space-y-3"
                 style={{
@@ -1677,7 +1698,7 @@ function SlideFiveKs({
                     Sakhi Modal →
                   </button>
                 </div>
-              </div>
+              </CmsMagneticCard>
             );
           })}
         </div>
@@ -2641,10 +2662,10 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
       <GodModeBox id="foundations-header-box" pageKey="foundations" label="Header Section">
       <div className={`space-y-1.5 ${deckAlignCls}`}>
         <div className="flex flex-wrap items-center gap-2">
-          <GodModeText
-            id="foundations-deck-eyebrow"
-            pageKey="foundations"
-            tag="p"
+          <CmsText
+            slotKey="foundations.hero.eyebrow"
+            label="Foundations Hero Eyebrow"
+            as="p"
             defaultText={deckInline?.badge || "Sikhi 101 • Start here"}
             className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
           />
@@ -2665,10 +2686,10 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
           }}
           className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight"
         >
-          <GodModeText
-            id="foundations-deck-title"
-            pageKey="foundations"
-            tag="span"
+          <CmsText
+            slotKey="foundations.hero.title"
+            label="Foundations Hero Title"
+            as="span"
             defaultText={
               deckInline?.title ||
               deckSec?.customTitle ||
@@ -2676,10 +2697,10 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             }
           />
         </Heading>
-        <GodModeText
-          id="foundations-deck-subtitle"
-          pageKey="foundations"
-          tag="p"
+        <CmsText
+          slotKey="foundations.hero.subtitle"
+          label="Foundations Hero Subtitle"
+          as="p"
           defaultText={
             deckInline?.description ||
             deckSec?.customSubtitle ||

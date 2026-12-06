@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
+import { CmsText } from "@/components/cms/editable-text";
+import { useVisualCms } from "@/components/cms/visual-cms-provider";
 
 const CORE_PAGES = [
   { href: "/", label: "Home — SikhStacks & SikhInterest" },
@@ -13,6 +15,16 @@ const CORE_PAGES = [
 ];
 
 export function Footer() {
+  const { navigation } = useVisualCms();
+  const cmsFooterLinks = navigation
+    .filter((item) => item.visible && (item.location === "footer" || item.location === "both"))
+    .sort((a, b) => a.order - b.order)
+    .map((item) => ({
+      href: item.href,
+      label: item.sub && item.id === "home" ? `${item.label} — ${item.sub}` : item.label,
+    }));
+  const footerPages = cmsFooterLinks.length > 0 ? cmsFooterLinks : CORE_PAGES;
+
   return (
     <footer
       style={{
@@ -34,33 +46,39 @@ export function Footer() {
                     Sikhi
                   </span>
                 </p>
-                <p
+                <CmsText
+                  slotKey="global.footer.tagline"
+                  label="Footer Tagline"
+                  as="p"
+                  defaultText="Knowledge • Scholarship • Community"
                   style={{ color: "var(--accent-text, var(--accent-primary))" }}
                   className="text-xs font-semibold uppercase tracking-[0.2em]"
-                >
-                  Knowledge • Scholarship • Community
-                </p>
+                />
               </div>
             </div>
 
-            <p
+            <CmsText
+              slotKey="global.footer.description"
+              label="Footer Description"
+              as="p"
+              defaultText="A safe space for Sikhs and scholars to share knowledge, sources, books, and work together."
               style={{ color: "var(--theme-text-muted)" }}
               className="max-w-lg text-sm sm:text-base leading-relaxed"
-            >
-              A safe space for Sikhs and scholars to share knowledge, sources, books, and work together.
-            </p>
+            />
           </div>
 
           <nav aria-label="Explore Learn Sikhi">
-            <h2
+            <CmsText
+              slotKey="global.footer.exploreHeading"
+              label="Footer Links Heading"
+              as="h2"
+              defaultText="Explore Learn Sikhi"
               style={{ color: "var(--accent-text, var(--accent-primary))" }}
               className="text-xs font-bold uppercase tracking-[0.2em]"
-            >
-              Explore Learn Sikhi
-            </h2>
+            />
             <ul className="mt-4 space-y-2.5">
-              {CORE_PAGES.map((l) => (
-                <li key={l.href}>
+              {footerPages.map((l) => (
+                <li key={`${l.href}-${l.label}`}>
                   <Link
                     href={l.href}
                     style={{ color: "var(--theme-text-muted)" }}
@@ -81,7 +99,12 @@ export function Footer() {
           }}
           className="border-t pt-6 text-center text-xs"
         >
-          <p>© 2026 Learn Sikhi. Built for lifelong learning and Sangat collaboration.</p>
+          <CmsText
+            slotKey="global.footer.copyright"
+            label="Footer Copyright"
+            as="p"
+            defaultText="© 2026 Learn Sikhi. Built for lifelong learning and Sangat collaboration."
+          />
         </div>
       </div>
     </footer>
