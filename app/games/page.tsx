@@ -13,7 +13,7 @@ import { GurmatScenarioSimulator } from "@/components/games/gurmat-scenario-simu
 import { AdaptiveMatchGame } from "@/components/games/adaptive-match-game";
 import { getTodayDateSeed } from "@/components/games/daily-session";
 import { CalendarDays } from "lucide-react";
-import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
+import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
 import {
   AGE_GROUP_OPTIONS,
   GAMES_CATALOG,
@@ -75,9 +75,13 @@ function LearnerSetupPanel({
         >
           Personalized Learning Setup
         </p>
-        <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
-          Tailor Games to Your Pace
-        </h2>
+        <CmsText
+          slotKey="games.setup.title"
+          label="Games Setup Title"
+          as="h1"
+          defaultText="Tailor Games to Your Pace"
+          className="font-serif text-3xl sm:text-4xl font-bold tracking-tight"
+        />
         <p
           style={{ color: "var(--theme-text-muted)" }}
           className="text-base leading-relaxed"
@@ -508,8 +512,9 @@ function GamesHubContent() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-12"
+                className="flex flex-col space-y-12"
               >
+                <CmsSection sectionKey="games.hero" label="Games Hero & Daily Challenge" defaultOrder={0} className="space-y-8">
                 <header className="sanctuary-hero-glow max-w-3xl space-y-3">
                   <p
                     style={{
@@ -592,7 +597,9 @@ function GamesHubContent() {
                     />
                   </button>
                 </CmsMagneticCard>
+                </CmsSection>
 
+                <CmsSection sectionKey="games.catalog" label="Games Catalog Grids" defaultOrder={1} className="space-y-12">
                 {/* Advanced-Exclusive Challenges shown first for Intermediate/Advanced adults */}
                 <GameCardGrid
                   heading="Advanced-Exclusive Challenges"
@@ -616,6 +623,7 @@ function GamesHubContent() {
                   games={foundationalGames}
                   onOpenGame={handleOpenGame}
                 />
+                </CmsSection>
               </motion.div>
             ) : (
               <motion.div

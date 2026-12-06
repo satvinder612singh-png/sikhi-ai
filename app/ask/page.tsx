@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
-import { CmsText } from "@/components/cms/editable-text";
+import { CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const GURMUKHI_NUMERALS = ["੧", "੨", "੩", "੪", "੫", "੬"];
 
@@ -78,7 +78,8 @@ function AskContent() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12">
+      <main className="flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-12">
+        <CmsSection sectionKey="khoj.hero" label="Khoj AI Hero Header" defaultOrder={0}>
         <div className="text-center mb-8 space-y-2">
           <CmsText
             slotKey="khoj.hero.eyebrow"
@@ -132,7 +133,9 @@ function AskContent() {
             </Link>
           </div>
         </div>
+        </CmsSection>
 
+        <CmsSection sectionKey="khoj.workspace" label="Khoj AI Query Workspace" defaultOrder={1}>
         <div
           style={{
             borderColor: "var(--card-border)",
@@ -271,6 +274,7 @@ function AskContent() {
             )}
           </div>
         )}
+        </CmsSection>
       </main>
 
       <Footer />

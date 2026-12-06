@@ -20,7 +20,7 @@ import { CURATED_SIKHI_NEWS_ITEMS } from "@/lib/samagam-flyers";
 import { getNanakshahiDate } from "@/lib/sikhi-foundations-data";
 import { FUTURISTIC_EASE } from "@/lib/motion-presets";
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
-import { CmsText } from "@/components/cms/editable-text";
+import { CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const SikhNewsBriefingDeck = dynamic(
   () =>
@@ -116,10 +116,11 @@ export default function ExploreNewsPage() {
       >
         <Header solid />
 
-        <main className="relative z-10 flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-14 pb-28 space-y-10 sm:space-y-12">
+        <main className="relative z-10 flex-1 flex flex-col w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-14 pb-28 space-y-10 sm:space-y-12">
           {/* ================================================================
               1. GLOBAL SIKH HUB HERO
           ================================================================ */}
+          <CmsSection sectionKey="news.hero" label="News & Samagams Hero" defaultOrder={0}>
           <motion.section
             initial={
               prefersReducedMotion
@@ -237,7 +238,9 @@ export default function ExploreNewsPage() {
               </div>
             </div>
           </motion.section>
+          </CmsSection>
 
+          <CmsSection sectionKey="news.content" label="Samagams, News & Timeline" defaultOrder={1} className="space-y-10 sm:space-y-12">
           {/* ================================================================
               2. GLOBAL SAMAGAM & PROGRAMS FLYER BOARD
           ================================================================ */}
@@ -286,6 +289,7 @@ export default function ExploreNewsPage() {
           <div id="sikhi-activities" className="scroll-mt-24">
             <ExploreActivitiesStrip />
           </div>
+          </CmsSection>
         </main>
 
         <Footer />

@@ -274,6 +274,17 @@ export function CmsImage({
   const posX = typeof slot?.posX === "number" ? slot.posX : 50;
   const posY = typeof slot?.posY === "number" ? slot.posY : 50;
   const zoom = typeof slot?.zoom === "number" ? slot.zoom : 100;
+  const aspectRatio = slot?.aspectRatio || "auto";
+  const aspectCls =
+    aspectRatio === "16/9"
+      ? "aspect-video object-cover w-full"
+      : aspectRatio === "4/3"
+        ? "aspect-[4/3] object-cover w-full"
+        : aspectRatio === "1/1"
+          ? "aspect-square object-cover w-full"
+          : aspectRatio === "3/4"
+            ? "aspect-[3/4] object-cover w-full"
+            : "";
   const isSelected = editMode && selectedSlotKey === normalizedKey;
 
   if (!src) return null;
@@ -296,7 +307,7 @@ export function CmsImage({
         objectPosition: `${posX}% ${posY}%`,
         transform: zoom !== 100 ? `scale(${(zoom / 100).toFixed(2)})` : undefined,
       }}
-      className={`${className} ${
+      className={`${aspectCls} ${className} ${
         editMode
           ? isSelected
             ? "outline-2 outline-solid outline-amber-400 cursor-pointer"
@@ -336,14 +347,29 @@ export function CmsSection({
   const cfg = sections[cleanKey];
   if (cfg?.hidden && !editMode) return null;
 
+  const spacingCls =
+    cfg?.spacing === "compact"
+      ? "py-1"
+      : cfg?.spacing === "airy"
+        ? "py-5"
+        : "";
+  const alignCls =
+    cfg?.alignment === "center"
+      ? "text-center"
+      : cfg?.alignment === "right"
+        ? "text-right"
+        : "";
+
   return (
     <div
       data-cms-section={cleanKey}
+      data-cms-section-spacing={cfg?.spacing || "standard"}
+      data-cms-section-align={cfg?.alignment || "left"}
       style={{
         ...style,
         order: typeof cfg?.order === "number" ? cfg.order : defaultOrder,
       }}
-      className={`${className} ${cfg?.hidden && editMode ? "opacity-45 outline-1 outline-dashed outline-rose-400" : ""}`}
+      className={`${spacingCls} ${alignCls} ${className} ${cfg?.hidden && editMode ? "opacity-45 outline-1 outline-dashed outline-rose-400" : ""}`}
     >
       {children}
     </div>

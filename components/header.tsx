@@ -813,11 +813,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
                 >
                   {active && (
-                    <motion.span
-                      layoutId="header-nav-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    <span
                       style={{ backgroundColor: "var(--accent-primary)" }}
-                      className="pointer-events-none absolute inset-x-1.5 2xl:inset-x-2 -bottom-0.5 h-[2.5px] rounded-full"
+                      className="pointer-events-none absolute inset-x-1.5 2xl:inset-x-2 -bottom-0.5 h-[2.5px] rounded-full transition-opacity duration-150"
                     />
                   )}
                   <span className="relative z-10">{l.title}</span>

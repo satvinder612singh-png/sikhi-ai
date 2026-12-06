@@ -5,7 +5,7 @@ import Link from "next/link";
 import Header from "@/components/header";
 import { Footer } from "@/components/footer";
 import { SIKHI_SOURCES } from "@/lib/deepseek";
-import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
+import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const GURMUKHI_NUMERALS = ["੧", "੨", "੩", "੪", "੫", "੬", "੭", "੮"];
 
@@ -89,7 +89,8 @@ export default function SourcesPage() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+      <main className="flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+        <CmsSection sectionKey="sources.hero" label="Scriptural Sources Concordance" defaultOrder={0}>
         <section>
           <div className="flex items-center gap-3">
             <CmsText
@@ -181,8 +182,10 @@ export default function SourcesPage() {
             ))}
           </div>
         </section>
+        </CmsSection>
 
         {/* Want to Learn More? Explore Independent Sikhi Archives & Research */}
+        <CmsSection sectionKey="sources.archives" label="Independent Archives & Research" defaultOrder={1}>
         <section className="pt-8 border-t border-[#C59B27]/30 space-y-8">
           <div className="max-w-3xl">
             <CmsText
@@ -250,6 +253,7 @@ export default function SourcesPage() {
             ))}
           </div>
         </section>
+        </CmsSection>
       </main>
 
       <Footer />

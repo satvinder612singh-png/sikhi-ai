@@ -11,7 +11,7 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { PuratanLibrarySection } from "@/components/library/puratan-library-section";
 import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
-import { CmsText } from "@/components/cms/editable-text";
+import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import {
   EditableHeritageImage,
   useCmsSiteState,
@@ -1276,13 +1276,14 @@ export default function GranthsAndKirtanPage() {
     >
       <Header solid />
 
-      <main className="flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
+      <main className="flex-1 flex flex-col w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="granths-kirtan-hub"
           pageKey="granths"
           defaultTitle="Puratan Raag Darbar & Interactive Granths"
         />
 
+        <CmsSection sectionKey="granths.hero" label="Granths & Kirtan Hero" defaultOrder={0}>
         {/* Page Header */}
         {(() => {
           const liveHubSec = (cms.sectionLayoutMap?.["granths-kirtan-hub"] ||
@@ -1417,10 +1418,8 @@ export default function GranthsAndKirtanPage() {
                       }`}
                     >
                       {activeTab === "kirtan" && (
-                        <motion.span
-                          layoutId="granths-main-tab-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                        <span
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm transition-opacity duration-150"
                         />
                       )}
                       <span className="relative z-10">
@@ -1444,10 +1443,8 @@ export default function GranthsAndKirtanPage() {
                       }`}
                     >
                       {activeTab === "granths" && (
-                        <motion.span
-                          layoutId="granths-main-tab-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                        <span
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm transition-opacity duration-150"
                         />
                       )}
                       <span className="relative z-10">
@@ -1538,7 +1535,9 @@ export default function GranthsAndKirtanPage() {
         </GodModeBox>
           );
         })()}
+        </CmsSection>
 
+        <CmsSection sectionKey="granths.workspace" label="Kirtan & BookReader Workspace" defaultOrder={1}>
         {/* ================================================================
             TAB A & TAB B WITH SMOOTH GPU TRANSITION
         ================================================================ */}
@@ -2276,6 +2275,7 @@ export default function GranthsAndKirtanPage() {
           </motion.div>
         )}
         </AnimatePresence>
+        </CmsSection>
 
         {/* ================================================================
             DUAL-MODE BUILT-IN GRANTH READER EXTENSION MODAL

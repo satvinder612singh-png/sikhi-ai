@@ -1510,6 +1510,8 @@ export function EditableHeritageImage({
           <img
             src={effectiveSrc}
             alt={alt}
+            loading="lazy"
+            decoding="async"
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth && img.naturalHeight) {
@@ -1524,11 +1526,15 @@ export function EditableHeritageImage({
               src={effectiveSrc}
               alt=""
               aria-hidden="true"
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-35 pointer-events-none select-none"
             />
             <img
               src={effectiveSrc}
               alt={settings.altText || alt}
+              loading="lazy"
+              decoding="async"
               onError={() => setImgFailed(true)}
               onLoad={(e) => {
                 const img = e.currentTarget;
@@ -1547,6 +1553,8 @@ export function EditableHeritageImage({
           <img
             src={effectiveSrc}
             alt={settings.altText || alt}
+            loading="lazy"
+            decoding="async"
             draggable={false}
             data-no-micro-drag={isEditing ? "true" : undefined}
             onError={() => setImgFailed(true)}

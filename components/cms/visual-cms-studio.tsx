@@ -27,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
-import type { CmsNavItem, CmsVisualTokens } from "@/lib/visual-cms";
+import type { CmsNavItem, CmsSectionConfig, CmsSlotValue, CmsVisualTokens } from "@/lib/visual-cms";
 
 type StudioTab = "element" | "navigation" | "design" | "revisions" | "permissions";
 
@@ -55,6 +55,7 @@ export function VisualCmsStudio() {
     resetSlot,
     updateNavigation,
     updateSection,
+    resetSection,
     updateAnnouncement,
     updateVisualTokens,
     canUndo,
@@ -73,7 +74,9 @@ export function VisualCmsStudio() {
     updatePermissions,
   } = useVisualCms();
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1024 : true
+  );
   const [activeTab, setActiveTab] = useState<StudioTab>("element");
   const [noteInput, setNoteInput] = useState("");
   const [slotFilter, setSlotFilter] = useState("");
@@ -126,7 +129,11 @@ export function VisualCmsStudio() {
           color: "var(--text-primary)",
           backdropFilter: "blur(16px)",
         }}
-        className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[120] max-w-[96vw] rounded-2xl border px-3 py-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 text-xs"
+        className={`fixed bottom-3 z-[120] rounded-2xl border px-3 py-2 shadow-2xl flex flex-wrap items-center justify-center gap-1.5 text-xs transition-all duration-200 ${
+          sidebarOpen
+            ? "left-3 right-3 lg:left-4 lg:right-[376px] mx-auto w-fit max-w-[calc(100vw-1.5rem)] lg:max-w-[calc(100vw-392px)]"
+            : "left-1/2 -translate-x-1/2 max-w-[96vw]"
+        }`}
       >
         <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/15 border border-amber-400/40 px-2.5 py-1 font-bold text-amber-500">
           <Sparkles className="w-3.5 h-3.5" />
@@ -482,6 +489,30 @@ export function VisualCmsStudio() {
                                 />
                               </label>
                             </div>
+                            <label className="block space-y-1 text-[10px]">
+                              <span className="font-semibold opacity-80">Aspect Ratio</span>
+                              <select
+                                value={selectedSlot?.aspectRatio ?? "auto"}
+                                onChange={(e) =>
+                                  updateSlot(selectedSlotKey, {
+                                    aspectRatio: e.target.value as NonNullable<
+                                      CmsSlotValue["aspectRatio"]
+                                    >,
+                                  })
+                                }
+                                style={{
+                                  backgroundColor: "var(--bg-surface)",
+                                  borderColor: "var(--border-subtle)",
+                                }}
+                                className="w-full rounded-lg border px-2 py-1 text-xs"
+                              >
+                                <option value="auto">Original (auto)</option>
+                                <option value="16/9">16:9 Widescreen</option>
+                                <option value="4/3">4:3 Classic</option>
+                                <option value="1/1">1:1 Square</option>
+                                <option value="3/4">3:4 Portrait</option>
+                              </select>
+                            </label>
                           </div>
                         )}
 
@@ -629,46 +660,95 @@ export function VisualCmsStudio() {
                         return (
                           <div
                             key={sec.sectionKey}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5"
+                            className="space-y-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2"
                           >
-                            <span className="font-semibold truncate">{sec.label}</span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateSection(sec.sectionKey, {
-                                    order: Math.max(0, ord - 1),
-                                  })
-                                }
-                                aria-label={`Move ${sec.label} earlier`}
-                                className="rounded border border-[var(--border-subtle)] p-0.5"
-                              >
-                                <ArrowUp className="w-3 h-3" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateSection(sec.sectionKey, {
-                                    order: ord + 1,
-                                  })
-                                }
-                                aria-label={`Move ${sec.label} later`}
-                                className="rounded border border-[var(--border-subtle)] p-0.5"
-                              >
-                                <ArrowDown className="w-3 h-3" />
-                              </button>
-                              <label className="inline-flex items-center gap-1 text-[10px]">
-                                <input
-                                  type="checkbox"
-                                  checked={!cfg.hidden}
-                                  onChange={(e) =>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold truncate">{sec.label}</span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() =>
                                     updateSection(sec.sectionKey, {
-                                      hidden: !e.target.checked,
+                                      order: Math.max(0, ord - 1),
                                     })
                                   }
-                                />
-                                <span>Show</span>
-                              </label>
+                                  aria-label={`Move ${sec.label} earlier`}
+                                  className="rounded border border-[var(--border-subtle)] p-0.5"
+                                >
+                                  <ArrowUp className="w-3 h-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateSection(sec.sectionKey, {
+                                      order: ord + 1,
+                                    })
+                                  }
+                                  aria-label={`Move ${sec.label} later`}
+                                  className="rounded border border-[var(--border-subtle)] p-0.5"
+                                >
+                                  <ArrowDown className="w-3 h-3" />
+                                </button>
+                                <label className="inline-flex items-center gap-1 text-[10px]">
+                                  <input
+                                    type="checkbox"
+                                    checked={!cfg.hidden}
+                                    onChange={(e) =>
+                                      updateSection(sec.sectionKey, {
+                                        hidden: !e.target.checked,
+                                      })
+                                    }
+                                  />
+                                  <span>Show</span>
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => resetSection(sec.sectionKey)}
+                                  title={`Reset ${sec.label} section to defaults`}
+                                  aria-label={`Reset ${sec.label}`}
+                                  className="rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] hover:border-amber-400/60"
+                                >
+                                  Reset
+                                </button>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                              <select
+                                aria-label={`${sec.label} spacing`}
+                                value={cfg.spacing ?? "standard"}
+                                onChange={(e) =>
+                                  updateSection(sec.sectionKey, {
+                                    spacing: e.target.value as CmsSectionConfig["spacing"],
+                                  })
+                                }
+                                style={{
+                                  backgroundColor: "var(--bg-surface)",
+                                  borderColor: "var(--border-subtle)",
+                                }}
+                                className="rounded border px-1.5 py-1"
+                              >
+                                <option value="compact">Spacing: Compact</option>
+                                <option value="standard">Spacing: Standard</option>
+                                <option value="airy">Spacing: Airy</option>
+                              </select>
+                              <select
+                                aria-label={`${sec.label} alignment`}
+                                value={cfg.alignment ?? "left"}
+                                onChange={(e) =>
+                                  updateSection(sec.sectionKey, {
+                                    alignment: e.target.value as CmsSectionConfig["alignment"],
+                                  })
+                                }
+                                style={{
+                                  backgroundColor: "var(--bg-surface)",
+                                  borderColor: "var(--border-subtle)",
+                                }}
+                                className="rounded border px-1.5 py-1"
+                              >
+                                <option value="left">Align: Left</option>
+                                <option value="center">Align: Center</option>
+                                <option value="right">Align: Right</option>
+                              </select>
                             </div>
                           </div>
                         );
@@ -806,6 +886,11 @@ export function VisualCmsStudio() {
                       key: "magneticIntensity",
                       label: "Magnetic Card Intensity",
                       options: ["subtle", "medium", "strong"],
+                    },
+                    {
+                      key: "cardDensity",
+                      label: "Card Dimensions / Density",
+                      options: ["compact", "comfortable", "spacious"],
                     },
                     {
                       key: "cardSurface",

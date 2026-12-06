@@ -7,6 +7,7 @@ export interface CmsSlotValue {
   posX?: number;
   posY?: number;
   zoom?: number;
+  aspectRatio?: "auto" | "16/9" | "4/3" | "1/1" | "3/4";
   hidden?: boolean;
   updatedAt?: string;
   updatedBy?: string;
@@ -15,6 +16,8 @@ export interface CmsSlotValue {
 export interface CmsSectionConfig {
   order?: number;
   hidden?: boolean;
+  spacing?: "compact" | "standard" | "airy";
+  alignment?: "left" | "center" | "right";
 }
 
 export interface CmsAnnouncement {
@@ -44,6 +47,7 @@ export interface CmsNavItem {
 export interface CmsVisualTokens {
   magneticCards: boolean;
   magneticIntensity: "subtle" | "medium" | "strong";
+  cardDensity: "compact" | "comfortable" | "spacious";
   cardSurface: "glass" | "solid" | "subtle-border";
   cardRadius: "md" | "lg" | "xl" | "2xl";
   cardShadow: "none" | "soft" | "elevated";
@@ -192,6 +196,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
 export const DEFAULT_CMS_VISUAL_TOKENS: CmsVisualTokens = {
   magneticCards: false,
   magneticIntensity: "subtle",
+  cardDensity: "comfortable",
   cardSurface: "glass",
   cardRadius: "2xl",
   cardShadow: "soft",
@@ -275,6 +280,23 @@ const VALID_GRID_STYLES = new Set<CmsVisualTokens["gridStyle"]>([
   "bento",
   "editorial",
 ]);
+const VALID_CARD_DENSITY = new Set<CmsVisualTokens["cardDensity"]>([
+  "compact",
+  "comfortable",
+  "spacious",
+]);
+const VALID_ASPECT_RATIOS = new Set<NonNullable<CmsSlotValue["aspectRatio"]>>([
+  "auto",
+  "16/9",
+  "4/3",
+  "1/1",
+  "3/4",
+]);
+const VALID_SECTION_ALIGNS = new Set<NonNullable<CmsSectionConfig["alignment"]>>([
+  "left",
+  "center",
+  "right",
+]);
 
 export function estimateUtf8Bytes(val: unknown): number {
   const json = JSON.stringify(val) || "";
@@ -347,6 +369,7 @@ export function sanitizeVisualTokens(
   const sectionSpacing = String(input.sectionSpacing || fallback.sectionSpacing) as CmsVisualTokens["sectionSpacing"];
   const hoverAnimation = String(input.hoverAnimation || fallback.hoverAnimation) as CmsVisualTokens["hoverAnimation"];
   const gridStyle = String(input.gridStyle || fallback.gridStyle) as CmsVisualTokens["gridStyle"];
+  const cardDensity = String(input.cardDensity || fallback.cardDensity) as CmsVisualTokens["cardDensity"];
   const fontScale = String(input.fontScale || fallback.fontScale) as CmsVisualTokens["fontScale"];
   const accentPreset = String(input.accentPreset || fallback.accentPreset) as CmsVisualTokens["accentPreset"];
 
@@ -358,6 +381,9 @@ export function sanitizeVisualTokens(
     magneticIntensity: VALID_MAGNETIC_INTENSITY.has(magneticIntensity)
       ? magneticIntensity
       : fallback.magneticIntensity,
+    cardDensity: VALID_CARD_DENSITY.has(cardDensity)
+      ? cardDensity
+      : fallback.cardDensity,
     cardSurface: VALID_CARD_SURFACES.has(cardSurface)
       ? cardSurface
       : fallback.cardSurface,
@@ -404,7 +430,24 @@ export function sanitizeCmsSections(
     if (typeof rec.hidden === "boolean") {
       cfg.hidden = rec.hidden;
     }
-    if (cfg.order !== undefined || cfg.hidden !== undefined) {
+    if (
+      typeof rec.spacing === "string" &&
+      VALID_SECTION_SPACING.has(rec.spacing as CmsVisualTokens["sectionSpacing"])
+    ) {
+      cfg.spacing = rec.spacing as CmsSectionConfig["spacing"];
+    }
+    if (
+      typeof rec.alignment === "string" &&
+      VALID_SECTION_ALIGNS.has(rec.alignment as NonNullable<CmsSectionConfig["alignment"]>)
+    ) {
+      cfg.alignment = rec.alignment as CmsSectionConfig["alignment"];
+    }
+    if (
+      cfg.order !== undefined ||
+      cfg.hidden !== undefined ||
+      cfg.spacing !== undefined ||
+      cfg.alignment !== undefined
+    ) {
       out[cleanKey] = cfg;
       count += 1;
     }
@@ -560,6 +603,12 @@ export function sanitizeCmsSlots(
     if (typeof rec.zoom === "number" && Number.isFinite(rec.zoom)) {
       nextSlot.zoom = Math.max(80, Math.min(200, Math.round(rec.zoom)));
     }
+    if (
+      typeof rec.aspectRatio === "string" &&
+      VALID_ASPECT_RATIOS.has(rec.aspectRatio as NonNullable<CmsSlotValue["aspectRatio"]>)
+    ) {
+      nextSlot.aspectRatio = rec.aspectRatio as CmsSlotValue["aspectRatio"];
+    }
     if (typeof rec.hidden === "boolean") {
       nextSlot.hidden = rec.hidden;
     }
@@ -571,6 +620,7 @@ export function sanitizeCmsSlots(
       nextSlot.posX !== undefined ||
       nextSlot.posY !== undefined ||
       nextSlot.zoom !== undefined ||
+      nextSlot.aspectRatio !== undefined ||
       nextSlot.hidden !== undefined
     ) {
       nextSlot.updatedAt =

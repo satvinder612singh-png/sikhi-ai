@@ -94,6 +94,7 @@ interface VisualCmsContextValue {
   resetSlot: (slotKey: string) => void;
   updateNavigation: (nextNav: CmsNavItem[]) => void;
   updateSection: (sectionKey: string, patch: Partial<CmsSectionConfig>) => void;
+  resetSection: (sectionKey: string) => void;
   updateAnnouncement: (patch: Partial<CmsAnnouncement>) => void;
   updateVisualTokens: (patch: Partial<CmsVisualTokens>) => void;
   canUndo: boolean;
@@ -360,6 +361,7 @@ export function VisualCmsProvider({
     root.setAttribute("data-cms-surface", effectiveTokens.cardSurface);
     root.setAttribute("data-cms-font-scale", effectiveTokens.fontScale);
     root.setAttribute("data-cms-accent", effectiveTokens.accentPreset);
+    root.setAttribute("data-cms-card-density", effectiveTokens.cardDensity);
     root.setAttribute(
       "data-cms-magnetic-intensity",
       effectiveTokens.magneticIntensity
@@ -451,6 +453,9 @@ export function VisualCmsProvider({
         if (typeof patch.zoom === "number" && Number.isFinite(patch.zoom)) {
           nextSlot.zoom = Math.max(80, Math.min(200, Math.round(patch.zoom)));
         }
+        if (patch.aspectRatio !== undefined) {
+          nextSlot.aspectRatio = patch.aspectRatio;
+        }
         if (patch.hidden !== undefined) {
           nextSlot.hidden = Boolean(patch.hidden);
         }
@@ -496,6 +501,29 @@ export function VisualCmsProvider({
           [cleanKey]: { ...(prev.sections[cleanKey] || {}), ...patch },
         },
       }));
+    },
+    [commitWorkingChange]
+  );
+
+  const resetSection = useCallback(
+    (sectionKey: string) => {
+      const cleanKey = sectionKey.trim().toLowerCase();
+      const prefix = `${cleanKey}.`;
+      commitWorkingChange((prev) => {
+        const nextSections = { ...prev.sections };
+        delete nextSections[cleanKey];
+        const nextSlots: Record<string, CmsSlotValue> = {};
+        for (const [k, v] of Object.entries(prev.slots)) {
+          if (!k.startsWith(prefix)) {
+            nextSlots[k] = v;
+          }
+        }
+        return {
+          ...prev,
+          sections: nextSections,
+          slots: nextSlots,
+        };
+      });
     },
     [commitWorkingChange]
   );
@@ -766,6 +794,7 @@ export function VisualCmsProvider({
     resetSlot,
     updateNavigation,
     updateSection,
+    resetSection,
     updateAnnouncement,
     updateVisualTokens,
     canUndo: past.length > 0,
@@ -823,6 +852,7 @@ export function useVisualCms(): VisualCmsContextValue {
       resetSlot: () => {},
       updateNavigation: () => {},
       updateSection: () => {},
+      resetSection: () => {},
       updateAnnouncement: () => {},
       updateVisualTokens: () => {},
       canUndo: false,

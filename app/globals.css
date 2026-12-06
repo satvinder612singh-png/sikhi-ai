@@ -1545,6 +1545,9 @@ html[data-cms-font-scale="compact"] { font-size: 15px; }
 html[data-cms-font-scale="standard"] { font-size: 16px; }
 html[data-cms-font-scale="comfortable"] { font-size: 17px; }
 
+html[data-cms-card-density="compact"] .cms-controlled-card { padding: 0.875rem; }
+html[data-cms-card-density="spacious"] .cms-controlled-card { padding: 1.75rem; }
+
 html[data-cms-accent="gold"] { --accent-primary: #C59B27; --accent-text: #D97706; }
 html[data-cms-accent="indigo"] { --accent-primary: #6366F1; --accent-text: #818CF8; }
 html[data-cms-accent="emerald"] { --accent-primary: #10B981; --accent-text: #34D399; }
