@@ -106,8 +106,8 @@ const SAMPLE_FOLIO: ResearchCollectionItem = {
 
 export function ResearchStudioWorkspace() {
   const { user } = useAuth();
-  const { role, isAdmin, isScholar, isPageEditor } = useCurrentUserRole();
-  const canReviewCorrections = isAdmin || isScholar || isPageEditor || role === "sevadar";
+  const { role, isAdmin, isScholar } = useCurrentUserRole();
+  const canReviewCorrections = isAdmin || isScholar;
 
   const [activeView, setActiveView] = useState<StudioView>("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -2179,13 +2179,15 @@ export function ResearchStudioWorkspace() {
                     </form>
                   )}
 
-                  {/* Editorial Pending Queue (Scholar / Sevadar / Page Editor / Founder) */}
+                  {/* Editorial Pending Queue (Verified Scholar / Founder) */}
                   {canReviewCorrections && pendingCorrections.length > 0 && (
                     <div className="space-y-3">
                       <h3 className="font-serif text-xl font-bold text-[#C59B27]">
-                        Pending Editorial Review ({pendingCorrections.length})
+                        Pending Independent Scholar Review ({pendingCorrections.length})
                       </h3>
-                      {pendingCorrections.map((c) => (
+                      {pendingCorrections.map((c) => {
+                        const isSelfSubmission = Boolean(user && c.submitted_by_uid === user.id);
+                        return (
                         <div
                           key={c.id}
                           style={{
@@ -2218,13 +2220,19 @@ export function ResearchStudioWorkspace() {
                               style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "var(--border-subtle)" }}
                               className="flex-1 min-w-[200px] rounded-lg border px-2.5 py-1.5"
                             />
-                            <button
-                              type="button"
-                              onClick={() => void handleReviewCorrection(c.id, "approve")}
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 px-3 py-1.5 font-bold text-emerald-400"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                            </button>
+                            {isSelfSubmission ? (
+                              <span className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 font-semibold text-amber-400">
+                                Awaiting independent peer approval
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void handleReviewCorrection(c.id, "approve")}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 border border-emerald-400/50 px-3 py-1.5 font-bold text-emerald-400"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => void handleReviewCorrection(c.id, "reject")}
@@ -2234,7 +2242,8 @@ export function ResearchStudioWorkspace() {
                             </button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
 

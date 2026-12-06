@@ -166,11 +166,11 @@ export function SubstackPublishingStudio() {
       });
   }, [editSlug, loadArticleIntoEditor]);
 
-  // Debounced automatic local draft backup
+  // Debounced account-scoped automatic local draft backup
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !user?.id) return;
     if (!title && !summaryShort && !contentMarkdown) return;
-    const key = `learnsikhi_studio_autosave_${editingSlug || "new"}`;
+    const key = `learnsikhi_studio_autosave_${user.id}_${editingSlug || "new"}`;
     const timer = window.setTimeout(() => {
       try {
         window.localStorage.setItem(
@@ -183,7 +183,7 @@ export function SubstackPublishingStudio() {
       }
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [title, summaryShort, contentMarkdown, editingSlug]);
+  }, [user?.id, title, summaryShort, contentMarkdown, editingSlug]);
 
   // Fetch article revision history when editing an existing article
   useEffect(() => {

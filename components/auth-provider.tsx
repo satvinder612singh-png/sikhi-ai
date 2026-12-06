@@ -51,6 +51,21 @@ function clearCachedAdminSession() {
         removedAny = true;
       }
     }
+    const keysToPurge: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (
+        k &&
+        (k.startsWith("learnsikhi_studio_autosave_") ||
+          k.startsWith("learnsikhi_recent_searches_") ||
+          k.startsWith("learnsikhi_workspace_cache_"))
+      ) {
+        keysToPurge.push(k);
+      }
+    }
+    for (const k of keysToPurge) {
+      window.localStorage.removeItem(k);
+    }
     if (removedAny) {
       window.dispatchEvent(new Event("learnsikhi-admin-change"));
       window.dispatchEvent(new Event("learnsikhi-edit-mode-change"));

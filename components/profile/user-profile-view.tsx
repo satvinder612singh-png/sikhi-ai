@@ -791,7 +791,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     {profile?.qualifications && (
                       <div>
                         <span className="font-semibold opacity-75 block">
-                          Academic Qualifications
+                          Academic Qualifications (Self-Declared)
                         </span>
                         <p className="mt-0.5 leading-relaxed">
                           {profile.qualifications}
@@ -801,7 +801,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     {profile?.orcid_id && (
                       <div>
                         <span className="font-semibold opacity-75 block">
-                          ORCID Identifier
+                          ORCID Identifier (Self-Declared)
                         </span>
                         <a
                           href={`https://orcid.org/${profile.orcid_id}`}

@@ -67,7 +67,7 @@ function docToCorrection(
 
 export async function GET(req: NextRequest) {
   const auth = await getVerifiedUserWithRole(req);
-  const canReview = Boolean(auth.canReviewEditorial || auth.isAdmin);
+  const canReview = Boolean(auth.isScholar || auth.isAdmin);
   const { db, error } = getSafeAdminDb();
   if (!db) {
     return NextResponse.json(
@@ -239,12 +239,12 @@ export async function PATCH(req: NextRequest) {
       { status: 401 }
     );
   }
-  if (auth.isRestricted || (!auth.canReviewEditorial && !auth.isAdmin)) {
+  if (auth.isRestricted || (!auth.isScholar && !auth.isAdmin)) {
     return NextResponse.json(
       {
         ok: false,
         error:
-          "Forbidden: Editorial review of historical corrections requires Scholar, Sevadar, Page Editor, or Founder role.",
+          "Forbidden: Historical correction peer review is restricted to Verified Scholars or Founders.",
       },
       { status: 403 }
     );
@@ -275,6 +275,18 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json(
         { ok: false, error: "Correction request not found." },
         { status: 404 }
+      );
+    }
+
+    const submittedByUid = String(snap.data()?.submitted_by_uid || "");
+    if (submittedByUid === auth.user.id && action === "approve") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Forbidden: Independent peer review is required; you cannot approve your own historical correction submission.",
+        },
+        { status: 403 }
       );
     }
 

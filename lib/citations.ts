@@ -329,7 +329,14 @@ export function formatCitationMla(c: StructuredCitation): string {
 }
 
 function cleanBibValue(val: string): string {
-  return val.replace(/[{}]/g, "");
+  return val
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\\{}]/g, "")
+    .trim();
+}
+
+function cleanRisValue(val: string): string {
+  return val.replace(/[\r\n\t]+/g, " ").trim();
 }
 
 export function exportCitationsBibTeX(citations: StructuredCitation[]): string {
@@ -378,17 +385,17 @@ export function exportCitationsRIS(citations: StructuredCitation[]): string {
             : c.type === "manuscript"
               ? "MANSCPT"
               : "GEN";
-      const lines: string[] = [`TY  - ${ty}`, `TI  - ${c.title}`];
-      if (c.author) lines.push(`AU  - ${c.author}`);
-      if (c.publisher) lines.push(`PB  - ${c.publisher}`);
-      if (c.edition) lines.push(`ET  - ${c.edition}`);
-      if (c.year) lines.push(`PY  - ${c.year}`);
-      if (c.page) lines.push(`SP  - ${c.page}`);
-      if (c.ang) lines.push(`N1  - Ang ${c.ang}${c.chhand ? `, Chhand ${c.chhand}` : ""}`);
-      if (c.doi) lines.push(`DO  - ${c.doi}`);
-      if (c.isbn) lines.push(`SN  - ${c.isbn}`);
-      if (c.url) lines.push(`UR  - ${c.url}`);
-      if (c.notes) lines.push(`AB  - ${c.notes}`);
+      const lines: string[] = [`TY  - ${ty}`, `TI  - ${cleanRisValue(c.title)}`];
+      if (c.author) lines.push(`AU  - ${cleanRisValue(c.author)}`);
+      if (c.publisher) lines.push(`PB  - ${cleanRisValue(c.publisher)}`);
+      if (c.edition) lines.push(`ET  - ${cleanRisValue(c.edition)}`);
+      if (c.year) lines.push(`PY  - ${cleanRisValue(c.year)}`);
+      if (c.page) lines.push(`SP  - ${cleanRisValue(c.page)}`);
+      if (c.ang) lines.push(`N1  - Ang ${c.ang}${c.chhand ? `, Chhand ${cleanRisValue(c.chhand)}` : ""}`);
+      if (c.doi) lines.push(`DO  - ${cleanRisValue(c.doi)}`);
+      if (c.isbn) lines.push(`SN  - ${cleanRisValue(c.isbn)}`);
+      if (c.url) lines.push(`UR  - ${cleanRisValue(c.url)}`);
+      if (c.notes) lines.push(`AB  - ${cleanRisValue(c.notes)}`);
       lines.push("ER  - ");
       return lines.join("\n");
     })

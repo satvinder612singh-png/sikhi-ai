@@ -96,14 +96,24 @@ export async function GET(req: NextRequest) {
         snap.docs[0].id,
         snap.docs[0].data() as Record<string, unknown>
       );
-      const canAccessPrivate = Boolean(
-        auth.user && (auth.user.id === col.owner_uid || auth.isAdmin)
-      );
+      const isOwner = Boolean(auth.user && auth.user.id === col.owner_uid);
+      const canAccessPrivate = Boolean(isOwner || (auth.user && auth.isAdmin));
       if (col.visibility !== "public" && !canAccessPrivate) {
         return NextResponse.json(
           { ok: false, error: "Forbidden: Private research collection." },
           { status: 403 }
         );
+      }
+      if (col.visibility !== "public" && !isOwner && auth.user && auth.isAdmin) {
+        await writeServerModerationLog({
+          action: "research_private_collection_admin_read",
+          targetType: "research_collection",
+          targetId: col.id,
+          reason: `Admin read private collection "${col.title}" (owner ${col.owner_uid})`,
+          moderatorUid: auth.user.id,
+          moderatorName: auth.user.email || auth.user.id,
+          moderatorRole: auth.role,
+        });
       }
 
       return NextResponse.json(
@@ -449,6 +459,18 @@ export async function PATCH(req: NextRequest) {
       { merge: true }
     );
 
+    if (existing.visibility === "private" && existing.owner_uid !== auth.user.id && auth.isAdmin) {
+      await writeServerModerationLog({
+        action: "research_private_collection_admin_override",
+        targetType: "research_collection",
+        targetId: id,
+        reason: `Admin modified private collection "${existing.title}" (owner ${existing.owner_uid})`,
+        moderatorUid: auth.user.id,
+        moderatorName: auth.user.email || auth.user.id,
+        moderatorRole: auth.role,
+      });
+    }
+
     return NextResponse.json({ ok: true, collection: updated });
   } catch (err) {
     return NextResponse.json(
@@ -497,6 +519,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
     const ownerUid = String(snap.data()?.owner_uid || "");
+    const existingVis = String(snap.data()?.visibility || "private");
     if (ownerUid !== auth.user.id && !auth.isAdmin) {
       return NextResponse.json(
         { ok: false, error: "Forbidden: Only the owner or Founder can delete this collection." },
@@ -505,10 +528,16 @@ export async function DELETE(req: NextRequest) {
     }
     await ref.delete();
     await writeServerModerationLog({
-      action: "research_collection_deleted",
+      action:
+        existingVis === "private" && ownerUid !== auth.user.id && auth.isAdmin
+          ? "research_private_collection_admin_delete"
+          : "research_collection_deleted",
       targetType: "research_collection",
       targetId: id,
-      reason: "Deleted research collection",
+      reason:
+        ownerUid !== auth.user.id
+          ? `Admin deleted private collection (owner ${ownerUid})`
+          : "Deleted research collection",
       moderatorUid: auth.user.id,
       moderatorName: auth.user.email || auth.user.id,
       moderatorRole: auth.role,
