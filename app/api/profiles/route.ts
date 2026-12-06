@@ -31,6 +31,8 @@ export interface UserProfileRecord {
   traditional_education?: string;
   languages_scripts?: string;
   published_works?: PublishedWorkLink[];
+  orcid_id?: string | null;
+  qualifications?: string;
   onboarding_completed?: boolean;
   sangat_profile?: {
     display_name?: string;
@@ -149,6 +151,13 @@ function docToProfile(
     languages_scripts:
       typeof data.languages_scripts === "string" ? data.languages_scripts : "",
     published_works: sanitizePublishedWorks(data.published_works),
+    orcid_id:
+      typeof data.orcid_id === "string" &&
+      /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(data.orcid_id.trim())
+        ? data.orcid_id.trim()
+        : null,
+    qualifications:
+      typeof data.qualifications === "string" ? data.qualifications : "",
     onboarding_completed: data.onboarding_completed === true,
     sangat_profile: {
       display_name: typeof sp.display_name === "string" ? sp.display_name : undefined,
@@ -399,6 +408,8 @@ export async function GET(req: NextRequest) {
     traditional_education: "",
     languages_scripts: "",
     published_works: [],
+    orcid_id: null,
+    qualifications: "",
     onboarding_completed: false,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
@@ -476,6 +487,14 @@ export async function POST(req: NextRequest) {
       traditional_education: String(body.traditional_education ?? "").trim().slice(0, 800),
       languages_scripts: String(body.languages_scripts ?? "").trim().slice(0, 300),
       published_works: sanitizePublishedWorks(body.published_works),
+      orcid_id: (() => {
+        const rawOrcid = String(body.orcid_id || "")
+          .trim()
+          .replace(/^https?:\/\/orcid\.org\//i, "")
+          .toUpperCase();
+        return /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(rawOrcid) ? rawOrcid : null;
+      })(),
+      qualifications: String(body.qualifications ?? "").trim().slice(0, 300),
       onboarding_completed:
         typeof body.onboarding_completed === "boolean"
           ? body.onboarding_completed
