@@ -925,6 +925,35 @@ export function PersonalWorkspaceClient() {
                 Open Academy →
               </Link>
             </div>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <span>
+                Saved Gurbani Words:{" "}
+                <strong>{workspace.saved_vocabulary?.length || 0}</strong> terms ·{" "}
+                {workspace.nitnem_prefs?.last_position
+                  ? `${workspace.nitnem_prefs.last_position.bani_title} §${workspace.nitnem_prefs.last_position.section_index}`
+                  : "Nitnem ready"}
+              </span>
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/dictionary"
+                  className="text-[#C59B27] font-semibold hover:underline"
+                >
+                  Dictionary →
+                </Link>
+                <Link
+                  href="/nitnem"
+                  className="text-[#C59B27] font-semibold hover:underline"
+                >
+                  Nitnem →
+                </Link>
+              </div>
+            </div>
             <div className="grid gap-1.5">
               {FOUNDATIONS_STUDY_TOPICS.slice(0, 4).map((t) => {
                 const done =
