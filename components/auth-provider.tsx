@@ -102,7 +102,12 @@ export function AuthProvider({
       return;
     }
 
+    let sessionSync: AbortController | null = null;
     const unsubscribe = onIdTokenChanged(auth, async (fbUser) => {
+      sessionSync?.abort();
+      const sync = new AbortController();
+      sessionSync = sync;
+      const isCurrent = () => !sync.signal.aborted && auth.currentUser?.uid === fbUser?.uid;
       // If a user recently verified their email in another tab/email client,
       // refresh their Firebase Auth record once so emailVerified isn't stale.
       if (
@@ -110,6 +115,7 @@ export function AuthProvider({
         !fbUser.emailVerified &&
         reloadedUnverifiedUidRef.current !== fbUser.uid
       ) {
+        setAuthReady(false);
         reloadedUnverifiedUidRef.current = fbUser.uid;
         try {
           await fbUser.reload();
@@ -118,6 +124,7 @@ export function AuthProvider({
         }
       }
 
+      if (!isCurrent()) return;
       const next: AuthUser | null = fbUser
         ? {
             id: fbUser.uid,
@@ -132,13 +139,15 @@ export function AuthProvider({
       if (fbUser) {
         try {
           const idToken = await fbUser.getIdToken(Boolean(fbUser.emailVerified));
+          if (!isCurrent()) return;
           await fetch("/api/auth/session", {
+            signal: sync.signal,
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ idToken }),
           });
-          window.dispatchEvent(new Event("learnsikhi-session-synced"));
+          if (isCurrent()) window.dispatchEvent(new Event("learnsikhi-session-synced"));
         } catch {
           // Ignore transient session sync failures
         }
@@ -148,6 +157,7 @@ export function AuthProvider({
         if (initializedRef.current && lastId.current !== null) {
           try {
             await fetch("/api/auth/session", {
+              signal: sync.signal,
               method: "DELETE",
               credentials: "include",
             });
@@ -157,6 +167,7 @@ export function AuthProvider({
         }
       }
 
+      if (!isCurrent()) return;
       const nextId = next?.id ?? null;
       if (initializedRef.current && nextId !== lastId.current) {
         lastId.current = nextId;
@@ -167,7 +178,10 @@ export function AuthProvider({
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      sessionSync?.abort();
+      unsubscribe();
+    };
   }, [router]);
 
   const refreshSession = useCallback(async (): Promise<AuthUser | null> => {
@@ -183,12 +197,14 @@ export function AuthProvider({
       // ignore transient reload error
     }
     const idToken = await fbUser.getIdToken(true);
+    if (auth?.currentUser?.uid !== fbUser.uid) return null;
     await fetch("/api/auth/session", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idToken }),
     });
+    if (auth?.currentUser?.uid !== fbUser.uid) return null;
     const refreshed: AuthUser = {
       id: fbUser.uid,
       email: fbUser.email ?? null,
@@ -207,6 +223,7 @@ export function AuthProvider({
       if (auth) {
         await firebaseSignOut(auth);
       }
+      if (auth?.currentUser) return;
       try {
         await fetch("/api/auth/session", {
           method: "DELETE",
@@ -215,6 +232,7 @@ export function AuthProvider({
       } catch {
         // Ignore
       }
+      if (auth?.currentUser) return;
       clearCachedAdminSession();
       setUser(null);
       lastId.current = null;

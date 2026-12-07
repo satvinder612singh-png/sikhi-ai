@@ -155,8 +155,8 @@ async function run() {
         const signedOut = page.waitForResponse(r => r.url().includes("/api/auth/session") && r.request().method() === "DELETE" && r.ok());
         await page.getByRole("button", { name: "Sign out", exact: true }).first().click();
         await signedOut;
-        await page.waitForURL(url => url.pathname === "/", { timeout: 10000 });
         await page.getByRole("button", { name: "Sign out", exact: true }).first().waitFor({ state: "hidden" });
+        assert.ok(!(await ctx.cookies()).some(cookie => cookie.name === "__session"));
       };
       await go("/digitisation");
       await editor.fill(title);
@@ -168,7 +168,7 @@ async function run() {
       await page.evaluate(key => localStorage.setItem(key, '{"legacy":"Unknown owner"}'), legacyKey);
       assert.ok(await page.evaluate(value => Object.entries(localStorage).some(([key, body]) => key.startsWith("learnsikhi_digitisation_drafts_v2:user:") && body.includes(value)), title));
       await logout();
-      console.log("Sign out A reached homepage");
+      console.log("Sign out cleared the account and session cookie");
       await go("/digitisation");
       await editor.waitFor();
       assert.equal(await editor.inputValue(), "");
