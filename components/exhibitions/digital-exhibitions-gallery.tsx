@@ -285,23 +285,35 @@ export function DigitalExhibitionsGallery() {
 
               <div
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="border-t px-5 py-3 flex items-center justify-between gap-2 text-xs"
+                className="border-t px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
-                <span className="opacity-70 truncate max-w-[170px]">
+                <span className="opacity-70 truncate max-w-[140px]">
                   {ex.item.source_attribution}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveExhibit(ex)}
-                  style={{
-                    backgroundColor: "var(--accent-primary)",
-                    color: "var(--cta-text)",
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-bold shrink-0"
-                >
-                  <Eye className="h-3.5 w-3.5" />
-                  Inspect Folio
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Link
+                    href={`/digitisation?folio=${ex.id}`}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold hover:border-[#C59B27]"
+                  >
+                    Transcribe
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setActiveExhibit(ex)}
+                    style={{
+                      backgroundColor: "var(--accent-primary)",
+                      color: "var(--cta-text)",
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-bold shrink-0"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Inspect Folio
+                  </button>
+                </div>
               </div>
             </CmsMagneticCard>
           ))}
