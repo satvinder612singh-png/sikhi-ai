@@ -147,6 +147,12 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
+  if (!auth.user.emailVerified) {
+    return NextResponse.json(
+      { ok: false, error: "Verify your email before creating a Study Circle." },
+      { status: 403 }
+    );
+  }
 
   let body: Record<string, unknown>;
   try {

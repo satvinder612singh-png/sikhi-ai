@@ -210,6 +210,7 @@ function NitnemForAccount() {
   useEffect(() => {
     let active = true;
     setLoadingBani(true);
+    setBaniData(null);
     setBaniNotice(null);
     void (async () => {
       try {
@@ -218,10 +219,12 @@ function NitnemForAccount() {
         });
         const data = (await res.json()) as BaniPayloadResponse;
         if (!active) return;
-        setBaniData(data);
-        if (data.source === "curated-archive") {
+        if (!res.ok || data.source !== "banidb-live" ||
+            data.baniInfo?.baniId !== selectedBaniId || !data.totalVerses) {
           setBaniNotice(t("status.load_error"));
+          return;
         }
+        setBaniData(data);
       } catch {
         if (active) setBaniNotice(t("status.load_error"));
       } finally {
@@ -250,15 +253,15 @@ function NitnemForAccount() {
     NITNEM_TRADITIONS.find((tr) => tr.id === prefs.tradition) ||
     NITNEM_TRADITIONS[0];
 
-  const rawSections = baniData?.sections || [];
+  const rawSections = baniData?.baniInfo?.baniId === selectedBaniId ? baniData.sections || [] : [];
 
   // Apply BaniDB authentic tradition metadata without fabricating missing verses
   const filteredSections = useMemo(() => {
     if (prefs.tradition === "all" || rawSections.length === 0) return rawSections;
     const checkVerse = (v: NormalizedVerse) => {
-      if (prefs.tradition === "sgpc") return v.existsSGPC !== false;
-      if (prefs.tradition === "taksal") return v.existsTaksal !== false;
-      if (prefs.tradition === "buddha_dal") return v.existsBuddhaDal !== false;
+      if (prefs.tradition === "sgpc") return v.existsSGPC === true;
+      if (prefs.tradition === "taksal") return v.existsTaksal === true;
+      if (prefs.tradition === "buddha_dal") return v.existsBuddhaDal === true;
       return true;
     };
     const filtered = rawSections
@@ -267,7 +270,7 @@ function NitnemForAccount() {
         verses: sec.verses.filter(checkVerse),
       }))
       .filter((sec) => sec.verses.length > 0);
-    return filtered.length > 0 ? filtered : rawSections;
+    return filtered;
   }, [rawSections, prefs.tradition]);
 
   const safeSectionIdx = Math.max(

@@ -557,6 +557,11 @@ const FALLBACK_HUKAMNAMA: NormalizedHukamnama = {
   ],
 };
 
+function editionFlag(value: unknown): boolean | undefined {
+  if (value === 1 || value === true) return true;
+  if (value === 0 || value === false) return false;
+}
+
 function normalizeBaniDbVerse(raw: any, fallbackShabadInfo?: any): NormalizedVerse {
   const verseObj = raw?.verse || raw || {};
   const shabadId = Number(
@@ -619,14 +624,10 @@ function normalizeBaniDbVerse(raw: any, fallbackShabadInfo?: any): NormalizedVer
     punjabiViakhia,
     englishTranslation,
     headerRank: Number(raw?.header ?? verseObj?.header ?? 0),
-    existsSGPC:
-      raw?.existsSGPC !== undefined ? Boolean(raw.existsSGPC) : true,
-    existsMedium:
-      raw?.existsMedium !== undefined ? Boolean(raw.existsMedium) : true,
-    existsTaksal:
-      raw?.existsTaksal !== undefined ? Boolean(raw.existsTaksal) : true,
-    existsBuddhaDal:
-      raw?.existsBuddhaDal !== undefined ? Boolean(raw.existsBuddhaDal) : true,
+    existsSGPC: editionFlag(raw?.existsSGPC),
+    existsMedium: editionFlag(raw?.existsMedium),
+    existsTaksal: editionFlag(raw?.existsTaksal),
+    existsBuddhaDal: editionFlag(raw?.existsBuddhaDal),
   };
 }
 
@@ -889,6 +890,9 @@ export async function GET(req: NextRequest) {
   // 2. Complete Bani Lookup for Nitnem & Sukhmani Sahib Reader: GET /api/banidb?baniId=...
   if (baniIdParam) {
     const baniIdNum = Number(baniIdParam);
+    if (!/^[1-9]\d*$/.test(baniIdParam) || !Number.isSafeInteger(baniIdNum)) {
+      return Response.json({ ok: false, error: "Invalid Bani identifier." }, { status: 400 });
+    }
     const baniCacheKey = `bani:${baniIdNum}`;
     const cachedBani = getPublicCached<Record<string, unknown>>("banidb", baniCacheKey);
     if (cachedBani) {
@@ -904,8 +908,8 @@ export async function GET(req: NextRequest) {
       8000
     );
 
-    if (data && Array.isArray(data.verses) && data.verses.length > 0) {
-      const info = data.baniInfo || {};
+    if (data?.baniInfo?.baniID === baniIdNum && Array.isArray(data.verses) && data.verses.length > 0) {
+      const info = data.baniInfo;
       const verses: NormalizedVerse[] = data.verses
         .map((v: any) => normalizeBaniDbVerse(v, info))
         .filter((v: NormalizedVerse) => Boolean(v.gurmukhiUnicode));
@@ -932,27 +936,8 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Fallback sections if offline
-    const fallbackShabad = CURATED_SHABADS[1];
-    return Response.json({
-      ok: true,
-      source: "curated-archive",
-      baniInfo: {
-        baniId: baniIdNum,
-        nameGurmukhi: "ਜਪੁਜੀ ਸਾਹਿਬ",
-        nameEnglish: "Sacred Bani Archive",
-        writer: fallbackShabad.writer,
-        raag: fallbackShabad.raag,
-      },
-      sections: [
-        {
-          sectionIndex: 1,
-          title: "Pauri / Section 1",
-          gurmukhiTitle: "ਪਉੜੀ ੧",
-          verses: fallbackShabad.verses,
-        },
-      ],
-      totalVerses: fallbackShabad.verses.length,
+    return Response.json({ ok: false, error: "The requested Bani is temporarily unavailable." }, {
+      status: 503, headers: { "Cache-Control": "no-store" },
     });
   }
 

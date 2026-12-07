@@ -55,6 +55,7 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const auth = await getVerifiedUserWithRole(req);
+  const canModerate = Boolean(auth.user?.emailVerified && auth.isModerator && !auth.isRestricted);
 
   const { db, error } = getSafeAdminDb();
   if (!db) {
@@ -83,7 +84,7 @@ export async function GET(
     const isMember = Boolean(uid && (isHost || circle.member_uids.includes(uid)));
 
     if (circle.visibility === "private" && !isMember) {
-      if (auth.isModerator && !auth.isRestricted && auth.user) {
+      if (canModerate && auth.user) {
         const modName = await resolveActorDisplayName(
           db,
           auth.user.id,
@@ -111,7 +112,7 @@ export async function GET(
     }
 
     return NextResponse.json(
-      { ok: true, circle: circleForViewer(circle, uid, isHost || (!auth.isRestricted && auth.isModerator)) },
+      { ok: true, circle: circleForViewer(circle, uid, isHost || canModerate) },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
@@ -137,6 +138,7 @@ export async function POST(
 ) {
   const { id } = await context.params;
   const auth = await getVerifiedUserWithRole(req);
+  const canModerate = Boolean(auth.user?.emailVerified && auth.isModerator && !auth.isRestricted);
   if (!auth.user) {
     return NextResponse.json(
       { ok: false, error: "Authentication required." },
@@ -199,7 +201,7 @@ export async function POST(
               ? "Moderator"
               : undefined;
       const isHost = circle.host_uid === uid;
-      const isHostOrMod = isHost || auth.isModerator;
+      const isHostOrMod = isHost || canModerate;
       const isMember = isHost || circle.member_uids.includes(uid);
       const nowIso = new Date().toISOString();
       const view = (record: StudyCircleRecord) => circleForViewer(record, uid, isHostOrMod);
@@ -378,7 +380,7 @@ export async function POST(
           members: nextMembers,
           updated_at: Timestamp.now(),
         });
-        if (!isHost && auth.isModerator) {
+        if (!isHost && canModerate) {
           audit = {
             action: "study_circle_remove_member",
             targetType: "study_circle",
@@ -405,7 +407,7 @@ export async function POST(
             { status: 400 }
           );
         }
-        if (circle.visibility === "private" && !isMember && !auth.isModerator) {
+        if (circle.visibility === "private" && !isMember && !canModerate) {
           return NextResponse.json({ ok: false, error: "Forbidden." }, { status: 403 });
         }
         audit = {
@@ -426,7 +428,7 @@ export async function POST(
       }
 
       // Require membership for collaborative posts on both public and private circles
-      if (!isMember && !(auth.isModerator && action === "delete_thread")) {
+      if (!isMember && !(canModerate && action === "delete_thread")) {
         return NextResponse.json(
           {
             ok: false,
@@ -639,6 +641,7 @@ export async function DELETE(
 ) {
   const { id } = await context.params;
   const auth = await getVerifiedUserWithRole(req);
+  const canModerate = Boolean(auth.user?.emailVerified && auth.isModerator && !auth.isRestricted);
   if (!auth.user) {
     return NextResponse.json({ ok: false, error: "Authentication required." }, { status: 401 });
   }
@@ -661,7 +664,7 @@ export async function DELETE(
       return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
     }
     const circle = docToStudyCircle(snap.id, snap.data() as Record<string, unknown>);
-    if (circle.host_uid !== auth.user.id && !auth.isModerator) {
+    if (circle.host_uid !== auth.user.id && !canModerate) {
       return NextResponse.json(
         { ok: false, error: "Only the host or moderators may delete this Study Circle." },
         { status: 403 }
@@ -674,7 +677,7 @@ export async function DELETE(
       addCacheEpochBumpToBatch(db, batch, "universal_search");
     }
     await batch.commit();
-    if (circle.host_uid !== auth.user.id && auth.isModerator) {
+    if (circle.host_uid !== auth.user.id && canModerate) {
       const modName = await resolveActorDisplayName(
         db,
         auth.user.id,
