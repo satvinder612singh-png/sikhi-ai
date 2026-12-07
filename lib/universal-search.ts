@@ -106,6 +106,7 @@ export const STATIC_PAGES_INDEX: UniversalSearchItem[] = [
   { id: "page-nitnem", category: "pages", title: "Personal Nitnem Sanctuary", subtitle: "Daily BaniDB Nitnem reader with Pad Chhed, Larivaar, translations & private resume", href: "/nitnem", sourceType: "primary", keywords: "nitnem japji jaap rehras sohila chaupai anand larivaar bani" },
   { id: "page-dictionary", category: "pages", title: "Gurbani Dictionary & Vocabulary", subtitle: "Referenced Gurmukhi lexicon (Mahan Kosh & Prof. Sahib Singh grammar) + live occurrences", href: "/dictionary", sourceType: "primary", keywords: "dictionary vocabulary gurbani kosh mahan kosh meaning grammar word" },
   { id: "page-circles", category: "pages", title: "Sangat Study Circles", subtitle: "Moderated Sikh study circles, reading lists, university societies & discussions", href: "/circles", sourceType: "community", keywords: "study circles sangat university society group discussion reading list" },
+  { id: "page-knowledge-graph", category: "pages", title: "Sikh Knowledge Graph", subtitle: "Referenced links across Guru Sahibaan, personalities, events, Gurdwaras, Granths & publications", href: "/knowledge-graph", sourceType: "primary", keywords: "knowledge graph relationships citations verified disputed heritage network" },
   { id: "page-studio", category: "pages", title: "Academic Publication Editor", subtitle: "Distraction-free Markdown/Gurmukhi writer & citation manager", href: "/studio", sourceType: "editorial", keywords: "write publish studio markdown essay" },
 ];
 

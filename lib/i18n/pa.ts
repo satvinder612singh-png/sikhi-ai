@@ -90,6 +90,7 @@ export const PA_DICTIONARY: Partial<Record<TranslationKey, string>> = {
   "home.cta_circles": "ਅਧਿਐਨ ਸਮੂਹ",
   "home.cta_history": "ਇਤਿਹਾਸ ਸਮਾਂ-ਰੇਖਾ",
   "home.cta_exhibitions": "ਵਿਰਾਸਤੀ ਪ੍ਰਦਰਸ਼ਨੀਆਂ",
+  "home.cta_knowledge_graph": "ਗਿਆਨ ਜਾਲ (ਗ੍ਰਾਫ਼)",
   "home.personalise": "ਮੁੱਖ ਪੰਨਾ ਸਜਾਓ",
   "home.continue_study": "ਅਧਿਐਨ ਜਾਰੀ ਰੱਖੋ:",
   "home.today_gurbani": "ਅੱਜ ਦਾ ਗੁਰਬਾਣੀ ਵਾਕ",
