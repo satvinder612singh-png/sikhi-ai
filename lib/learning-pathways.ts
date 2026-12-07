@@ -65,7 +65,7 @@ export const LEARNING_PATHWAYS: LearningPathway[] = [
           "Shared community remembrance, equality in Sangat and Pangat, and selfless service.",
         estimatedMinutes: 5,
         href: "/foundations",
-        reference: "Ang 967 (SGGS) • Sikh Rehat Maryada",
+        reference: "Ang 967 (SGGS) • Bhai Gurdas Vaar 20 & Puratan Janamsakhi",
       },
     ],
   },

@@ -26,7 +26,7 @@ export class AutomationError extends Error {
 
 const unsafeText = /[<>\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u2069]|(?:javascript|data|vbscript|file)\s*:|(?:https?|ftp):\s*\/|(?:^|\s)www\.|!?\[[^\]]*\]\s*[\[(]|ignore\s+(?:all\s+)?(?:(?:the|any)\s+)?(?:previous|prior|above|system)\s+(?:instructions|messages)|(?:system|developer)\s+prompt|(?:reveal|exfiltrate|print|send)\s+(?:all\s+)?(?:your\s+)?(?:api keys?|secrets?|credentials?)/iu;
 const redirectParams = /^(?:url|uri|u|target|redirect(?:_uri|_url|_to)?|dest(?:ination)?|next|continue|return(?:_to|_url)?|q)$/i;
-const blockedHosts = /(?:^|\.)(?:localhost|local|internal|test|invalid|example|onion|googleusercontent\.com|bit\.ly|t\.co|tinyurl\.com|linktr\.ee|ow\.ly|rb\.gy|buff\.ly|goo\.gl|lnkd\.in|l\.facebook\.com|google\.com|learnsikhi\.com)$/i;
+const blockedHosts = /(?:^|\.)(?:localhost|local|internal|test|invalid|example|onion|googleusercontent\.com|bit\.ly|t\.co|tinyurl\.com|linktr\.ee|ow\.ly|rb\.gy|buff\.ly|goo\.gl|lnkd\.in|l\.facebook\.com|google\.com|learnsikhi\.com|sgpc\.net|sgpc\.org)$/i;
 
 export function automationText(value: unknown, label: string, max: number): string {
   if (typeof value !== "string") throw new AutomationError(label + " is required.");

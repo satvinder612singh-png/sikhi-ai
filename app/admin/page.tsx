@@ -80,6 +80,7 @@ import {
 } from "@/lib/admin-command";
 import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
 import { AutomationCentre } from "@/components/admin/automation-centre";
+import { ScholarlySourcesPanel } from "@/components/admin/scholarly-sources-panel";
 import type {
   AdminOverviewStats,
   DashboardStatMetric,
@@ -3483,6 +3484,8 @@ export default function AdminCommandCenterPage() {
                     })}
                   </div>
                 </section>
+
+                <ScholarlySourcesPanel onToast={showToast} />
                 </div>
               )}
 

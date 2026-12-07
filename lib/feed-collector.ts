@@ -78,6 +78,7 @@ export async function collectPublisherFeeds(db: Firestore, trigger: Trigger) {
     const sources = snapshot.docs.map(doc => ({
       id: doc.id, publisher: doc.data() as Publisher & { feedHealth?: FeedHealth },
     })).filter(({ publisher }) => publisher.enabled && publisher.publisherCategory &&
+      !/(?:^|\.)sgpc\.(?:net|org)$/i.test(publisher.host || "") &&
       feedPermissionActive(publisher, gate.at) && allowsFeedDelivery(publisher));
     sources.sort((a, b) => {
       const lastChecked = (source: typeof a) => source.publisher.feedHealth?.url === source.publisher.feedUrl

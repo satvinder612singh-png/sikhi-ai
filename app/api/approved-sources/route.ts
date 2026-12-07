@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import {
+  isDisallowedInstitutionalDomain,
   listApprovedSources,
   normalizeDomain,
   removeApprovedSource,
@@ -75,6 +76,16 @@ export async function POST(req: Request) {
   if (!name || !domain) {
     return NextResponse.json(
       { ok: false, error: "Source name and valid URL/domain are required." },
+      { status: 400 }
+    );
+  }
+  if (isDisallowedInstitutionalDomain(domain)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Institutional authority domains such as sgpc.net are disabled to preserve Learn Sikhi's scholarly independence.",
+      },
       { status: 400 }
     );
   }

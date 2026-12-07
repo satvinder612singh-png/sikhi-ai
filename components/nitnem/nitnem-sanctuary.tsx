@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -8,13 +8,19 @@ import {
   Bell,
   BookOpen,
   Check,
+  Clock,
+  ExternalLink,
   FolderPlus,
   Headphones,
+  History,
+  Info,
   Maximize2,
   Minimize2,
   Pause,
   Play,
   Plus,
+  RefreshCw,
+  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { Header } from "@/components/header";
@@ -26,20 +32,21 @@ import { useKirtanPlayerOptional } from "@/components/kirtan-player";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import {
   NITNEM_BANIS,
+  NITNEM_STUDY_MODES,
   NITNEM_TIME_SLOTS,
-  NITNEM_TRADITIONS,
   type NitnemBaniEntry,
   type NitnemTimeSlot,
-  type NitnemTraditionId,
 } from "@/lib/nitnem-data";
 import {
   sanitizeNitnemPrefs,
   type NitnemCustomCollection,
+  type NitnemHistoryEntry,
+  type NitnemReadingControls,
   type WorkspaceNitnemPrefs,
 } from "@/lib/user-workspace";
 import { WordExplorerDrawer } from "@/components/dictionary/word-explorer-drawer";
 
-const NITNEM_STORAGE_KEY = "learnsikhi_nitnem_guest_v2";
+const NITNEM_STORAGE_KEY = "learnsikhi_nitnem_guest_v3";
 
 interface NormalizedVerse {
   verseId: number;
@@ -52,9 +59,6 @@ interface NormalizedVerse {
   transliteration: string;
   punjabiViakhia: string;
   englishTranslation: string;
-  existsSGPC?: boolean;
-  existsTaksal?: boolean;
-  existsBuddhaDal?: boolean;
 }
 
 interface BaniSectionPage {
@@ -78,13 +82,21 @@ interface BaniPayloadResponse {
   totalVerses?: number;
 }
 
-type FontSizeOpt = "sm" | "md" | "lg" | "xl";
-type SpacingOpt = "normal" | "relaxed" | "spacious";
-type WidthOpt = "narrow" | "comfortable" | "wide";
+const DEFAULT_READING_CONTROLS: NitnemReadingControls = {
+  script_mode: "pad_chhed",
+  font_size: "lg",
+  line_spacing: "relaxed",
+  reading_width: "comfortable",
+  show_transliteration: true,
+  show_english: true,
+  show_punjabi_viakhia: false,
+};
 
 const DEFAULT_PREFS: WorkspaceNitnemPrefs = {
-  tradition: "sgpc",
+  tradition: "complete",
   custom_collections: [],
+  reading_controls: DEFAULT_READING_CONTROLS,
+  reading_history: [],
   reminder_enabled: false,
   reminder_time: "05:30",
 };
@@ -100,12 +112,25 @@ function readLocalNitnemPrefs(): WorkspaceNitnemPrefs {
   }
 }
 
-export function NitnemSanctuary() {
+export function NitnemSanctuary({
+  inlineGurbaniPermitted = false,
+}: {
+  inlineGurbaniPermitted?: boolean;
+}) {
   const { user, authReady } = useAuth();
-  return <NitnemForAccount key={authReady ? user?.id || "guest" : "loading"} />;
+  return (
+    <NitnemForAccount
+      key={authReady ? user?.id || "guest" : "loading"}
+      inlineGurbaniPermitted={inlineGurbaniPermitted}
+    />
+  );
 }
 
-function NitnemForAccount() {
+function NitnemForAccount({
+  inlineGurbaniPermitted,
+}: {
+  inlineGurbaniPermitted: boolean;
+}) {
   const { user, authReady } = useAuth();
   const { locale, t } = useLocale();
   const drivePlayer = useKirtanPlayerOptional();
@@ -114,26 +139,22 @@ function NitnemForAccount() {
   const [selectedBaniId, setSelectedBaniId] = useState<number>(2);
   const [sectionIdx, setSectionIdx] = useState<number>(1);
   const [baniData, setBaniData] = useState<BaniPayloadResponse | null>(null);
-  const [loadingBani, setLoadingBani] = useState<boolean>(true);
+  const [loadingBani, setLoadingBani] = useState<boolean>(inlineGurbaniPermitted);
   const [baniNotice, setBaniNotice] = useState<string | null>(null);
+  const [fetchNonce, setFetchNonce] = useState<number>(0);
 
-  // Reading comfort controls
-  const [scriptMode, setScriptMode] = useState<"pad_chhed" | "larivaar">("pad_chhed");
-  const [fontSize, setFontSize] = useState<FontSizeOpt>("lg");
-  const [lineSpacing, setLineSpacing] = useState<SpacingOpt>("relaxed");
-  const [readingWidth, setReadingWidth] = useState<WidthOpt>("comfortable");
-  const [showTransliteration, setShowTransliteration] = useState<boolean>(true);
-  const [showEnglish, setShowEnglish] = useState<boolean>(true);
-  const [showPunjabiViakhia, setShowPunjabiViakhia] = useState<boolean>(false);
+  // Reading comfort controls (initialized deterministically, persisted in prefs)
+  const [controls, setControls] = useState<NitnemReadingControls>(
+    DEFAULT_READING_CONTROLS
+  );
   const [fullscreenMode, setFullscreenMode] = useState<boolean>(false);
 
-  // Personal collections & workspace state
+  // Personal collections, reading history & reminder state
   const [prefs, setPrefs] = useState<WorkspaceNitnemPrefs>(DEFAULT_PREFS);
+  const prefsRef = useRef<WorkspaceNitnemPrefs>(DEFAULT_PREFS);
+  prefsRef.current = prefs;
+
   const [newCollectionName, setNewCollectionName] = useState("");
-  const [showCollectionsPanel, setShowCollectionsPanel] = useState(false);
-  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(
-    null
-  );
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [reminderStatus, setReminderStatus] = useState<string | null>(null);
 
@@ -147,13 +168,15 @@ function NitnemForAccount() {
   const persistPrefs = useCallback(
     async (next: WorkspaceNitnemPrefs, showMessage = true) => {
       setPrefs(next);
+      prefsRef.current = next;
       if (!authReady) return;
-      if (!user?.id) try {
-        window.localStorage.setItem(NITNEM_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore quota errors
-      }
-      if (user?.id) {
+      if (!user?.id) {
+        try {
+          window.localStorage.setItem(NITNEM_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore quota errors
+        }
+      } else {
         try {
           const headers = await getFreshAuthHeaders();
           const res = await fetch("/api/workspace", {
@@ -178,9 +201,13 @@ function NitnemForAccount() {
     [authReady, user?.id, t]
   );
 
-  // Hydrate guest / signed-in workspace prefs
+  // Hydrate guest / signed-in workspace preferences
   useEffect(() => {
-    if (authReady && !user?.id) setPrefs(readLocalNitnemPrefs());
+    if (authReady && !user?.id) {
+      const local = readLocalNitnemPrefs();
+      setPrefs(local);
+      if (local.reading_controls) setControls(local.reading_controls);
+    }
   }, [authReady, user?.id]);
 
   useEffect(() => {
@@ -196,6 +223,7 @@ function NitnemForAccount() {
         if (wsPrefs && active) {
           const sanitized = sanitizeNitnemPrefs(wsPrefs, DEFAULT_PREFS);
           setPrefs(sanitized);
+          if (sanitized.reading_controls) setControls(sanitized.reading_controls);
         }
       } catch {
         // non-fatal
@@ -206,35 +234,51 @@ function NitnemForAccount() {
     };
   }, [authReady, user?.id]);
 
-  // Fetch Bani verses via verified /api/banidb endpoint
+  // Fetch Bani verses ONLY when inline redistribution permission is explicitly enabled
   useEffect(() => {
+    if (!inlineGurbaniPermitted) {
+      setLoadingBani(false);
+      setBaniData(null);
+      setBaniNotice(null);
+      return;
+    }
+
+    const controller = new AbortController();
     let active = true;
     setLoadingBani(true);
     setBaniData(null);
     setBaniNotice(null);
+
     void (async () => {
       try {
         const res = await fetch(`/api/banidb?baniId=${selectedBaniId}`, {
-          cache: "force-cache",
+          signal: controller.signal,
         });
         const data = (await res.json()) as BaniPayloadResponse;
         if (!active) return;
-        if (!res.ok || data.source !== "banidb-live" ||
-            data.baniInfo?.baniId !== selectedBaniId || !data.totalVerses) {
+        if (
+          !res.ok ||
+          data.source !== "banidb-live" ||
+          data.baniInfo?.baniId !== selectedBaniId ||
+          !data.totalVerses
+        ) {
           setBaniNotice(t("status.load_error"));
           return;
         }
         setBaniData(data);
-      } catch {
-        if (active) setBaniNotice(t("status.load_error"));
+      } catch (err) {
+        if (!active || (err instanceof Error && err.name === "AbortError")) return;
+        setBaniNotice(t("status.load_error"));
       } finally {
         if (active) setLoadingBani(false);
       }
     })();
+
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [selectedBaniId, t]);
+  }, [inlineGurbaniPermitted, selectedBaniId, fetchNonce, t]);
 
   // Escape exits distraction-free fullscreen cleanly
   useEffect(() => {
@@ -249,87 +293,98 @@ function NitnemForAccount() {
   const activeBaniMeta: NitnemBaniEntry =
     NITNEM_BANIS.find((b) => b.baniId === selectedBaniId) || NITNEM_BANIS[0];
 
-  const activeTraditionMeta =
-    NITNEM_TRADITIONS.find((tr) => tr.id === prefs.tradition) ||
-    NITNEM_TRADITIONS[0];
+  const activeStudyModeMeta =
+    NITNEM_STUDY_MODES.find((m) => m.id === prefs.tradition) ||
+    NITNEM_STUDY_MODES[0];
 
-  const rawSections = baniData?.baniInfo?.baniId === selectedBaniId ? baniData.sections || [] : [];
-
-  // Apply BaniDB authentic tradition metadata without fabricating missing verses
-  const filteredSections = useMemo(() => {
-    if (prefs.tradition === "all" || rawSections.length === 0) return rawSections;
-    const checkVerse = (v: NormalizedVerse) => {
-      if (prefs.tradition === "sgpc") return v.existsSGPC === true;
-      if (prefs.tradition === "taksal") return v.existsTaksal === true;
-      if (prefs.tradition === "buddha_dal") return v.existsBuddhaDal === true;
-      return true;
-    };
-    const filtered = rawSections
-      .map((sec) => ({
-        ...sec,
-        verses: sec.verses.filter(checkVerse),
-      }))
-      .filter((sec) => sec.verses.length > 0);
-    return filtered;
-  }, [rawSections, prefs.tradition]);
+  const rawSections = useMemo(
+    () =>
+      baniData?.baniInfo?.baniId === selectedBaniId ? baniData.sections || [] : [],
+    [baniData, selectedBaniId]
+  );
 
   const safeSectionIdx = Math.max(
     1,
-    Math.min(sectionIdx, Math.max(1, filteredSections.length))
+    Math.min(sectionIdx, Math.max(1, rawSections.length))
   );
   const currentSection =
-    filteredSections[safeSectionIdx - 1] || filteredSections[0] || null;
+    rawSections[safeSectionIdx - 1] || rawSections[0] || null;
 
-  // Save reading position automatically when changing section or Bani
-  const updateReadingPosition = useCallback(
+  const updateControls = useCallback(
+    (patch: Partial<NitnemReadingControls>) => {
+      const nextControls: NitnemReadingControls = { ...controls, ...patch };
+      setControls(nextControls);
+      void persistPrefs(
+        {
+          ...prefsRef.current,
+          reading_controls: nextControls,
+        },
+        false
+      );
+    },
+    [controls, persistPrefs]
+  );
+
+  const recordBaniVisit = useCallback(
     (nextBaniId: number, nextSection: number, nextTitle: string) => {
+      const nowIso = new Date().toISOString();
+      const prevHist = prefsRef.current.reading_history || [];
+      const nextEntry: NitnemHistoryEntry = {
+        bani_id: nextBaniId,
+        bani_title: nextTitle,
+        section_index: nextSection,
+        visited_at: nowIso,
+      };
+      const mergedHist = [
+        nextEntry,
+        ...prevHist.filter((h) => h.bani_id !== nextBaniId),
+      ].slice(0, 12);
+
       const nextPrefs: WorkspaceNitnemPrefs = {
-        ...prefs,
+        ...prefsRef.current,
         last_position: {
           bani_id: nextBaniId,
           section_index: nextSection,
           bani_title: nextTitle,
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
         },
+        reading_history: mergedHist,
       };
       void persistPrefs(nextPrefs, false);
     },
-    [prefs, persistPrefs]
+    [persistPrefs]
   );
 
-  const selectBani = (entry: NitnemBaniEntry, targetSection = 1) => {
+  const selectBani = (entry: NitnemBaniEntry, targetSection = 1, keepSlot = false) => {
     setSelectedBaniId(entry.baniId);
-    setActiveSlot(entry.slot);
+    if (!keepSlot) setActiveSlot(entry.slot);
     setSectionIdx(targetSection);
-    updateReadingPosition(entry.baniId, targetSection, entry.titleEn);
+    recordBaniVisit(entry.baniId, targetSection, entry.titleEn);
   };
 
   const changeSection = (nextIdx: number) => {
-    const bounded = Math.max(1, Math.min(filteredSections.length, nextIdx));
+    const bounded = Math.max(1, Math.min(rawSections.length, nextIdx));
     setSectionIdx(bounded);
-    updateReadingPosition(
-      selectedBaniId,
-      bounded,
-      activeBaniMeta.titleEn
-    );
+    recordBaniVisit(selectedBaniId, bounded, activeBaniMeta.titleEn);
   };
 
-  // Match authentic audio recordings in Kirtan Library when available
-  const matchingAudioTrack = useMemo(() => {
+  // Match authentic Kirtan recordings when available in Kirtan Sanctuary
+  const matchingAudioTracks = useMemo(() => {
     const list = drivePlayer?.tracks || [];
-    if (list.length === 0) return null;
+    if (list.length === 0) return [];
     const kws = activeBaniMeta.keywords;
-    return (
-      list.find((tr) => {
+    return list
+      .filter((tr) => {
         const hay = `${tr.title} ${tr.raagName || ""} ${tr.shabadTitle || ""}`.toLowerCase();
         return kws.some((k) => hay.includes(k.toLowerCase()));
-      }) || null
-    );
+      })
+      .slice(0, 4);
   }, [drivePlayer?.tracks, activeBaniMeta.keywords]);
 
+  const primaryAudioTrack = matchingAudioTracks[0] || drivePlayer?.tracks?.[0] || null;
   const isMatchedTrackPlaying = Boolean(
-    matchingAudioTrack &&
-      drivePlayer?.activeTrack?.id === matchingAudioTrack.id &&
+    primaryAudioTrack &&
+      drivePlayer?.activeTrack?.id === primaryAudioTrack.id &&
       drivePlayer?.isPlaying
   );
 
@@ -344,7 +399,6 @@ function NitnemForAccount() {
       bani_ids: [selectedBaniId],
     };
     setNewCollectionName("");
-    setSelectedCollectionId(col.id);
     void persistPrefs({
       ...prefs,
       custom_collections: [...prefs.custom_collections, col].slice(0, 15),
@@ -367,26 +421,21 @@ function NitnemForAccount() {
 
   const deleteCollection = (colId: string) => {
     const nextCols = prefs.custom_collections.filter((c) => c.id !== colId);
-    if (selectedCollectionId === colId) setSelectedCollectionId(null);
     void persistPrefs({ ...prefs, custom_collections: nextCols });
   };
 
-  // Optional local reminder (explicit opt-in permission)
+  // Optional local reminder (explicit opt-in notification permission)
   const toggleReminder = async () => {
     const nextEnable = !prefs.reminder_enabled;
     if (nextEnable && typeof window !== "undefined" && "Notification" in window) {
       if (Notification.permission === "default") {
         try {
           const perm = await Notification.requestPermission();
-          if (perm !== "granted") {
-            setReminderStatus(
-              `Saved quietly in-app for ${prefs.reminder_time} (browser notifications declined).`
-            );
-          } else {
-            setReminderStatus(
-              `Local reminder enabled for ${prefs.reminder_time} when tab is open.`
-            );
-          }
+          setReminderStatus(
+            perm === "granted"
+              ? `Local reminder active for ${prefs.reminder_time}.`
+              : `Saved quietly in-app for ${prefs.reminder_time} (browser alerts declined).`
+          );
         } catch {
           setReminderStatus(`Saved locally for ${prefs.reminder_time}.`);
         }
@@ -406,32 +455,39 @@ function NitnemForAccount() {
   };
 
   const fontSizeClass =
-    fontSize === "sm"
+    controls.font_size === "sm"
       ? "text-lg sm:text-xl"
-      : fontSize === "md"
+      : controls.font_size === "md"
         ? "text-xl sm:text-2xl"
-        : fontSize === "lg"
+        : controls.font_size === "lg"
           ? "text-2xl sm:text-3xl"
           : "text-3xl sm:text-4xl";
 
   const spacingClass =
-    lineSpacing === "normal"
+    controls.line_spacing === "normal"
       ? "leading-[1.75] space-y-3"
-      : lineSpacing === "relaxed"
+      : controls.line_spacing === "relaxed"
         ? "leading-[1.95] space-y-5"
         : "leading-[2.15] space-y-7";
 
   const widthClass =
-    readingWidth === "narrow"
+    controls.reading_width === "narrow"
       ? "max-w-2xl"
-      : readingWidth === "comfortable"
+      : controls.reading_width === "comfortable"
         ? "max-w-4xl"
         : "max-w-6xl";
 
-  const banisInSlot = NITNEM_BANIS.filter((b) => b.slot === activeSlot);
+  const banisInSlot =
+    activeSlot === "personal"
+      ? []
+      : NITNEM_BANIS.filter((b) => b.slot === activeSlot);
+
+  const activeSlotMeta =
+    NITNEM_TIME_SLOTS.find((s) => s.id === activeSlot) || NITNEM_TIME_SLOTS[0];
 
   const readerCard = (
-    <div
+    <section
+      aria-label={activeBaniMeta.titleEn}
       style={{
         backgroundColor: fullscreenMode ? "var(--bg-primary)" : "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
@@ -448,18 +504,24 @@ function NitnemForAccount() {
           style={{ borderColor: "var(--border-subtle)" }}
           className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
         >
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
-              {activeBaniMeta.sourceRef}
+              {locale === "pa" ? activeBaniMeta.sourceRefPa : activeBaniMeta.sourceRef}
             </p>
             <h2 className="font-serif text-xl sm:text-2xl font-bold flex flex-wrap items-center gap-2">
               <span lang="pa" className="font-gurmukhi">
                 {baniData?.baniInfo?.nameGurmukhi || activeBaniMeta.titlePa}
               </span>
-              <span className="opacity-70 text-base sm:text-lg">
+              <span className="opacity-75 text-base sm:text-lg">
                 · {activeBaniMeta.titleEn}
               </span>
             </h2>
+            <p
+              style={{ color: "var(--theme-text-muted)" }}
+              className="text-xs"
+            >
+              {locale === "pa" ? activeBaniMeta.authorPa : activeBaniMeta.authorEn}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -471,12 +533,12 @@ function NitnemForAccount() {
               className="inline-flex rounded-xl border p-0.5"
             >
               {(["pad_chhed", "larivaar"] as const).map((mode) => {
-                const active = scriptMode === mode;
+                const active = controls.script_mode === mode;
                 return (
                   <button
                     key={mode}
                     type="button"
-                    onClick={() => setScriptMode(mode)}
+                    onClick={() => updateControls({ script_mode: mode })}
                     aria-pressed={active}
                     style={{
                       backgroundColor: active
@@ -486,19 +548,21 @@ function NitnemForAccount() {
                     }}
                     className="min-h-[38px] rounded-lg px-3 py-1 text-xs font-bold"
                   >
-                    {mode === "pad_chhed" ? t("nitnem.pad_chhed") : t("nitnem.larivaar")}
+                    {mode === "pad_chhed"
+                      ? t("nitnem.pad_chhed")
+                      : t("nitnem.larivaar")}
                   </button>
                 );
               })}
             </div>
 
-            {matchingAudioTrack && drivePlayer ? (
+            {primaryAudioTrack && drivePlayer ? (
               <button
                 type="button"
                 onClick={() =>
                   isMatchedTrackPlaying
                     ? drivePlayer.togglePlayPause()
-                    : drivePlayer.playTrack(matchingAudioTrack)
+                    : drivePlayer.playTrack(primaryAudioTrack)
                 }
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
@@ -508,11 +572,17 @@ function NitnemForAccount() {
               >
                 {isMatchedTrackPlaying ? (
                   <>
-                    <Pause className="h-3.5 w-3.5 text-[#C59B27]" /> Pause Audio
+                    <Pause className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <span>Pause Audio</span>
                   </>
                 ) : (
                   <>
-                    <Play className="h-3.5 w-3.5 text-[#C59B27]" /> Play Recording
+                    <Play className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <span>
+                      {matchingAudioTracks.length > 0
+                        ? "Play Matching Kirtan"
+                        : "Play Kirtan Track"}
+                    </span>
                   </>
                 )}
               </button>
@@ -525,7 +595,7 @@ function NitnemForAccount() {
                 }}
                 className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
               >
-                <Headphones className="h-3.5 w-3.5 text-[#C59B27]" /> Audio Library
+                <Headphones className="h-3.5 w-3.5 text-[#C59B27]" /> Audio Sanctuary
               </Link>
             )}
 
@@ -554,7 +624,7 @@ function NitnemForAccount() {
           </div>
         </div>
 
-        {/* Reading Comfort Bar: Font Size, Line Spacing, Width, Translations */}
+        {/* Reading Comfort Bar: Persisted across reloads/Workspace */}
         <div
           style={{
             backgroundColor: "var(--bg-tertiary)",
@@ -563,17 +633,24 @@ function NitnemForAccount() {
           className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold opacity-75">Size:</span>
+            <span className="font-semibold opacity-75">
+              {locale === "pa" ? "ਅੱਖਰ:" : "Size:"}
+            </span>
             {(["sm", "md", "lg", "xl"] as const).map((sz) => (
               <button
                 key={sz}
                 type="button"
-                onClick={() => setFontSize(sz)}
-                aria-pressed={fontSize === sz}
+                onClick={() => updateControls({ font_size: sz })}
+                aria-pressed={controls.font_size === sz}
                 style={{
                   backgroundColor:
-                    fontSize === sz ? "var(--accent-primary)" : "var(--bg-surface)",
-                  color: fontSize === sz ? "var(--cta-text)" : "var(--text-primary)",
+                    controls.font_size === sz
+                      ? "var(--accent-primary)"
+                      : "var(--bg-surface)",
+                  color:
+                    controls.font_size === sz
+                      ? "var(--cta-text)"
+                      : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
                 className="min-h-[34px] rounded-lg border px-2.5 py-1 uppercase font-bold"
@@ -582,17 +659,24 @@ function NitnemForAccount() {
               </button>
             ))}
 
-            <span className="font-semibold opacity-75 ml-1">Spacing:</span>
+            <span className="font-semibold opacity-75 ml-1">
+              {locale === "pa" ? "ਵਿੱਥ:" : "Spacing:"}
+            </span>
             {(["normal", "relaxed", "spacious"] as const).map((sp) => (
               <button
                 key={sp}
                 type="button"
-                onClick={() => setLineSpacing(sp)}
-                aria-pressed={lineSpacing === sp}
+                onClick={() => updateControls({ line_spacing: sp })}
+                aria-pressed={controls.line_spacing === sp}
                 style={{
                   backgroundColor:
-                    lineSpacing === sp ? "var(--accent-primary)" : "var(--bg-surface)",
-                  color: lineSpacing === sp ? "var(--cta-text)" : "var(--text-primary)",
+                    controls.line_spacing === sp
+                      ? "var(--accent-primary)"
+                      : "var(--bg-surface)",
+                  color:
+                    controls.line_spacing === sp
+                      ? "var(--cta-text)"
+                      : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
                 className="min-h-[34px] rounded-lg border px-2.5 py-1 capitalize font-semibold"
@@ -601,17 +685,24 @@ function NitnemForAccount() {
               </button>
             ))}
 
-            <span className="font-semibold opacity-75 ml-1">Width:</span>
+            <span className="font-semibold opacity-75 ml-1">
+              {locale === "pa" ? "ਚੌੜਾਈ:" : "Width:"}
+            </span>
             {(["narrow", "comfortable", "wide"] as const).map((w) => (
               <button
                 key={w}
                 type="button"
-                onClick={() => setReadingWidth(w)}
-                aria-pressed={readingWidth === w}
+                onClick={() => updateControls({ reading_width: w })}
+                aria-pressed={controls.reading_width === w}
                 style={{
                   backgroundColor:
-                    readingWidth === w ? "var(--accent-primary)" : "var(--bg-surface)",
-                  color: readingWidth === w ? "var(--cta-text)" : "var(--text-primary)",
+                    controls.reading_width === w
+                      ? "var(--accent-primary)"
+                      : "var(--bg-surface)",
+                  color:
+                    controls.reading_width === w
+                      ? "var(--cta-text)"
+                      : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
                 className="min-h-[34px] rounded-lg border px-2.5 py-1 capitalize font-semibold"
@@ -625,18 +716,25 @@ function NitnemForAccount() {
             {[
               {
                 label: t("nitnem.transliteration"),
-                active: showTransliteration,
-                toggle: () => setShowTransliteration((v) => !v),
+                active: controls.show_transliteration,
+                toggle: () =>
+                  updateControls({
+                    show_transliteration: !controls.show_transliteration,
+                  }),
               },
               {
                 label: t("nitnem.english"),
-                active: showEnglish,
-                toggle: () => setShowEnglish((v) => !v),
+                active: controls.show_english,
+                toggle: () =>
+                  updateControls({ show_english: !controls.show_english }),
               },
               {
                 label: t("nitnem.punjabi_viakhia"),
-                active: showPunjabiViakhia,
-                toggle: () => setShowPunjabiViakhia((v) => !v),
+                active: controls.show_punjabi_viakhia,
+                toggle: () =>
+                  updateControls({
+                    show_punjabi_viakhia: !controls.show_punjabi_viakhia,
+                  }),
               },
             ].map((opt) => (
               <button
@@ -659,165 +757,347 @@ function NitnemForAccount() {
           </div>
         </div>
 
-        {/* Source & Audio Timing Transparency */}
+        {/* Documented Historical Variations & Sources Context */}
         <div
-          style={{ color: "var(--theme-text-muted)" }}
-          className="text-xs flex flex-wrap items-center justify-between gap-2"
+          style={{
+            backgroundColor: "var(--bg-tertiary)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-2xl border p-4 space-y-2"
         >
-          <span>
-            {scriptMode === "pad_chhed"
-              ? t("nitnem.word_hint")
-              : "Continuous Larivaar script preserved cleanly."}
-          </span>
-          <span>
-            Audio verse highlighting is disabled unless verified timing metadata is attached.
-          </span>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+            <Info className="h-3.5 w-3.5" />
+            {locale === "pa"
+              ? "ਸਰੋਤ ਅਤੇ ਇਤਿਹਾਸਕ ਪਾਠ ਭੇਦ (ਸੁਤੰਤਰ ਖੋਜ)"
+              : "Sources & Historical Recension Variations"}
+          </p>
+          <p
+            lang={locale === "pa" ? "pa" : "en"}
+            className="text-xs sm:text-sm leading-relaxed font-gurmukhi"
+          >
+            {locale === "pa"
+              ? activeBaniMeta.historicalVariationsPa
+              : activeBaniMeta.historicalVariationsEn}
+          </p>
+          {prefs.tradition === "comparative" && (
+            <p
+              style={{ color: "var(--theme-text-muted)" }}
+              className="text-[11px] leading-relaxed"
+            >
+              {locale === "pa"
+                ? "ਤੁਲਨਾਤਮਕ ਨੋਟ: ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ ਦੀ ਮੂਲ ਬਾਣੀ ਗੁਟਕਾ ਪ੍ਰਬੰਧਾਂ ਅਤੇ ਵਿਦਵਾਨਾਂ ਦੀਆਂ ਵਿਆਖਿਆਵਾਂ ਤੋਂ ਵੱਖਰੀ ਹੈ।"
+                : "Comparative study reminder: Canonical Gurbani in Sri Guru Granth Sahib Ji is preserved distinctly from historical Gutka compilation orders and scholarly interpretations."}
+            </p>
+          )}
         </div>
 
-        {baniNotice && (
-          <p
+        {/* Verified Permitted Audio Section */}
+        {drivePlayer && (
+          <div
             style={{
               backgroundColor: "var(--bg-tertiary)",
               borderColor: "var(--border-subtle)",
             }}
-            className="rounded-xl border px-3 py-2 text-xs"
+            className="rounded-2xl border p-4 space-y-2.5"
           >
-            {baniNotice}
-          </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+                <Headphones className="h-3.5 w-3.5" />
+                {locale === "pa"
+                  ? "ਕੀਰਤਨ ਅਤੇ ਪਾਠ ਆਡੀਓ"
+                  : "Sanctuary Kirtan & Paath Audio"}
+              </p>
+              <Link
+                href="/granths?tab=kirtan"
+                className="text-xs font-semibold text-[#C59B27] hover:underline"
+              >
+                {locale === "pa"
+                  ? "ਪੂਰੀ ਕੀਰਤਨ ਲਾਇਬ੍ਰੇਰੀ →"
+                  : "Open Full Kirtan Library →"}
+              </Link>
+            </div>
+
+            {matchingAudioTracks.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {matchingAudioTracks.map((track) => {
+                  const playingThis =
+                    drivePlayer.activeTrack?.id === track.id &&
+                    drivePlayer.isPlaying;
+                  return (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() =>
+                        playingThis
+                          ? drivePlayer.togglePlayPause()
+                          : drivePlayer.playTrack(track)
+                      }
+                      style={{
+                        backgroundColor: playingThis
+                          ? "var(--accent-primary)"
+                          : "var(--bg-surface)",
+                        color: playingThis
+                          ? "var(--cta-text)"
+                          : "var(--text-primary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[38px] inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold"
+                    >
+                      {playingThis ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 text-[#C59B27]" />
+                      )}
+                      <span className="truncate max-w-[220px]">
+                        {track.title}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <p
+                style={{ color: "var(--theme-text-muted)" }}
+                className="text-xs leading-relaxed"
+              >
+                {drivePlayer.tracks.length > 0
+                  ? `${drivePlayer.tracks.length} Sanctuary recordings available in the Kirtan player above or via /granths.`
+                  : drivePlayer.tracksError ||
+                    "No Sanctuary Kirtan recordings are loaded in this session yet; visit Audio Sanctuary when live Kirtan tracks are published."}
+              </p>
+            )}
+          </div>
         )}
 
-        {/* Section Navigator */}
-        {filteredSections.length > 1 && (
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              disabled={safeSectionIdx <= 1}
-              onClick={() => changeSection(safeSectionIdx - 1)}
+        {/* Permitted External Reading Alternatives vs Live Inline Reader */}
+        {!inlineGurbaniPermitted ? (
+          <div className="space-y-4">
+            <div
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
+              className="rounded-2xl border p-4 space-y-2"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Previous Pauri
-            </button>
-            <div className="text-center">
-              <span lang="pa" className="font-gurmukhi font-bold text-sm">
-                {currentSection?.gurmukhiTitle}
-              </span>
-              <span
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4" />
+                {locale === "pa"
+                  ? "ਸਿੱਧਾ ਪਾਠ ਅਧਿਕਾਰ ਸੁਰੱਖਿਆ (ਪ੍ਰਮਾਣਿਤ ਬਾਹਰੀ ਸਰੋਤ)"
+                  : "Inline Redistribution Guardrail Active — Verified Reading Portals"}
+              </p>
+              <p
                 style={{ color: "var(--theme-text-muted)" }}
-                className="block text-xs"
+                className="text-xs leading-relaxed"
               >
-                {currentSection?.title} ({safeSectionIdx} / {filteredSections.length})
+                {locale === "pa"
+                  ? "ਕਾਪੀਰਾਈਟ ਅਤੇ ਵੰਡ ਅਧਿਕਾਰ ਪੁਸ਼ਟੀ ਤੱਕ ਸਫ਼ੇ ਦੇ ਅੰਦਰ ਪੂਰਾ ਪਾਠ ਬੰਦ ਰੱਖਿਆ ਗਿਆ ਹੈ। ਹੇਠਾਂ ਦਿੱਤੇ ਪ੍ਰਮਾਣਿਤ ਮਨੁੱਖ-ਪੜ੍ਹਨਯੋਗ ਸਰੋਤਾਂ 'ਤੇ ਸਿੱਧਾ ਪੜ੍ਹੋ:"
+                  : "Inline verse rendering stays disabled until explicit source redistribution permissions are confirmed. Read this Baani cleanly on the verified human-readable Gurbani portals below (no raw API JSON links):"}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {activeBaniMeta.permittedSources.map((src) => (
+                <a
+                  key={src.url}
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="rounded-2xl border p-4 flex flex-col justify-between gap-2 hover:border-[#C59B27] transition-colors"
+                >
+                  <div className="space-y-1">
+                    <span className="font-bold text-sm flex items-center justify-between gap-2">
+                      <span>{src.label}</span>
+                      <ExternalLink className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                    </span>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs leading-relaxed"
+                    >
+                      {src.note}
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#C59B27]">
+                    {locale === "pa" ? "ਸਰੋਤ ਖੋਲ੍ਹੋ →" : "Open Permitted Portal →"}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div
+              style={{ color: "var(--theme-text-muted)" }}
+              className="text-xs flex flex-wrap items-center justify-between gap-2"
+            >
+              <span>
+                {controls.script_mode === "pad_chhed"
+                  ? t("nitnem.word_hint")
+                  : "Continuous Larivaar script preserved cleanly."}
+              </span>
+              <span>
+                Audio verse highlighting is disabled unless verified timing metadata is attached.
               </span>
             </div>
-            <button
-              type="button"
-              disabled={safeSectionIdx >= filteredSections.length}
-              onClick={() => changeSection(safeSectionIdx + 1)}
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
-            >
-              Next Pauri <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
 
-        {/* Verses */}
-        {loadingBani ? (
-          <div className="py-12 text-center space-y-2 text-sm opacity-75">
-            <p>{t("status.loading_banis")}</p>
-          </div>
-        ) : currentSection ? (
-          <div className={spacingClass}>
-            {currentSection.verses.map((v) => {
-              const tokens =
-                scriptMode === "pad_chhed"
-                  ? v.gurmukhiUnicode.split(/\s+/).filter(Boolean)
-                  : [];
-              return (
-                <article
-                  key={v.verseId}
-                  style={{ borderColor: "var(--border-subtle)" }}
-                  className="rounded-2xl border p-4 sm:p-5 space-y-2"
+            {baniNotice && (
+              <div
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="rounded-xl border px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <span>{baniNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setFetchNonce((n) => n + 1)}
+                  style={{
+                    backgroundColor: "var(--accent-primary)",
+                    color: "var(--cta-text)",
+                  }}
+                  className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-bold"
                 >
-                  {scriptMode === "pad_chhed" ? (
-                    <p
-                      lang="pa"
-                      className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.9] flex flex-wrap gap-x-2 gap-y-1`}
-                    >
-                      {tokens.map((tok, i) => (
-                        <button
-                          key={`${v.verseId}-${i}`}
-                          type="button"
-                          onClick={() =>
-                            setInspectedWord({
-                              word: tok,
-                              line: v.gurmukhiUnicode,
-                              ang: v.pageNo,
-                            })
-                          }
-                          className="rounded px-0.5 hover:bg-amber-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] transition-colors text-left"
-                          title="Inspect word meaning"
-                        >
-                          {tok}
-                        </button>
-                      ))}
-                    </p>
-                  ) : (
-                    <p
-                      lang="pa"
-                      className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.95] break-words`}
-                    >
-                      {v.larivaarUnicode}
-                    </p>
-                  )}
+                  <RefreshCw className="h-3.5 w-3.5" /> Retry
+                </button>
+              </div>
+            )}
 
-                  {showTransliteration && v.transliteration && (
-                    <p
-                      style={{ color: "var(--theme-text-muted)" }}
-                      className="text-sm italic leading-relaxed"
-                    >
-                      {v.transliteration}
-                    </p>
-                  )}
-
-                  {showEnglish && v.englishTranslation && (
-                    <p className="text-sm sm:text-base leading-relaxed">
-                      {v.englishTranslation}
-                    </p>
-                  )}
-
-                  {showPunjabiViakhia && v.punjabiViakhia && (
-                    <p
-                      lang="pa"
-                      style={{ color: "var(--theme-text-muted)" }}
-                      className="font-gurmukhi text-sm leading-relaxed border-t pt-2"
-                    >
-                      {v.punjabiViakhia}
-                    </p>
-                  )}
-
-                  <div
+            {rawSections.length > 1 && (
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={safeSectionIdx <= 1}
+                  onClick={() => changeSection(safeSectionIdx - 1)}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" /> Previous Pauri
+                </button>
+                <div className="text-center">
+                  <span lang="pa" className="font-gurmukhi font-bold text-sm">
+                    {currentSection?.gurmukhiTitle}
+                  </span>
+                  <span
                     style={{ color: "var(--theme-text-muted)" }}
-                    className="text-[11px] flex items-center justify-between pt-1 opacity-75"
+                    className="block text-xs"
                   >
-                    <span>
-                      {v.writer} · {v.raag}
-                    </span>
-                    <span>Ang {v.pageNo}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        ) : null}
+                    {currentSection?.title} ({safeSectionIdx} / {rawSections.length})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={safeSectionIdx >= rawSections.length}
+                  onClick={() => changeSection(safeSectionIdx + 1)}
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
+                >
+                  Next Pauri <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {loadingBani ? (
+              <div className="py-12 text-center space-y-2 text-sm opacity-75">
+                <p>{t("status.loading_banis")}</p>
+              </div>
+            ) : currentSection ? (
+              <div className={spacingClass}>
+                {currentSection.verses.map((v) => {
+                  const tokens =
+                    controls.script_mode === "pad_chhed"
+                      ? v.gurmukhiUnicode.split(/\s+/).filter(Boolean)
+                      : [];
+                  return (
+                    <article
+                      key={v.verseId}
+                      style={{ borderColor: "var(--border-subtle)" }}
+                      className="rounded-2xl border p-4 sm:p-5 space-y-2"
+                    >
+                      {controls.script_mode === "pad_chhed" ? (
+                        <p
+                          lang="pa"
+                          className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.9] flex flex-wrap gap-x-2 gap-y-1`}
+                        >
+                          {tokens.map((tok, i) => (
+                            <button
+                              key={`${v.verseId}-${i}`}
+                              type="button"
+                              onClick={() =>
+                                setInspectedWord({
+                                  word: tok,
+                                  line: v.gurmukhiUnicode,
+                                  ang: v.pageNo,
+                                })
+                              }
+                              className="rounded px-0.5 hover:bg-amber-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] transition-colors text-left"
+                              title="Inspect word meaning"
+                            >
+                              {tok}
+                            </button>
+                          ))}
+                        </p>
+                      ) : (
+                        <p
+                          lang="pa"
+                          className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.95] break-words`}
+                        >
+                          {v.larivaarUnicode}
+                        </p>
+                      )}
+
+                      {controls.show_transliteration && v.transliteration && (
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-sm italic leading-relaxed"
+                        >
+                          {v.transliteration}
+                        </p>
+                      )}
+
+                      {controls.show_english && v.englishTranslation && (
+                        <p className="text-sm sm:text-base leading-relaxed">
+                          {v.englishTranslation}
+                        </p>
+                      )}
+
+                      {controls.show_punjabi_viakhia && v.punjabiViakhia && (
+                        <p
+                          lang="pa"
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="font-gurmukhi text-sm leading-relaxed border-t pt-2"
+                        >
+                          {v.punjabiViakhia}
+                        </p>
+                      )}
+
+                      <div
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-[11px] flex items-center justify-between pt-1 opacity-75"
+                      >
+                        <span>
+                          {v.writer} · {v.raag}
+                        </span>
+                        <span>Ang {v.pageNo}</span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
+          </>
+        )}
       </div>
-    </div>
+    </section>
   );
 
   return (
@@ -833,7 +1113,9 @@ function NitnemForAccount() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2 max-w-3xl">
               <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
-                Daily Gurbani Study · No Streaks or Competition
+                {locale === "pa"
+                  ? "ਸੁਤੰਤਰ ਰੋਜ਼ਾਨਾ ਗੁਰਬਾਣੀ ਅਸਥਾਨ · ਕੋਈ ਦਬਾਅ ਜਾਂ ਮੁਕਾਬਲਾ ਨਹੀਂ"
+                  : "Independent Daily Sanctuary · Non-Coercive & Source-Documented"}
               </p>
               <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
                 <CmsText
@@ -852,7 +1134,7 @@ function NitnemForAccount() {
                   slotKey="nitnem.hero.subtitle"
                   label="Nitnem Subtitle"
                   as="span"
-                  defaultText="Calm daily Gurbani reading using verified BaniDB texts, Pad Chhed and Larivaar modes, and private Workspace sync."
+                  defaultText={t("nitnem.subtitle")}
                   defaultTextPa={t("nitnem.subtitle")}
                 />
               </p>
@@ -861,15 +1143,17 @@ function NitnemForAccount() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowCollectionsPanel((v) => !v)}
-                aria-expanded={showCollectionsPanel}
+                onClick={() => setActiveSlot("personal")}
+                aria-pressed={activeSlot === "personal"}
                 style={{
-                  backgroundColor: showCollectionsPanel
-                    ? "var(--accent-primary)"
-                    : "var(--bg-surface)",
-                  color: showCollectionsPanel
-                    ? "var(--cta-text)"
-                    : "var(--text-primary)",
+                  backgroundColor:
+                    activeSlot === "personal"
+                      ? "var(--accent-primary)"
+                      : "var(--bg-surface)",
+                  color:
+                    activeSlot === "personal"
+                      ? "var(--cta-text)"
+                      : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
                 className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
@@ -892,8 +1176,7 @@ function NitnemForAccount() {
 
           {/* Resume Previous Reading Banner */}
           {prefs.last_position &&
-            (prefs.last_position.bani_id !== selectedBaniId ||
-              prefs.last_position.section_index !== safeSectionIdx) && (
+            prefs.last_position.bani_id !== selectedBaniId && (
               <div
                 style={{
                   backgroundColor: "var(--bg-surface)",
@@ -901,12 +1184,15 @@ function NitnemForAccount() {
                 }}
                 className="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
               >
-                <span>
-                  {t("nitnem.resume_banner")}:{" "}
-                  <strong>
-                    {prefs.last_position.bani_title} · Section{" "}
-                    {prefs.last_position.section_index}
-                  </strong>
+                <span className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-[#C59B27] shrink-0" />
+                  <span>
+                    {t("nitnem.resume_banner")}:{" "}
+                    <strong>
+                      {prefs.last_position.bani_title} · Section{" "}
+                      {prefs.last_position.section_index}
+                    </strong>
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -923,12 +1209,12 @@ function NitnemForAccount() {
                   }}
                   className="min-h-[38px] rounded-xl px-3.5 py-1.5 font-bold hover:brightness-105"
                 >
-                  Resume Reading
+                  {locale === "pa" ? "ਪਾਠ ਜਾਰੀ ਰੱਖੋ" : "Resume Reading"}
                 </button>
               </div>
             )}
 
-          {/* Tradition Selector + Optional Quiet Reminder */}
+          {/* Study Context Selector + Optional Quiet Reminder */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
             <div
               style={{
@@ -937,21 +1223,18 @@ function NitnemForAccount() {
               }}
               className="lg:col-span-2 rounded-2xl border p-4 space-y-2.5"
             >
-              <label
-                htmlFor="nitnem-tradition-select"
-                className="text-xs font-bold uppercase tracking-wider text-[#C59B27] block"
-              >
+              <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27] block">
                 {t("nitnem.tradition_label")}
-              </label>
+              </span>
               <div className="flex flex-wrap gap-2">
-                {NITNEM_TRADITIONS.map((tr) => {
-                  const active = prefs.tradition === tr.id;
+                {NITNEM_STUDY_MODES.map((mode) => {
+                  const active = prefs.tradition === mode.id;
                   return (
                     <button
-                      key={tr.id}
+                      key={mode.id}
                       type="button"
                       onClick={() =>
-                        void persistPrefs({ ...prefs, tradition: tr.id })
+                        void persistPrefs({ ...prefs, tradition: mode.id })
                       }
                       aria-pressed={active}
                       style={{
@@ -965,7 +1248,7 @@ function NitnemForAccount() {
                       }}
                       className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
                     >
-                      {locale === "pa" ? tr.labelPa : tr.label}
+                      {locale === "pa" ? mode.labelPa : mode.label}
                     </button>
                   );
                 })}
@@ -974,7 +1257,7 @@ function NitnemForAccount() {
                 style={{ color: "var(--theme-text-muted)" }}
                 className="text-xs leading-relaxed"
               >
-                {activeTraditionMeta.summary} {activeTraditionMeta.scholarlyNote}
+                {activeStudyModeMeta.summary} {activeStudyModeMeta.scholarlyNote}
               </p>
             </div>
 
@@ -1021,143 +1304,44 @@ function NitnemForAccount() {
                   }}
                   className="min-h-[40px] flex-1 rounded-xl border px-3 py-1.5 text-xs font-bold"
                 >
-                  {prefs.reminder_enabled ? "Reminder Enabled" : "Enable Reminder"}
+                  {prefs.reminder_enabled
+                    ? locale === "pa"
+                      ? "ਯਾਦ-ਦਹਾਨੀ ਚਾਲੂ"
+                      : "Reminder Enabled"
+                    : locale === "pa"
+                      ? "ਯਾਦ-ਦਹਾਨੀ ਲਗਾਓ"
+                      : "Enable Reminder"}
                 </button>
               </div>
               <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
                 {reminderStatus ||
-                  "Optional local reminder only requests notification permission if you enable it."}
+                  "Optional local reminder only requests browser notification permission if you enable it."}
               </p>
             </div>
           </div>
 
-          {/* Custom Personal Bani Collections Drawer */}
-          {showCollectionsPanel && (
-            <div
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="rounded-2xl border p-4 space-y-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold">{t("nitnem.custom")}</h2>
-                  <p style={{ color: "var(--theme-text-muted)" }} className="text-xs">
-                    Assemble personal morning, evening, or contemplation Bani sets saved cleanly across visits.
-                  </p>
-                </div>
-                <form onSubmit={createCollection} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={newCollectionName}
-                    onChange={(e) => setNewCollectionName(e.target.value)}
-                    placeholder="Collection name (e.g. Amritvela Focus)"
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--border-subtle)",
-                    }}
-                    className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs"
-                  />
-                  <button
-                    type="submit"
-                    style={{
-                      backgroundColor: "var(--accent-primary)",
-                      color: "var(--cta-text)",
-                    }}
-                    className="min-h-[40px] inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-bold"
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Create
-                  </button>
-                </form>
-              </div>
-
-              {prefs.custom_collections.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {prefs.custom_collections.map((col) => (
-                    <div
-                      key={col.id}
-                      style={{
-                        backgroundColor: "var(--bg-tertiary)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                      className="rounded-xl border p-3 space-y-2"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-xs">{col.name}</span>
-                        <button
-                          type="button"
-                          onClick={() => deleteCollection(col.id)}
-                          aria-label={`Delete collection ${col.name}`}
-                          className="text-xs opacity-70 hover:opacity-100"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {NITNEM_BANIS.map((b) => {
-                          const included = col.bani_ids.includes(b.baniId);
-                          return (
-                            <button
-                              key={b.baniId}
-                              type="button"
-                              onClick={() =>
-                                toggleBaniInCollection(col.id, b.baniId)
-                              }
-                              style={{
-                                backgroundColor: included
-                                  ? "var(--accent-primary)"
-                                  : "var(--bg-surface)",
-                                color: included
-                                  ? "var(--cta-text)"
-                                  : "var(--text-primary)",
-                                borderColor: "var(--border-subtle)",
-                              }}
-                              className="rounded-lg border px-2 py-1 text-[11px] font-semibold inline-flex items-center gap-1"
-                            >
-                              {included && <Check className="h-3 w-3" />}
-                              <span>{b.titleEn}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {col.bani_ids.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const firstId = col.bani_ids[0];
-                            const found =
-                              NITNEM_BANIS.find((b) => b.baniId === firstId) ||
-                              NITNEM_BANIS[0];
-                            selectBani(found, 1);
-                          }}
-                          className="text-xs font-bold text-[#C59B27] hover:underline"
-                        >
-                          Open Collection Banis →
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Morning / Evening / Night / Study Time Slots & Bani Selector */}
+          {/* 5-Tab Independent Nitnem Navigation */}
           <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
+            <div
+              role="tablist"
+              aria-label="Independent Nitnem categories"
+              className="flex flex-wrap gap-2"
+            >
               {NITNEM_TIME_SLOTS.map((slot) => {
                 const active = activeSlot === slot.id;
                 return (
                   <button
                     key={slot.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => {
                       setActiveSlot(slot.id);
-                      const first = NITNEM_BANIS.find((b) => b.slot === slot.id);
-                      if (first) selectBani(first, 1);
+                      if (slot.id !== "personal") {
+                        const first = NITNEM_BANIS.find((b) => b.slot === slot.id);
+                        if (first) selectBani(first, 1);
+                      }
                     }}
-                    aria-pressed={active}
                     style={{
                       backgroundColor: active
                         ? "var(--accent-primary)"
@@ -1175,42 +1359,221 @@ function NitnemForAccount() {
               })}
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {banisInSlot.map((bani) => {
-                const active = selectedBaniId === bani.baniId;
-                return (
-                  <button
-                    key={bani.baniId}
-                    type="button"
-                    onClick={() => selectBani(bani, 1)}
-                    aria-pressed={active}
-                    style={{
-                      backgroundColor: active
-                        ? "var(--bg-tertiary)"
-                        : "var(--bg-surface)",
-                      borderColor: active
-                        ? "var(--accent-primary)"
-                        : "var(--border-subtle)",
-                    }}
-                    className="min-h-[44px] rounded-xl border px-3.5 py-2 text-left text-xs hover:border-[#C59B27] flex items-center gap-2"
-                  >
-                    <BookOpen className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
-                    <div>
-                      <span className="font-bold block">
-                        {locale === "pa" ? bani.titlePa : bani.titleEn}
-                      </span>
-                      <span
-                        lang="pa"
-                        style={{ color: "var(--theme-text-muted)" }}
-                        className="font-gurmukhi text-[11px]"
+            <p style={{ color: "var(--theme-text-muted)" }} className="text-xs">
+              {locale === "pa" ? activeSlotMeta.subtitlePa : activeSlotMeta.subtitleEn}
+            </p>
+
+            {activeSlot === "personal" ? (
+              <div
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="rounded-2xl border p-4 sm:p-5 space-y-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-bold">{t("nitnem.custom")}</h2>
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-xs"
+                    >
+                      {locale === "pa"
+                        ? "ਆਪਣੇ ਅਧਿਐਨ ਲਈ ਨਿੱਜੀ ਬਾਣੀ ਸੰਗ੍ਰਹਿ ਬਣਾਓ।"
+                        : "Curate personal morning, evening, or extended contemplation Baani sets persisted across visits."}
+                    </p>
+                  </div>
+                  <form onSubmit={createCollection} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={newCollectionName}
+                      onChange={(e) => setNewCollectionName(e.target.value)}
+                      placeholder="Set name (e.g. Amritvela Focus)"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      style={{
+                        backgroundColor: "var(--accent-primary)",
+                        color: "var(--cta-text)",
+                      }}
+                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl px-3.5 py-1.5 text-xs font-bold"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> Create
+                    </button>
+                  </form>
+                </div>
+
+                {prefs.custom_collections.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {prefs.custom_collections.map((col) => (
+                      <div
+                        key={col.id}
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                        }}
+                        className="rounded-xl border p-3 space-y-2"
                       >
-                        {locale === "pa" ? bani.titleEn : bani.titlePa}
-                      </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-xs">{col.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => deleteCollection(col.id)}
+                            aria-label={`Delete collection ${col.name}`}
+                            className="text-xs opacity-70 hover:opacity-100"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {NITNEM_BANIS.map((b) => {
+                            const included = col.bani_ids.includes(b.baniId);
+                            return (
+                              <button
+                                key={b.baniId}
+                                type="button"
+                                onClick={() => toggleBaniInCollection(col.id, b.baniId)}
+                                style={{
+                                  backgroundColor: included
+                                    ? "var(--accent-primary)"
+                                    : "var(--bg-surface)",
+                                  color: included
+                                    ? "var(--cta-text)"
+                                    : "var(--text-primary)",
+                                  borderColor: "var(--border-subtle)",
+                                }}
+                                className="rounded-lg border px-2 py-1 text-[11px] font-semibold inline-flex items-center gap-1"
+                              >
+                                {included && <Check className="h-3 w-3" />}
+                                <span>{b.titleEn}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {col.bani_ids.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const firstId = col.bani_ids[0];
+                              const found =
+                                NITNEM_BANIS.find((b) => b.baniId === firstId) ||
+                                NITNEM_BANIS[0];
+                              selectBani(found, 1, true);
+                            }}
+                            className="text-xs font-bold text-[#C59B27] hover:underline"
+                          >
+                            Focus First Baani in Set →
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ color: "var(--theme-text-muted)" }} className="text-xs">
+                    No personal Baani sets yet. Add one above to customize your daily rhythm.
+                  </p>
+                )}
+
+                {/* Reading History List */}
+                <div
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  className="border-t pt-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+                      <History className="h-3.5 w-3.5" />
+                      {locale === "pa" ? "ਹਾਲੀਆ ਪਾਠ ਇਤਿਹਾਸ" : "Recent Reading History"}
+                    </h3>
+                    {(prefs.reading_history?.length || 0) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void persistPrefs({ ...prefs, reading_history: [] }, false)
+                        }
+                        className="text-[11px] font-semibold opacity-75 hover:opacity-100"
+                      >
+                        Clear History
+                      </button>
+                    )}
+                  </div>
+                  {(prefs.reading_history?.length || 0) > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {(prefs.reading_history || []).map((item) => {
+                        const meta = NITNEM_BANIS.find(
+                          (b) => b.baniId === item.bani_id
+                        );
+                        return (
+                          <button
+                            key={item.bani_id}
+                            type="button"
+                            onClick={() => {
+                              if (meta) selectBani(meta, item.section_index, true);
+                            }}
+                            style={{
+                              backgroundColor: "var(--bg-tertiary)",
+                              borderColor: "var(--border-subtle)",
+                            }}
+                            className="min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                          >
+                            {meta
+                              ? locale === "pa"
+                                ? meta.titlePa
+                                : meta.titleEn
+                              : item.bani_title}
+                          </button>
+                        );
+                      })}
                     </div>
-                  </button>
-                );
-              })}
-            </div>
+                  ) : (
+                    <p style={{ color: "var(--theme-text-muted)" }} className="text-xs">
+                      Baani selections you visit appear here automatically for quick return.
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {banisInSlot.map((bani) => {
+                  const active = selectedBaniId === bani.baniId;
+                  return (
+                    <button
+                      key={bani.baniId}
+                      type="button"
+                      onClick={() => selectBani(bani, 1)}
+                      aria-pressed={active}
+                      style={{
+                        backgroundColor: active
+                          ? "var(--bg-tertiary)"
+                          : "var(--bg-surface)",
+                        borderColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--border-subtle)",
+                      }}
+                      className="min-h-[44px] rounded-xl border px-3.5 py-2 text-left text-xs hover:border-[#C59B27] flex items-center gap-2"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                      <div>
+                        <span className="font-bold block">
+                          {locale === "pa" ? bani.titlePa : bani.titleEn}
+                        </span>
+                        <span
+                          lang="pa"
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="font-gurmukhi text-[11px]"
+                        >
+                          {locale === "pa" ? bani.titleEn : bani.titlePa}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </CmsSection>
 
