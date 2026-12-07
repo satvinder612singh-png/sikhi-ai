@@ -484,6 +484,17 @@ export function WelcomingSanctuaryStrip() {
               <span>{t("home.cta_dictionary")}</span>
             </Link>
             <Link
+              href="/circles"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+            >
+              <Compass className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span>{t("home.cta_circles")}</span>
+            </Link>
+            <Link
               href="/history"
               style={{
                 backgroundColor: "var(--bg-tertiary)",

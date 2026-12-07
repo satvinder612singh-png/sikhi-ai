@@ -16,6 +16,7 @@ export const EN_DICTIONARY = {
   "nav.granths_sub": "Sri Guru Granth Sahib Ji & Raag Kirtan",
   "nav.nitnem": "Nitnem Sanctuary",
   "nav.dictionary": "Gurbani Dictionary",
+  "nav.circles": "Study Circles",
   "nav.matriarchs": "Sikh Women",
   "nav.matriarchs_sub": "Matriarchs & Kaur Heritage",
   "nav.games": "Games",
@@ -86,6 +87,7 @@ export const EN_DICTIONARY = {
   "home.cta_nitnem": "Nitnem Sanctuary",
   "home.cta_gurmukhi": "Gurmukhi Academy",
   "home.cta_dictionary": "Gurbani Dictionary",
+  "home.cta_circles": "Study Circles",
   "home.cta_history": "History Timeline",
   "home.cta_exhibitions": "Exhibitions",
   "home.personalise": "Personalise Home",
@@ -127,6 +129,12 @@ export const EN_DICTIONARY = {
   "dictionary.contextual_meaning": "Contextual Meaning in Gurbani",
   "dictionary.grammar_note": "Grammatical Form",
   "dictionary.occurrences": "Related Gurbani Occurrences",
+
+  // Sangat Study Circles
+  "circles.title": "Sangat Study Circles",
+  "circles.subtitle":
+    "Join or host moderated study circles for Gurbani, Sikh history, Gurmukhi learning, academic research, university societies, and Raag Kirtan.",
+  "circles.create": "Create Study Circle",
 } as const;
 
 export type TranslationKey = keyof typeof EN_DICTIONARY;

@@ -16,6 +16,7 @@ export const PA_DICTIONARY: Partial<Record<TranslationKey, string>> = {
   "nav.granths_sub": "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ ਅਤੇ ਰਾਗ ਕੀਰਤਨ",
   "nav.nitnem": "ਨਿਤਨੇਮ ਅਸਥਾਨ",
   "nav.dictionary": "ਗੁਰਬਾਣੀ ਕੋਸ਼",
+  "nav.circles": "ਅਧਿਐਨ ਸਮੂਹ",
   "nav.matriarchs": "ਸਿੱਖ ਬੀਬੀਆਂ",
   "nav.matriarchs_sub": "ਇਤਿਹਾਸਕ ਬੀਬੀਆਂ ਅਤੇ ਵਿਰਾਸਤ",
   "nav.games": "ਖੇਡਾਂ",
@@ -86,6 +87,7 @@ export const PA_DICTIONARY: Partial<Record<TranslationKey, string>> = {
   "home.cta_nitnem": "ਨਿਤਨੇਮ ਅਸਥਾਨ",
   "home.cta_gurmukhi": "ਗੁਰਮੁਖੀ ਅਕੈਡਮੀ",
   "home.cta_dictionary": "ਗੁਰਬਾਣੀ ਕੋਸ਼",
+  "home.cta_circles": "ਅਧਿਐਨ ਸਮੂਹ",
   "home.cta_history": "ਇਤਿਹਾਸ ਸਮਾਂ-ਰੇਖਾ",
   "home.cta_exhibitions": "ਵਿਰਾਸਤੀ ਪ੍ਰਦਰਸ਼ਨੀਆਂ",
   "home.personalise": "ਮੁੱਖ ਪੰਨਾ ਸਜਾਓ",
@@ -127,6 +129,12 @@ export const PA_DICTIONARY: Partial<Record<TranslationKey, string>> = {
   "dictionary.contextual_meaning": "ਗੁਰਬਾਣੀ ਪ੍ਰਸੰਗਿਕ ਅਰਥ",
   "dictionary.grammar_note": "ਵਿਆਕਰਣਕ ਰੂਪ",
   "dictionary.occurrences": "ਸੰਬੰਧਿਤ ਗੁਰਬਾਣੀ ਪ੍ਰਮਾਣ",
+
+  // Sangat Study Circles
+  "circles.title": "ਸੰਗਤ ਅਧਿਐਨ ਸਮੂਹ",
+  "circles.subtitle":
+    "ਗੁਰਬਾਣੀ, ਸਿੱਖ ਇਤਿਹਾਸ, ਗੁਰਮੁਖੀ, ਅਕਾਦਮਿਕ ਖੋਜ, ਯੂਨੀਵਰਸਿਟੀ ਸੁਸਾਇਟੀਆਂ ਅਤੇ ਰਾਗ ਕੀਰਤਨ ਲਈ ਸੁਰੱਖਿਅਤ ਅਧਿਐਨ ਸਮੂਹ।",
+  "circles.create": "ਨਵਾਂ ਸਮੂਹ ਬਣਾਓ",
 };
 
 /**
