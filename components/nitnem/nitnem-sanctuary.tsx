@@ -29,7 +29,7 @@ import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import { useAuth } from "@/components/auth-provider";
 import { useLocale } from "@/components/locale-provider";
 import { useKirtanPlayerOptional } from "@/components/kirtan-player";
-import { getFreshAuthHeaders } from "@/lib/admin-command";
+import { getFirebaseAuth } from "@/lib/firebase/client";
 import {
   NITNEM_BANIS,
   NITNEM_STUDY_MODES,
@@ -47,6 +47,7 @@ import {
 import { WordExplorerDrawer } from "@/components/dictionary/word-explorer-drawer";
 
 const NITNEM_STORAGE_KEY = "learnsikhi_nitnem_guest_v3";
+const PREVIOUS_GUEST_STORAGE_KEY = "learnsikhi_nitnem_guest_v2";
 
 interface NormalizedVerse {
   verseId: number;
@@ -104,7 +105,8 @@ const DEFAULT_PREFS: WorkspaceNitnemPrefs = {
 function readLocalNitnemPrefs(): WorkspaceNitnemPrefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
-    const raw = window.localStorage.getItem(NITNEM_STORAGE_KEY);
+    const raw = window.localStorage.getItem(NITNEM_STORAGE_KEY) ??
+      window.localStorage.getItem(PREVIOUS_GUEST_STORAGE_KEY);
     if (!raw) return DEFAULT_PREFS;
     return sanitizeNitnemPrefs(JSON.parse(raw), DEFAULT_PREFS);
   } catch {
@@ -120,7 +122,7 @@ export function NitnemSanctuary({
   const { user, authReady } = useAuth();
   return (
     <NitnemForAccount
-      key={authReady ? user?.id || "guest" : "loading"}
+      key={JSON.stringify([authReady, user?.id])}
       inlineGurbaniPermitted={inlineGurbaniPermitted}
     />
   );
@@ -178,10 +180,14 @@ function NitnemForAccount({
         }
       } else {
         try {
-          const headers = await getFreshAuthHeaders();
+          const account = getFirebaseAuth()?.currentUser;
+          if (account?.uid !== user.id) return;
+          const token = await account.getIdToken();
+          if (!token || getFirebaseAuth()?.currentUser?.uid !== user.id) return;
           const res = await fetch("/api/workspace", {
             method: "PATCH",
-            headers: { ...headers, "Content-Type": "application/json" },
+            credentials: "omit",
+            headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
             body: JSON.stringify({ nitnem_prefs: next }),
           });
           if (res.ok && showMessage) {
@@ -193,7 +199,7 @@ function NitnemForAccount({
           // fallback cleanly
         }
       }
-      if (showMessage) {
+      if (showMessage && !user?.id) {
         setSyncNotice(t("status.saved_guest"));
         window.setTimeout(() => setSyncNotice(null), 2200);
       }
@@ -216,9 +222,13 @@ function NitnemForAccount({
     let active = true;
     void (async () => {
       try {
-        const headers = await getFreshAuthHeaders();
+        const account = getFirebaseAuth()?.currentUser;
+        if (account?.uid !== user.id) return;
+        const token = await account.getIdToken();
+        if (!active || !token || getFirebaseAuth()?.currentUser?.uid !== user.id) return;
         const res = await fetch("/api/workspace", {
-          headers,
+          credentials: "omit",
+          headers: { Authorization: "Bearer " + token },
           cache: "no-store",
           signal: controller.signal,
         });
@@ -381,13 +391,13 @@ function NitnemForAccount({
     const kws = activeBaniMeta.keywords;
     return list
       .filter((tr) => {
-        const hay = `${tr.title} ${tr.raagName || ""} ${tr.shabadTitle || ""}`.toLowerCase();
-        return kws.some((k) => hay.includes(k.toLowerCase()));
+        const title = [tr.title, tr.shabadTitle || ""].map(value => " " + value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ");
+        return kws.some(keyword => title.some(value => value.includes(" " + keyword + " ")));
       })
       .slice(0, 4);
   }, [drivePlayer?.tracks, activeBaniMeta.keywords]);
 
-  const primaryAudioTrack = matchingAudioTracks[0] || drivePlayer?.tracks?.[0] || null;
+  const primaryAudioTrack = matchingAudioTracks[0] || null;
   const isMatchedTrackPlaying = Boolean(
     primaryAudioTrack &&
       drivePlayer?.activeTrack?.id === primaryAudioTrack.id &&
@@ -584,11 +594,7 @@ function NitnemForAccount({
                 ) : (
                   <>
                     <Play className="h-3.5 w-3.5 text-[#C59B27]" />
-                    <span>
-                      {matchingAudioTracks.length > 0
-                        ? "Play Matching Kirtan"
-                        : "Play Kirtan Track"}
-                    </span>
+                    <span>Play Matching Kirtan</span>
                   </>
                 )}
               </button>
@@ -867,7 +873,7 @@ function NitnemForAccount({
                 className="text-xs leading-relaxed"
               >
                 {drivePlayer.tracks.length > 0
-                  ? `${drivePlayer.tracks.length} Sanctuary recordings available in the Kirtan player above or via /granths.`
+                  ? "No recording of this composition is listed. Browse the Kirtan Library for other recordings."
                   : drivePlayer.tracksError ||
                     "No Sanctuary Kirtan recordings are loaded in this session yet; visit Audio Sanctuary when live Kirtan tracks are published."}
               </p>

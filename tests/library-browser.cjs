@@ -110,6 +110,10 @@ async function run() {
 
     async function signIn(label) {
       await go("/login");
+      await page.waitForFunction(() => {
+        const form = document.querySelector('input[type="email"]')?.closest("form");
+        return form && Object.keys(form).some(key => key.startsWith("__reactProps$"));
+      });
       await page.locator("input[type=email]").fill(label + "@reader-test.example");
       await page.locator("input[type=password]").fill("Emulator-fixture-only-42");
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -218,6 +222,7 @@ async function run() {
       assert.match(await page.locator("#gurmukhi-transcription-editor").inputValue(), /[\u0a00-\u0a7f]/);
       assert.ok(ocrRequests.every(url => url.startsWith(base + "/ocr/v1/")));
       assert.ok(ocrRequests.some(url => url.endsWith("/tesseract.min.js")));
+      assert.ok(!consoleErrors.some(message => /hydrat|#418/i.test(message)), JSON.stringify(consoleErrors));
       console.log("Punjabi OCR stayed lazy and browser-local, produced unverified Gurmukhi:", JSON.stringify({ files: ocrRequests.map(url => url.split("/").at(-1)), consoleErrors }));
     });
   } finally {

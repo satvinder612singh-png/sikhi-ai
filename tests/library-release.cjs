@@ -38,10 +38,43 @@ async function run() {
   const a = await account("reader-a", "member");
   const b = await account("reader-b", "member");
   const scholar = await account("scholar", "scholar");
+  const founder = await account("founder", "member");
   const unverifiedScholar = await account("unverified-scholar", "scholar", false);
   const moderator = await account("moderator", "sevadar");
   const unverifiedModerator = await account("unverified-moderator", "sevadar", false);
   const delegated = await account("delegated-reviewer-fixture", "sevadar");
+
+  const sourceRoute = "/api/approved-sources";
+  const source = { name: "Independent fixture", url: "https://scholar-fixture.example.org/reference" };
+  expect(await request(null, "POST", sourceRoute, source), 401);
+  for (const actor of [a, scholar, moderator, unverifiedModerator, delegated]) {
+    expect(await request(actor, "POST", sourceRoute, source), 403);
+    expect(await request(actor, "DELETE", sourceRoute + "?domain=scholar-fixture.example.org"), 403);
+  }
+  expect(await request(founder, "POST", sourceRoute, { ...source, url: "http://scholar-fixture.example.org" }), 400);
+  expect(await request(founder, "POST", sourceRoute, { ...source, url: "https://127.0.0.1" }), 400);
+  expect(await request(founder, "POST", sourceRoute, { ...source, url: "https://reader.sgpc.net." }), 400);
+  expect(await request(founder, "POST", sourceRoute, { ...source, rss_url: "https://sgpc.org/feed" }), 400);
+  const approved = expect(await request(founder, "POST", sourceRoute, source), 201).source;
+  await db.collection("approved_sources").doc("institutional-fixture").set({
+    id: "institutional-fixture", is_active: true, name: "Institutional fixture",
+    domain: "scholar-fixture.example.net", url: "https://archive.sgpc.org", created_at: new Date().toISOString(),
+  });
+  const list = expect(await request(null, "GET", sourceRoute), 200).sources;
+  assert.ok(list.some(entry => entry.id === approved.id));
+  assert.ok(!list.some(entry => entry.name === "Institutional fixture"));
+  await db.collection("profiles").doc(founder.uid).update({ is_banned: true });
+  expect(await request(founder, "DELETE", sourceRoute + "?id=" + approved.id), 403);
+  await db.collection("profiles").doc(founder.uid).update({ is_banned: false });
+  expect(await request(founder, "DELETE", sourceRoute + "?id=" + approved.id), 200);
+  assert.ok(!expect(await request(null, "GET", sourceRoute), 200).sources.some(entry => entry.id === approved.id));
+  const prefs = { tradition: "comparative", custom_collections: [{ id: "fixture-nitnem", name: "A-only collection", bani_ids: [2, 90] }] };
+  expect(await request(a, "PATCH", "/api/workspace", { nitnem_prefs: prefs }), 200);
+  assert.equal(expect(await request(a, "GET", "/api/workspace"), 200).workspace.nitnem_prefs.custom_collections[0].name, "A-only collection");
+  assert.ok(!expect(await request(b, "GET", "/api/workspace"), 200).workspace.nitnem_prefs?.custom_collections?.length);
+  expect(await request(null, "GET", "/api/workspace"), 401);
+  console.log("Founder-only scholarly source management, validation, institutional exclusion and Nitnem workspace privacy passed.");
+
   const route = "/api/library/import";
   const fixture = {
     title_english: "Review fixture manuscript", author: "Fixture author", summary: "A synthetic rights review work.",

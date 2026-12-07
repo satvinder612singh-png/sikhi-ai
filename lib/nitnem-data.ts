@@ -76,15 +76,10 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Guru Granth Sahib Ji · Ang 1–8",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਅੰਗ ੧–੮",
     historicalVariationsEn:
-      "Opens Sri Guru Granth Sahib Ji identically across Kartarpur (1604) and Damdama (1706) recensions (Mool Mantar, 38 Pauris, and concluding Salok 'Pavan Guru Pani Pita'). Recited universally at Amritvela.",
+      "Opens Sri Guru Granth Sahib Ji, with the Mool Mantar, 38 Pauris and a concluding Salok. Japji Sahib is widely read at Amritvela.",
     historicalVariationsPa:
-      "ਕਰਤਾਰਪੁਰੀ (੧੬੦੪) ਅਤੇ ਦਮਦਮੀ (੧੭੦੬) ਬੀੜਾਂ ਵਿੱਚ ਇਕਸਾਰ ਰੂਪ ਵਿੱਚ ਦਰਜ (ਮੂਲ ਮੰਤਰ, ੩੮ ਪਉੜੀਆਂ ਅਤੇ ਅੰਤਿਮ ਸਲੋਕ)।",
+      "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ ਦੇ ਆਰੰਭ ਵਿੱਚ ਮੂਲ ਮੰਤਰ, ੩੮ ਪਉੜੀਆਂ ਅਤੇ ਅੰਤਿਮ ਸਲੋਕ ਸਮੇਤ ਦਰਜ ਹੈ।",
     permittedSources: [
-      {
-        label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/japji-sahib",
-        note: "Full Gurmukhi, transliteration & English translation",
-      },
       {
         label: "SriGranth Ang 1 (SGGS)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=1",
@@ -96,7 +91,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Line-by-line Unicode Gurmukhi & teeka",
       },
     ],
-    keywords: ["japji", "mool mantar", "amritvela"],
+    keywords: ["japji sahib", "japujee saahib"],
   },
   {
     baniId: 4,
@@ -108,13 +103,13 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Dasam Granth Sahib · Verses 1–199",
     sourceRefPa: "ਸ੍ਰੀ ਦਸਮ ਗ੍ਰੰਥ ਸਾਹਿਬ · ਛੰਦ ੧–੧੯੯",
     historicalVariationsEn:
-      "199 Chhands in diverse Sanskrit-Persian-Braj meters praising Nirankar's attributes. Consistent across 18th-century Anandpur and Patna manuscripts (such as the Bhai Mani Singh and Motibagh Birs).",
+      "199 Chhands in diverse Sanskrit-Persian-Braj meters praising Nirankar's attributes. For manuscript comparisons, cite the particular copy used.",
     historicalVariationsPa:
-      "੧੯੯ ਛੰਦਾਂ ਦੀ ਰਚਨਾ; ਭਾਈ ਮਨੀ ਸਿੰਘ ਅਤੇ ਮੋਤੀਬਾਗ਼ ਸਮੇਤ ਪੁਰਾਤਨ ਦਸਮ ਗ੍ਰੰਥ ਬੀੜਾਂ ਵਿੱਚ ਮਿਲਦੀ ਹੈ।",
+      "੧੯੯ ਛੰਦਾਂ ਦੀ ਰਚਨਾ। ਹੱਥ-ਲਿਖਤ ਬੀੜਾਂ ਦੀ ਤੁਲਨਾ ਕਰਦਿਆਂ ਵਰਤੀ ਗਈ ਬੀੜ ਦਾ ਹਵਾਲਾ ਦਿਓ।",
     permittedSources: [
       {
         label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/jaap-sahib",
+        url: "https://www.sikhitothemax.org/sundar-gutka/jaap-saahib",
         note: "Gurmukhi text & bilingual meanings",
       },
       {
@@ -123,7 +118,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Annotated multi-script Baani view",
       },
     ],
-    keywords: ["jaap", "chhappai", "dasam"],
+    keywords: ["jaap sahib", "jaap saahib"],
   },
   {
     baniId: 6,
@@ -140,17 +135,12 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
       "ਅਕਾਲ ਉਸਤਤਿ ਦੇ ੧੦ ਸਵੱਯੇ; ਕੁਝ ਨਿਹੰਗ ਅਤੇ ਹਜ਼ੂਰ ਸਾਹਿਬ ਗੁਟਕਿਆਂ ਵਿੱਚ 'ਦੀਨਨ ਕੀ ਪ੍ਰਿਤਪਾਲ ਕਰੇ' ਸਵੱਯੇ ਵੀ ਨਾਲ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ।",
     permittedSources: [
       {
-        label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/tav-prasad-savaiye",
-        note: "Ten Savaiye with English translation",
-      },
-      {
         label: "SearchGurbani Baani Reader",
         url: "https://www.searchgurbani.com/baanis/tvai-prasadh-savaiye",
         note: "Full text & Punjabi commentary",
       },
     ],
-    keywords: ["savaiye", "tav prasad"],
+    keywords: ["tav prasad savaiye", "tvai prasadh savaiye"],
   },
   {
     baniId: 9,
@@ -167,17 +157,12 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
       "ਵੱਖ-ਵੱਖ ਪਰੰਪਰਾਵਾਂ ਵਿੱਚ ੨੫, ੨੭/੨੯, ਜਾਂ ਅੜਿੱਲ ਸਮੇਤ ਪੂਰਨ ਛੰਦਾਂ ਤੱਕ ਪਾਠ ਪ੍ਰਚਲਿਤ ਹੈ; ਕੋਈ ਇੱਕ ਮਾਤਰਾ ਸਰਬ-ਸੰਮਤੀ ਨਾਲ ਲਾਜ਼ਮੀ ਨਹੀਂ ਮੰਨੀ ਗਈ।",
     permittedSources: [
       {
-        label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/chaupai-sahib",
-        note: "Standard Gurmukhi & translation view",
-      },
-      {
         label: "SearchGurbani Baani Reader",
         url: "https://www.searchgurbani.com/baanis/chaupai-sahib",
         note: "Full verse display & meanings",
       },
     ],
-    keywords: ["chaupai", "hamri karo haath dai rachha"],
+    keywords: ["chaupai sahib", "benti chaupai"],
   },
   {
     baniId: 10,
@@ -194,11 +179,6 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
       "ਗੁਰੂ ਅਮਰਦਾਸ ਜੀ ਰਚਿਤ ੪੦ ਪਉੜੀਆਂ (ਅੰਗ ੯੧੭–੯੨੨); ਨਿਤਨੇਮ ਵਿੱਚ ਪੂਰੀਆਂ ੪੦ ਪਉੜੀਆਂ ਅਤੇ ਸਮਾਪਤੀ ਸਮੇਂ ੬ ਪਉੜੀਆਂ ਦਾ ਪ੍ਰਚਲਨ ਮਿਲਦਾ ਹੈ।",
     permittedSources: [
       {
-        label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/anand-sahib",
-        note: "All 40 Pauris with translation",
-      },
-      {
         label: "SriGranth Ang 917 (SGGS)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=917",
         note: "Original SGGS Ramkali Anand Ang",
@@ -209,7 +189,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Complete Ramkali Ki Baani reader",
       },
     ],
-    keywords: ["anand", "ramkali", "bliss"],
+    keywords: ["anand sahib", "anaand sahib"],
   },
 
   // 2. Evening Nitnem
@@ -230,11 +210,6 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
       "ਕਰਤਾਰਪੁਰ ਕਾਲ ਦੇ ਸੋਦਰੁ-ਰਹਰਾਸਿ ੯ ਸ਼ਬਦਾਂ (ਅੰਗ ੮–੧੨) ਤੋਂ ਵਿਕਸਿਤ; ਚੌਪਈ, ਮੁੰਦਾਵਣੀ ਅਤੇ ਛੰਦਾਂ ਦੇ ਜੋੜਾਂ ਬਾਰੇ ਪੁਰਾਤਨ ਗੁਟਕਿਆਂ ਤੇ ਸੰਪਰਦਾਵਾਂ ਵਿੱਚ ਭਿੰਨਤਾਵਾਂ ਦਰਜ ਹਨ।",
     permittedSources: [
       {
-        label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/rehras-sahib",
-        note: "Full evening Sandhya anthology",
-      },
-      {
         label: "SriGranth Ang 8 (Sodar)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=8",
         note: "Canonical SGGS Sodar opening",
@@ -245,7 +220,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Verse-by-verse Gurmukhi & English",
       },
     ],
-    keywords: ["rehras", "so dar", "evening"],
+    keywords: ["rehras sahib", "rehraas sahib"],
   },
 
   // 3. Night Nitnem
@@ -259,15 +234,10 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Guru Granth Sahib Ji · Ang 12–13",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਅੰਗ ੧੨–੧੩",
     historicalVariationsEn:
-      "Five canonical Shabads placed consecutively on Ang 12–13 of Sri Guru Granth Sahib Ji in Raag Gauri Deepaki, Asa, Dhanasari, and Gauri Purbi. Uniform across historical manuscripts; some traditional lineages precede it with Rakhiya De Shabad.",
+      "Five canonical Shabads placed consecutively on Ang 12–13 of Sri Guru Granth Sahib Ji in Raag Gauri Deepaki, Asa, Dhanasari, and Gauri Purbi. Some practices precede the composition with Rakhiya De Shabad.",
     historicalVariationsPa:
       "ਅੰਗ ੧੨–੧੩ ਉੱਤੇ ਦਰਜ ਪੰਜ ਸ਼ਬਦ (ਰਾਗ ਗਉੜੀ ਦੀਪਕੀ, ਆਸਾ, ਧਨਾਸਰੀ, ਗਉੜੀ ਪੂਰਬੀ); ਕੁਝ ਪਰੰਪਰਾਵਾਂ ਵਿੱਚ ਇਸ ਤੋਂ ਪਹਿਲਾਂ ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ ਵੀ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ।",
     permittedSources: [
-      {
-        label: "SikhiToTheMax Sundar Gutka",
-        url: "https://www.sikhitothemax.org/sundar-gutka/sohila-sahib",
-        note: "Complete 5-Shabad night Baani",
-      },
       {
         label: "SriGranth Ang 12 (SGGS)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=12",
@@ -279,7 +249,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Gurmukhi, transliteration & meaning",
       },
     ],
-    keywords: ["sohila", "kirtan sohila", "night"],
+    keywords: ["sohila sahib", "kirtan sohila"],
   },
 
   // 4. Extended Daily Baanis
@@ -293,15 +263,10 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Guru Granth Sahib Ji · Raag Asa, Ang 462–475",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਆਸਾ, ਅੰਗ ੪੬੨–੪੭੫",
     historicalVariationsEn:
-      "24 Pauris with accompanying Saloks by Guru Nanak Dev Ji and Guru Angad Dev Ji sung before dawn at Sri Harmandir Sahib and Gurdwaras since Guru Arjan Dev Ji's era, traditionally accompanied in kirtan by Guru Ram Das Ji's 24 Chhants in Raag Asa.",
+      "24 Pauris with accompanying Saloks by Guru Nanak Dev Ji and Guru Angad Dev Ji. In traditional morning kirtan, the Vaar may be sung with Raag Asa Chhants of Guru Ram Das Ji.",
     historicalVariationsPa:
-      "੨੪ ਪਉੜੀਆਂ ਅਤੇ ੫੯ ਸਲੋਕ (ਅੰਗ ੪੬੨–੪੭੫); ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਦੇ ਸਮੇਂ ਤੋਂ ਪ੍ਰਭਾਤ ਕੀਰਤਨ ਵਿੱਚ ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ ਦੇ ੨੪ ਛੰਤਾਂ ਸਮੇਤ ਗਾਉਣ ਦੀ ਮਰਯਾਦਾ ਰਹੀ ਹੈ।",
+      "੨੪ ਪਉੜੀਆਂ ਅਤੇ ਨਾਲ ਦਰਜ ਸਲੋਕ (ਅੰਗ ੪੬੨–੪੭੫)। ਪ੍ਰਭਾਤੀ ਕੀਰਤਨ ਵਿੱਚ ਇਸ ਵਾਰ ਦੇ ਨਾਲ ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ ਦੇ ਰਾਗ ਆਸਾ ਦੇ ਛੰਤ ਵੀ ਗਾਏ ਜਾਂਦੇ ਹਨ।",
     permittedSources: [
-      {
-        label: "SikhiToTheMax Asa Di Vaar",
-        url: "https://www.sikhitothemax.org/sundar-gutka/asa-ki-vaar",
-        note: "Complete 24-Pauri Asa Di Vaar",
-      },
       {
         label: "SriGranth Ang 462 (SGGS)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=462",
@@ -313,7 +278,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Bilingual Gurmukhi & English study",
       },
     ],
-    keywords: ["asa", "asa di vaar", "bhagat"],
+    keywords: ["asa di vaar", "asa ki vaar", "aasaa dhee vaar"],
   },
   {
     baniId: 3,
@@ -330,17 +295,12 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
       "ਛੇ ਵੈਰਾਗਮਈ ਸ਼ਬਦ ('ਮੇਰਾ ਮਨੁ ਲੋਚੈ ਗੁਰ ਦਰਸਨ ਤਾਈ' ਸਮੇਤ) ਜੋ ਪ੍ਰੇਮ-ਭਗਤੀ ਦੇ ਰੋਜ਼ਾਨਾ ਪਾਠ ਵਜੋਂ ਪ੍ਰਸਿੱਧ ਹਨ।",
     permittedSources: [
       {
-        label: "SikhiToTheMax Shabad Hazare",
-        url: "https://www.sikhitothemax.org/sundar-gutka/shabad-hazare",
-        note: "Full 6 Shabads with meanings",
-      },
-      {
         label: "SearchGurbani Shabad Hazare",
         url: "https://www.searchgurbani.com/baanis/shabad-hazare",
         note: "Annotated multi-translation view",
       },
     ],
-    keywords: ["shabad hazare", "mera man lochai"],
+    keywords: ["shabad hazare", "shabad hazaare"],
   },
   {
     baniId: 31,
@@ -352,15 +312,10 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Guru Granth Sahib Ji · Raag Gauri, Ang 262–296",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਗਉੜੀ, ਅੰਗ ੨੬੨–੨੯੬",
     historicalVariationsEn:
-      "24 Ashtpadis (each preceded by a Salok) composed at Ramsar Sarovar, Amritsar in Raag Gauri. Uniformly preserved across canonical SGGS manuscripts.",
+      "24 Ashtpadis, each preceded by a Salok, in Raag Gauri. Sikh tradition associates the composition with Ramsar Sarovar in Amritsar.",
     historicalVariationsPa:
       "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਵੱਲੋਂ ਰਾਮਸਰ ਸਰੋਵਰ, ਅੰਮ੍ਰਿਤਸਰ ਵਿਖੇ ਰਾਗ ਗਉੜੀ ਵਿੱਚ ਉਚਾਰਿਤ ੨੪ ਅਸ਼ਟਪਦੀਆਂ ਅਤੇ ਸਲੋਕ।",
     permittedSources: [
-      {
-        label: "SikhiToTheMax Sukhmani Sahib",
-        url: "https://www.sikhitothemax.org/sundar-gutka/sukhmani-sahib",
-        note: "All 24 Ashtpadis with teeka",
-      },
       {
         label: "SriGranth Ang 262 (SGGS)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=262",
@@ -372,7 +327,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Ashtpadi study reader",
       },
     ],
-    keywords: ["sukhmani", "ashtpadi", "gauri"],
+    keywords: ["sukhmani sahib", "sukhamanee saahib"],
   },
   {
     baniId: 36,
@@ -389,17 +344,12 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
       "ਨਾਮ ਸਿਮਰਨ ਅਤੇ ਆਤਮਿਕ ਅਰੋਗਤਾ ਨਾਲ ਸੰਬੰਧਿਤ ਗੁਰਬਾਣੀ ਸ਼ਬਦਾਂ ਦਾ ਗੁਟਕਾ ਸੰਗ੍ਰਹਿ; ਵੱਖ-ਵੱਖ ਗੁਟਕਿਆਂ ਵਿੱਚ ਸ਼ਬਦ-ਕ੍ਰਮ ਵਿੱਚ ਹਲਕੇ ਭੇਦ ਮਿਲਦੇ ਹਨ।",
     permittedSources: [
       {
-        label: "SikhiToTheMax Dukh Bhanjani",
-        url: "https://www.sikhitothemax.org/sundar-gutka/dukh-bhanjani-sahib",
-        note: "Complete anthology with translation",
-      },
-      {
         label: "SearchGurbani Dukh Bhanjani",
         url: "https://www.searchgurbani.com/baanis/dukh-bhanjani-sahib",
         note: "Gurmukhi & English study view",
       },
     ],
-    keywords: ["dukh bhanjani"],
+    keywords: ["dukh bhanjani sahib"],
   },
   {
     baniId: 30,
@@ -411,22 +361,17 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Guru Granth Sahib Ji · Ang 1426–1429",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਅੰਗ ੧੪੨੬–੧੪੨੯",
     historicalVariationsEn:
-      "57 concluding Saloks (coupled with Guru Arjan Dev Ji's Salok 'Dora/Mundavani' placement context on Ang 1429) added to the Damdama Sahib recension of Sri Guru Granth Sahib Ji in 1706 CE.",
+      "57 Saloks by Guru Tegh Bahadur Ji, near the close of Sri Guru Granth Sahib Ji. Mundavani follows in the printed sequence.",
     historicalVariationsPa:
-      "੧੭੦੬ ਈ. ਵਿੱਚ ਦਮਦਮਾ ਸਾਹਿਬ ਬੀੜ ਵਿੱਚ ਦਰਜ ੫੭ ਸਲੋਕ (ਅੰਗ ੧੪੨੬–੧੪੨੯), ਅਕਾਲ ਅਧੀਨ ਨਿਰਭੈ ਜੀਵਨ-ਦਰਸ਼ਨ।",
+      "ਗੁਰੂ ਤੇਗ਼ ਬਹਾਦਰ ਜੀ ਦੇ ੫੭ ਸਲੋਕ (ਅੰਗ ੧੪੨੬–੧੪੨੯)। ਛਾਪੇ ਵਾਲੇ ਸਰੂਪ ਵਿੱਚ ਇਸ ਤੋਂ ਬਾਅਦ ਮੁੰਦਾਵਣੀ ਆਉਂਦੀ ਹੈ।",
     permittedSources: [
-      {
-        label: "SikhiToTheMax Salok Mahalla 9",
-        url: "https://www.sikhitothemax.org/sundar-gutka/salok-mahalla-9",
-        note: "All 57 Saloks with translation",
-      },
       {
         label: "SriGranth Ang 1426 (SGGS)",
         url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=1426",
         note: "Original SGGS closing Salok Ang",
       },
     ],
-    keywords: ["salok", "mahalla 9", "tegh bahadur", "bhog"],
+    keywords: ["salok mahalla 9", "salok mahalaa 9", "salok mehl 9"],
   },
 ];
 

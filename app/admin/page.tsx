@@ -3498,7 +3498,7 @@ export default function AdminCommandCenterPage() {
                   </div>
                 </section>
 
-                <ScholarlySourcesPanel onToast={showToast} />
+                {isFounder && <ScholarlySourcesPanel onToast={showToast} />}
                 </div>
               )}
 

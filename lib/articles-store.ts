@@ -198,7 +198,7 @@ export function slugifyArticleTitle(title: string): string {
 }
 
 export function isDisallowedInstitutionalDomain(domainOrHost: string): boolean {
-  const clean = normalizeDomain(domainOrHost);
+  const clean = normalizeDomain(domainOrHost).replace(/\.+$/, "");
   return /(?:^|\.)sgpc\.(?:net|org)$/i.test(clean);
 }
 
@@ -825,7 +825,8 @@ export async function listApprovedSources(): Promise<{
           .map((doc) =>
             docToSource(doc.id, doc.data() as Record<string, unknown>)
           )
-          .filter((s) => !isDisallowedInstitutionalDomain(s.domain))
+          .filter((s) => !isDisallowedInstitutionalDomain(s.domain) && !isDisallowedInstitutionalDomain(s.url) &&
+            (!s.rss_url || !isDisallowedInstitutionalDomain(s.rss_url)))
           .sort((a, b) => a.name.localeCompare(b.name));
         return { sources, backend: "approved_sources_collection" };
       }
@@ -840,7 +841,8 @@ export async function listApprovedSources(): Promise<{
 export async function saveApprovedSource(
   source: ApprovedSourceRecord
 ): Promise<{ ok: boolean; source: ApprovedSourceRecord; error?: string }> {
-  if (isDisallowedInstitutionalDomain(source.domain)) {
+  if (isDisallowedInstitutionalDomain(source.domain) || isDisallowedInstitutionalDomain(source.url) ||
+      (source.rss_url && isDisallowedInstitutionalDomain(source.rss_url))) {
     return {
       ok: false,
       source,

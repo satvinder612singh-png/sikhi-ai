@@ -8,13 +8,14 @@ const env = {
   ...process.env, FIREBASE_PROJECT_ID: "demo-learnsikhi-kirtan",
   FIREBASE_CLIENT_EMAIL: "reader-qa@demo-learnsikhi-kirtan.iam.gserviceaccount.com",
   FIREBASE_PRIVATE_KEY: privateKey, FIREBASE_STORAGE_BUCKET: "demo-learnsikhi-kirtan.appspot.com",
+  FOUNDER_ADMIN_EMAIL: "founder@reader-test.example",
   LIBRARY_RIGHTS_REVIEWER_UIDS: "delegated-reviewer-fixture",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const port = process.env.LIBRARY_TEST_PORT || "23212";
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port], { env, stdio: "inherit" });
 async function runScript(name) {
-  const child = spawn(process.execPath, [name], { env, stdio: "inherit" });
+  const child = spawn(process.execPath, [name], { env: { ...env, STUDY_CIRCLES_TEST_URL: "http://127.0.0.1:" + port }, stdio: "inherit" });
   return (await new Promise(resolve => child.on("exit", resolve))) ?? 1;
 }
 (async () => {
@@ -25,7 +26,12 @@ async function runScript(name) {
     await new Promise(resolve => setTimeout(resolve, 350));
   }
   assert.ok(ready, "Candidate server did not start");
-  const api = await runScript("tests/library-release.cjs");
-  const browser = (api || !process.env.LIBRARY_BROWSER_TEST) ? 0 : await runScript(process.env.LIBRARY_BROWSER_TEST);
-  process.exitCode = api || browser;
+  const scripts = ["tests/library-release.cjs"];
+  if (process.env.LIBRARY_STUDY_CIRCLES_TEST === "1") scripts.push("tests/study-circles.cjs");
+  if (process.env.LIBRARY_BROWSER_TEST) scripts.push(process.env.LIBRARY_BROWSER_TEST);
+  if (process.env.LIBRARY_NITNEM_BROWSER_TEST === "1") scripts.push("tests/nitnem-release-browser.cjs");
+  for (const script of scripts) {
+    const code = await runScript(script);
+    if (code) process.exitCode = code;
+  }
 })().catch(e => { console.error(e.stack); process.exitCode = 1; }).finally(() => server.kill());
