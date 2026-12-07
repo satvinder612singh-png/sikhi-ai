@@ -15,8 +15,16 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import dynamic from "next/dynamic";
 import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
-import { ManuscriptViewer } from "@/components/research/manuscript-viewer";
+
+const ManuscriptViewer = dynamic(
+  () =>
+    import("@/components/research/manuscript-viewer").then(
+      (m) => m.ManuscriptViewer
+    ),
+  { ssr: false }
+);
 import { ModalPortal } from "@/components/ui/modal-portal";
 import {
   HERITAGE_EXHIBITION_ITEMS,

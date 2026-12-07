@@ -78,6 +78,95 @@ export const DEFAULT_WIDGET_ORDER: WorkspaceWidgetId[] = DASHBOARD_WIDGET_META.m
 
 export const VALID_WIDGET_IDS = new Set<WorkspaceWidgetId>(DEFAULT_WIDGET_ORDER);
 
+export type HomeWidgetId =
+  | "continue_activity"
+  | "daily_gurbani"
+  | "daily_kirtan"
+  | "daily_history"
+  | "interest_picks";
+
+export const DEFAULT_HOME_WIDGET_ORDER: HomeWidgetId[] = [
+  "continue_activity",
+  "daily_gurbani",
+  "daily_kirtan",
+  "daily_history",
+  "interest_picks",
+];
+
+export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
+  continue_activity: "Continue Reading, Learning & Listening",
+  daily_gurbani: "Today's Gurbani",
+  daily_kirtan: "Kirtan of the Day",
+  daily_history: "In Sikh History",
+  interest_picks: "Recommended For Your Interests",
+};
+
+export const VALID_HOME_WIDGET_IDS = new Set<HomeWidgetId>(
+  DEFAULT_HOME_WIDGET_ORDER
+);
+
+export type EducationalInterestId =
+  | "gurbani"
+  | "history"
+  | "gurmukhi"
+  | "kirtan"
+  | "matriarchs"
+  | "foundations";
+
+export const EDUCATIONAL_INTEREST_OPTIONS: {
+  id: EducationalInterestId;
+  label: string;
+  description: string;
+  href: string;
+}[] = [
+  {
+    id: "gurbani",
+    label: "Gurbani & Scriptural Study",
+    description: "Sri Guru Granth Sahib Ji Angs, translations & Santhiya.",
+    href: "/granths",
+  },
+  {
+    id: "history",
+    label: "Sikh History Timeline",
+    description: "Chronological Panthic eras, primary sources & manuscripts.",
+    href: "/history",
+  },
+  {
+    id: "gurmukhi",
+    label: "Gurmukhi Script Academy",
+    description: "Painti Akhar canvas tracing, Matras & vocabulary.",
+    href: "/gurmukhi",
+  },
+  {
+    id: "kirtan",
+    label: "Classical Raag Kirtan",
+    description: "8-Pehar Gurmat Sangeet & verified ragi recordings.",
+    href: "/granths?tab=kirtan",
+  },
+  {
+    id: "matriarchs",
+    label: "Matriarchs & Kaur Heritage",
+    description: "Historical Bibi & Kaur leaders across Sikh generations.",
+    href: "/matriarchs",
+  },
+  {
+    id: "foundations",
+    label: "Foundations & Pathways",
+    description: "Structured introductory Sikhi lessons & terminology.",
+    href: "/foundations#pathways",
+  },
+];
+
+export const DEFAULT_EDUCATIONAL_INTERESTS: EducationalInterestId[] = [
+  "gurbani",
+  "history",
+  "gurmukhi",
+];
+
+const VALID_EDUCATIONAL_INTEREST_IDS = new Set<EducationalInterestId>(
+  EDUCATIONAL_INTEREST_OPTIONS.map((o) => o.id)
+);
+
 export interface GurbaniBookmarkItem {
   id: string;
   ang: number;
@@ -158,6 +247,9 @@ export interface WorkspaceDashboardLayout {
   widget_order: WorkspaceWidgetId[];
   hidden_widgets: WorkspaceWidgetId[];
   compact_mode: boolean;
+  home_widget_order?: HomeWidgetId[];
+  home_hidden_widgets?: HomeWidgetId[];
+  educational_interests?: EducationalInterestId[];
 }
 
 export interface WorkspacePrivacySettings {
@@ -211,6 +303,9 @@ export function createDefaultUserWorkspace(uid = ""): UserWorkspaceRecord {
       widget_order: [...DEFAULT_WIDGET_ORDER],
       hidden_widgets: [],
       compact_mode: false,
+      home_widget_order: [...DEFAULT_HOME_WIDGET_ORDER],
+      home_hidden_widgets: [],
+      educational_interests: [...DEFAULT_EDUCATIONAL_INTERESTS],
     },
     privacy: {
       record_reading_history: true,
@@ -297,6 +392,68 @@ export function sanitizeHiddenWidgets(val: unknown): WorkspaceWidgetId[] {
   for (const entry of val) {
     if (typeof entry === "string" && VALID_WIDGET_IDS.has(entry as WorkspaceWidgetId)) {
       const id = entry as WorkspaceWidgetId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
+
+export function sanitizeHomeWidgetOrder(val: unknown): HomeWidgetId[] {
+  const raw = Array.isArray(val) ? val : [];
+  const seen = new Set<HomeWidgetId>();
+  const ordered: HomeWidgetId[] = [];
+  for (const entry of raw) {
+    if (
+      typeof entry === "string" &&
+      VALID_HOME_WIDGET_IDS.has(entry as HomeWidgetId)
+    ) {
+      const id = entry as HomeWidgetId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        ordered.push(id);
+      }
+    }
+  }
+  for (const def of DEFAULT_HOME_WIDGET_ORDER) {
+    if (!seen.has(def)) ordered.push(def);
+  }
+  return ordered;
+}
+
+export function sanitizeHomeHiddenWidgets(val: unknown): HomeWidgetId[] {
+  if (!Array.isArray(val)) return [];
+  const out: HomeWidgetId[] = [];
+  const seen = new Set<HomeWidgetId>();
+  for (const entry of val) {
+    if (
+      typeof entry === "string" &&
+      VALID_HOME_WIDGET_IDS.has(entry as HomeWidgetId)
+    ) {
+      const id = entry as HomeWidgetId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
+
+export function sanitizeEducationalInterests(
+  val: unknown
+): EducationalInterestId[] {
+  if (!Array.isArray(val)) return [...DEFAULT_EDUCATIONAL_INTERESTS];
+  const out: EducationalInterestId[] = [];
+  const seen = new Set<EducationalInterestId>();
+  for (const entry of val) {
+    if (
+      typeof entry === "string" &&
+      VALID_EDUCATIONAL_INTEREST_IDS.has(entry as EducationalInterestId)
+    ) {
+      const id = entry as EducationalInterestId;
       if (!seen.has(id)) {
         seen.add(id);
         out.push(id);
@@ -591,6 +748,18 @@ export function normalizeWorkspaceDoc(
       widget_order: sanitizeWidgetOrder(layoutRaw.widget_order),
       hidden_widgets: sanitizeHiddenWidgets(layoutRaw.hidden_widgets),
       compact_mode: Boolean(layoutRaw.compact_mode),
+      home_widget_order:
+        layoutRaw.home_widget_order !== undefined
+          ? sanitizeHomeWidgetOrder(layoutRaw.home_widget_order)
+          : [...DEFAULT_HOME_WIDGET_ORDER],
+      home_hidden_widgets:
+        layoutRaw.home_hidden_widgets !== undefined
+          ? sanitizeHomeHiddenWidgets(layoutRaw.home_hidden_widgets)
+          : [],
+      educational_interests:
+        layoutRaw.educational_interests !== undefined
+          ? sanitizeEducationalInterests(layoutRaw.educational_interests)
+          : [...DEFAULT_EDUCATIONAL_INTERESTS],
     },
     privacy: {
       record_reading_history:

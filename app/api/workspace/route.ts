@@ -9,10 +9,13 @@ import {
 import {
   MAX_WORKSPACE_BYTES,
   normalizeWorkspaceDoc,
+  sanitizeEducationalInterests,
   sanitizeFavKirtanIds,
   sanitizeFollowedResearchers,
   sanitizeGurbaniBookmarks,
   sanitizeHiddenWidgets,
+  sanitizeHomeHiddenWidgets,
+  sanitizeHomeWidgetOrder,
   sanitizeKirtanPlaylists,
   sanitizeLearningProgress,
   sanitizePersonalNotes,
@@ -159,6 +162,20 @@ export async function PATCH(req: NextRequest) {
             typeof layoutRaw.compact_mode === "boolean"
               ? layoutRaw.compact_mode
               : current.dashboard_layout.compact_mode,
+          home_widget_order:
+            layoutRaw.home_widget_order !== undefined
+              ? sanitizeHomeWidgetOrder(layoutRaw.home_widget_order)
+              : sanitizeHomeWidgetOrder(current.dashboard_layout.home_widget_order),
+          home_hidden_widgets:
+            layoutRaw.home_hidden_widgets !== undefined
+              ? sanitizeHomeHiddenWidgets(layoutRaw.home_hidden_widgets)
+              : sanitizeHomeHiddenWidgets(current.dashboard_layout.home_hidden_widgets),
+          educational_interests:
+            layoutRaw.educational_interests !== undefined
+              ? sanitizeEducationalInterests(layoutRaw.educational_interests)
+              : sanitizeEducationalInterests(
+                  current.dashboard_layout.educational_interests
+                ),
         }
       : current.dashboard_layout;
 

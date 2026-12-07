@@ -13,7 +13,13 @@ import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
-import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
+const SikhStacksHub = dynamic(
+  () =>
+    import("@/components/sikhstacks/sikhstacks-hub").then(
+      (m) => m.SikhStacksHub
+    ),
+  { ssr: false }
+);
 import { WelcomingSanctuaryStrip } from "@/components/home/welcoming-sanctuary-strip";
 import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
@@ -77,7 +83,7 @@ import {
   type AvatarPresetId,
   type RoleBadgeOption,
   type PublishedSummaryItem,
-} from "@/components/sangat/profile-studio-modal";
+} from "@/components/sangat/sikh-heritage-avatar";
 
 /* ---------------- SikhStack & SikhInterest feed model ---------------- */
 type FeedTabId = "all" | "essays" | "visuals" | "news";

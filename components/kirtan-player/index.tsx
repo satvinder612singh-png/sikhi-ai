@@ -91,7 +91,7 @@ interface KirtanLibraryContextValue {
   nextTrack: () => void;
   prevTrack: () => void;
   closePlayer: () => void;
-  refreshTracks: () => Promise<void>;
+  refreshTracks: (force?: boolean) => Promise<void>;
 }
 
 interface KirtanProgressContextValue {
@@ -317,7 +317,32 @@ export function KirtanPlayerProvider({
     activeTrackRef.current = activeTrack;
   }, [activeTrack]);
 
-  const refreshTracks = useCallback(async () => {
+  const refreshTracks = useCallback(async (force = false) => {
+    const SESSION_KEY = "learnsikhi_kirtan_catalog_v1";
+    const CACHE_TTL_MS = 5 * 60_000;
+    if (!force && typeof window !== "undefined") {
+      try {
+        const raw = window.sessionStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as { ts?: number; tracks?: DriveKirtanTrack[] };
+          if (
+            typeof parsed.ts === "number" &&
+            Date.now() - parsed.ts < CACHE_TTL_MS &&
+            Array.isArray(parsed.tracks)
+          ) {
+            setTracks(parsed.tracks);
+            setMissingConfig(false);
+            setMissingVars([]);
+            setTracksError(null);
+            setLoadingTracks(false);
+            return;
+          }
+        }
+      } catch {
+        // ignore cache error
+      }
+    }
+
     setLoadingTracks(true);
     setTracksError(null);
     try {
@@ -393,6 +418,16 @@ export function KirtanPlayerProvider({
       }
 
       setTracks(merged);
+      if (typeof window !== "undefined" && (merged.length > 0 || catalogOk)) {
+        try {
+          window.sessionStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify({ ts: Date.now(), tracks: merged })
+          );
+        } catch {
+          // ignore quota errors
+        }
+      }
       if (merged.length > 0 || catalogOk) {
         setMissingConfig(false);
         setMissingVars([]);
@@ -420,8 +455,8 @@ export function KirtanPlayerProvider({
   }, []);
 
   useEffect(() => {
-    void refreshTracks();
-    const onUpdated = () => void refreshTracks();
+    void refreshTracks(false);
+    const onUpdated = () => void refreshTracks(true);
     if (typeof window !== "undefined") {
       window.addEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
     }
@@ -466,6 +501,25 @@ export function KirtanPlayerProvider({
     }
 
     setActiveTrack(track);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(
+          "learnsikhi_last_kirtan_v1",
+          JSON.stringify({
+            id: track.id,
+            title: track.title,
+            ragi: track.ragi,
+            raagName: track.raagName || null,
+            ang: track.ang || null,
+            streamUrl: track.streamUrl,
+            playedAt: new Date().toISOString(),
+          })
+        );
+        window.dispatchEvent(new Event("learnsikhi-last-kirtan-updated"));
+      } catch {
+        // ignore storage limits
+      }
+    }
     setCurrentTime(0);
     setDuration(0);
     setPlaybackError(null);
@@ -1646,7 +1700,7 @@ export function GoogleDriveKirtanTracklist() {
 
           <button
             type="button"
-            onClick={() => void refreshTracks()}
+            onClick={() => void refreshTracks(true)}
             disabled={loadingTracks}
             aria-label="Refresh Kirtan library"
             style={{
@@ -2043,7 +2097,7 @@ export function GoogleDriveKirtanTracklist() {
             </p>
             <button
               type="button"
-              onClick={() => void refreshTracks()}
+              onClick={() => void refreshTracks(true)}
               disabled={loadingTracks}
               style={{
                 background: `linear-gradient(90deg, ${theme.secondaryHex}, ${theme.accentHex})`,
@@ -2069,7 +2123,7 @@ export function GoogleDriveKirtanTracklist() {
             </p>
             <button
               type="button"
-              onClick={() => void refreshTracks()}
+              onClick={() => void refreshTracks(true)}
               disabled={loadingTracks}
               style={{
                 borderColor: theme.badgeBorder,
