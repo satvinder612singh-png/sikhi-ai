@@ -82,6 +82,20 @@ export interface StudyCircleAnnouncement {
   created_at: string;
 }
 
+export interface SocietyCommitteeRole {
+  role: string;
+  holder_name: string;
+}
+
+export interface SocietyProfile {
+  institution: string;
+  campus_city: string;
+  website_url: string;
+  verified_society: boolean;
+  committee_roles: SocietyCommitteeRole[];
+  partner_circle_ids: string[];
+}
+
 export interface StudyCircleRecord {
   id: string;
   title: string;
@@ -101,6 +115,7 @@ export interface StudyCircleRecord {
   sessions: StudyCircleSession[];
   announcements: StudyCircleAnnouncement[];
   tags: string[];
+  society_profile?: SocietyProfile;
   created_at: string;
   updated_at: string;
 }
@@ -123,6 +138,7 @@ export interface StudyCircleDirectorySummary {
   is_pending: boolean;
   is_host: boolean;
   tags: string[];
+  society_profile?: SocietyProfile;
   updated_at: string;
 }
 
@@ -155,13 +171,75 @@ export function sanitizeCircleTags(val: unknown): string[] {
   return out;
 }
 
+export function sanitizeSocietyProfile(
+  val: unknown,
+  allowVerifiedFlag: boolean,
+  preservedVerified = false
+): SocietyProfile | undefined {
+  if (!val || typeof val !== "object") return undefined;
+  const raw = val as Record<string, unknown>;
+  const institution = cleanCircleText(raw.institution, 120);
+  const campus_city = cleanCircleText(raw.campus_city, 100);
+  const website_url =
+    typeof raw.website_url === "string"
+      ? sanitizeSafeExternalUrl(raw.website_url.trim()) || ""
+      : "";
+
+  const committee_roles: SocietyCommitteeRole[] = [];
+  if (Array.isArray(raw.committee_roles)) {
+    for (const item of raw.committee_roles) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      const role = cleanCircleText(obj.role, 60);
+      const holder_name = cleanCircleText(obj.holder_name, 80);
+      if (role && holder_name) {
+        committee_roles.push({ role, holder_name });
+      }
+      if (committee_roles.length >= 8) break;
+    }
+  }
+
+  const partner_circle_ids: string[] = [];
+  if (Array.isArray(raw.partner_circle_ids)) {
+    const seen = new Set<string>();
+    for (const pid of raw.partner_circle_ids) {
+      const cleaned = cleanCircleText(pid, 60);
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      partner_circle_ids.push(cleaned);
+      if (partner_circle_ids.length >= 8) break;
+    }
+  }
+
+  if (
+    !institution &&
+    !campus_city &&
+    !website_url &&
+    committee_roles.length === 0 &&
+    partner_circle_ids.length === 0
+  ) {
+    return undefined;
+  }
+
+  return {
+    institution,
+    campus_city,
+    website_url,
+    verified_society: allowVerifiedFlag
+      ? Boolean(raw.verified_society)
+      : preservedVerified,
+    committee_roles,
+    partner_circle_ids,
+  };
+}
+
 export function toStudyCircleSummary(
   circle: StudyCircleRecord,
   viewerUid?: string | null
 ): StudyCircleDirectorySummary {
   const isHost = Boolean(viewerUid && circle.host_uid === viewerUid);
   const isMember = Boolean(
-    viewerUid && (isHost || circle.member_uids.includes(viewerUid))
+    viewerUid && (isHost || circle.member_uids.includes(uidForCheck(viewerUid)))
   );
   const isPending = Boolean(viewerUid && circle.pending_uids.includes(viewerUid));
 
@@ -183,6 +261,11 @@ export function toStudyCircleSummary(
     is_pending: isPending,
     is_host: isHost,
     tags: circle.tags,
+    ...(circle.society_profile ? { society_profile: circle.society_profile } : {}),
     updated_at: circle.updated_at,
   };
+}
+
+function uidForCheck(uid: string): string {
+  return uid;
 }

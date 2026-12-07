@@ -28,6 +28,8 @@ import { getFreshAuthHeaders } from "@/lib/admin-command";
 import { useLocale } from "@/components/locale-provider";
 import {
   STUDY_CIRCLE_CATEGORIES,
+  type SocietyCommitteeRole,
+  type SocietyProfile,
   type StudyCircleCategory,
   type StudyCircleDirectorySummary,
   type StudyCircleRecord,
@@ -62,6 +64,11 @@ export function SangatStudyCircles() {
     "public"
   );
   const [newApprovalRequired, setNewApprovalRequired] = useState(false);
+  const [socInstitution, setSocInstitution] = useState("");
+  const [socCampusCity, setSocCampusCity] = useState("");
+  const [socWebsiteUrl, setSocWebsiteUrl] = useState("");
+  const [socCommitteeText, setSocCommitteeText] = useState("");
+  const [socPartnersText, setSocPartnersText] = useState("");
 
   // Detail interactive inputs
   const [threadBody, setThreadBody] = useState("");
@@ -149,11 +156,54 @@ export function SangatStudyCircles() {
     if (id) void loadCircleDetail(id);
   }, [authReady, loadCircleDetail]);
 
+  const parseSocietyPayload = (): SocietyProfile | undefined => {
+    if (newCategory !== "university_society") return undefined;
+    const committee_roles: SocietyCommitteeRole[] = socCommitteeText
+      .split(/\n|;/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [rolePart, ...holderParts] = line.split(":");
+        return {
+          role: (rolePart || "").trim(),
+          holder_name: holderParts.join(":").trim(),
+        };
+      })
+      .filter((r) => r.role && r.holder_name)
+      .slice(0, 8);
+
+    const partner_circle_ids = socPartnersText
+      .split(/[\s,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 8);
+
+    if (
+      !socInstitution.trim() &&
+      !socCampusCity.trim() &&
+      !socWebsiteUrl.trim() &&
+      committee_roles.length === 0 &&
+      partner_circle_ids.length === 0
+    ) {
+      return undefined;
+    }
+
+    return {
+      institution: socInstitution.trim(),
+      campus_city: socCampusCity.trim(),
+      website_url: socWebsiteUrl.trim(),
+      verified_society: false,
+      committee_roles,
+      partner_circle_ids,
+    };
+  };
+
   const handleCreateCircle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
     try {
       const headers = await getFreshAuthHeaders();
+      const society_profile = parseSocietyPayload();
       const res = await fetch("/api/study-circles", {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
@@ -163,6 +213,7 @@ export function SangatStudyCircles() {
           description: newDesc,
           visibility: newVisibility,
           approval_required: newApprovalRequired,
+          ...(society_profile ? { society_profile } : {}),
         }),
       });
       const data = await res.json();
@@ -172,6 +223,11 @@ export function SangatStudyCircles() {
       }
       setNewTitle("");
       setNewDesc("");
+      setSocInstitution("");
+      setSocCampusCity("");
+      setSocWebsiteUrl("");
+      setSocCommitteeText("");
+      setSocPartnersText("");
       setShowCreateForm(false);
       setSelectedCircle(data.circle);
       notify("Study Circle created.");
@@ -375,6 +431,85 @@ export function SangatStudyCircles() {
                   className="w-full rounded-xl border px-3 py-2 text-xs"
                 />
               </div>
+
+              {newCategory === "university_society" && (
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="rounded-xl border p-4 space-y-3"
+                >
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27]">
+                    Optional University Sikh Society Profile &amp; Inter-Society Collaboration
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <input
+                      type="text"
+                      value={socInstitution}
+                      onChange={(e) => setSocInstitution(e.target.value)}
+                      placeholder="University / Institution (e.g. Imperial College London)"
+                      aria-label="Society University or Institution"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[38px] rounded-lg border px-2.5"
+                    />
+                    <input
+                      type="text"
+                      value={socCampusCity}
+                      onChange={(e) => setSocCampusCity(e.target.value)}
+                      placeholder="Campus / City (e.g. London, UK)"
+                      aria-label="Society Campus or City"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[38px] rounded-lg border px-2.5"
+                    />
+                    <input
+                      type="url"
+                      value={socWebsiteUrl}
+                      onChange={(e) => setSocWebsiteUrl(e.target.value)}
+                      placeholder="Society Website (https://...)"
+                      aria-label="Society Website URL"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[38px] rounded-lg border px-2.5"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <input
+                      type="text"
+                      value={socCommitteeText}
+                      onChange={(e) => setSocCommitteeText(e.target.value)}
+                      placeholder="Committee roles (e.g. President: Simran Kaur; Sevadar: Harpreet Singh)"
+                      aria-label="Society Committee Roles"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[38px] rounded-lg border px-2.5"
+                    />
+                    <input
+                      type="text"
+                      value={socPartnersText}
+                      onChange={(e) => setSocPartnersText(e.target.value)}
+                      placeholder="Partner circle IDs (comma-separated, optional)"
+                      aria-label="Partner Society Circle IDs"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="min-h-[38px] rounded-lg border px-2.5"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="inline-flex items-center gap-1.5 font-semibold">
@@ -545,6 +680,76 @@ export function SangatStudyCircles() {
                 <p className="text-sm leading-relaxed max-w-3xl pt-1">
                   {selectedCircle.description}
                 </p>
+                {selectedCircle.category === "university_society" &&
+                  selectedCircle.society_profile && (
+                    <div
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="mt-2 rounded-xl border p-3.5 space-y-2 text-xs max-w-3xl"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#C59B27]">
+                          {selectedCircle.society_profile.institution ||
+                            "University Sikh Society"}
+                        </span>
+                        {selectedCircle.society_profile.campus_city && (
+                          <span className="opacity-80">
+                            · {selectedCircle.society_profile.campus_city}
+                          </span>
+                        )}
+                        {selectedCircle.society_profile.verified_society && (
+                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-500">
+                            Verified University Society
+                          </span>
+                        )}
+                        {selectedCircle.society_profile.website_url && (
+                          <a
+                            href={selectedCircle.society_profile.website_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#C59B27] hover:underline"
+                          >
+                            Website <ArrowUpRight className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
+                      {selectedCircle.society_profile.committee_roles.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedCircle.society_profile.committee_roles.map((r, i) => (
+                            <span
+                              key={`${r.role}-${i}`}
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                              className="rounded-lg border px-2 py-0.5"
+                            >
+                              <strong>{r.role}:</strong> {r.holder_name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {selectedCircle.society_profile.partner_circle_ids.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold opacity-80">
+                            Partner Societies:
+                          </span>
+                          {selectedCircle.society_profile.partner_circle_ids.map((pid) => (
+                            <button
+                              key={pid}
+                              type="button"
+                              onClick={() => void loadCircleDetail(pid)}
+                              className="font-bold text-[#C59B27] hover:underline"
+                            >
+                              #{pid}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1214,6 +1419,23 @@ export function SangatStudyCircles() {
                     <h2 className="font-serif text-xl font-bold leading-snug">
                       {c.title}
                     </h2>
+                    {c.category === "university_society" && c.society_profile && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        {c.society_profile.institution && (
+                          <span className="font-semibold text-[#C59B27]">
+                            {c.society_profile.institution}
+                            {c.society_profile.campus_city
+                              ? ` · ${c.society_profile.campus_city}`
+                              : ""}
+                          </span>
+                        )}
+                        {c.society_profile.verified_society && (
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-500">
+                            Verified Society
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <p
                       style={{ color: "var(--theme-text-muted)" }}
                       className="text-xs leading-relaxed line-clamp-3"
