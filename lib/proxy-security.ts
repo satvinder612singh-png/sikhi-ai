@@ -23,6 +23,8 @@ export const MEDIA_STREAM_ALLOWED_HOSTS = [
   "dropbox.com",
   "dl.dropboxusercontent.com",
   "archive.org",
+  "commons.wikimedia.org",
+  "thumb.wikimedia.org",
   "upload.wikimedia.org",
   "firebasestorage.googleapis.com",
 ] as const;

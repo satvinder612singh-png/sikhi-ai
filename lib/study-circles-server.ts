@@ -3,6 +3,7 @@ import {
   VALID_STUDY_CIRCLE_CATEGORIES,
   cleanCircleText,
   sanitizeCircleTags,
+  sanitizeSocietyProfile,
   type StudyCircleCategory,
   type StudyCircleRecord,
 } from "@/lib/study-circles";
@@ -49,6 +50,11 @@ export function docToStudyCircle(
     new Set([hostUid, ...rawMemberUids].filter(Boolean))
   );
 
+  const societyProfile =
+    category === "university_society"
+      ? sanitizeSocietyProfile(data.society_profile, true)
+      : undefined;
+
   return {
     id: String(data.id || id),
     title: cleanCircleText(data.title, 120) || "Untitled Study Circle",
@@ -83,6 +89,7 @@ export function docToStudyCircle(
       ? (data.announcements as StudyCircleRecord["announcements"])
       : [],
     tags: sanitizeCircleTags(data.tags),
+    ...(societyProfile ? { society_profile: societyProfile } : {}),
     created_at: serializeTimestamp(data.created_at),
     updated_at: serializeTimestamp(data.updated_at || data.created_at),
   };

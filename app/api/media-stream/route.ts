@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
   const upstreamHeaders: Record<string, string> = {
     "User-Agent":
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LearnSikhiMediaProxy/2.0",
-    Accept: "audio/*,application/pdf,*/*;q=0.8",
+    Accept: "image/*,audio/*,application/pdf,*/*;q=0.8",
   };
   if (rangeHeader && /^bytes=\d*-\d*(,\s*\d*-\d*)*$/i.test(rangeHeader.trim())) {
     upstreamHeaders["Range"] = rangeHeader.trim();

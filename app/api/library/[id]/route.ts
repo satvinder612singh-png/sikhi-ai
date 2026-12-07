@@ -11,6 +11,7 @@ import {
   clearLocalPublicContentCache,
 } from "@/lib/public-content-cache";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { docToLibraryWork } from "@/lib/puratan-library-server";
 import {
   DEFAULT_PURATAN_WORKS,
   normalizeLibraryCategory,
@@ -41,68 +42,9 @@ async function loadWorkById(
     const snap = await db.collection("puratan_library").doc(id).get();
     if (snap.exists) {
       const data = (snap.data() || {}) as Record<string, unknown>;
-      const st = String(data.status || "approved");
-      const status: LibraryWorkStatus =
-        st === "pending_review" || st === "hidden" ? st : "approved";
       return {
         fromFirestore: true,
-        work: {
-          id: snap.id,
-          slug: String(data.slug || snap.id),
-          numeral: typeof data.numeral === "string" ? data.numeral : undefined,
-          status,
-          category: normalizeLibraryCategory(data.category),
-          title_english: String(data.title_english || "Untitled"),
-          title_gurmukhi: String(data.title_gurmukhi || ""),
-          author: String(data.author || ""),
-          composition_date: String(data.composition_date || ""),
-          edition_publication_date: String(data.edition_publication_date || ""),
-          publisher: String(data.publisher || ""),
-          language_script: String(data.language_script || ""),
-          manuscript_archive_ref: String(data.manuscript_archive_ref || ""),
-          source_url: sanitizeSafeExternalUrl(data.source_url),
-          source_kind: normalizeSourceKind(data.source_kind),
-          licensing_status: normalizeLicensingStatus(data.licensing_status),
-          summary: String(data.summary || ""),
-          historical_context: String(data.historical_context || ""),
-          scholarly_notes: String(data.scholarly_notes || ""),
-          disputed_notes: String(data.disputed_notes || ""),
-          editions: sanitizeEditionsList(data.editions),
-          chapters: Array.isArray(data.chapters)
-            ? (data.chapters as PuratanLibraryWorkRecord["chapters"])
-            : [],
-          submitted_by_uid:
-            typeof data.submitted_by_uid === "string"
-              ? data.submitted_by_uid
-              : null,
-          submitted_by_name:
-            typeof data.submitted_by_name === "string"
-              ? data.submitted_by_name
-              : null,
-          reviewed_by_uid:
-            typeof data.reviewed_by_uid === "string" ? data.reviewed_by_uid : null,
-          reviewed_by_name:
-            typeof data.reviewed_by_name === "string"
-              ? data.reviewed_by_name
-              : null,
-          reviewed_at: data.reviewed_at
-            ? serializeTimestamp(data.reviewed_at)
-            : null,
-          review_kind:
-            data.review_kind === "independent_scholarly_review" ||
-            data.review_kind === "administrative_publication"
-              ? (data.review_kind as LibraryReviewKind)
-              : null,
-          independently_reviewed:
-            data.review_kind === "independent_scholarly_review" ||
-            data.independently_reviewed === true,
-          pending_revision:
-            data.pending_revision && typeof data.pending_revision === "object"
-              ? (data.pending_revision as PuratanPendingRevision)
-              : null,
-          created_at: serializeTimestamp(data.created_at),
-          updated_at: serializeTimestamp(data.updated_at || data.created_at),
-        },
+        work: docToLibraryWork(snap.id, data),
       };
     }
   }
