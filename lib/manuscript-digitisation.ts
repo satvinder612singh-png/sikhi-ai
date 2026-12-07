@@ -82,10 +82,19 @@ export const DEFAULT_CROP_RECT: CropRect = {
 };
 
 export const TESSERACT_CDN_SCRIPT_URL =
-  "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+
+export const TESSERACT_CDN_SRI =
+  "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
+
+export const TESSERACT_WORKER_URL =
+  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js";
+
+export const TESSERACT_CORE_PATH =
+  "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0";
 
 export const TESSERACT_EVALUATION = {
-  packageName: "tesseract.js@5",
+  packageName: "tesseract.js@5.1.1 (SRI pinned)",
   license: "Apache-2.0",
   trainedDataCode: "pan",
   trainedDataLicense: "Apache-2.0 (tesseract-ocr/tessdata_fast / tessdata)",
@@ -93,6 +102,42 @@ export const TESSERACT_EVALUATION = {
   limitations:
     "Suited best for modern clean printed Gurmukhi; historical hand-scribed codices, Larivaar scripts, gold-leaf naqqashi, and marginalia frequently drop matras or half-letters and require mandatory human verification.",
 } as const;
+
+/**
+ * Routes allowlisted external archive folio URLs through the same-origin
+ * SSRF-hardened `/api/media-stream` proxy so HTML5 `<canvas>` crop, rotation,
+ * PNG export, and optional client-side OCR run without third-party CORS taint.
+ */
+export function toSameOriginFolioUrl(rawUrl: string): string {
+  const clean = (rawUrl || "").trim();
+  if (!clean) return "";
+  if (
+    clean.startsWith("/") ||
+    clean.startsWith("blob:") ||
+    clean.startsWith("data:")
+  ) {
+    return clean;
+  }
+  try {
+    const parsed = new URL(clean);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      parsed.protocol === "https:" &&
+      (host === "commons.wikimedia.org" ||
+        host.endsWith(".wikimedia.org") ||
+        host === "archive.org" ||
+        host.endsWith(".archive.org") ||
+        host === "drive.google.com" ||
+        host === "docs.google.com" ||
+        host.endsWith(".googleusercontent.com"))
+    ) {
+      return `/api/media-stream?url=${encodeURIComponent(clean)}`;
+    }
+  } catch {
+    return clean;
+  }
+  return clean;
+}
 
 export const TRANSCRIPTION_STATUS_META: Record<
   TranscriptionStatus,

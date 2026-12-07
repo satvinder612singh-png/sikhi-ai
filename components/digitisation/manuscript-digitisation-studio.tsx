@@ -34,13 +34,17 @@ import {
   GURMUKHI_HELPER_TOKENS,
   PERMITTED_ARCHIVE_FOLIOS,
   TESSERACT_CDN_SCRIPT_URL,
+  TESSERACT_CDN_SRI,
+  TESSERACT_CORE_PATH,
   TESSERACT_EVALUATION,
+  TESSERACT_WORKER_URL,
   TRANSCRIPTION_STATUS_META,
   createInitialSessionForFolio,
   exportTranscriptionAsJson,
   exportTranscriptionAsText,
   loadLocalDigitisationDrafts,
   saveLocalDigitisationDraft,
+  toSameOriginFolioUrl,
   type CropRect,
   type DigitisationSession,
   type PageAnnotation,
@@ -52,7 +56,11 @@ interface TesseractGlobal {
   recognize: (
     image: string | HTMLCanvasElement,
     lang: string,
-    options?: { logger?: (m: { status?: string; progress?: number }) => void }
+    options?: {
+      workerPath?: string;
+      corePath?: string;
+      logger?: (m: { status?: string; progress?: number }) => void;
+    }
   ) => Promise<{ data?: { text?: string; confidence?: number } }>;
 }
 
@@ -86,8 +94,9 @@ function loadTesseractScript(): Promise<TesseractGlobal> {
 
     const script = document.createElement("script");
     script.src = TESSERACT_CDN_SCRIPT_URL;
-    script.async = true;
+    script.integrity = TESSERACT_CDN_SRI;
     script.crossOrigin = "anonymous";
+    script.async = true;
     script.onload = () => {
       if (window.Tesseract) {
         resolve(window.Tesseract);
@@ -123,6 +132,10 @@ export function ManuscriptDigitisationStudio() {
   const isPunjabi = locale === "pa";
   const searchParams = useSearchParams();
   const requestedFolioId = searchParams.get("folio");
+  const requestedImageUrl = searchParams.get("imageUrl");
+  const requestedTitle = searchParams.get("title");
+  const requestedSource = searchParams.get("source");
+  const requestedRights = searchParams.get("rights");
 
   const initialFolio = useMemo(() => {
     if (requestedFolioId) {
@@ -181,13 +194,37 @@ export function ManuscriptDigitisationStudio() {
     setOcrError(null);
   }, [selectedFolioId]);
 
-  // Sync URL query param ?folio=... if navigated dynamically
+  // Sync URL query param ?folio=... or ?imageUrl=... from Universal Library
   useEffect(() => {
     if (requestedFolioId) {
       const match = PERMITTED_ARCHIVE_FOLIOS.find((f) => f.id === requestedFolioId);
       if (match) setSelectedFolioId(match.id);
     }
   }, [requestedFolioId]);
+
+  useEffect(() => {
+    if (!requestedImageUrl) return;
+    const safeUrl = toSameOriginFolioUrl(requestedImageUrl);
+    if (!safeUrl) return;
+    setCroppedPreviewUrl(null);
+    setImageError(false);
+    setSession((prev) => ({
+      ...prev,
+      metadata: {
+        folioId: `lib-${encodeURIComponent(requestedTitle || "folio").slice(0, 32)}`,
+        title: requestedTitle || "Library Archival Folio",
+        folioReference: requestedSource || "Universal Digital Sikh Library",
+        sourceAttribution: requestedSource || "Permitted Archival Folio",
+        sourceUrl: requestedImageUrl,
+        copyrightStatus: requestedRights || "Permitted Educational / Open Archive",
+        isPermittedArchive: true,
+      },
+      transcriptionText: "",
+      annotations: [],
+      revisions: [],
+      status: "draft_manual",
+    }));
+  }, [requestedImageUrl, requestedTitle, requestedSource, requestedRights]);
 
   // Cleanup browser object URLs on unmount
   useEffect(() => {
@@ -206,7 +243,12 @@ export function ManuscriptDigitisationStudio() {
     [selectedFolioId]
   );
 
-  const activeImageSrc = croppedPreviewUrl || localUploadUrl || currentArchiveFolio.imageUrl;
+  const remoteProxySrc = useMemo(() => {
+    if (requestedImageUrl) return toSameOriginFolioUrl(requestedImageUrl);
+    return toSameOriginFolioUrl(currentArchiveFolio.imageUrl);
+  }, [requestedImageUrl, currentArchiveFolio.imageUrl]);
+
+  const activeImageSrc = croppedPreviewUrl || localUploadUrl || remoteProxySrc;
 
   const updateSession = useCallback(
     (updater: (prev: DigitisationSession) => DigitisationSession) => {
@@ -338,6 +380,32 @@ export function ManuscriptDigitisationStudio() {
     }
   };
 
+  const exportCroppedPng = () => {
+    try {
+      const canvas = renderTransformedCanvas();
+      if (!canvas) {
+        setStatusFeedback("Wait for the folio image to finish loading before exporting PNG.");
+        return;
+      }
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${session.metadata.folioId}-crop.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setStatusFeedback("Exported cropped folio PNG locally.");
+      }, "image/png");
+    } catch {
+      setStatusFeedback(
+        "Cannot export cropped PNG due to remote host CORS restrictions on this image."
+      );
+    }
+  };
+
   const insertGurmukhiToken = (token: string) => {
     const el = textareaRef.current;
     if (!el) {
@@ -377,6 +445,8 @@ export function ManuscriptDigitisationStudio() {
       }
 
       const result = await Tesseract.recognize(ocrInput, "pan", {
+        workerPath: TESSERACT_WORKER_URL,
+        corePath: TESSERACT_CORE_PATH,
         logger: (msg) => {
           if (typeof msg?.progress === "number") {
             setOcrProgressPct(Math.max(25, Math.min(99, Math.round(msg.progress * 100))));
@@ -833,6 +903,14 @@ export function ManuscriptDigitisationStudio() {
                       className="rounded-lg px-3 py-1.5 font-bold"
                     >
                       Apply Crop Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={exportCroppedPng}
+                      style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
+                      className="rounded-lg border px-3 py-1.5 font-bold hover:border-[#C59B27]"
+                    >
+                      Export Cropped PNG
                     </button>
                     <button
                       type="button"
