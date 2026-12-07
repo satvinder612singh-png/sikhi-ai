@@ -555,10 +555,10 @@ export async function POST(req: NextRequest) {
         { merge: true }
       );
       addKirtanAudit(db, batch, latest, "publish_staged", id, `Verified & published staged Kirtan "${finalTitle}" (${verifiedStaged.actualSizeBytes} bytes, match=${classification.confidence})`);
-      addCacheEpochBumpToBatch(db, batch, "kirtan");
+      addCacheEpochBumpToBatch(db, batch, "kirtan", "universal_search");
       await batch.commit();
       published = true;
-      clearLocalPublicContentCache("kirtan");
+      clearLocalPublicContentCache("kirtan", "universal_search");
 
       // Phase 4: Read-back verification + staging cleanup
       const verifySnap = await docRef.get();
@@ -696,9 +696,9 @@ export async function POST(req: NextRequest) {
     const batch = db.batch();
     batch.create(docRef, recordData);
     addKirtanAudit(db, batch, latest, "create", id, `Published Kirtan track "${finalTitle}" (match=${classification.confidence})`);
-    addCacheEpochBumpToBatch(db, batch, "kirtan");
+    addCacheEpochBumpToBatch(db, batch, "kirtan", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("kirtan");
+    clearLocalPublicContentCache("kirtan", "universal_search");
 
     const verifySnap = await docRef.get();
     if (!verifySnap.exists) {
@@ -994,11 +994,11 @@ export async function PATCH(req: NextRequest) {
     if (lease.data()?.operation_id !== operationId) throw new KirtanActionError("The editing session expired. Try again.", 409);
     const batch = db.batch();
     batch.update(ref, { ...patch, ...clearKirtanLock() }, { lastUpdateTime: lease.updateTime });
-    addCacheEpochBumpToBatch(db, batch, "kirtan");
+    addCacheEpochBumpToBatch(db, batch, "kirtan", "universal_search");
     addKirtanAudit(db, batch, latest, action, id, `${title}: ${deliveryNote || "Updated Kirtan catalogue information."}`);
     await batch.commit();
     committed = true;
-    clearLocalPublicContentCache("kirtan");
+    clearLocalPublicContentCache("kirtan", "universal_search");
     return NextResponse.json({
       ok: true,
       verified: true,
@@ -1047,11 +1047,11 @@ async function deleteKirtanRecording(req: NextRequest, auth: VerifiedUserWithRol
     if (lease.data()?.operation_id !== operationId) throw new KirtanActionError("The editing session expired. Try again.", 409);
     const batch = db.batch();
     batch.delete(ref, { lastUpdateTime: lease.updateTime });
-    addCacheEpochBumpToBatch(db, batch, "kirtan");
+    addCacheEpochBumpToBatch(db, batch, "kirtan", "universal_search");
     addKirtanAudit(db, batch, auth, "delete", id, `Permanently deleted "${track.title || id}" and ${paths.length} managed audio version(s).`, false);
     await batch.commit();
     locked = false;
-    clearLocalPublicContentCache("kirtan");
+    clearLocalPublicContentCache("kirtan", "universal_search");
     return NextResponse.json({ ok: true });
   } catch (deleteError) {
     return actionFailure(deleteError);

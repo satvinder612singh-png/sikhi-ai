@@ -5,6 +5,7 @@ import {
   getVerifiedSessionUser,
   serializeTimestamp,
 } from "@/lib/firebase/admin";
+import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -542,6 +543,7 @@ export async function POST(req: NextRequest) {
       { merge: true }
     );
     await batch.commit();
+    await invalidatePublicContentCache("directory", "universal_search");
 
     return NextResponse.json(
       { ok: true, profile: record },

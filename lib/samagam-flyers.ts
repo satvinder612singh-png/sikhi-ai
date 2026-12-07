@@ -453,7 +453,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "UK Sangat Akhand Kirtan Jatha",
     tags: ["Akhand Kirtan", "Rainsabai", "Amrit Sanchar", "Livestream", "Langar"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%20(Harmandir%20Sahib)%20in%20Amritsar,%20with%20devotees%20visiting%20the%20shrine,%20ca.1890%E2%80%931900.png?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%2C%20Amritsar%2C%20circa%20late-19th%20century.png?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -475,7 +475,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "Sangat Youth Heritage Ontario",
     tags: ["Youth", "Tanti Saaj", "Gatka", "Family Friendly", "Langar"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20by%20Guru%20Gobind%20Singh%20at%20Anandpur%20Sahib%20on%20Vaisakhi%20in%201699.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20order%20and%20Panj%20Piare%20institution%20by%20Guru%20Gobind%20Singh%20and%20Mata%20Jito%20at%20Anandpur%20in%201699%2C%20circa%2019th%20century.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -519,7 +519,7 @@ export const STARTER_SAMAGAM_FLYERS: SamagamFlyerRecord[] = [
     organizer_name: "California Sikh Council",
     tags: ["Gurpurab", "Gatka", "Langar", "Family Friendly"],
     image_url:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Gobind%20Singh%20on%20horseback,%20hunting,%20and%20accompanied%20by%20attendants,%20Punjab%20Hills,%20Guler,%20circa%201760%E2%80%9370.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Miniature%20painting%20of%20Guru%20Gobind%20Singh%20on%20horseback%2C%20Punjab%20Plains%2C%20mid-19th%20century.jpg?width=1200",
     storage_path: null,
     created_by_uid: "official-learnsikhi",
     created_by_name: "LearnSikhi Official",
@@ -596,7 +596,7 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
     sourceUrl: "/foundations",
     url: "/foundations",
     imageUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%20(Harmandir%20Sahib)%20in%20Amritsar,%20with%20devotees%20visiting%20the%20shrine,%20ca.1890%E2%80%931900.png?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20Golden%20Temple%2C%20Amritsar%2C%20circa%20late-19th%20century.png?width=1200",
     pinned: true,
   },
   {
@@ -679,7 +679,7 @@ export const CURATED_SIKHI_NEWS_ITEMS: SikhiNewsItem[] = [
     sourceUrl: "/games",
     url: "/games",
     imageUrl:
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20by%20Guru%20Gobind%20Singh%20at%20Anandpur%20Sahib%20on%20Vaisakhi%20in%201699.jpg?width=1200",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20order%20and%20Panj%20Piare%20institution%20by%20Guru%20Gobind%20Singh%20and%20Mata%20Jito%20at%20Anandpur%20in%201699%2C%20circa%2019th%20century.jpg?width=1200",
   },
 ];
 

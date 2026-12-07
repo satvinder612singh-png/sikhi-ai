@@ -292,9 +292,9 @@ export async function POST(
       },
       { merge: true }
     );
-    addCacheEpochBumpToBatch(db, batch, "qna");
+    addCacheEpochBumpToBatch(db, batch, "qna", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("qna");
+    clearLocalPublicContentCache("qna", "universal_search");
 
     return NextResponse.json(
       { ok: true, answer: record },
@@ -418,9 +418,9 @@ export async function PATCH(
         { helpful_answer_id: nextHelpful, updated_at: Timestamp.now() },
         { merge: true }
       );
-      addCacheEpochBumpToBatch(db, batch, "qna");
+      addCacheEpochBumpToBatch(db, batch, "qna", "universal_search");
       await batch.commit();
-      clearLocalPublicContentCache("qna");
+      clearLocalPublicContentCache("qna", "universal_search");
       return NextResponse.json({ ok: true, helpful_answer_id: nextHelpful });
     }
 
@@ -604,9 +604,9 @@ export async function PATCH(
         );
       }
 
-      addCacheEpochBumpToBatch(db, batch, "qna");
+      addCacheEpochBumpToBatch(db, batch, "qna", "universal_search");
       await batch.commit();
-      clearLocalPublicContentCache("qna");
+      clearLocalPublicContentCache("qna", "universal_search");
 
       await writeServerModerationLog({
         action,

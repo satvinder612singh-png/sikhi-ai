@@ -19,6 +19,7 @@ import {
   type ResearchCollection,
   type ResearchItemKind,
 } from "@/lib/research-studio";
+import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -332,6 +333,7 @@ export async function POST(req: NextRequest) {
       moderatorRole: auth.role,
     });
 
+    await invalidatePublicContentCache("universal_search");
     return NextResponse.json({ ok: true, collection: payload }, { status: 201 });
   } catch (err) {
     return NextResponse.json(
@@ -471,6 +473,7 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    await invalidatePublicContentCache("universal_search");
     return NextResponse.json({ ok: true, collection: updated });
   } catch (err) {
     return NextResponse.json(
@@ -542,6 +545,7 @@ export async function DELETE(req: NextRequest) {
       moderatorName: auth.user.email || auth.user.id,
       moderatorRole: auth.role,
     });
+    await invalidatePublicContentCache("universal_search");
     return NextResponse.json({ ok: true, deletedId: id });
   } catch (err) {
     return NextResponse.json(

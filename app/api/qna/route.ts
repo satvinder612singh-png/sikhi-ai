@@ -336,9 +336,9 @@ export async function POST(req: NextRequest) {
       created_at: nowTs,
       updated_at: nowTs,
     });
-    addCacheEpochBumpToBatch(db, batch, "qna");
+    addCacheEpochBumpToBatch(db, batch, "qna", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("qna");
+    clearLocalPublicContentCache("qna", "universal_search");
 
     return NextResponse.json(
       { ok: true, question: record },

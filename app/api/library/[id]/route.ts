@@ -285,9 +285,9 @@ export async function PATCH(
         },
         { merge: true }
       );
-      addCacheEpochBumpToBatch(db, batch, "library");
+      addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
       await batch.commit();
-      clearLocalPublicContentCache("library");
+      clearLocalPublicContentCache("library", "universal_search");
 
       await writeServerModerationLog({
         action: "library_approve_revision",
@@ -338,9 +338,9 @@ export async function PATCH(
       },
       { merge: true }
     );
-    addCacheEpochBumpToBatch(db, batch, "library");
+    addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("library");
+    clearLocalPublicContentCache("library", "universal_search");
 
     await writeServerModerationLog({
       action: "library_approve_work",
@@ -390,9 +390,9 @@ export async function PATCH(
       },
       { merge: true }
     );
-    addCacheEpochBumpToBatch(db, batch, "library");
+    addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("library");
+    clearLocalPublicContentCache("library", "universal_search");
 
     await writeServerModerationLog({
       action: "library_reject_revision",
@@ -435,9 +435,9 @@ export async function PATCH(
       },
       { merge: true }
     );
-    addCacheEpochBumpToBatch(db, batch, "library");
+    addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("library");
+    clearLocalPublicContentCache("library", "universal_search");
 
     await writeServerModerationLog({
       action: action === "hide" ? "library_hide_work" : "library_restore_work",
@@ -541,9 +541,9 @@ export async function PATCH(
         },
         { merge: true }
       );
-      addCacheEpochBumpToBatch(db, batch, "library");
+      addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
       await batch.commit();
-      clearLocalPublicContentCache("library");
+      clearLocalPublicContentCache("library", "universal_search");
 
       await writeServerModerationLog({
         action: "library_propose_edition",
@@ -581,9 +581,9 @@ export async function PATCH(
       },
       { merge: true }
     );
-    addCacheEpochBumpToBatch(db, batch, "library");
+    addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("library");
+    clearLocalPublicContentCache("library", "universal_search");
 
     await writeServerModerationLog({
       action: "library_add_edition",
@@ -701,9 +701,9 @@ export async function PATCH(
         },
         { merge: true }
       );
-      addCacheEpochBumpToBatch(db, batch, "library");
+      addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
       await batch.commit();
-      clearLocalPublicContentCache("library");
+      clearLocalPublicContentCache("library", "universal_search");
 
       await writeServerModerationLog({
         action: "library_propose_metadata_update",
@@ -743,9 +743,9 @@ export async function PATCH(
       },
       { merge: true }
     );
-    addCacheEpochBumpToBatch(db, batch, "library");
+    addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("library");
+    clearLocalPublicContentCache("library", "universal_search");
 
     await writeServerModerationLog({
       action: "library_update_metadata",

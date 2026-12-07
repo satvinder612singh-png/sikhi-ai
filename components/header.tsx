@@ -780,8 +780,13 @@ export function Header({ solid = false }: { solid?: boolean }) {
               }
         }
         transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.8 }}
-        style={prefersReducedMotion ? undefined : { willChange: "transform" }}
-        className={`header-glass-shell relative backdrop-blur-sm transition-colors duration-200 ${
+        style={{
+          ...(prefersReducedMotion ? {} : { willChange: "transform" }),
+          ...(solid ? { backgroundColor: "var(--bg-surface)" } : {}),
+        }}
+        className={`header-glass-shell relative ${
+          solid ? "" : "backdrop-blur-sm"
+        } transition-colors duration-200 ${
           isFloatingGlass
             ? "mx-auto max-w-[82rem] rounded-2xl border shadow-lg sm:mx-4 xl:mx-auto"
             : "w-full border-b"

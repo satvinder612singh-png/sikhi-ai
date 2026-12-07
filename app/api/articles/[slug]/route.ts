@@ -16,6 +16,7 @@ import {
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import { sanitizeCitationsList } from "@/lib/citations";
+import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -429,6 +430,8 @@ export async function PATCH(
     // ignore
   }
 
+  await invalidatePublicContentCache("articles", "universal_search");
+
   return NextResponse.json(
     { ok: true, article: result.article },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
@@ -503,6 +506,8 @@ export async function DELETE(
   } catch {
     // ignore
   }
+
+  await invalidatePublicContentCache("articles", "universal_search");
 
   return NextResponse.json(
     { ok: true, deleted: slug },
