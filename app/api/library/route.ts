@@ -16,100 +16,27 @@ import {
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
 import {
   DEFAULT_PURATAN_WORKS,
+  computeLibraryDuplicateKey,
+  derivePermittedReaderEmbedUrl,
+  detectExternalHostType,
   normalizeLibraryCategory,
   normalizeLicensingStatus,
   normalizeSourceKind,
   sanitizeEditionsList,
+  sanitizeKnowledgeNodeIds,
   stripPrivateLibraryFields,
-  type LibraryReviewKind,
   type LibraryWorkStatus,
   type PuratanLibraryWorkRecord,
-  type PuratanPendingRevision,
 } from "@/lib/puratan-library";
+import {
+  collectExistingDuplicateKeys,
+  docToLibraryWork,
+  slugifyLibraryTitle,
+} from "@/lib/puratan-library-server";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function docToLibraryWork(
-  id: string,
-  data: Record<string, unknown>
-): PuratanLibraryWorkRecord {
-  const stRaw = String(data.status || "approved");
-  const status: LibraryWorkStatus =
-    stRaw === "pending_review" || stRaw === "hidden" ? stRaw : "approved";
-
-  return {
-    id: String(data.id || id),
-    slug: String(data.slug || id),
-    numeral: typeof data.numeral === "string" ? data.numeral : undefined,
-    status,
-    category: normalizeLibraryCategory(data.category),
-    title_english: String(data.title_english || "Untitled Historical Work"),
-    title_gurmukhi: String(data.title_gurmukhi || ""),
-    author: String(data.author || "Unknown / Traditional Attribution"),
-    composition_date: String(data.composition_date || "Date uncertain"),
-    edition_publication_date: String(data.edition_publication_date || ""),
-    publisher: String(data.publisher || ""),
-    language_script: String(data.language_script || "Gurmukhi"),
-    manuscript_archive_ref: String(data.manuscript_archive_ref || ""),
-    source_url: sanitizeSafeExternalUrl(data.source_url),
-    source_kind: normalizeSourceKind(data.source_kind),
-    licensing_status: normalizeLicensingStatus(data.licensing_status),
-    summary: String(data.summary || ""),
-    historical_context: String(data.historical_context || ""),
-    scholarly_notes: String(data.scholarly_notes || ""),
-    disputed_notes: String(data.disputed_notes || ""),
-    volumes_count:
-      typeof data.volumes_count === "string" ? data.volumes_count : undefined,
-    supports_live_ang_reader: data.supports_live_ang_reader === true,
-    default_ang:
-      Number.isInteger(Number(data.default_ang)) &&
-      Number(data.default_ang) >= 1 &&
-      Number(data.default_ang) <= 1430
-        ? Number(data.default_ang)
-        : undefined,
-    gurmat_veechar_url: sanitizeSafeExternalUrl(data.gurmat_veechar_url),
-    editions: sanitizeEditionsList(data.editions),
-    chapters: Array.isArray(data.chapters)
-      ? (data.chapters as PuratanLibraryWorkRecord["chapters"])
-      : [],
-    submitted_by_uid:
-      typeof data.submitted_by_uid === "string" ? data.submitted_by_uid : null,
-    submitted_by_name:
-      typeof data.submitted_by_name === "string" ? data.submitted_by_name : null,
-    reviewed_by_uid:
-      typeof data.reviewed_by_uid === "string" ? data.reviewed_by_uid : null,
-    reviewed_by_name:
-      typeof data.reviewed_by_name === "string" ? data.reviewed_by_name : null,
-    reviewed_at: data.reviewed_at ? serializeTimestamp(data.reviewed_at) : null,
-    review_kind:
-      data.review_kind === "independent_scholarly_review" ||
-      data.review_kind === "administrative_publication"
-        ? (data.review_kind as LibraryReviewKind)
-        : null,
-    independently_reviewed:
-      data.review_kind === "independent_scholarly_review" ||
-      data.independently_reviewed === true,
-    pending_revision:
-      data.pending_revision && typeof data.pending_revision === "object"
-        ? (data.pending_revision as PuratanPendingRevision)
-        : null,
-    created_at: serializeTimestamp(data.created_at),
-    updated_at: serializeTimestamp(data.updated_at || data.created_at),
-  };
-}
-
-function slugifyWorkTitle(title: string): string {
-  const base = title
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 64);
-  return base || `work-${Date.now().toString(36)}`;
-}
 
 /**
  * GET /api/library
@@ -124,6 +51,9 @@ export async function GET(req: NextRequest) {
     .trim()
     .toLowerCase();
   const sourceKind = (req.nextUrl.searchParams.get("sourceKind") || "").trim();
+  const hostTypeFilter = (req.nextUrl.searchParams.get("hostType") || "").trim();
+  const transcriptionOnly =
+    req.nextUrl.searchParams.get("transcriptionPermitted") === "true";
   const searchQ = (req.nextUrl.searchParams.get("q") || "").trim().toLowerCase();
   const statusParam = (req.nextUrl.searchParams.get("status") || "").trim();
   const pageSize = Math.min(50, Math.max(1, Math.floor(Number(limitParam) || 24)));
@@ -253,6 +183,20 @@ export async function GET(req: NextRequest) {
         w.editions.some((e) => e.source_kind === sourceKind)
     );
   }
+  if (hostTypeFilter) {
+    list = list.filter(
+      (w) =>
+        (w.external_host_type || detectExternalHostType(w.source_url)) ===
+        hostTypeFilter
+    );
+  }
+  if (transcriptionOnly) {
+    list = list.filter(
+      (w) =>
+        w.transcription_permitted === true ||
+        w.licensing_status === "public_domain"
+    );
+  }
   if (searchQ) {
     list = list.filter(
       (w) =>
@@ -368,9 +312,35 @@ export async function POST(req: NextRequest) {
   }
 
   const editions = sanitizeEditionsList(body.editions);
+  const { exactKeys, urlKeys } = await collectExistingDuplicateKeys(db);
+  const dupKey = computeLibraryDuplicateKey(titleEnglish, author, sourceUrl);
+  const cleanUrlKey = (sourceUrl || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
+
+  if (exactKeys.has(dupKey) || (Boolean(cleanUrlKey) && urlKeys.has(cleanUrlKey))) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Duplicate work detected: an entry with this title/author or archive URL already exists in the catalogue.",
+      },
+      { status: 409 }
+    );
+  }
+
   const id = `lib_${crypto.randomUUID().slice(0, 12)}`;
-  const slug = `${slugifyWorkTitle(titleEnglish)}-${id.slice(-4)}`;
+  const slug = `${slugifyLibraryTitle(titleEnglish)}-${id.slice(-4)}`;
   const nowTs = Timestamp.now();
+  const licensingStatus = normalizeLicensingStatus(body.licensing_status);
+  const hostType = detectExternalHostType(sourceUrl);
+  const pdfEmbedUrl = derivePermittedReaderEmbedUrl(
+    sourceUrl,
+    licensingStatus,
+    typeof body.pdf_embed_url === "string" ? body.pdf_embed_url : null
+  );
 
   let submitterName = auth.user.email?.split("@")[0] || "Verified Scholar";
   try {
@@ -410,8 +380,33 @@ export async function POST(req: NextRequest) {
       .trim()
       .slice(0, 220),
     source_url: sourceUrl,
+    external_host_type: hostType,
+    pdf_embed_url: pdfEmbedUrl,
+    preview_image_url: sanitizeSafeExternalUrl(body.preview_image_url),
+    transcription_permitted:
+      body.transcription_permitted === true &&
+      licensingStatus !== "external_reference_only",
+    digitisation_folio_id:
+      typeof body.digitisation_folio_id === "string"
+        ? body.digitisation_folio_id.trim().slice(0, 80)
+        : null,
+    knowledge_node_ids: sanitizeKnowledgeNodeIds(body.knowledge_node_ids),
+    page_count:
+      Number.isInteger(Number(body.page_count)) && Number(body.page_count) > 0
+        ? Number(body.page_count)
+        : null,
+    isbn_or_oclc:
+      typeof body.isbn_or_oclc === "string" && body.isbn_or_oclc.trim()
+        ? body.isbn_or_oclc.trim().slice(0, 80)
+        : null,
+    copyright_reviewed: body.copyright_reviewed === true,
+    copyright_review_note:
+      typeof body.copyright_review_note === "string" &&
+      body.copyright_review_note.trim()
+        ? body.copyright_review_note.trim().slice(0, 300)
+        : null,
     source_kind: normalizeSourceKind(body.source_kind),
-    licensing_status: normalizeLicensingStatus(body.licensing_status),
+    licensing_status: licensingStatus,
     summary,
     historical_context: String(body.historical_context || "")
       .trim()

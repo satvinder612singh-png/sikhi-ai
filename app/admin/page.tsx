@@ -80,6 +80,7 @@ import {
 } from "@/lib/admin-command";
 import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
 import { AutomationCentre } from "@/components/admin/automation-centre";
+import { LibraryImporterPanel } from "@/components/admin/library-importer-panel";
 import type {
   AdminOverviewStats,
   DashboardStatMetric,
@@ -99,6 +100,7 @@ import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 type CommandSection =
   | "overview"
   | "kirtan"
+  | "library"
   | "automation"
   | "content"
   | "editorial"
@@ -134,6 +136,14 @@ const NAV_ITEMS: {
     description: "Uploads, playlists & BaniDB matches",
     icon: <Music2 className="h-4 w-4" />,
     roles: ["founder", "sevadar", "page_editor"],
+  },
+  {
+    id: "library",
+    group: "Content",
+    label: "Library Catalogue",
+    description: "Bulk metadata import & rights review",
+    icon: <FileText className="h-4 w-4" />,
+    roles: ["founder", "sevadar", "scholar"],
   },
   {
     id: "automation",
@@ -2801,6 +2811,9 @@ export default function AdminCommandCenterPage() {
               ------------------------------------------------------------ */}
               {section === "kirtan" && canManageKirtan && (
                 <KirtanManagerPanel canCleanStaging={isFounder || myRole === "sevadar"} canPermanentlyDelete={isFounder} />
+              )}
+              {section === "library" && (isFounder || myRole === "sevadar" || myRole === "scholar") && (
+                <LibraryImporterPanel canApprove={isFounder || myRole === "sevadar"} />
               )}
               {section === "automation" && canUseAutomation && <AutomationCentre founder={isFounder} />}
 
