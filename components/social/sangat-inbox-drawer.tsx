@@ -26,7 +26,7 @@ import {
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { ModalPortal } from "@/components/ui/modal-portal";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import {
   useSangatSocial,
   type InboxTab,

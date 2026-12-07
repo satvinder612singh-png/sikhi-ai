@@ -44,7 +44,7 @@ import {
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { useAdminEditMode } from "@/components/editable-heritage-image";
 import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
 import { sendEmailVerification } from "firebase/auth";

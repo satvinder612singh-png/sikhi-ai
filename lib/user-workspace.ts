@@ -78,6 +78,95 @@ export const DEFAULT_WIDGET_ORDER: WorkspaceWidgetId[] = DASHBOARD_WIDGET_META.m
 
 export const VALID_WIDGET_IDS = new Set<WorkspaceWidgetId>(DEFAULT_WIDGET_ORDER);
 
+export type HomeWidgetId =
+  | "continue_activity"
+  | "daily_gurbani"
+  | "daily_kirtan"
+  | "daily_history"
+  | "interest_picks";
+
+export const DEFAULT_HOME_WIDGET_ORDER: HomeWidgetId[] = [
+  "continue_activity",
+  "daily_gurbani",
+  "daily_kirtan",
+  "daily_history",
+  "interest_picks",
+];
+
+export const HOME_WIDGET_LABELS: Record<HomeWidgetId, string> = {
+  continue_activity: "Continue Reading, Learning & Listening",
+  daily_gurbani: "Today's Gurbani",
+  daily_kirtan: "Kirtan of the Day",
+  daily_history: "In Sikh History",
+  interest_picks: "Recommended For Your Interests",
+};
+
+export const VALID_HOME_WIDGET_IDS = new Set<HomeWidgetId>(
+  DEFAULT_HOME_WIDGET_ORDER
+);
+
+export type EducationalInterestId =
+  | "gurbani"
+  | "history"
+  | "gurmukhi"
+  | "kirtan"
+  | "matriarchs"
+  | "foundations";
+
+export const EDUCATIONAL_INTEREST_OPTIONS: {
+  id: EducationalInterestId;
+  label: string;
+  description: string;
+  href: string;
+}[] = [
+  {
+    id: "gurbani",
+    label: "Gurbani & Scriptural Study",
+    description: "Sri Guru Granth Sahib Ji Angs, translations & Santhiya.",
+    href: "/granths",
+  },
+  {
+    id: "history",
+    label: "Sikh History Timeline",
+    description: "Chronological Panthic eras, primary sources & manuscripts.",
+    href: "/history",
+  },
+  {
+    id: "gurmukhi",
+    label: "Gurmukhi Script Academy",
+    description: "Painti Akhar canvas tracing, Matras & vocabulary.",
+    href: "/gurmukhi",
+  },
+  {
+    id: "kirtan",
+    label: "Classical Raag Kirtan",
+    description: "8-Pehar Gurmat Sangeet & verified ragi recordings.",
+    href: "/granths?tab=kirtan",
+  },
+  {
+    id: "matriarchs",
+    label: "Matriarchs & Kaur Heritage",
+    description: "Historical Bibi & Kaur leaders across Sikh generations.",
+    href: "/matriarchs",
+  },
+  {
+    id: "foundations",
+    label: "Foundations & Pathways",
+    description: "Structured introductory Sikhi lessons & terminology.",
+    href: "/foundations#pathways",
+  },
+];
+
+export const DEFAULT_EDUCATIONAL_INTERESTS: EducationalInterestId[] = [
+  "gurbani",
+  "history",
+  "gurmukhi",
+];
+
+const VALID_EDUCATIONAL_INTEREST_IDS = new Set<EducationalInterestId>(
+  EDUCATIONAL_INTEREST_OPTIONS.map((o) => o.id)
+);
+
 export interface GurbaniBookmarkItem {
   id: string;
   ang: number;
@@ -158,6 +247,38 @@ export interface WorkspaceDashboardLayout {
   widget_order: WorkspaceWidgetId[];
   hidden_widgets: WorkspaceWidgetId[];
   compact_mode: boolean;
+  home_widget_order?: HomeWidgetId[];
+  home_hidden_widgets?: HomeWidgetId[];
+  educational_interests?: EducationalInterestId[];
+}
+
+export interface NitnemCustomCollection {
+  id: string;
+  name: string;
+  bani_ids: number[];
+}
+
+export interface WorkspaceNitnemPrefs {
+  tradition: "sgpc" | "taksal" | "buddha_dal" | "all";
+  custom_collections: NitnemCustomCollection[];
+  last_position?: {
+    bani_id: number;
+    section_index: number;
+    bani_title: string;
+    updated_at: string;
+  };
+  reminder_enabled: boolean;
+  reminder_time: string;
+}
+
+export interface SavedVocabularyItem {
+  id: string;
+  gurmukhi: string;
+  transliteration?: string;
+  meaning: string;
+  source_ref?: string;
+  ang?: number;
+  saved_at: string;
 }
 
 export interface WorkspacePrivacySettings {
@@ -178,6 +299,8 @@ export interface UserWorkspaceRecord {
   learning_progress: WorkspaceLearningProgress;
   dashboard_layout: WorkspaceDashboardLayout;
   privacy: WorkspacePrivacySettings;
+  nitnem_prefs?: WorkspaceNitnemPrefs;
+  saved_vocabulary?: SavedVocabularyItem[];
   updated_at: string;
 }
 
@@ -190,6 +313,8 @@ export const MAX_FOLLOWED_RESEARCHERS = 100;
 export const MAX_PERSONAL_NOTES = 100;
 export const MAX_READING_HISTORY = 100;
 export const MAX_COMPLETED_TOPICS = 100;
+export const MAX_VOCABULARY_ITEMS = 120;
+export const MAX_NITNEM_COLLECTIONS = 15;
 
 export function createDefaultUserWorkspace(uid = ""): UserWorkspaceRecord {
   return {
@@ -211,12 +336,22 @@ export function createDefaultUserWorkspace(uid = ""): UserWorkspaceRecord {
       widget_order: [...DEFAULT_WIDGET_ORDER],
       hidden_widgets: [],
       compact_mode: false,
+      home_widget_order: [...DEFAULT_HOME_WIDGET_ORDER],
+      home_hidden_widgets: [],
+      educational_interests: [...DEFAULT_EDUCATIONAL_INTERESTS],
     },
     privacy: {
       record_reading_history: true,
       record_search_history: true,
       show_recent_searches: true,
     },
+    nitnem_prefs: {
+      tradition: "sgpc",
+      custom_collections: [],
+      reminder_enabled: false,
+      reminder_time: "05:30",
+    },
+    saved_vocabulary: [],
     updated_at: new Date().toISOString(),
   };
 }
@@ -302,6 +437,186 @@ export function sanitizeHiddenWidgets(val: unknown): WorkspaceWidgetId[] {
         out.push(id);
       }
     }
+  }
+  return out;
+}
+
+export function sanitizeHomeWidgetOrder(val: unknown): HomeWidgetId[] {
+  const raw = Array.isArray(val) ? val : [];
+  const seen = new Set<HomeWidgetId>();
+  const ordered: HomeWidgetId[] = [];
+  for (const entry of raw) {
+    if (
+      typeof entry === "string" &&
+      VALID_HOME_WIDGET_IDS.has(entry as HomeWidgetId)
+    ) {
+      const id = entry as HomeWidgetId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        ordered.push(id);
+      }
+    }
+  }
+  for (const def of DEFAULT_HOME_WIDGET_ORDER) {
+    if (!seen.has(def)) ordered.push(def);
+  }
+  return ordered;
+}
+
+export function sanitizeHomeHiddenWidgets(val: unknown): HomeWidgetId[] {
+  if (!Array.isArray(val)) return [];
+  const out: HomeWidgetId[] = [];
+  const seen = new Set<HomeWidgetId>();
+  for (const entry of val) {
+    if (
+      typeof entry === "string" &&
+      VALID_HOME_WIDGET_IDS.has(entry as HomeWidgetId)
+    ) {
+      const id = entry as HomeWidgetId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
+
+export function sanitizeEducationalInterests(
+  val: unknown
+): EducationalInterestId[] {
+  if (!Array.isArray(val)) return [...DEFAULT_EDUCATIONAL_INTERESTS];
+  const out: EducationalInterestId[] = [];
+  const seen = new Set<EducationalInterestId>();
+  for (const entry of val) {
+    if (
+      typeof entry === "string" &&
+      VALID_EDUCATIONAL_INTEREST_IDS.has(entry as EducationalInterestId)
+    ) {
+      const id = entry as EducationalInterestId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+      }
+    }
+  }
+  return out;
+}
+
+const VALID_NITNEM_TRADITIONS = new Set<WorkspaceNitnemPrefs["tradition"]>([
+  "sgpc",
+  "taksal",
+  "buddha_dal",
+  "all",
+]);
+
+export function sanitizeNitnemPrefs(
+  val: unknown,
+  fallback: WorkspaceNitnemPrefs = {
+    tradition: "sgpc",
+    custom_collections: [],
+    reminder_enabled: false,
+    reminder_time: "05:30",
+  }
+): WorkspaceNitnemPrefs {
+  if (!val || typeof val !== "object") return fallback;
+  const obj = val as Record<string, unknown>;
+  const tradition =
+    typeof obj.tradition === "string" &&
+    VALID_NITNEM_TRADITIONS.has(obj.tradition as WorkspaceNitnemPrefs["tradition"])
+      ? (obj.tradition as WorkspaceNitnemPrefs["tradition"])
+      : fallback.tradition;
+
+  const custom_collections: NitnemCustomCollection[] = [];
+  const seenCols = new Set<string>();
+  if (Array.isArray(obj.custom_collections)) {
+    for (const rawCol of obj.custom_collections) {
+      if (!rawCol || typeof rawCol !== "object") continue;
+      const c = rawCol as Record<string, unknown>;
+      const id = cleanId(c.id, 60) || `ncol-${custom_collections.length + 1}`;
+      const name = cleanStr(c.name, 80);
+      if (!name || seenCols.has(id)) continue;
+      seenCols.add(id);
+      const bani_ids = Array.isArray(c.bani_ids)
+        ? Array.from(
+            new Set(
+              c.bani_ids
+                .map((x) => Number(x))
+                .filter((n) => Number.isInteger(n) && n > 0 && n <= 500)
+            )
+          ).slice(0, 30)
+        : [];
+      custom_collections.push({ id, name, bani_ids });
+      if (custom_collections.length >= MAX_NITNEM_COLLECTIONS) break;
+    }
+  }
+
+  let last_position = fallback.last_position;
+  if (obj.last_position && typeof obj.last_position === "object") {
+    const lp = obj.last_position as Record<string, unknown>;
+    const baniId = Number(lp.bani_id);
+    const secIdx = Number(lp.section_index);
+    const baniTitle = cleanStr(lp.bani_title, 120);
+    if (
+      Number.isInteger(baniId) &&
+      baniId > 0 &&
+      Number.isInteger(secIdx) &&
+      secIdx >= 1
+    ) {
+      last_position = {
+        bani_id: baniId,
+        section_index: secIdx,
+        bani_title: baniTitle || `Bani #${baniId}`,
+        updated_at: cleanIso(lp.updated_at),
+      };
+    }
+  }
+
+  const reminderTimeRaw = cleanStr(obj.reminder_time, 10);
+  const reminder_time = /^\d{2}:\d{2}$/.test(reminderTimeRaw)
+    ? reminderTimeRaw
+    : fallback.reminder_time;
+
+  return {
+    tradition,
+    custom_collections,
+    ...(last_position ? { last_position } : {}),
+    reminder_enabled:
+      typeof obj.reminder_enabled === "boolean"
+        ? obj.reminder_enabled
+        : fallback.reminder_enabled,
+    reminder_time,
+  };
+}
+
+export function sanitizeSavedVocabulary(val: unknown): SavedVocabularyItem[] {
+  if (!Array.isArray(val)) return [];
+  const out: SavedVocabularyItem[] = [];
+  const seen = new Set<string>();
+  for (const raw of val) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    const gurmukhi = cleanStr(item.gurmukhi, 80);
+    const meaning = cleanStr(item.meaning, 260);
+    if (!gurmukhi) continue;
+    const id = cleanId(item.id, 80) || `voc-${out.length + 1}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const transliteration = cleanStr(item.transliteration, 80);
+    const source_ref = cleanStr(item.source_ref, 140);
+    const angRaw = Number(item.ang);
+    out.push({
+      id,
+      gurmukhi,
+      ...(transliteration ? { transliteration } : {}),
+      meaning: meaning || "Saved Gurbani term",
+      ...(source_ref ? { source_ref } : {}),
+      ...(Number.isInteger(angRaw) && angRaw >= 1 && angRaw <= 1430
+        ? { ang: angRaw }
+        : {}),
+      saved_at: cleanIso(item.saved_at),
+    });
+    if (out.length >= MAX_VOCABULARY_ITEMS) break;
   }
   return out;
 }
@@ -591,6 +906,18 @@ export function normalizeWorkspaceDoc(
       widget_order: sanitizeWidgetOrder(layoutRaw.widget_order),
       hidden_widgets: sanitizeHiddenWidgets(layoutRaw.hidden_widgets),
       compact_mode: Boolean(layoutRaw.compact_mode),
+      home_widget_order:
+        layoutRaw.home_widget_order !== undefined
+          ? sanitizeHomeWidgetOrder(layoutRaw.home_widget_order)
+          : [...DEFAULT_HOME_WIDGET_ORDER],
+      home_hidden_widgets:
+        layoutRaw.home_hidden_widgets !== undefined
+          ? sanitizeHomeHiddenWidgets(layoutRaw.home_hidden_widgets)
+          : [],
+      educational_interests:
+        layoutRaw.educational_interests !== undefined
+          ? sanitizeEducationalInterests(layoutRaw.educational_interests)
+          : [...DEFAULT_EDUCATIONAL_INTERESTS],
     },
     privacy: {
       record_reading_history:
@@ -606,6 +933,8 @@ export function normalizeWorkspaceDoc(
           ? privacyRaw.show_recent_searches
           : true,
     },
+    nitnem_prefs: sanitizeNitnemPrefs(raw.nitnem_prefs, base.nitnem_prefs),
+    saved_vocabulary: sanitizeSavedVocabulary(raw.saved_vocabulary),
     updated_at: updatedAtIso || cleanIso(raw.updated_at),
   };
 }

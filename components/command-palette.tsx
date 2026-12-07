@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { useAuth } from "@/components/auth-provider";
+import { useLocale } from "@/components/locale-provider";
 import {
   SEARCH_CATEGORY_LABELS,
   SEARCH_SUGGESTIONS,
@@ -37,16 +38,11 @@ type SearchFilterTab = "all" | UniversalSearchCategory;
 interface CachedPaletteStore {
   dynamicItems: UniversalSearchItem[];
   kirtanTracks: { id: string; title: string; ragi: string }[];
-  fetchedAt: number;
 }
 
-let cachedStore: CachedPaletteStore | null = null;
 let inFlightSearchFetch: Promise<CachedPaletteStore> | null = null;
 
 async function loadDynamicSearchStore(): Promise<CachedPaletteStore> {
-  if (cachedStore && Date.now() - cachedStore.fetchedAt < 60_000) {
-    return cachedStore;
-  }
   if (inFlightSearchFetch) return inFlightSearchFetch;
 
   inFlightSearchFetch = (async () => {
@@ -69,9 +65,7 @@ async function loadDynamicSearchStore(): Promise<CachedPaletteStore> {
           kirtanRes?.ok && Array.isArray(kirtanRes.tracks)
             ? (kirtanRes.tracks as { id: string; title: string; ragi: string }[])
             : [],
-        fetchedAt: Date.now(),
       };
-      cachedStore = next;
       return next;
     } finally {
       inFlightSearchFetch = null;
@@ -110,6 +104,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { locale, t } = useLocale();
   const prefersReducedMotion = useReducedMotion();
 
   const [queryText, setQueryText] = useState("");
@@ -123,9 +118,8 @@ export function CommandPalette({
   const [pauseRecentHistory, setPauseRecentHistory] = useState(false);
 
   const [store, setStore] = useState<CachedPaletteStore>(() => ({
-    dynamicItems: cachedStore?.dynamicItems || [],
-    kirtanTracks: cachedStore?.kirtanTracks || [],
-    fetchedAt: cachedStore?.fetchedAt || 0,
+    dynamicItems: [],
+    kirtanTracks: [],
   }));
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -159,19 +153,37 @@ export function CommandPalette({
     setSelectedIndex(0);
     const t = window.setTimeout(() => inputRef.current?.focus(), 30);
 
-    let active = true;
-    setLoading(true);
-    void loadDynamicSearchStore()
-      .then((next) => {
-        if (active) setStore(next);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let requestId = 0;
+    const refresh = () => {
+      const id = ++requestId;
+      setStore({ dynamicItems: [], kirtanTracks: [] });
+      setLoading(true);
+      void loadDynamicSearchStore()
+        .then((next) => {
+          if (requestId === id) setStore(next);
+        })
+        .finally(() => {
+          if (requestId === id) setLoading(false);
+        });
+    };
+    const onCatalogUpdate = () => {
+      if (inFlightSearchFetch) {
+        const id = ++requestId;
+        setStore({ dynamicItems: [], kirtanTracks: [] });
+        void inFlightSearchFetch.finally(() => { if (requestId === id) refresh(); });
+      } else {
+        refresh();
+      }
+    };
+    refresh();
+    window.addEventListener("learnsikhi-kirtan-catalog-updated", onCatalogUpdate);
+    window.addEventListener("focus", onCatalogUpdate);
 
     return () => {
-      active = false;
+      requestId++;
       window.clearTimeout(t);
+      window.removeEventListener("learnsikhi-kirtan-catalog-updated", onCatalogUpdate);
+      window.removeEventListener("focus", onCatalogUpdate);
     };
   }, [isOpen]);
 
@@ -396,7 +408,7 @@ export function CommandPalette({
                   type="text"
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
-                  placeholder="Search Ang 1–1430, Gurmukhi (ੴ), history, manuscripts, Kirtan, Q&A, researchers…"
+                  placeholder={t("search.placeholder")}
                   style={{ color: "var(--theme-text-primary)" }}
                   className="w-full min-w-0 bg-transparent text-sm sm:text-base focus:outline-none border-0"
                 />
@@ -432,6 +444,23 @@ export function CommandPalette({
                   ][]
                 ).map(([id, label]) => {
                   const active = activeTab === id;
+                  const localizedTabMap: Record<string, string> = {
+                    all: t("search.all"),
+                    gurbani: t("search.gurbani"),
+                    foundations: t("search.foundations"),
+                    history: t("search.history"),
+                    granths: t("search.granths"),
+                    publications: t("search.publications"),
+                    collections: t("search.collections"),
+                    kirtan: t("search.kirtan"),
+                    qna: t("search.qna"),
+                    news: t("nav.news"),
+                    research: t("nav.research_studio"),
+                    researchers: "ਖੋਜਕਰਤਾ",
+                    pages: t("search.pages"),
+                  };
+                  const localizedTabLabel =
+                    locale === "pa" ? localizedTabMap[id] || label : label;
                   return (
                     <button
                       key={id}
@@ -452,7 +481,7 @@ export function CommandPalette({
                       }
                       className="shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold transition-colors hover:text-[var(--theme-text-primary)]"
                     >
-                      {label}
+                      {localizedTabLabel}
                     </button>
                   );
                 })}
@@ -476,7 +505,7 @@ export function CommandPalette({
                           : "opacity-70 hover:opacity-100"
                       }`}
                     >
-                      {st === "all" ? "All Sources" : `${st}`}
+                      {st === "all" ? t("search.filter_source_all") : `${st}`}
                     </button>
                   ))}
                 </div>

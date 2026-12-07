@@ -18,7 +18,7 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import {
   resolveAccentPreset,

@@ -16,6 +16,10 @@ export interface NormalizedVerse {
   punjabiViakhia: string;
   englishTranslation: string;
   headerRank?: number;
+  existsSGPC?: boolean;
+  existsMedium?: boolean;
+  existsTaksal?: boolean;
+  existsBuddhaDal?: boolean;
 }
 
 export interface NormalizedShabad {
@@ -553,6 +557,11 @@ const FALLBACK_HUKAMNAMA: NormalizedHukamnama = {
   ],
 };
 
+function editionFlag(value: unknown): boolean | undefined {
+  if (value === 1 || value === true) return true;
+  if (value === 0 || value === false) return false;
+}
+
 function normalizeBaniDbVerse(raw: any, fallbackShabadInfo?: any): NormalizedVerse {
   const verseObj = raw?.verse || raw || {};
   const shabadId = Number(
@@ -615,6 +624,10 @@ function normalizeBaniDbVerse(raw: any, fallbackShabadInfo?: any): NormalizedVer
     punjabiViakhia,
     englishTranslation,
     headerRank: Number(raw?.header ?? verseObj?.header ?? 0),
+    existsSGPC: editionFlag(raw?.existsSGPC),
+    existsMedium: editionFlag(raw?.existsMedium),
+    existsTaksal: editionFlag(raw?.existsTaksal),
+    existsBuddhaDal: editionFlag(raw?.existsBuddhaDal),
   };
 }
 
@@ -803,10 +816,11 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Fallback to matching curated Ang or Ang 1
-    const matchingCurated =
-      Object.values(CURATED_SHABADS).find((s) => s.pageNo === angNum) ||
-      CURATED_SHABADS[1];
+    // A curated excerpt is only valid for its own Ang.
+    const matchingCurated = Object.values(CURATED_SHABADS).find((s) => s.pageNo === angNum);
+    if (!matchingCurated) {
+      return Response.json({ ok: false, ang: angNum, error: "This Ang is temporarily unavailable." }, { status: 503 });
+    }
 
     return Response.json({
       ok: true,
@@ -876,19 +890,32 @@ export async function GET(req: NextRequest) {
   // 2. Complete Bani Lookup for Nitnem & Sukhmani Sahib Reader: GET /api/banidb?baniId=...
   if (baniIdParam) {
     const baniIdNum = Number(baniIdParam);
+    if (!/^[1-9]\d*$/.test(baniIdParam) || !Number.isSafeInteger(baniIdNum)) {
+      return Response.json({ ok: false, error: "Invalid Bani identifier." }, { status: 400 });
+    }
+    const baniCacheKey = `bani:${baniIdNum}`;
+    const cachedBani = getPublicCached<Record<string, unknown>>("banidb", baniCacheKey);
+    if (cachedBani) {
+      return Response.json(cachedBani, {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
+      });
+    }
+
     const data = await fetchBaniDbJson(
       `https://api.banidb.com/v2/banis/${encodeURIComponent(baniIdParam)}`,
       8000
     );
 
-    if (data && Array.isArray(data.verses) && data.verses.length > 0) {
-      const info = data.baniInfo || {};
+    if (data?.baniInfo?.baniID === baniIdNum && Array.isArray(data.verses) && data.verses.length > 0) {
+      const info = data.baniInfo;
       const verses: NormalizedVerse[] = data.verses
         .map((v: any) => normalizeBaniDbVerse(v, info))
         .filter((v: NormalizedVerse) => Boolean(v.gurmukhiUnicode));
 
       const sections = groupVersesIntoSections(verses, baniIdNum);
-      return Response.json({
+      const payload = {
         ok: true,
         source: "banidb-live",
         baniInfo: {
@@ -900,30 +927,17 @@ export async function GET(req: NextRequest) {
         },
         sections,
         totalVerses: verses.length,
+      };
+      setPublicCached("banidb", baniCacheKey, payload, 60 * 60_000);
+      return Response.json(payload, {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
       });
     }
 
-    // Fallback sections if offline
-    const fallbackShabad = CURATED_SHABADS[1];
-    return Response.json({
-      ok: true,
-      source: "curated-archive",
-      baniInfo: {
-        baniId: baniIdNum,
-        nameGurmukhi: "ਜਪੁਜੀ ਸਾਹਿਬ",
-        nameEnglish: "Sacred Bani Archive",
-        writer: fallbackShabad.writer,
-        raag: fallbackShabad.raag,
-      },
-      sections: [
-        {
-          sectionIndex: 1,
-          title: "Pauri / Section 1",
-          gurmukhiTitle: "ਪਉੜੀ ੧",
-          verses: fallbackShabad.verses,
-        },
-      ],
-      totalVerses: fallbackShabad.verses.length,
+    return Response.json({ ok: false, error: "The requested Bani is temporarily unavailable." }, {
+      status: 503, headers: { "Cache-Control": "no-store" },
     });
   }
 

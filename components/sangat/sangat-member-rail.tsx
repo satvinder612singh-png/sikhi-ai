@@ -13,7 +13,7 @@ import { collection, limit, onSnapshot, query } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import type { PublicSangatMember } from "@/app/api/profiles/route";
 import { CmsText } from "@/components/cms/editable-text";

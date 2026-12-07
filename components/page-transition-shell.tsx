@@ -89,8 +89,30 @@ export function PageTransitionShell({
 }: {
   children: React.ReactNode;
 }) {
+  const [forceReducedMotion, setForceReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setForceReducedMotion(
+          document.documentElement.getAttribute("data-reduced-motion") === "true" ||
+            window.localStorage.getItem("learn_sikhi_reduced_motion_v1") === "true"
+        );
+      } catch {
+        setForceReducedMotion(false);
+      }
+    };
+    sync();
+    window.addEventListener("learnsikhi-a11y-changed", sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("learnsikhi-a11y-changed", sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={forceReducedMotion ? "always" : "user"}>
       <PageTransitionInner>{children}</PageTransitionInner>
     </MotionConfig>
   );

@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { AUDIO_FOCUS_EVENT } from "@/components/kirtan-player";
 
+let activeSpeechReader: symbol | null = null;
+
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
 type SpeechSpeed = (typeof SPEED_OPTIONS)[number];
 
@@ -152,13 +154,9 @@ export function VoiceReaderBar({
   const [sentenceIndex, setSentenceIndex] = useState(0);
 
   const runTokenRef = useRef(0);
-  const statusRef = useRef<"idle" | "speaking" | "paused">("idle");
+  const readerId = useRef(Symbol("voice-reader"));
   const speedRef = useRef<SpeechSpeed>(1);
   const indexRef = useRef(0);
-
-  useEffect(() => {
-    statusRef.current = status;
-  }, [status]);
 
   useEffect(() => {
     speedRef.current = speed;
@@ -301,38 +299,34 @@ export function VoiceReaderBar({
     [sourceKey]
   );
 
-  const stopSpeech = useCallback(() => {
+  const releaseSpeech = useCallback(() => {
     runTokenRef.current += 1;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // ignore
-      }
-    }
-    setStatus("idle");
+    if (activeSpeechReader !== readerId.current) return;
+    activeSpeechReader = null;
+    window.speechSynthesis.cancel();
   }, []);
 
-  // Cancel cleanly on sourceKey change, route change, unmount, pagehide, beforeunload, and Kirtan focus
-  useEffect(() => {
-    stopSpeech();
-    return () => {
-      runTokenRef.current += 1;
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, [sourceKey, pathname, stopSpeech]);
+  const stopSpeech = useCallback(() => {
+    releaseSpeech();
+    setStatus("idle");
+  }, [releaseSpeech]);
+
+  const claimSpeech = useCallback(() => {
+    window.dispatchEvent(new CustomEvent(AUDIO_FOCUS_EVENT, {
+      detail: { owner: "voice-reader", readerId: readerId.current },
+    }));
+    activeSpeechReader = readerId.current;
+  }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onAudioFocus = (e: Event) => {
-      const owner = (e as CustomEvent<{ owner?: string }>).detail?.owner;
-      if (owner && owner !== "voice-reader" && statusRef.current !== "idle") {
+    stopSpeech();
+    return releaseSpeech;
+  }, [sourceKey, pathname, stopSpeech, releaseSpeech]);
+
+  useEffect(() => {
+    const onAudioFocus = (event: Event) => {
+      const focus = (event as CustomEvent<{ owner?: string; readerId?: symbol }>).detail;
+      if (focus?.owner && focus.readerId !== readerId.current && activeSpeechReader === readerId.current) {
         stopSpeech();
       }
     };
@@ -379,15 +373,14 @@ export function VoiceReaderBar({
       const clampedIdx = Math.max(0, Math.min(startIdx, sentences.length - 1));
       const token = ++runTokenRef.current;
       const synth = window.speechSynthesis;
+      claimSpeech();
       synth.cancel();
-
-      window.dispatchEvent(
-        new CustomEvent(AUDIO_FOCUS_EVENT, { detail: { owner: "voice-reader" } })
-      );
+      if (synth.paused) synth.resume();
 
       const speakNext = (idx: number) => {
         if (runTokenRef.current !== token) return;
         if (idx >= sentences.length) {
+          activeSpeechReader = null;
           setStatus("idle");
           setSentenceIndex(0);
           persistPosition(0);
@@ -416,6 +409,7 @@ export function VoiceReaderBar({
         };
         utt.onerror = () => {
           if (runTokenRef.current === token) {
+            activeSpeechReader = null;
             setStatus("idle");
           }
         };
@@ -426,14 +420,14 @@ export function VoiceReaderBar({
 
       speakNext(clampedIdx);
     },
-    [sentences, activeVoice, languageMode, persistPosition]
+    [sentences, activeVoice, languageMode, persistPosition, claimSpeech]
   );
 
   const handlePlayPause = () => {
     if (!supported || sentences.length === 0) return;
     const synth = window.speechSynthesis;
 
-    if (status === "idle") {
+    if (status === "idle" || activeSpeechReader !== readerId.current) {
       speakFromIndex(indexRef.current);
       return;
     }
@@ -449,9 +443,7 @@ export function VoiceReaderBar({
     }
 
     if (status === "paused") {
-      window.dispatchEvent(
-        new CustomEvent(AUDIO_FOCUS_EVENT, { detail: { owner: "voice-reader" } })
-      );
+      claimSpeech();
       if (typeof synth.resume === "function") {
         synth.resume();
         setStatus("speaking");
@@ -472,8 +464,10 @@ export function VoiceReaderBar({
   const handlePreviewVoice = () => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     const synth = window.speechSynthesis;
-    runTokenRef.current += 1;
+    const token = ++runTokenRef.current;
+    claimSpeech();
     synth.cancel();
+    if (synth.paused) synth.resume();
     setStatus("idle");
     const sample =
       languageMode === "pa" && punjabiVoices.length > 0
@@ -485,6 +479,11 @@ export function VoiceReaderBar({
       utt.voice = activeVoice;
       utt.lang = activeVoice.lang;
     }
+    const finish = () => {
+      if (runTokenRef.current === token) activeSpeechReader = null;
+    };
+    utt.onend = finish;
+    utt.onerror = finish;
     synth.speak(utt);
   };
 
