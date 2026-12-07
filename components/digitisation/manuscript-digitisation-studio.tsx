@@ -29,12 +29,16 @@ import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { useLocale } from "@/components/locale-provider";
+import { useAuth } from "@/components/auth-provider";
+import { permitsEdition } from "@/lib/library-rights";
+import type { PuratanEditionRecord } from "@/lib/puratan-library";
+import ocrAssets from "@/lib/ocr-assets.json";
 import {
   DEFAULT_CROP_RECT,
   GURMUKHI_HELPER_TOKENS,
   PERMITTED_ARCHIVE_FOLIOS,
-  TESSERACT_CDN_SCRIPT_URL,
-  TESSERACT_CDN_SRI,
+  TESSERACT_ASSET_PATH,
+  TESSERACT_SCRIPT_URL,
   TESSERACT_CORE_PATH,
   TESSERACT_EVALUATION,
   TESSERACT_WORKER_URL,
@@ -44,7 +48,6 @@ import {
   exportTranscriptionAsText,
   loadLocalDigitisationDrafts,
   saveLocalDigitisationDraft,
-  toSameOriginFolioUrl,
   type CropRect,
   type DigitisationSession,
   type PageAnnotation,
@@ -52,16 +55,21 @@ import {
   type TranscriptionStatus,
 } from "@/lib/manuscript-digitisation";
 
+interface OcrWorker {
+  recognize(image: string | HTMLCanvasElement): Promise<{ data?: { text?: string; confidence?: number } }>;
+  terminate(): Promise<unknown>;
+}
+
 interface TesseractGlobal {
-  recognize: (
-    image: string | HTMLCanvasElement,
-    lang: string,
+  createWorker: (
+    lang: string, engineMode: number,
     options?: {
       workerPath?: string;
       corePath?: string;
+      langPath?: string;
       logger?: (m: { status?: string; progress?: number }) => void;
     }
-  ) => Promise<{ data?: { text?: string; confidence?: number } }>;
+  ) => Promise<OcrWorker>;
 }
 
 declare global {
@@ -79,7 +87,7 @@ function loadTesseractScript(): Promise<TesseractGlobal> {
   }
   return new Promise((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${TESSERACT_CDN_SCRIPT_URL}"]`
+      `script[src="${TESSERACT_SCRIPT_URL}"]`
     );
     if (existing) {
       existing.addEventListener("load", () => {
@@ -93,8 +101,8 @@ function loadTesseractScript(): Promise<TesseractGlobal> {
     }
 
     const script = document.createElement("script");
-    script.src = TESSERACT_CDN_SCRIPT_URL;
-    script.integrity = TESSERACT_CDN_SRI;
+    script.src = TESSERACT_SCRIPT_URL;
+    script.integrity = ocrAssets.files["tesseract.min.js"];
     script.crossOrigin = "anonymous";
     script.async = true;
     script.onload = () => {
@@ -128,14 +136,21 @@ function triggerFileDownload(filename: string, content: string, mimeType: string
 }
 
 export function ManuscriptDigitisationStudio() {
+  const { user, authReady } = useAuth();
+  const query = useSearchParams();
+  if (!authReady) return null;
+  const workId = query.get("work") || "";
+  const editionId = query.get("edition") || "";
+  const uid = user?.id || null;
+  return <ScopedDigitisationStudio key={JSON.stringify([uid, workId, editionId])} uid={uid} workId={workId} editionId={editionId} />;
+}
+
+function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | null; workId: string; editionId: string }) {
   const { locale } = useLocale();
   const isPunjabi = locale === "pa";
   const searchParams = useSearchParams();
   const requestedFolioId = searchParams.get("folio");
-  const requestedImageUrl = searchParams.get("imageUrl");
-  const requestedTitle = searchParams.get("title");
-  const requestedSource = searchParams.get("source");
-  const requestedRights = searchParams.get("rights");
+  const [approvedEdition, setApprovedEdition] = useState<PuratanEditionRecord | null>(null);
 
   const initialFolio = useMemo(() => {
     if (requestedFolioId) {
@@ -149,6 +164,7 @@ export function ManuscriptDigitisationStudio() {
   const [session, setSession] = useState<DigitisationSession>(() =>
     createInitialSessionForFolio(initialFolio)
   );
+  const [catalogueSession, setCatalogueSession] = useState<DigitisationSession | null>(null);
   const [localUploadUrl, setLocalUploadUrl] = useState<string | null>(null);
   const [localUploadName, setLocalUploadName] = useState<string | null>(null);
   const [croppedPreviewUrl, setCroppedPreviewUrl] = useState<string | null>(null);
@@ -177,13 +193,15 @@ export function ManuscriptDigitisationStudio() {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const localUrlRef = useRef<string | null>(null);
+  const ocrWorker = useRef<OcrWorker | null>(null);
+  const ocrAttempt = useRef(0);
 
   // Load saved local draft whenever archive folio changes
   useEffect(() => {
     const folio =
       PERMITTED_ARCHIVE_FOLIOS.find((f) => f.id === selectedFolioId) ||
       PERMITTED_ARCHIVE_FOLIOS[0];
-    const drafts = loadLocalDigitisationDrafts();
+    const drafts = loadLocalDigitisationDrafts(uid);
     const saved = drafts[folio.id];
     setSession(saved || createInitialSessionForFolio(folio));
     setRotationDeg(0);
@@ -192,7 +210,7 @@ export function ManuscriptDigitisationStudio() {
     setCroppedPreviewUrl(null);
     setImageError(false);
     setOcrError(null);
-  }, [selectedFolioId]);
+  }, [selectedFolioId, uid]);
 
   // Sync URL query param ?folio=... or ?imageUrl=... from Universal Library
   useEffect(() => {
@@ -203,28 +221,32 @@ export function ManuscriptDigitisationStudio() {
   }, [requestedFolioId]);
 
   useEffect(() => {
-    if (!requestedImageUrl) return;
-    const safeUrl = toSameOriginFolioUrl(requestedImageUrl);
-    if (!safeUrl) return;
-    setCroppedPreviewUrl(null);
-    setImageError(false);
-    setSession((prev) => ({
-      ...prev,
-      metadata: {
-        folioId: `lib-${encodeURIComponent(requestedTitle || "folio").slice(0, 32)}`,
-        title: requestedTitle || "Library Archival Folio",
-        folioReference: requestedSource || "Universal Digital Sikh Library",
-        sourceAttribution: requestedSource || "Permitted Archival Folio",
-        sourceUrl: requestedImageUrl,
-        copyrightStatus: requestedRights || "Permitted Educational / Open Archive",
-        isPermittedArchive: true,
-      },
-      transcriptionText: "",
-      annotations: [],
-      revisions: [],
-      status: "draft_manual",
-    }));
-  }, [requestedImageUrl, requestedTitle, requestedSource, requestedRights]);
+    if (!workId || !editionId) return;
+    const controller = new AbortController();
+    void fetch("/api/library/" + encodeURIComponent(workId), { cache: "no-store", signal: controller.signal })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (controller.signal.aborted || data?.work?.status !== "approved") return;
+        const edition = (data.work.editions as PuratanEditionRecord[]).find(item => item.id === editionId);
+        if (!edition?.rights?.folio_url || !permitsEdition(edition, "render")) return;
+        setApprovedEdition(edition);
+        const folioId = "catalogue:" + JSON.stringify([workId, editionId]);
+        setCatalogueSession(loadLocalDigitisationDrafts(uid)[folioId] || {
+          ...createInitialSessionForFolio(initialFolio),
+          transcriptionText: "", revisions: [], annotations: [],
+          metadata: {
+            folioId, title: data.work.title_english, folioReference: edition.label, sourceAttribution: data.work.author,
+            sourceUrl: edition.source_url, copyrightStatus: "Documented edition rights", isPermittedArchive: true,
+          },
+        });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [workId, editionId, uid, initialFolio]);
+
+  useEffect(() => {
+    if (catalogueSession && !localUrlRef.current) setSession(catalogueSession);
+  }, [catalogueSession]);
 
   // Cleanup browser object URLs on unmount
   useEffect(() => {
@@ -243,30 +265,46 @@ export function ManuscriptDigitisationStudio() {
     [selectedFolioId]
   );
 
-  const remoteProxySrc = useMemo(() => {
-    if (requestedImageUrl) return toSameOriginFolioUrl(requestedImageUrl);
-    return toSameOriginFolioUrl(currentArchiveFolio.imageUrl);
-  }, [requestedImageUrl, currentArchiveFolio.imageUrl]);
+  const archiveImage = approvedEdition?.rights?.folio_url;
+  const remoteProxySrc = archiveImage && permitsEdition(approvedEdition, "render")
+    ? (uid ? "/api/media-stream?work=" + encodeURIComponent(workId) + "&edition=" + encodeURIComponent(editionId) : archiveImage)
+    : "";
+  const canTranscribe = !workId || Boolean(localUploadUrl) || permitsEdition(approvedEdition, "transcribe");
+  const canModify = Boolean(localUploadUrl) || permitsEdition(approvedEdition, "modify");
+  const canExport = !workId || Boolean(localUploadUrl) || permitsEdition(approvedEdition, "export");
 
   const activeImageSrc = croppedPreviewUrl || localUploadUrl || remoteProxySrc;
+  useEffect(() => {
+    setOcrRunning(false);
+    return () => {
+      ocrAttempt.current++;
+      void ocrWorker.current?.terminate().catch(() => {});
+      ocrWorker.current = null;
+    };
+  }, [activeImageSrc]);
 
   const updateSession = useCallback(
     (updater: (prev: DigitisationSession) => DigitisationSession) => {
+      if (!canTranscribe) return;
       setSession((prev) => {
         const next = updater(prev);
         const stamped = { ...next, updatedAt: new Date().toISOString() };
-        saveLocalDigitisationDraft(stamped);
+        saveLocalDigitisationDraft(uid, stamped);
         return stamped;
       });
     },
-    []
+    [uid, canTranscribe]
   );
 
-  const handleLocalFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLocalFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (localUrlRef.current) {
       URL.revokeObjectURL(localUrlRef.current);
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setStatusFeedback("Choose a local image under 20 MB.");
+      return;
     }
     const objUrl = URL.createObjectURL(file);
     localUrlRef.current = objUrl;
@@ -279,8 +317,16 @@ export function ManuscriptDigitisationStudio() {
     setCropRect(DEFAULT_CROP_RECT);
     setOcrError(null);
 
-    const uploadId = `local-${file.name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40)}`;
-    setSession({
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer()).catch(() => null);
+    if (!digest) {
+      setStatusFeedback("This browser could not open the local draft securely.");
+      clearLocalUpload();
+      return;
+    }
+    if (localUrlRef.current !== objUrl) return;
+    const uploadId = "local-" + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    const saved = loadLocalDigitisationDrafts(uid)[uploadId];
+    setSession(saved || {
       metadata: {
         folioId: uploadId,
         title: `Local Folio Upload: ${file.name}`,
@@ -312,8 +358,9 @@ export function ManuscriptDigitisationStudio() {
     setLocalUploadName(null);
     setCroppedPreviewUrl(null);
     const folio = currentArchiveFolio;
-    const drafts = loadLocalDigitisationDrafts();
-    setSession(drafts[folio.id] || createInitialSessionForFolio(folio));
+    const drafts = loadLocalDigitisationDrafts(uid);
+    setSession(catalogueSession ? drafts[catalogueSession.metadata.folioId] || catalogueSession :
+      drafts[folio.id] || createInitialSessionForFolio(folio));
   };
 
   const renderTransformedCanvas = useCallback((): HTMLCanvasElement | null => {
@@ -361,6 +408,7 @@ export function ManuscriptDigitisationStudio() {
   }, [rotationDeg, cropRect]);
 
   const applyCropPreview = () => {
+    if (!canModify) return;
     try {
       const canvas = renderTransformedCanvas();
       if (!canvas) {
@@ -381,6 +429,7 @@ export function ManuscriptDigitisationStudio() {
   };
 
   const exportCroppedPng = () => {
+    if (!canModify || !canExport) return;
     try {
       const canvas = renderTransformedCanvas();
       if (!canvas) {
@@ -429,30 +478,39 @@ export function ManuscriptDigitisationStudio() {
   };
 
   const handleRunOptionalOcr = async () => {
+    if (!canTranscribe || !activeImageSrc || !ocrConsentChecked) return;
+    const attempt = ++ocrAttempt.current;
+    let worker: OcrWorker | undefined;
     setOcrError(null);
     setOcrRunning(true);
     setOcrProgressPct(5);
     try {
       const Tesseract = await loadTesseractScript();
+      if (attempt !== ocrAttempt.current) return;
       setOcrProgressPct(25);
 
       let ocrInput: string | HTMLCanvasElement = activeImageSrc;
       try {
-        const canvas = renderTransformedCanvas();
+        const canvas = canModify ? renderTransformedCanvas() : null;
         if (canvas) ocrInput = canvas;
       } catch {
         // Fallback to URL if canvas tainted by external CORS
       }
 
-      const result = await Tesseract.recognize(ocrInput, "pan", {
-        workerPath: TESSERACT_WORKER_URL,
-        corePath: TESSERACT_CORE_PATH,
+      worker = await Tesseract.createWorker("pan", 1, {
+        workerPath: new URL(TESSERACT_WORKER_URL, window.location.origin).href,
+        corePath: new URL(TESSERACT_CORE_PATH, window.location.origin).href,
+        langPath: new URL(TESSERACT_ASSET_PATH, window.location.origin).href,
         logger: (msg) => {
-          if (typeof msg?.progress === "number") {
+          if (attempt === ocrAttempt.current && typeof msg?.progress === "number") {
             setOcrProgressPct(Math.max(25, Math.min(99, Math.round(msg.progress * 100))));
           }
         },
       });
+      if (attempt !== ocrAttempt.current) return;
+      ocrWorker.current = worker;
+      const result = await worker.recognize(ocrInput);
+      if (attempt !== ocrAttempt.current) return;
 
       const extracted = (result?.data?.text || "").trim();
       const confidence =
@@ -489,14 +547,19 @@ export function ManuscriptDigitisationStudio() {
         "Unverified OCR output inserted into draft. Inspect carefully against the folio before marking Human-Corrected."
       );
     } catch (err) {
+      if (attempt !== ocrAttempt.current) return;
       setOcrError(
         err instanceof Error
           ? err.message
           : "Client-side OCR could not complete. Manual Gurmukhi transcription remains active."
       );
     } finally {
-      setOcrRunning(false);
-      setOcrProgressPct(0);
+      if (ocrWorker.current === worker) ocrWorker.current = null;
+      await worker?.terminate().catch(() => {});
+      if (attempt === ocrAttempt.current) {
+        setOcrRunning(false);
+        setOcrProgressPct(0);
+      }
     }
   };
 
@@ -664,10 +727,11 @@ export function ManuscriptDigitisationStudio() {
           >
             <div className="lg:col-span-6 space-y-1.5">
               <label htmlFor="archive-folio-select" className="text-xs font-bold block">
-                Permitted Open-Archive Specimen
+                Archive reference
               </label>
               <select
                 id="archive-folio-select"
+                disabled={Boolean(workId)}
                 value={selectedFolioId}
                 onChange={(e) => {
                   clearLocalUpload();
@@ -906,6 +970,7 @@ export function ManuscriptDigitisationStudio() {
                     </button>
                     <button
                       type="button"
+                      disabled={!canModify || !canExport}
                       onClick={exportCroppedPng}
                       style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
                       className="rounded-lg border px-3 py-1.5 font-bold hover:border-[#C59B27]"
@@ -1071,6 +1136,7 @@ export function ManuscriptDigitisationStudio() {
 
               <textarea
                 id="gurmukhi-transcription-editor"
+                readOnly={!canTranscribe}
                 ref={textareaRef}
                 lang="pa"
                 rows={8}
@@ -1131,7 +1197,7 @@ export function ManuscriptDigitisationStudio() {
                     <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="button"
-                        disabled={!ocrConsentChecked || ocrRunning}
+                        disabled={!canTranscribe || !activeImageSrc || !ocrConsentChecked || ocrRunning}
                         onClick={handleRunOptionalOcr}
                         style={{
                           backgroundColor: "var(--accent-primary)",
@@ -1183,6 +1249,7 @@ export function ManuscriptDigitisationStudio() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={!canExport}
                     onClick={() =>
                       triggerFileDownload(
                         `${session.metadata.folioId}-transcription.txt`,
@@ -1198,6 +1265,7 @@ export function ManuscriptDigitisationStudio() {
                   </button>
                   <button
                     type="button"
+                    disabled={!canExport}
                     onClick={() =>
                       triggerFileDownload(
                         `${session.metadata.folioId}-transcription.json`,

@@ -13,6 +13,7 @@ import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { PuratanLibrarySection } from "@/components/library/puratan-library-section";
 import {
   buildReaderDeepLink,
+  extractGoogleDriveFileId,
   listRecentResumeEntries,
   sanitizeCustomReaderUrl,
   type ReaderResumeEntry,
@@ -415,7 +416,8 @@ function resolvePlayableAudioUrl(rawUrl: string): string {
   if (!trimmed) return "";
   const lower = trimmed.toLowerCase();
   if (lower.includes("drive.google.com") || lower.includes("docs.google.com")) {
-    return `/api/media-stream?url=${encodeURIComponent(trimmed)}`;
+    const archiveId = extractGoogleDriveFileId(trimmed);
+    return archiveId ? "/api/kirtan-stream/" + encodeURIComponent(archiveId) : trimmed;
   }
   if (lower.includes("dropbox.com")) {
     try {

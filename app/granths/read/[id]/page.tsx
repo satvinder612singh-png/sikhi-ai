@@ -34,16 +34,22 @@ function GranthReaderLoader() {
     DEFAULT_PURATAN_WORKS
   );
   const [loadingRemote, setLoadingRemote] = useState(
-    () => rawId !== "custom" && !DEFAULT_PURATAN_WORKS.some((w) => w.id === rawId)
+    () => rawId !== "custom"
   );
 
   useEffect(() => {
     let active = true;
-    void fetch("/api/library?limit=50", { cache: "no-store" })
+    if (rawId === "custom") return;
+    setLoadingRemote(true);
+    void fetch(`/api/library/${encodeURIComponent(rawId)}`, { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !data?.ok || !Array.isArray(data.works)) return;
-        const remote = data.works as PuratanLibraryWorkRecord[];
+        if (!active) return;
+        if (!data?.ok || data.work?.status !== "approved") {
+          setWorks([]);
+          return;
+        }
+        const remote = [data.work as PuratanLibraryWorkRecord];
         const merged = [...DEFAULT_PURATAN_WORKS];
         for (const w of remote) {
           const existingIdx = merged.findIndex((m) => m.id === w.id);
@@ -53,7 +59,7 @@ function GranthReaderLoader() {
         setWorks(merged);
       })
       .catch(() => {
-        // fallback to DEFAULT_PURATAN_WORKS
+        if (active) setWorks([]);
       })
       .finally(() => {
         if (active) setLoadingRemote(false);
@@ -61,7 +67,7 @@ function GranthReaderLoader() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [rawId]);
 
   const customWork = useMemo<PuratanLibraryWorkRecord | null>(() => {
     if (rawId !== "custom") return null;
@@ -71,7 +77,7 @@ function GranthReaderLoader() {
     const title = (searchParams.get("title") || "").trim().slice(0, 180) || "External Document";
     const author =
       (searchParams.get("author") || "").trim().slice(0, 120) ||
-      "External Permitted Archive";
+      "External reference";
     const now = new Date().toISOString();
     return {
       id: "custom",
@@ -88,8 +94,8 @@ function GranthReaderLoader() {
       manuscript_archive_ref: safeUrl,
       source_url: safeUrl,
       source_kind: "printed_edition",
-      licensing_status: "open_access",
-      summary: "Opened directly in Learn Sikhi's full-page reader.",
+      licensing_status: "external_reference_only",
+      summary: "Opens at the original source.",
       historical_context: "",
       scholarly_notes: "",
       disputed_notes: "",
@@ -100,7 +106,7 @@ function GranthReaderLoader() {
           source_kind: "printed_edition",
           source_url: safeUrl,
           embed_url: null,
-          licensing_status: "open_access",
+          licensing_status: "external_reference_only",
         },
       ],
       chapters: [],

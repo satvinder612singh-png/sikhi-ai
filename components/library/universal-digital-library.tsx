@@ -563,32 +563,14 @@ export function UniversalDigitalLibrary() {
                 const hostType =
                   work.external_host_type || detectExternalHostType(work.source_url);
                 const canOpenSharedReader =
-                  work.licensing_status !== "external_reference_only" &&
                   (work.editions.length > 0 ||
                     Boolean(work.pdf_embed_url) ||
                     Boolean(work.source_url) ||
                     Boolean(work.supports_live_ang_reader) ||
                     (work.chapters?.length ?? 0) > 0);
                 const connectedNodes = resolveConnectedNodes(work);
-                const canTranscribe =
-                  work.licensing_status !== "external_reference_only" &&
-                  (work.transcription_permitted === true ||
-                    work.licensing_status === "public_domain") &&
-                  (Boolean(work.digitisation_folio_id) ||
-                    Boolean(work.preview_image_url));
-                const digitisationHref = work.digitisation_folio_id
-                  ? `/digitisation?folio=${encodeURIComponent(work.digitisation_folio_id)}`
-                  : work.preview_image_url
-                    ? `/digitisation?imageUrl=${encodeURIComponent(
-                        work.preview_image_url
-                      )}&title=${encodeURIComponent(
-                        work.title_english
-                      )}&source=${encodeURIComponent(
-                        work.manuscript_archive_ref || work.author
-                      )}&rights=${encodeURIComponent(
-                        LICENSING_LABELS[work.licensing_status]
-                      )}`
-                    : "/digitisation";
+                const canTranscribe = work.transcription_permitted === true;
+                const digitisationHref = "/granths/read/" + encodeURIComponent(work.id);
                 const isSaved =
                   savedWorkIds.has(`lib-${work.id}`) || savedWorkIds.has(work.id);
                 const citation = libraryWorkToStructuredCitation(work);

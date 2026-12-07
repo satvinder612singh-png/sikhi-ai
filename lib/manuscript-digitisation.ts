@@ -81,17 +81,10 @@ export const DEFAULT_CROP_RECT: CropRect = {
   heightPct: 100,
 };
 
-export const TESSERACT_CDN_SCRIPT_URL =
-  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
-
-export const TESSERACT_CDN_SRI =
-  "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";
-
-export const TESSERACT_WORKER_URL =
-  "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js";
-
-export const TESSERACT_CORE_PATH =
-  "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0";
+export const TESSERACT_ASSET_PATH = "/ocr/v1";
+export const TESSERACT_SCRIPT_URL = TESSERACT_ASSET_PATH + "/tesseract.min.js";
+export const TESSERACT_WORKER_URL = TESSERACT_ASSET_PATH + "/worker.min.js";
+export const TESSERACT_CORE_PATH = TESSERACT_ASSET_PATH + "/tesseract-core-lstm.wasm.js";
 
 export const TESSERACT_EVALUATION = {
   packageName: "tesseract.js@5.1.1 (SRI pinned)",
@@ -102,42 +95,6 @@ export const TESSERACT_EVALUATION = {
   limitations:
     "Suited best for modern clean printed Gurmukhi; historical hand-scribed codices, Larivaar scripts, gold-leaf naqqashi, and marginalia frequently drop matras or half-letters and require mandatory human verification.",
 } as const;
-
-/**
- * Routes allowlisted external archive folio URLs through the same-origin
- * SSRF-hardened `/api/media-stream` proxy so HTML5 `<canvas>` crop, rotation,
- * PNG export, and optional client-side OCR run without third-party CORS taint.
- */
-export function toSameOriginFolioUrl(rawUrl: string): string {
-  const clean = (rawUrl || "").trim();
-  if (!clean) return "";
-  if (
-    clean.startsWith("/") ||
-    clean.startsWith("blob:") ||
-    clean.startsWith("data:")
-  ) {
-    return clean;
-  }
-  try {
-    const parsed = new URL(clean);
-    const host = parsed.hostname.toLowerCase();
-    if (
-      parsed.protocol === "https:" &&
-      (host === "commons.wikimedia.org" ||
-        host.endsWith(".wikimedia.org") ||
-        host === "archive.org" ||
-        host.endsWith(".archive.org") ||
-        host === "drive.google.com" ||
-        host === "docs.google.com" ||
-        host.endsWith(".googleusercontent.com"))
-    ) {
-      return `/api/media-stream?url=${encodeURIComponent(clean)}`;
-    }
-  } catch {
-    return clean;
-  }
-  return clean;
-}
 
 export const TRANSCRIPTION_STATUS_META: Record<
   TranscriptionStatus,
@@ -178,9 +135,8 @@ export const PERMITTED_ARCHIVE_FOLIOS: PermittedArchiveFolio[] =
     sourceUrl: entry.item.source_url || "",
     sourceAttribution:
       entry.item.source_attribution || "Open Heritage Archive",
-    copyrightStatus:
-      entry.item.copyright_status || "Public Domain Heritage Record",
-    initialGurmukhiText: entry.item.gurmukhi_text || "",
+    copyrightStatus: "External source reference",
+    initialGurmukhiText: "",
     referenceNote: entry.item.transcription_note || entry.item.summary,
   }));
 
@@ -198,8 +154,10 @@ export const GURMUKHI_HELPER_TOKENS: { token: string; label: string }[] = [
   { token: "ੂ", label: "Dulainkar" },
 ];
 
-export const DIGITISATION_DRAFT_STORAGE_KEY =
-  "learnsikhi_digitisation_drafts_v1";
+// The old shared key has no owner information. Leave it untouched and do not import it.
+export function digitisationDraftKey(uid: string | null): string {
+  return "learnsikhi_digitisation_drafts_v2:" + (uid ? "user:" + encodeURIComponent(uid) : "guest");
+}
 
 export function createInitialSessionForFolio(
   folio: PermittedArchiveFolio
@@ -213,7 +171,7 @@ export function createInitialSessionForFolio(
       sourceAttribution: folio.sourceAttribution,
       sourceUrl: folio.sourceUrl,
       copyrightStatus: folio.copyrightStatus,
-      isPermittedArchive: true,
+      isPermittedArchive: false,
     },
     status: "draft_manual",
     ocrUsed: false,
@@ -235,13 +193,13 @@ export function createInitialSessionForFolio(
   };
 }
 
-export function loadLocalDigitisationDrafts(): Record<
+export function loadLocalDigitisationDrafts(uid: string | null): Record<
   string,
   DigitisationSession
 > {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(DIGITISATION_DRAFT_STORAGE_KEY);
+    const raw = window.localStorage.getItem(digitisationDraftKey(uid));
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== "object") return {};
@@ -251,13 +209,13 @@ export function loadLocalDigitisationDrafts(): Record<
   }
 }
 
-export function saveLocalDigitisationDraft(session: DigitisationSession): void {
+export function saveLocalDigitisationDraft(uid: string | null, session: DigitisationSession): void {
   if (typeof window === "undefined") return;
   try {
-    const existing = loadLocalDigitisationDrafts();
+    const existing = loadLocalDigitisationDrafts(uid);
     existing[session.metadata.folioId] = session;
     window.localStorage.setItem(
-      DIGITISATION_DRAFT_STORAGE_KEY,
+      digitisationDraftKey(uid),
       JSON.stringify(existing)
     );
   } catch {

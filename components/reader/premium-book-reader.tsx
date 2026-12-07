@@ -27,6 +27,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { permitsEdition } from "@/lib/library-rights";
 import { useAuth } from "@/components/auth-provider";
 import { useKirtanAudio } from "@/components/kirtan-audio-context";
 import { useKirtanPlayerOptional } from "@/components/kirtan-player";
@@ -174,7 +175,13 @@ interface PremiumBookReaderProps {
   returnLabel?: string;
 }
 
-export function PremiumBookReader({
+export function PremiumBookReader(props: PremiumBookReaderProps) {
+  const { user, authReady } = useAuth();
+  if (!authReady) return null;
+  return <ScopedPremiumBookReader key={JSON.stringify([user?.id, props.work.id])} {...props} />;
+}
+
+function ScopedPremiumBookReader({
   work,
   availableWorks,
   initialEditionId,
@@ -218,9 +225,18 @@ export function PremiumBookReader({
     return resolvedSource.embedUrl ? "embed" : "external";
   }, [initialMode, resolvedSource, work.supports_live_ang_reader, work.chapters]);
 
-  const [engineMode, setEngineMode] = useState<ReaderEngineMode>(
+  const [requestedEngineMode, setEngineMode] = useState<ReaderEngineMode>(
     defaultEngineForSource
   );
+  const engineMode: ReaderEngineMode = (() => {
+    if (requestedEngineMode === "ang") return work.supports_live_ang_reader ? "ang" : "external";
+    if (requestedEngineMode === "chapters") return work.chapters?.length ? "chapters" : "external";
+    if (requestedEngineMode === "embed") return resolvedSource.embedUrl ? "embed" : "external";
+    if (["iiif", "pdfjs", "openseadragon"].includes(requestedEngineMode) && !resolvedSource.canRenderNatively) {
+      return resolvedSource.embedUrl ? "embed" : "external";
+    }
+    return requestedEngineMode;
+  })();
   const [layoutMode, setLayoutMode] = useState<ReaderLayoutMode>(
     prefs.layoutMode
   );
@@ -1216,10 +1232,10 @@ export function PremiumBookReader({
                   pageLabels: prev?.pageLabels || null,
                   loadedBytes: loaded,
                   totalBytes: total,
-                  rangeRequestsActive: true,
+                  rangeRequestsActive: prev?.rangeRequestsActive ?? false,
                 }))
               }
-              onCapturePageImage={(dataUrl, pageNum) => {
+              onCapturePageImage={permitsEdition(activeEdition, "modify") ? (dataUrl, pageNum) => {
                 setCapturedPdfImage(dataUrl);
                 setDeepZoomOverride({
                   imageUrl: dataUrl,
@@ -1227,7 +1243,7 @@ export function PremiumBookReader({
                   label: `${work.title_english} Page ${pageNum}`,
                 });
                 setEngineMode("openseadragon");
-              }}
+              } : undefined}
               onFallbackToEmbed={() =>
                 setEngineMode(resolvedSource.embedUrl ? "embed" : "external")
               }

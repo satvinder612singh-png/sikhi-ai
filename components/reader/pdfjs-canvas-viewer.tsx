@@ -331,7 +331,7 @@ export function PdfjsCanvasViewer({
 
   useEffect(() => {
     let destroyed = false;
-    let activeDoc: PdfDocProxy | null = null;
+    const probe = new AbortController();
     let loadingTask: ReturnType<
       typeof import("pdfjs-dist")["getDocument"]
     > | null = null;
@@ -346,13 +346,23 @@ export function PdfjsCanvasViewer({
       try {
         const pdfjs = await import("pdfjs-dist");
         if (destroyed) return;
+        const rangeInfo = await fetch(pdfUrl, {
+          method: "HEAD", credentials: "omit", referrerPolicy: "no-referrer",
+          signal: AbortSignal.any([probe.signal, AbortSignal.timeout(2500)]),
+        }).catch(() => null);
+        if (destroyed) return;
+        const size = Number(rangeInfo?.headers.get("content-length"));
+        const ranges = rangeInfo?.headers.get("accept-ranges")?.toLowerCase() === "bytes";
+        if (rangeInfo?.ok && size > 20 * 1024 * 1024 && !ranges) {
+          throw new Error("This large PDF’s host does not expose byte-range access. Open the original source to read it.");
+        }
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
         loadingTask = pdfjs.getDocument({
           url: pdfUrl,
-          rangeChunkSize: 262144, // 256 KB range chunks for fast first-page on >1 GB PDFs
+          rangeChunkSize: 256 * 1024,
           disableAutoFetch: true,
-          disableStream: false,
+          disableStream: true,
         });
 
         loadingTask.onProgress = (p: { loaded: number; total: number }) => {
@@ -370,18 +380,17 @@ export function PdfjsCanvasViewer({
           await doc.cleanup();
           return;
         }
-        activeDoc = doc;
+        setPdfDoc(doc);
         const labels = await doc.getPageLabels().catch(() => null);
         if (destroyed) return;
 
-        setPdfDoc(doc);
         setPageLabels(labels);
         onDocumentReady?.({
           numPages: doc.numPages,
           pageLabels: labels,
           loadedBytes,
           totalBytes,
-          rangeRequestsActive: true,
+          rangeRequestsActive: ranges,
         });
       } catch (err) {
         if (destroyed) return;
@@ -400,16 +409,8 @@ export function PdfjsCanvasViewer({
     void loadPdf();
     return () => {
       destroyed = true;
-      try {
-        void loadingTask?.destroy();
-      } catch {
-        // ignore
-      }
-      try {
-        void activeDoc?.cleanup();
-      } catch {
-        // ignore
-      }
+      probe.abort();
+      void loadingTask?.destroy().catch(() => {});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdfUrl, reloadNonce]);

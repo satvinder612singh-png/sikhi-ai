@@ -1,0 +1,13 @@
+{
+  "files": {
+    "tesseract.min.js": "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F",
+    "worker.min.js": "sha384-zxn+VqofFzXpH99dUb3fa4ywoSBQJPy6/6oEaJHPlblZXr53a0g1Jl6720vgSzB7",
+    "tesseract-core-lstm.wasm.js": "sha384-/g/sRSh93g4aI/29sRO3yru++WEMaPkkq3snPSbedkVM5c0BH5pO/qmDB72CpHAp",
+    "pan.traineddata.gz": "sha384-GOYCyBbIcWUMctylfVn2mAHrNbr2s+TW88s8qMh8XmvBvuOYnIz0MEbJYTHWIOH9",
+    "TESSERACT-LICENSE.md": "sha384-blLHPbhEzMhbFqhLL0ObAPojW2VbmJiRcofyz7TeJrcNgV73VVTAmRA4szJFu+B5",
+    "CORE-LICENSE.txt": "sha384-HzQXqscuy26vWaM3g6T9a2KCggp/Ln7XUf8hlV9wrRqAGOYtROlr9P0JP+MpNNCc",
+    "tesseract.min.js.LICENSE.txt": "sha384-U5LrLNXbe7TUdj31+Lc/wK6xzzXuFpzjttNg5npUFYq8s+SPOcBYtRd/E0WSC5HL",
+    "worker.min.js.LICENSE.txt": "sha384-xMCI4ktun9qK2k1OH5KKfNkLuoy/g+vRwsfY92/3EkubnJf2iwny6ZMT4lL7K39T"
+  },
+  "embeddedWasm": "sha384-33o1qRC8HFLRnfe3qtvu9cIyRl52tksnz88TyW9mF+SXuZDGhcX6pHnEIleZDB8S"
+}

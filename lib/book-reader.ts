@@ -1,3 +1,4 @@
+import { permitsEdition } from "@/lib/library-rights";
 import type {
   LicensingStatus,
   PuratanEditionRecord,
@@ -295,15 +296,17 @@ export function isLikelyHighResImageUrl(rawUrl: string | null | undefined): bool
 
 export function resolveEditionSource(
   edition: PuratanEditionRecord | null | undefined,
-  workLicensing: LicensingStatus = "public_domain"
+  workLicensing: LicensingStatus = "external_reference_only"
 ): ResolvedEditionSource {
-  const effectiveLicense = edition?.licensing_status || workLicensing;
+  const native = permitsEdition(edition, "render");
+  const canEmbed = permitsEdition(edition, "embed");
+  const effectiveLicense = native || canEmbed ? (edition?.licensing_status || workLicensing) : "external_reference_only";
   const sourceUrl = (edition?.source_url || "").trim();
-  const embedUrl = (edition?.embed_url || "").trim() || null;
+  const embedUrl = canEmbed ? (edition?.embed_url || "").trim() || null : null;
   const editionId = edition?.id || "primary";
   const label = edition?.label || "Primary Edition";
 
-  if (effectiveLicense === "external_reference_only") {
+  if (!native && !canEmbed) {
     return {
       kind: "external_only",
       editionId,
@@ -329,7 +332,7 @@ export function resolveEditionSource(
       editionId,
       label,
       sourceUrl: sourceUrl || `https://drive.google.com/file/d/${driveId}/view`,
-      embedUrl: `https://drive.google.com/file/d/${driveId}/preview`,
+      embedUrl: canEmbed ? embedUrl || `https://drive.google.com/file/d/${driveId}/preview` : null,
       archiveId: null,
       driveFileId: driveId,
       pdfUrl: null,
@@ -342,7 +345,7 @@ export function resolveEditionSource(
     };
   }
 
-  if (isLikelyHighResImageUrl(sourceUrl)) {
+  if (native && isLikelyHighResImageUrl(sourceUrl)) {
     const isInfoJson = sourceUrl.toLowerCase().endsWith("/info.json");
     return {
       kind: "highres_image",
@@ -363,7 +366,7 @@ export function resolveEditionSource(
 
   const archiveId =
     extractInternetArchiveId(sourceUrl) || extractInternetArchiveId(embedUrl);
-  if (archiveId) {
+  if (native && archiveId) {
     const directPdf = isLikelyPdfUrl(sourceUrl) ? sourceUrl : null;
     return {
       kind: "ia_iiif",
@@ -371,7 +374,7 @@ export function resolveEditionSource(
       label,
       sourceUrl: sourceUrl || `https://archive.org/details/${archiveId}`,
       embedUrl:
-        embedUrl || `https://archive.org/embed/${encodeURIComponent(archiveId)}?ui=embed#mode/2up`,
+        canEmbed ? embedUrl || `https://archive.org/embed/${encodeURIComponent(archiveId)}?ui=embed#mode/2up` : null,
       archiveId,
       driveFileId: null,
       pdfUrl: directPdf,
@@ -384,7 +387,7 @@ export function resolveEditionSource(
     };
   }
 
-  if (isLikelyPdfUrl(sourceUrl)) {
+  if (native && isLikelyPdfUrl(sourceUrl)) {
     return {
       kind: "direct_pdf",
       editionId,
@@ -670,7 +673,8 @@ export async function loadInternetArchiveBook(
       collections.some((c) => c === "inlibrary" || c === "printdisabled") &&
       restrictedFlag;
 
-    const accessRestricted = Boolean(restrictedFlag || hasLendingCollection);
+    const accessRestricted = Boolean(!metaJson || !Object.keys(itemMeta).length || restrictedFlag || hasLendingCollection ||
+      collections.includes("inlibrary") || collections.includes("printdisabled"));
     const restrictionReason = accessRestricted
       ? "This Internet Archive item is marked access-restricted / controlled lending. Learn Sikhi respects archive borrowing rules and will not bypass restrictions."
       : null;

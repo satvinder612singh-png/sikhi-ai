@@ -3,6 +3,7 @@ import {
   type CitationSourceType,
   type StructuredCitation,
 } from "@/lib/citations";
+import type { LibraryEditionRights } from "@/lib/library-rights";
 
 /**
  * Shared types, safe URL validators, and seeded default catalogue for the
@@ -106,6 +107,8 @@ export interface PuratanEditionRecord {
   embed_url?: string | null;
   licensing_status: LicensingStatus;
   notes?: string | null;
+  rights?: LibraryEditionRights;
+  submitted_by_uid?: string;
 }
 
 export type ExternalHostType =
@@ -182,9 +185,18 @@ export interface PuratanLibraryWorkRecord {
 export function stripPrivateLibraryFields(
   work: PuratanLibraryWorkRecord
 ): PuratanLibraryWorkRecord {
-  if (!work.pending_revision) return work;
   return {
     ...work,
+    editions: work.editions.map(({ submitted_by_uid: _submitter, ...edition }) => ({
+      ...edition,
+      embed_url: edition.rights?.permissions.embed ? edition.embed_url : null,
+      licensing_status: edition.rights ? edition.licensing_status : "external_reference_only",
+    })),
+    licensing_status: work.editions.some(edition => edition.rights) ? work.licensing_status : "external_reference_only",
+    pdf_embed_url: null,
+    preview_image_url: null,
+    copyright_reviewed: work.editions.some(edition => edition.rights),
+    transcription_permitted: work.editions.some(edition => edition.rights?.permissions.transcribe),
     pending_revision: null,
   };
 }
@@ -404,7 +416,8 @@ export function normalizeLibraryCategory(raw: unknown): LibraryCategory {
 
 export function sanitizeEditionsList(
   raw: unknown,
-  maxItems = 15
+  maxItems = 15,
+  includeServerSubmitter = false
 ): PuratanEditionRecord[] {
   if (!Array.isArray(raw)) return [];
   const out: PuratanEditionRecord[] = [];
@@ -424,6 +437,8 @@ export function sanitizeEditionsList(
           ? rec.id.trim().slice(0, 64)
           : `ed_${i + 1}`,
       label,
+      ...(includeServerSubmitter && typeof rec.submitted_by_uid === "string" ?
+        { submitted_by_uid: rec.submitted_by_uid } : {}),
       source_kind: normalizeSourceKind(rec.source_kind),
       edition_date:
         typeof rec.edition_date === "string" && rec.edition_date.trim()

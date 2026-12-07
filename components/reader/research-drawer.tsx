@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { permitsEdition } from "@/lib/library-rights";
 import {
   BookMarked,
   Bookmark,
@@ -264,13 +265,9 @@ export function ResearchDrawer({
     }
   };
 
-  const digitisationHref = currentImageUrl
-    ? `/digitisation?imageUrl=${encodeURIComponent(currentImageUrl)}&title=${encodeURIComponent(
-        `${work.title_english} · ${pageSummary}`
-      )}&source=${encodeURIComponent(
-        edition?.archive_reference || work.manuscript_archive_ref || work.author
-      )}&rights=${encodeURIComponent(LICENSING_LABELS[work.licensing_status])}`
-    : "/digitisation";
+  const canDigitise = Boolean(edition?.rights?.folio_url && permitsEdition(edition, "render") && permitsEdition(edition, "transcribe"));
+  const digitisationHref = "/digitisation?work=" + encodeURIComponent(work.id) +
+    "&edition=" + encodeURIComponent(edition?.id || "");
 
   const tabs: Array<{ id: ResearchDrawerTab; label: string }> = [
     { id: "bookmarks", label: "Marks" },
@@ -745,8 +742,7 @@ export function ResearchDrawer({
               <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
                 Send this folio image to the Digitisation Studio for cropping, rotation, manual Gurmukhi transcription, or optional OCR.
               </p>
-              {work.licensing_status !== "external_reference_only" &&
-              work.transcription_permitted !== false ? (
+              {canDigitise ? (
                 <Link
                   href={digitisationHref}
                   style={{
@@ -970,7 +966,7 @@ export function ResearchDrawer({
                 >
                   <p className="font-semibold">
                     Range Requests:{" "}
-                    {pdfTelemetry.rangeRequestsActive ? "Active (256 KB chunks)" : "Standard"}
+                    {pdfTelemetry.rangeRequestsActive ? "Host advertises byte ranges" : "Unmeasured"}
                   </p>
                   <p style={{ color: "var(--theme-text-muted)" }}>
                     Loaded {formatByteSize(pdfTelemetry.loadedBytes)}

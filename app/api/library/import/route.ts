@@ -55,14 +55,14 @@ interface ImportRowAssessment {
  * without ever downloading or mirroring binary archives.
  */
 export async function POST(req: NextRequest) {
-  const auth = await getVerifiedUserWithRole(req);
+  const auth = await getVerifiedUserWithRole(req, true);
   if (!auth.user) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required." },
       { status: 401 }
     );
   }
-  if (!auth.isAdmin && !auth.isModerator && !auth.isScholar) {
+  if (!auth.user.emailVerified || auth.isRestricted || (!auth.isAdmin && !auth.isModerator && !auth.isScholar)) {
     return NextResponse.json(
       {
         ok: false,
@@ -108,8 +108,6 @@ export async function POST(req: NextRequest) {
   }
 
   const dryRun = body.dry_run === true;
-  const wantsImmediatePublish = body.publish_immediately === true;
-  const canImmediatePublish = auth.isAdmin || auth.isModerator;
 
   const { db, error } = getSafeAdminDb();
   if (!db) {
@@ -142,7 +140,7 @@ export async function POST(req: NextRequest) {
     const summary = String(raw.summary || "").trim().slice(0, 1200);
     const sourceUrl = sanitizeSafeExternalUrl(raw.source_url);
     const licensingStatus = normalizeLicensingStatus(raw.licensing_status);
-    const copyrightReviewed = raw.copyright_reviewed === true;
+    const copyrightReviewed = false;
     const hostType = detectExternalHostType(sourceUrl);
 
     if (raw.source_url && !sourceUrl) {
@@ -207,12 +205,7 @@ export async function POST(req: NextRequest) {
     exactKeys.add(dupKey);
     if (cleanUrlKey) urlKeys.add(cleanUrlKey);
 
-    // Publication approval & copyright review gate:
-    // Direct approval requires admin/moderator authority AND explicit copyright review.
-    const plannedStatus: LibraryWorkStatus =
-      wantsImmediatePublish && canImmediatePublish && copyrightReviewed
-        ? "approved"
-        : "pending_review";
+    const plannedStatus: LibraryWorkStatus = "pending_review";
 
     const id = `lib_${crypto.randomUUID().slice(0, 12)}`;
     const slug = `${slugifyLibraryTitle(titleEnglish)}-${id.slice(-4)}`;
@@ -221,9 +214,6 @@ export async function POST(req: NextRequest) {
       licensingStatus,
       typeof raw.pdf_embed_url === "string" ? raw.pdf_embed_url : null
     );
-    const transcriptionPermitted =
-      raw.transcription_permitted === true &&
-      licensingStatus !== "external_reference_only";
 
     const work: PuratanLibraryWorkRecord = {
       id,
@@ -250,7 +240,7 @@ export async function POST(req: NextRequest) {
       external_host_type: hostType,
       pdf_embed_url: pdfEmbedUrl,
       preview_image_url: sanitizeSafeExternalUrl(raw.preview_image_url),
-      transcription_permitted: transcriptionPermitted,
+      transcription_permitted: false,
       digitisation_folio_id:
         typeof raw.digitisation_folio_id === "string"
           ? raw.digitisation_folio_id.trim().slice(0, 80)
@@ -282,11 +272,10 @@ export async function POST(req: NextRequest) {
       chapters: [],
       submitted_by_uid: auth.user.id,
       submitted_by_name: actorName,
-      reviewed_by_uid: plannedStatus === "approved" ? auth.user.id : null,
-      reviewed_by_name: plannedStatus === "approved" ? actorName : null,
-      reviewed_at: plannedStatus === "approved" ? nowIso : null,
-      review_kind:
-        plannedStatus === "approved" ? "administrative_publication" : null,
+      reviewed_by_uid: null,
+      reviewed_by_name: null,
+      reviewed_at: null,
+      review_kind: null,
       independently_reviewed: false,
       pending_revision: null,
       created_at: nowIso,

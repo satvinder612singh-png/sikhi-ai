@@ -1,5 +1,6 @@
 "use client";
 
+import { getFreshAuthHeaders } from "@/lib/admin-command";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -130,7 +131,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
     try {
       const res = await fetch(`/api/library/${encodeURIComponent(work.id)}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: await getFreshAuthHeaders(),
         body: JSON.stringify({
           action: "add_edition",
           edition: {
@@ -178,7 +179,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
     try {
       const res = await fetch(`/api/library/${encodeURIComponent(work.id)}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: await getFreshAuthHeaders(),
         body: JSON.stringify({
           action: "update_metadata",
           composition_date: metaCompDate,
@@ -300,7 +301,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
       const res = await fetch("/api/library", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: await getFreshAuthHeaders(),
         body: JSON.stringify({
           title_english: subTitleEn,
           title_gurmukhi: subTitlePa,
@@ -773,7 +774,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {works.map((work) => {
-            const hasBookReader = work.editions.some((e) => Boolean(e.embed_url));
+            const hasBookReader = work.editions.length > 0;
             const isExpanded = expandedId === work.id;
             return (
               <article
@@ -991,7 +992,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
                         : "Sample Chapters"}
                     </Link>
                   )}
-                  {!hasBookReader && work.source_url && (
+                  {work.source_url && (
                     <a
                       href={work.source_url}
                       target="_blank"

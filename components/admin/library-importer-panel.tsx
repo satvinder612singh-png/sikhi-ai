@@ -12,6 +12,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from "lucide-react";
+import { LibraryEditionRightsReview } from "@/components/admin/library-edition-rights-review";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import {
   EXTERNAL_HOST_LABELS,
@@ -112,9 +113,6 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
   const [archiveRef, setArchiveRef] = useState("");
   const [knowledgeNodesText, setKnowledgeNodesText] = useState("");
   const [summary, setSummary] = useState("");
-  const [copyrightReviewed, setCopyrightReviewed] = useState(false);
-  const [transcriptionPermitted, setTranscriptionPermitted] = useState(true);
-  const [publishImmediately, setPublishImmediately] = useState(false);
 
   const [bulkText, setBulkText] = useState("");
   const [dryRunResults, setDryRunResults] = useState<DryRunAssessment[] | null>(null);
@@ -170,8 +168,6 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
           .map((s) => s.trim())
           .filter(Boolean),
         summary,
-        copyright_reviewed: copyrightReviewed,
-        transcription_permitted: transcriptionPermitted,
       };
       const res = await fetch("/api/library/import", {
         method: "POST",
@@ -179,7 +175,7 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
         body: JSON.stringify({
           items: [item],
           dry_run: false,
-          publish_immediately: publishImmediately && copyrightReviewed && canApprove,
+
         }),
       });
       const data = await res.json();
@@ -201,7 +197,6 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
       setArchiveRef("");
       setKnowledgeNodesText("");
       setSummary("");
-      setCopyrightReviewed(false);
       void loadPendingWorks();
     } catch {
       setErrorMsg("Network error importing metadata.");
@@ -230,7 +225,7 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
         body: JSON.stringify({
           items,
           dry_run: dryRun,
-          publish_immediately: !dryRun && canApprove && publishImmediately,
+
         }),
       });
       const data = await res.json();
@@ -448,36 +443,7 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs pt-1">
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-              <input
-                type="checkbox"
-                checked={copyrightReviewed}
-                onChange={(e) => setCopyrightReviewed(e.target.checked)}
-              />
-              <span>Copyright &amp; External Permission Verified</span>
-            </label>
-            <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-              <input
-                type="checkbox"
-                checked={transcriptionPermitted}
-                disabled={licensingStatus === "external_reference_only"}
-                onChange={(e) => setTranscriptionPermitted(e.target.checked)}
-              />
-              <span>Permit Digitisation Studio Transcription</span>
-            </label>
-            {canApprove && (
-              <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={publishImmediately}
-                  disabled={!copyrightReviewed}
-                  onChange={(e) => setPublishImmediately(e.target.checked)}
-                />
-                <span>Publish Immediately (Requires Copyright Check)</span>
-              </label>
-            )}
-          </div>
+          <p>Imported metadata enters editorial review. Edition permissions are reviewed separately.</p>
           <button
             type="submit"
             disabled={busy}
@@ -632,6 +598,7 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
           </div>
         )}
       </div>
+      {canApprove && <LibraryEditionRightsReview />}
     </section>
   );
 }

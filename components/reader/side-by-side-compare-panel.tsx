@@ -15,7 +15,6 @@ import {
 import {
   loadInternetArchiveBook,
   resolveEditionSource,
-  sanitizeCustomReaderUrl,
   type ReaderPageDescriptor,
 } from "@/lib/book-reader";
 import { LiveAngPanel } from "@/components/reader/live-ang-panel";
@@ -31,7 +30,7 @@ interface SideBySideComparePanelProps {
   onClose: () => void;
 }
 
-type CompareTargetMode = "edition" | "work" | "live_ang" | "custom_image";
+type CompareTargetMode = "edition" | "work" | "live_ang";
 
 export function SideBySideComparePanel({
   primaryTitle,
@@ -59,7 +58,21 @@ export function SideBySideComparePanel({
   const [selectedWorkId, setSelectedWorkId] = useState(
     catalog.find((w) => w.id !== currentWork.id)?.id || catalog[0]?.id || ""
   );
-  const [customImageUrl, setCustomImageUrl] = useState("");
+  const [approvedTargetWork, setApprovedTargetWork] = useState<PuratanLibraryWorkRecord | null>(null);
+
+  useEffect(() => {
+    if (targetMode !== "work" || !selectedWorkId) return;
+    const controller = new AbortController();
+    void fetch(`/api/library/${encodeURIComponent(selectedWorkId)}`, { cache: "no-store", signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!controller.signal.aborted) setApprovedTargetWork(result?.work ?? null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setApprovedTargetWork(null);
+      });
+    return () => controller.abort();
+  }, [targetMode, selectedWorkId]);
   const [syncPages, setSyncPages] = useState(true);
   const [rightPage, setRightPage] = useState(primaryPageNumber);
   const [rightPages, setRightPages] = useState<ReaderPageDescriptor[]>([]);
@@ -77,11 +90,11 @@ export function SideBySideComparePanel({
       return currentWork.editions[selectedEditionIdx] || currentWork.editions[0];
     }
     if (targetMode === "work") {
-      const w = catalog.find((item) => item.id === selectedWorkId);
+      const w = approvedTargetWork?.id === selectedWorkId ? approvedTargetWork : null;
       return w?.editions[0] || null;
     }
     return null;
-  }, [targetMode, currentWork, selectedEditionIdx, catalog, selectedWorkId]);
+  }, [targetMode, currentWork, selectedEditionIdx, approvedTargetWork, selectedWorkId]);
 
   const targetWorkObj = useMemo(() => {
     if (targetMode === "edition") return currentWork;
@@ -103,7 +116,7 @@ export function SideBySideComparePanel({
       targetEdition,
       targetWorkObj.licensing_status
     );
-    if (!resolved.archiveId) {
+    if (!resolved.canRenderNatively || !resolved.archiveId) {
       setRightPages([]);
       setRightError(
         resolved.reason ||
@@ -217,7 +230,6 @@ export function SideBySideComparePanel({
               )}
               <option value="work">Another Granth / Recension</option>
               <option value="live_ang">Live Gurbani Ang + Darpan</option>
-              <option value="custom_image">Custom Folio Image URL</option>
             </select>
 
             {targetMode === "edition" && (
@@ -338,56 +350,6 @@ export function SideBySideComparePanel({
               chapters={currentWork.chapters || []}
               mode="ang"
             />
-          ) : targetMode === "custom_image" ? (
-            <div className="p-4 space-y-3 h-full flex flex-col">
-              <input
-                type="url"
-                value={customImageUrl}
-                onChange={(e) => setCustomImageUrl(e.target.value)}
-                placeholder="Paste permitted folio image URL (https://...)..."
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                  color: "var(--text-primary)",
-                }}
-                className="w-full rounded-xl border px-3 py-2 text-xs"
-              />
-              <div className="flex-1 flex items-center justify-center">
-                {(() => {
-                  const rawUrl = customImageUrl.trim();
-                  if (!rawUrl) {
-                    return (
-                      <p
-                        style={{ color: "var(--theme-text-muted)" }}
-                        className="text-xs text-center max-w-sm"
-                      >
-                        Enter any permitted manuscript image URL (e.g., Wikimedia Commons or Kartarpuri/Banno folio scan) to compare side-by-side.
-                      </p>
-                    );
-                  }
-                  const safeUrl = sanitizeCustomReaderUrl(rawUrl);
-                  if (!safeUrl) {
-                    return (
-                      <p
-                        style={{ color: "#ef4444" }}
-                        className="text-xs text-center max-w-sm"
-                      >
-                        Only public HTTPS image URLs are allowed for side-by-side comparison.
-                      </p>
-                    );
-                  }
-                  return (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={safeUrl}
-                      alt="Custom comparison manuscript"
-                      referrerPolicy="no-referrer"
-                      className="max-h-full max-w-full object-contain rounded-lg"
-                    />
-                  );
-                })()}
-              </div>
-            </div>
           ) : loadingRight ? (
             <div
               style={{ color: "var(--theme-text-muted)" }}

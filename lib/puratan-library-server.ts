@@ -20,9 +20,9 @@ export function docToLibraryWork(
   id: string,
   data: Record<string, unknown>
 ): PuratanLibraryWorkRecord {
-  const stRaw = String(data.status || "approved");
+  const stRaw = String(data.status || "pending_review");
   const status: LibraryWorkStatus =
-    stRaw === "pending_review" || stRaw === "hidden" ? stRaw : "approved";
+    stRaw === "approved" || stRaw === "hidden" ? stRaw : "pending_review";
   const licensingStatus = normalizeLicensingStatus(data.licensing_status);
   const sourceUrl = sanitizeSafeExternalUrl(data.source_url);
   const explicitEmbed =
@@ -50,9 +50,7 @@ export function docToLibraryWork(
       explicitEmbed
     ),
     preview_image_url: sanitizeSafeExternalUrl(data.preview_image_url),
-    transcription_permitted:
-      data.transcription_permitted === true ||
-      licensingStatus === "public_domain",
+    transcription_permitted: false,
     digitisation_folio_id:
       typeof data.digitisation_folio_id === "string"
         ? data.digitisation_folio_id
@@ -88,7 +86,7 @@ export function docToLibraryWork(
         ? Number(data.default_ang)
         : undefined,
     gurmat_veechar_url: sanitizeSafeExternalUrl(data.gurmat_veechar_url),
-    editions: sanitizeEditionsList(data.editions),
+    editions: sanitizeEditionsList(data.editions, 15, true),
     chapters: Array.isArray(data.chapters)
       ? (data.chapters as PuratanLibraryWorkRecord["chapters"])
       : [],

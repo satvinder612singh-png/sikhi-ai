@@ -33,6 +33,7 @@ import {
   docToLibraryWork,
   slugifyLibraryTitle,
 } from "@/lib/puratan-library-server";
+import { projectEditionRights } from "@/lib/library-rights-server";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -67,8 +68,12 @@ export async function GET(req: NextRequest) {
   let isModerator = false;
   if (wantsNonPublic) {
     const auth = await getVerifiedUserWithRole(req);
-    isEditorialReviewer = auth.canReviewEditorial;
-    isModerator = auth.isModerator;
+    const verified = Boolean(auth.user?.emailVerified && !auth.isRestricted);
+    isEditorialReviewer = verified && auth.canReviewEditorial;
+    isModerator = verified && auth.isModerator;
+    if (!isEditorialReviewer && !(statusParam === "hidden" && isModerator)) {
+      return NextResponse.json({ ok: false, error: "Verified editorial access required." }, { status: 403 });
+    }
   }
 
   const isPublicRequest = !wantsNonPublic;
@@ -190,13 +195,6 @@ export async function GET(req: NextRequest) {
         hostTypeFilter
     );
   }
-  if (transcriptionOnly) {
-    list = list.filter(
-      (w) =>
-        w.transcription_permitted === true ||
-        w.licensing_status === "public_domain"
-    );
-  }
   if (searchQ) {
     list = list.filter(
       (w) =>
@@ -207,6 +205,27 @@ export async function GET(req: NextRequest) {
         w.historical_context.toLowerCase().includes(searchQ) ||
         w.manuscript_archive_ref.toLowerCase().includes(searchQ)
     );
+  }
+
+  if (transcriptionOnly) {
+    const { db } = getSafeAdminDb();
+    if (!db || !list.length) {
+      list = [];
+    } else {
+      const grants = await db.collection("library_edition_rights")
+        .where("permissions.transcribe", "==", true).limit(150).get();
+      const matchingIds = new Set(grants.docs.map(doc => doc.get("work_id")));
+      const matching = list.filter(work => matchingIds.has(work.id));
+      const snapshots = matching.length ? await db.getAll(...matching.map(work =>
+        db.collection("puratan_library").doc(work.id)
+      )) : [];
+      const projected = await Promise.all(snapshots.map((snapshot, index) => projectEditionRights(db,
+        snapshot.exists ? docToLibraryWork(snapshot.id, snapshot.data() || {}) :
+          DEFAULT_PURATAN_WORKS.find(work => work.id === matching[index].id) || matching[index]
+      )));
+      list = projected.filter(work => work.status === "approved" && work.transcription_permitted)
+        .map(stripPrivateLibraryFields);
+    }
   }
 
   // Deterministic ordering: newest approved submissions first, then seeded works in order
@@ -246,14 +265,14 @@ export async function GET(req: NextRequest) {
  * - Never allows arbitrary file uploads or unsafe external/iframe URLs.
  */
 export async function POST(req: NextRequest) {
-  const auth = await getVerifiedUserWithRole(req);
+  const auth = await getVerifiedUserWithRole(req, true);
   if (!auth.user) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required." },
       { status: 401 }
     );
   }
-  if (!auth.isScholar && !auth.isAdmin) {
+  if (!auth.user.emailVerified || auth.isRestricted || (!auth.isScholar && !auth.isAdmin)) {
     return NextResponse.json(
       {
         ok: false,
@@ -355,8 +374,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Verified Scholar submissions ALWAYS require independent editorial approval
-  const initialStatus: LibraryWorkStatus =
-    auth.isAdmin && body.status === "approved" ? "approved" : "pending_review";
+  const initialStatus = "pending_review" as LibraryWorkStatus;
 
   const record: PuratanLibraryWorkRecord = {
     id,
@@ -383,9 +401,7 @@ export async function POST(req: NextRequest) {
     external_host_type: hostType,
     pdf_embed_url: pdfEmbedUrl,
     preview_image_url: sanitizeSafeExternalUrl(body.preview_image_url),
-    transcription_permitted:
-      body.transcription_permitted === true &&
-      licensingStatus !== "external_reference_only",
+    transcription_permitted: false,
     digitisation_folio_id:
       typeof body.digitisation_folio_id === "string"
         ? body.digitisation_folio_id.trim().slice(0, 80)
@@ -399,7 +415,7 @@ export async function POST(req: NextRequest) {
       typeof body.isbn_or_oclc === "string" && body.isbn_or_oclc.trim()
         ? body.isbn_or_oclc.trim().slice(0, 80)
         : null,
-    copyright_reviewed: body.copyright_reviewed === true,
+    copyright_reviewed: false,
     copyright_review_note:
       typeof body.copyright_review_note === "string" &&
       body.copyright_review_note.trim()
