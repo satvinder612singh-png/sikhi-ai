@@ -1211,7 +1211,17 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   currentRole={profile?.role || "member"}
                   defaultName={profile?.display_name || displayName || ""}
                 />
-                <div className="flex justify-end">
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Link
+                    href="/workspace"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border-subtle)",
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold hover:border-[#C59B27]"
+                  >
+                    Open Personal Workspace <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
                   <Link
                     href="/research"
                     style={{
