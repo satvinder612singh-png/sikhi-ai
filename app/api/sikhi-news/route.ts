@@ -97,8 +97,16 @@ async function automationNews(): Promise<SikhiNewsItem[]> {
     news: "Global Sangat", event: "Seva & Community", flyer: "Kirtan & Culture",
     research: "Youth & Education", history: "Punjab & Heritage",
   };
-  return permitted.filter(entry => !automationExpired(entry, now) &&
-    (!entry.permissionExpiresAt || entry.permissionExpiresAt > now)).map(entry => ({
+  return permitted.filter(entry => {
+    try {
+      const h = new URL(entry.sourceUrl).hostname.toLowerCase();
+      if (/(?:^|\.)sgpc\.(?:net|org)$/i.test(h)) return false;
+    } catch {
+      return false;
+    }
+    return !automationExpired(entry, now) &&
+      (!entry.permissionExpiresAt || entry.permissionExpiresAt > now);
+  }).map(entry => ({
     id: "automation-" + entry.id,
     title: entry.title,
     summary: entry.summary,

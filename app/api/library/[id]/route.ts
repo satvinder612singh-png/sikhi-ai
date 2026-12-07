@@ -11,6 +11,7 @@ import {
   clearLocalPublicContentCache,
 } from "@/lib/public-content-cache";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { docToLibraryWork } from "@/lib/puratan-library-server";
 import {
   DEFAULT_PURATAN_WORKS,
   normalizeLibraryCategory,
@@ -26,6 +27,9 @@ import {
   type PuratanPendingRevision,
 } from "@/lib/puratan-library";
 import { rateLimit } from "@/lib/rate-limit";
+import { synthesizeWorkEditions } from "@/lib/book-reader";
+import { validateEditionRights } from "@/lib/library-rights";
+import { canReviewEditionRights, editionRightsRef, projectEditionRights } from "@/lib/library-rights-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,73 +40,19 @@ async function loadWorkById(
 ): Promise<{
   work: PuratanLibraryWorkRecord | null;
   fromFirestore: boolean;
+  updateTime?: FirebaseFirestore.Timestamp;
 }> {
+  if (!id || id.length > 160 || id.includes("/")) return { work: null, fromFirestore: false };
   if (db) {
-    const snap = await db.collection("puratan_library").doc(id).get();
-    if (snap.exists) {
+    const collection = db.collection("puratan_library");
+    const byId = await collection.doc(id).get();
+    const snap = byId.exists ? byId : (await collection.where("slug", "==", id).limit(1).get()).docs[0];
+    if (snap?.exists) {
       const data = (snap.data() || {}) as Record<string, unknown>;
-      const st = String(data.status || "approved");
-      const status: LibraryWorkStatus =
-        st === "pending_review" || st === "hidden" ? st : "approved";
       return {
         fromFirestore: true,
-        work: {
-          id: snap.id,
-          slug: String(data.slug || snap.id),
-          numeral: typeof data.numeral === "string" ? data.numeral : undefined,
-          status,
-          category: normalizeLibraryCategory(data.category),
-          title_english: String(data.title_english || "Untitled"),
-          title_gurmukhi: String(data.title_gurmukhi || ""),
-          author: String(data.author || ""),
-          composition_date: String(data.composition_date || ""),
-          edition_publication_date: String(data.edition_publication_date || ""),
-          publisher: String(data.publisher || ""),
-          language_script: String(data.language_script || ""),
-          manuscript_archive_ref: String(data.manuscript_archive_ref || ""),
-          source_url: sanitizeSafeExternalUrl(data.source_url),
-          source_kind: normalizeSourceKind(data.source_kind),
-          licensing_status: normalizeLicensingStatus(data.licensing_status),
-          summary: String(data.summary || ""),
-          historical_context: String(data.historical_context || ""),
-          scholarly_notes: String(data.scholarly_notes || ""),
-          disputed_notes: String(data.disputed_notes || ""),
-          editions: sanitizeEditionsList(data.editions),
-          chapters: Array.isArray(data.chapters)
-            ? (data.chapters as PuratanLibraryWorkRecord["chapters"])
-            : [],
-          submitted_by_uid:
-            typeof data.submitted_by_uid === "string"
-              ? data.submitted_by_uid
-              : null,
-          submitted_by_name:
-            typeof data.submitted_by_name === "string"
-              ? data.submitted_by_name
-              : null,
-          reviewed_by_uid:
-            typeof data.reviewed_by_uid === "string" ? data.reviewed_by_uid : null,
-          reviewed_by_name:
-            typeof data.reviewed_by_name === "string"
-              ? data.reviewed_by_name
-              : null,
-          reviewed_at: data.reviewed_at
-            ? serializeTimestamp(data.reviewed_at)
-            : null,
-          review_kind:
-            data.review_kind === "independent_scholarly_review" ||
-            data.review_kind === "administrative_publication"
-              ? (data.review_kind as LibraryReviewKind)
-              : null,
-          independently_reviewed:
-            data.review_kind === "independent_scholarly_review" ||
-            data.independently_reviewed === true,
-          pending_revision:
-            data.pending_revision && typeof data.pending_revision === "object"
-              ? (data.pending_revision as PuratanPendingRevision)
-              : null,
-          created_at: serializeTimestamp(data.created_at),
-          updated_at: serializeTimestamp(data.updated_at || data.created_at),
-        },
+        updateTime: snap.updateTime,
+        work: docToLibraryWork(snap.id, data),
       };
     }
   }
@@ -129,7 +79,10 @@ export async function GET(
       { status: 404 }
     );
   }
-  if (work.status === "hidden" && !auth.isModerator && !auth.isAdmin) {
+  const verified = Boolean(auth.user?.emailVerified && !auth.isRestricted);
+  const canReview = verified && auth.canReviewEditorial;
+  const isOwner = verified && work.submitted_by_uid === auth.user?.id;
+  if (work.status === "hidden" && !(verified && auth.isModerator)) {
     return NextResponse.json(
       { ok: false, error: "Library work not found." },
       { status: 404 }
@@ -137,8 +90,8 @@ export async function GET(
   }
   if (
     work.status === "pending_review" &&
-    !auth.canReviewEditorial &&
-    work.submitted_by_uid !== auth.user?.id
+    !canReview &&
+    !isOwner
   ) {
     return NextResponse.json(
       { ok: false, error: "Library work not found." },
@@ -147,14 +100,16 @@ export async function GET(
   }
 
   const canSeePendingRevision =
-    auth.canReviewEditorial ||
-    (Boolean(auth.user?.id) &&
+    canReview ||
+    (verified && Boolean(auth.user?.id) &&
       work.pending_revision?.submitted_by_uid === auth.user?.id);
 
+  const projected = await projectEditionRights(db, work);
   return NextResponse.json(
     {
       ok: true,
-      work: canSeePendingRevision ? work : stripPrivateLibraryFields(work),
+      work: canSeePendingRevision ? projected : stripPrivateLibraryFields(projected),
+      can_review_edition_rights: canReviewEditionRights(auth),
     },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
   );
@@ -172,12 +127,15 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await getVerifiedUserWithRole(req);
+  const auth = await getVerifiedUserWithRole(req, true);
   if (!auth.user) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required." },
       { status: 401 }
     );
+  }
+  if (!auth.user.emailVerified || auth.isRestricted) {
+    return NextResponse.json({ ok: false, error: "A verified, unrestricted account is required." }, { status: 403 });
   }
 
   const rl = rateLimit(`library_patch:${auth.user.id}`, 20, 60_000);
@@ -194,7 +152,7 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const { work } = await loadWorkById(db, id);
+  const { work, updateTime } = await loadWorkById(db, id);
   if (!work) {
     return NextResponse.json(
       { ok: false, error: "Library work not found." },
@@ -217,10 +175,57 @@ export async function PATCH(
   const nowTs = Timestamp.now();
   const docRef = db.collection("puratan_library").doc(work.id);
 
+  function stageWorkUpdate(batch: FirebaseFirestore.WriteBatch, patch: FirebaseFirestore.DocumentData) {
+    if (updateTime) batch.update(docRef, patch, { lastUpdateTime: updateTime });
+    else batch.create(docRef, patch);
+  }
+
+  if (action === "approve_edition_rights" || action === "revoke_edition_rights") {
+    if (!canReviewEditionRights(auth)) {
+      return NextResponse.json({ ok: false, error: "Founder-authorised copyright reviewer required." }, { status: 403 });
+    }
+    const editionId = typeof body.edition_id === "string" ? body.edition_id : "";
+    const actorUid = auth.user.id;
+    return db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(docRef);
+      const current = snapshot.exists ? docToLibraryWork(snapshot.id, snapshot.data() || {}) : work;
+      const edition = synthesizeWorkEditions(current).find(item => item.id === editionId);
+      if (!edition || current.status !== "approved") {
+        return NextResponse.json({ ok: false, error: "An approved edition is required." }, { status: 404 });
+      }
+      const ref = editionRightsRef(db, current.id, edition.id);
+      if (action === "approve_edition_rights") {
+        const editions = snapshot.data()?.editions as { id?: string; submitted_by_uid?: string }[] | undefined;
+        const editionSubmitter = Array.isArray(editions) ? editions.find(row => row.id === editionId)?.submitted_by_uid : null;
+        if (current.submitted_by_uid === actorUid || editionSubmitter === actorUid) {
+          return NextResponse.json({ ok: false, error: "An independent copyright reviewer is required." }, { status: 403 });
+        }
+        if (body.source_url !== edition.source_url) {
+          return NextResponse.json({ ok: false, error: "The edition source changed. Reload and review it again." }, { status: 409 });
+        }
+        const rights = validateEditionRights({
+          source_url: edition.source_url, evidence_url: body.evidence_url, evidence_note: body.evidence_note,
+          permissions: body.permissions, reviewed_by_uid: actorUid, reviewed_at: nowTs.toDate().toISOString(),
+          expires_at: body.expires_at, folio_url: body.folio_url,
+        }, edition.source_url);
+        if (!rights) return NextResponse.json({ ok: false, error: "Documented HTTPS source and evidence, reading permission, and a future review expiry are required." }, { status: 400 });
+        transaction.set(ref, { ...rights, work_id: current.id, edition_id: edition.id, embed_url: edition.embed_url || null });
+      } else {
+        transaction.delete(ref);
+      }
+      const audit = db.collection("moderation_logs").doc();
+      transaction.create(audit, {
+        id: audit.id, action, target_type: "puratan_library_edition", target_id: current.id + ":" + edition.id,
+        reason: action === "approve_edition_rights" ? "Reviewed edition-specific rights evidence" : "Revoked edition rights",
+        moderator_uid: actorUid, moderator_name: actorName, moderator_role: auth.role, created_at: nowTs,
+        reversible: true,
+      });
+      return NextResponse.json({ ok: true });
+    });
+  }
+
   // 1. Editorial Approval (new entry OR pending revision on an already-approved work)
-  // - Non-Founder submitters are strictly blocked from self-approving (403).
-  // - Founder self-approval records `administrative_publication` (`independently_reviewed: false`),
-  //   NEVER `independent_scholarly_review`.
+  // All submitters require an independent verified reviewer.
   if (action === "approve" || action === "approve_revision") {
     if (!auth.canReviewEditorial) {
       return NextResponse.json(
@@ -234,7 +239,7 @@ export async function PATCH(
       const rev = work.pending_revision;
       const isSelfApproval =
         Boolean(rev.submitted_by_uid) && rev.submitted_by_uid === auth.user.id;
-      if (isSelfApproval && !auth.isAdmin) {
+      if (isSelfApproval) {
         return NextResponse.json(
           {
             ok: false,
@@ -245,9 +250,7 @@ export async function PATCH(
         );
       }
 
-      const reviewKind: LibraryReviewKind = isSelfApproval
-        ? "administrative_publication"
-        : "independent_scholarly_review";
+      const reviewKind: LibraryReviewKind = "independent_scholarly_review";
       const independentlyReviewed = reviewKind === "independent_scholarly_review";
 
       let mergedWork: PuratanLibraryWorkRecord = { ...work };
@@ -276,37 +279,34 @@ export async function PATCH(
       };
 
       const batch = db.batch();
-      batch.set(
-        docRef,
-        {
+      stageWorkUpdate(batch, {
           ...finalizedWork,
           reviewed_at: nowTs,
           updated_at: nowTs,
-        },
-        { merge: true }
-      );
+        });
       addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
+      const audit = db.collection("moderation_logs").doc();
+
+      batch.create(audit, {
+        id: audit.id, action: "library_approve_revision", target_type: "puratan_library",
+        target_id: work.id, reason: `Approved pending ${rev.kind} revision for "${work.title_english}" (${reviewKind})`,
+        moderator_uid: auth.user.id, moderator_name: actorName, moderator_role: auth.role,
+        reversible: true, created_at: nowTs,
+      });
       await batch.commit();
       clearLocalPublicContentCache("library", "universal_search");
 
-      await writeServerModerationLog({
-        action: "library_approve_revision",
-        targetType: "puratan_library",
-        targetId: work.id,
-        reason: `Approved pending ${rev.kind} revision for "${work.title_english}" (${reviewKind})`,
-        moderatorUid: auth.user.id,
-        moderatorName: actorName,
-        moderatorRole: auth.role,
-        reversible: true,
-      });
-
       return NextResponse.json({ ok: true, work: finalizedWork });
+    }
+
+    if (action === "approve_revision" || work.status !== "pending_review") {
+      return NextResponse.json({ ok: false, error: "A pending submission or revision is required." }, { status: 409 });
     }
 
     // Case B: Approving a brand-new pending_review submission
     const isSelfApproval =
       Boolean(work.submitted_by_uid) && work.submitted_by_uid === auth.user.id;
-    if (isSelfApproval && !auth.isAdmin) {
+    if (isSelfApproval) {
       return NextResponse.json(
         {
           ok: false,
@@ -317,15 +317,11 @@ export async function PATCH(
       );
     }
 
-    const reviewKind: LibraryReviewKind = isSelfApproval
-      ? "administrative_publication"
-      : "independent_scholarly_review";
+    const reviewKind: LibraryReviewKind = "independent_scholarly_review";
     const independentlyReviewed = reviewKind === "independent_scholarly_review";
 
     const batch = db.batch();
-    batch.set(
-      docRef,
-      {
+    stageWorkUpdate(batch, {
         ...work,
         status: "approved",
         pending_revision: null,
@@ -335,23 +331,18 @@ export async function PATCH(
         review_kind: reviewKind,
         independently_reviewed: independentlyReviewed,
         updated_at: nowTs,
-      },
-      { merge: true }
-    );
+      });
     addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
+    const audit = db.collection("moderation_logs").doc();
+
+    batch.create(audit, {
+        id: audit.id, action: "library_approve_work", target_type: "puratan_library",
+        target_id: work.id, reason: `Approved library entry "${work.title_english}" (${reviewKind})`,
+        moderator_uid: auth.user.id, moderator_name: actorName, moderator_role: auth.role,
+        reversible: true, created_at: nowTs,
+      });
     await batch.commit();
     clearLocalPublicContentCache("library", "universal_search");
-
-    await writeServerModerationLog({
-      action: "library_approve_work",
-      targetType: "puratan_library",
-      targetId: work.id,
-      reason: `Approved library entry "${work.title_english}" (${reviewKind})`,
-      moderatorUid: auth.user.id,
-      moderatorName: actorName,
-      moderatorRole: auth.role,
-      reversible: true,
-    });
 
     return NextResponse.json({
       ok: true,
@@ -381,15 +372,11 @@ export async function PATCH(
       .slice(0, 400);
 
     const batch = db.batch();
-    batch.set(
-      docRef,
-      {
+    stageWorkUpdate(batch, {
         ...work,
         pending_revision: null,
         updated_at: nowTs,
-      },
-      { merge: true }
-    );
+      });
     addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
     clearLocalPublicContentCache("library", "universal_search");
@@ -422,19 +409,19 @@ export async function PATCH(
         { status: 403 }
       );
     }
+    if (action === "hide" && work.status !== "approved" ||
+        action === "restore" && (work.status !== "hidden" || !work.reviewed_by_uid)) {
+      return NextResponse.json({ ok: false, error: "Only previously reviewed catalogue entries can be hidden or restored." }, { status: 409 });
+    }
     const reason = String(body.reason || "Community moderation").trim().slice(0, 400);
     const nextStatus: LibraryWorkStatus = action === "hide" ? "hidden" : "approved";
 
     const batch = db.batch();
-    batch.set(
-      docRef,
-      {
+    stageWorkUpdate(batch, {
         ...work,
         status: nextStatus,
         updated_at: nowTs,
-      },
-      { merge: true }
-    );
+      });
     addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
     clearLocalPublicContentCache("library", "universal_search");
@@ -480,6 +467,7 @@ export async function PATCH(
 
     const newEdition: PuratanEditionRecord = {
       id: `ed_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      submitted_by_uid: auth.user.id,
       label,
       source_kind: normalizeSourceKind(edRaw.source_kind),
       edition_date:
@@ -531,16 +519,12 @@ export async function PATCH(
       };
 
       const batch = db.batch();
-      batch.set(
-        docRef,
-        {
+      stageWorkUpdate(batch, {
           ...work,
           status: "approved",
           pending_revision: pendingRevision,
           updated_at: nowTs,
-        },
-        { merge: true }
-      );
+        });
       addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
       await batch.commit();
       clearLocalPublicContentCache("library", "universal_search");
@@ -569,18 +553,14 @@ export async function PATCH(
     // For a not-yet-published pending_review work, append directly to editions
     const nextEditions = [...work.editions, newEdition].slice(0, 15);
     const batch = db.batch();
-    batch.set(
-      docRef,
-      {
+    stageWorkUpdate(batch, {
         ...work,
         editions: nextEditions,
         status: work.status,
         submitted_by_uid: auth.user.id,
         submitted_by_name: actorName,
         updated_at: nowTs,
-      },
-      { merge: true }
-    );
+      });
     addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
     clearLocalPublicContentCache("library", "universal_search");
@@ -691,16 +671,12 @@ export async function PATCH(
       };
 
       const batch = db.batch();
-      batch.set(
-        docRef,
-        {
+      stageWorkUpdate(batch, {
           ...work,
           status: "approved",
           pending_revision: pendingRevision,
           updated_at: nowTs,
-        },
-        { merge: true }
-      );
+        });
       addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
       await batch.commit();
       clearLocalPublicContentCache("library", "universal_search");
@@ -735,14 +711,10 @@ export async function PATCH(
     };
 
     const batch = db.batch();
-    batch.set(
-      docRef,
-      {
+    stageWorkUpdate(batch, {
         ...nextWork,
         updated_at: nowTs,
-      },
-      { merge: true }
-    );
+      });
     addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
     clearLocalPublicContentCache("library", "universal_search");

@@ -197,6 +197,11 @@ export function slugifyArticleTitle(title: string): string {
   return base || `article-${Date.now()}`;
 }
 
+export function isDisallowedInstitutionalDomain(domainOrHost: string): boolean {
+  const clean = normalizeDomain(domainOrHost).replace(/\.+$/, "");
+  return /(?:^|\.)sgpc\.(?:net|org)$/i.test(clean);
+}
+
 export function normalizeDomain(rawUrlOrDomain: string): string {
   const trimmed = rawUrlOrDomain.trim().toLowerCase();
   if (!trimmed) return "";
@@ -820,6 +825,8 @@ export async function listApprovedSources(): Promise<{
           .map((doc) =>
             docToSource(doc.id, doc.data() as Record<string, unknown>)
           )
+          .filter((s) => !isDisallowedInstitutionalDomain(s.domain) && !isDisallowedInstitutionalDomain(s.url) &&
+            (!s.rss_url || !isDisallowedInstitutionalDomain(s.rss_url)))
           .sort((a, b) => a.name.localeCompare(b.name));
         return { sources, backend: "approved_sources_collection" };
       }
@@ -834,6 +841,14 @@ export async function listApprovedSources(): Promise<{
 export async function saveApprovedSource(
   source: ApprovedSourceRecord
 ): Promise<{ ok: boolean; source: ApprovedSourceRecord; error?: string }> {
+  if (isDisallowedInstitutionalDomain(source.domain) || isDisallowedInstitutionalDomain(source.url) ||
+      (source.rss_url && isDisallowedInstitutionalDomain(source.rss_url))) {
+    return {
+      ok: false,
+      source,
+      error: "Institutional authority domains (such as sgpc.net) are disabled on Learn Sikhi.",
+    };
+  }
   const { db, error } = getSafeAdminDb();
   if (!db) {
     return { ok: false, source, error: error || "Firestore not configured" };

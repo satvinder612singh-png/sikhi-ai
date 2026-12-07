@@ -130,16 +130,14 @@ export function AdaptiveBrandPill({
         />
 
         {/* Pointer-following subtle luminous sheen (GPU opacity) */}
-        {!prefersReducedMotion && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full transition-opacity duration-300"
-            style={{
-              opacity: hovered ? 1 : 0,
-              background: `radial-gradient(120px circle at ${sheenPos.x}% ${sheenPos.y}%, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 72%)`,
-            }}
-          />
-        )}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full transition-opacity duration-300 motion-reduce:hidden"
+          style={{
+            opacity: hovered ? 1 : 0,
+            background: `radial-gradient(120px circle at ${sheenPos.x}% ${sheenPos.y}%, color-mix(in srgb, var(--accent-primary) 22%, transparent), transparent 72%)`,
+          }}
+        />
 
         {/* Adaptive high-contrast emblem */}
         <BrandLogo

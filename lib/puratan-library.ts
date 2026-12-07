@@ -1,4 +1,9 @@
-import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import {
+  sanitizeSafeExternalUrl,
+  type CitationSourceType,
+  type StructuredCitation,
+} from "@/lib/citations";
+import type { LibraryEditionRights } from "@/lib/library-rights";
 
 /**
  * Shared types, safe URL validators, and seeded default catalogue for the
@@ -102,7 +107,26 @@ export interface PuratanEditionRecord {
   embed_url?: string | null;
   licensing_status: LicensingStatus;
   notes?: string | null;
+  rights?: LibraryEditionRights;
+  submitted_by_uid?: string;
 }
+
+export type ExternalHostType =
+  | "google_drive"
+  | "internet_archive"
+  | "sikh_archive"
+  | "wikimedia"
+  | "institutional"
+  | "other";
+
+export const EXTERNAL_HOST_LABELS: Record<ExternalHostType, string> = {
+  google_drive: "Google Drive PDF",
+  internet_archive: "Internet Archive",
+  sikh_archive: "Sikh Literature Archive",
+  wikimedia: "Wikimedia Commons",
+  institutional: "University / Museum Repository",
+  other: "External Archive",
+};
 
 export interface PuratanLibraryWorkRecord {
   id: string;
@@ -119,6 +143,16 @@ export interface PuratanLibraryWorkRecord {
   language_script: string;
   manuscript_archive_ref: string;
   source_url: string | null;
+  external_host_type?: ExternalHostType;
+  pdf_embed_url?: string | null;
+  preview_image_url?: string | null;
+  transcription_permitted?: boolean;
+  digitisation_folio_id?: string | null;
+  knowledge_node_ids?: string[];
+  page_count?: number | null;
+  isbn_or_oclc?: string | null;
+  copyright_reviewed?: boolean;
+  copyright_review_note?: string | null;
   source_kind: LibrarySourceKind;
   licensing_status: LicensingStatus;
   summary: string;
@@ -151,9 +185,18 @@ export interface PuratanLibraryWorkRecord {
 export function stripPrivateLibraryFields(
   work: PuratanLibraryWorkRecord
 ): PuratanLibraryWorkRecord {
-  if (!work.pending_revision) return work;
   return {
     ...work,
+    editions: work.editions.map(({ submitted_by_uid: _submitter, ...edition }) => ({
+      ...edition,
+      embed_url: edition.rights?.permissions.embed ? edition.embed_url : null,
+      licensing_status: edition.rights ? edition.licensing_status : "external_reference_only",
+    })),
+    licensing_status: work.editions.some(edition => edition.rights) ? work.licensing_status : "external_reference_only",
+    pdf_embed_url: null,
+    preview_image_url: null,
+    copyright_reviewed: work.editions.some(edition => edition.rights),
+    transcription_permitted: work.editions.some(edition => edition.rights?.permissions.transcribe),
     pending_revision: null,
   };
 }
@@ -183,10 +226,18 @@ export function sanitizeArchiveEmbedUrl(raw: unknown): string | null {
   if (!safe) return null;
   try {
     const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
     if (
       parsed.protocol === "https:" &&
-      parsed.hostname === "archive.org" &&
+      host === "archive.org" &&
       parsed.pathname.startsWith("/embed/")
+    ) {
+      return parsed.toString().slice(0, 600);
+    }
+    if (
+      parsed.protocol === "https:" &&
+      (host === "drive.google.com" || host === "docs.google.com") &&
+      /^\/file\/d\/[a-zA-Z0-9_-]{8,128}\/preview$/i.test(parsed.pathname)
     ) {
       return parsed.toString().slice(0, 600);
     }
@@ -194,6 +245,152 @@ export function sanitizeArchiveEmbedUrl(raw: unknown): string | null {
     // invalid
   }
   return null;
+}
+
+export function detectExternalHostType(rawUrl?: string | null): ExternalHostType {
+  if (!rawUrl) return "other";
+  try {
+    const host = new URL(rawUrl).hostname.toLowerCase();
+    if (
+      host === "drive.google.com" ||
+      host === "docs.google.com" ||
+      host.endsWith(".googleusercontent.com")
+    ) {
+      return "google_drive";
+    }
+    if (host === "archive.org" || host.endsWith(".archive.org")) {
+      return "internet_archive";
+    }
+    if (
+      host.includes("gurmatveechar") ||
+      host.includes("sikhi") ||
+      host.includes("panjabdigilib") ||
+      host.includes("srigranth") ||
+      host.includes("khalsa")
+    ) {
+      return "sikh_archive";
+    }
+    if (host === "commons.wikimedia.org" || host.endsWith(".wikimedia.org")) {
+      return "wikimedia";
+    }
+    if (
+      host.endsWith(".edu") ||
+      host.endsWith(".ac.uk") ||
+      host.endsWith(".ac.in") ||
+      host.endsWith(".gov") ||
+      host.includes("bl.uk")
+    ) {
+      return "institutional";
+    }
+  } catch {
+    return "other";
+  }
+  return "other";
+}
+
+export function derivePermittedReaderEmbedUrl(
+  rawUrl: string | null | undefined,
+  licensingStatus: LicensingStatus,
+  explicitEmbedUrl?: string | null
+): string | null {
+  if (licensingStatus === "external_reference_only") return null;
+  const cleanExplicit = sanitizeArchiveEmbedUrl(explicitEmbedUrl);
+  if (cleanExplicit) return cleanExplicit;
+  const safe = sanitizeSafeExternalUrl(rawUrl);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "archive.org") {
+      const m = parsed.pathname.match(/^\/(?:details|embed)\/([^/?#]+)/i);
+      if (m?.[1]) {
+        return `https://archive.org/embed/${encodeURIComponent(m[1])}`;
+      }
+    }
+    if (host === "drive.google.com" || host === "docs.google.com") {
+      const m = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]{8,128})/i);
+      const id = m?.[1] || parsed.searchParams.get("id");
+      if (id && /^[a-zA-Z0-9_-]{8,128}$/.test(id)) {
+        return `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export function computeLibraryDuplicateKey(
+  titleEnglish: string,
+  author: string,
+  sourceUrl?: string | null
+): string {
+  const normUrl = (sourceUrl || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "");
+  const normTitle = titleEnglish
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  const normAuthor = author
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return `${normTitle}::${normAuthor}::${normUrl}`;
+}
+
+export function sanitizeKnowledgeNodeIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    const clean = String(item || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "")
+      .slice(0, 64);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+export function libraryWorkToStructuredCitation(
+  work: PuratanLibraryWorkRecord
+): StructuredCitation {
+  const typeMap: Record<LibrarySourceKind, CitationSourceType> = {
+    original_manuscript: "manuscript",
+    printed_edition: "puratan_granth",
+    transcription: "historical_archive",
+    translation: "academic_book",
+    modern_scholarship: "academic_book",
+  };
+  return {
+    id: `cit-${work.id}`,
+    type: typeMap[work.source_kind] || "puratan_granth",
+    verification_source: "user_submitted",
+    title: work.title_english,
+    author: work.author,
+    publisher: work.publisher || work.manuscript_archive_ref || null,
+    edition: work.volumes_count || null,
+    year: work.edition_publication_date || work.composition_date || null,
+    isbn: work.isbn_or_oclc || null,
+    url: work.source_url || null,
+    source_classification:
+      work.source_kind === "original_manuscript" ||
+      work.source_kind === "printed_edition"
+        ? "primary"
+        : "secondary",
+    copyright_status: LICENSING_LABELS[work.licensing_status],
+    claim_status: work.disputed_notes
+      ? "disputed_account"
+      : "verified_fact",
+    notes: work.manuscript_archive_ref || null,
+  };
 }
 
 export function normalizeSourceKind(raw: unknown): LibrarySourceKind {
@@ -219,7 +416,8 @@ export function normalizeLibraryCategory(raw: unknown): LibraryCategory {
 
 export function sanitizeEditionsList(
   raw: unknown,
-  maxItems = 15
+  maxItems = 15,
+  includeServerSubmitter = false
 ): PuratanEditionRecord[] {
   if (!Array.isArray(raw)) return [];
   const out: PuratanEditionRecord[] = [];
@@ -239,6 +437,8 @@ export function sanitizeEditionsList(
           ? rec.id.trim().slice(0, 64)
           : `ed_${i + 1}`,
       label,
+      ...(includeServerSubmitter && typeof rec.submitted_by_uid === "string" ?
+        { submitted_by_uid: rec.submitted_by_uid } : {}),
       source_kind: normalizeSourceKind(rec.source_kind),
       edition_date:
         typeof rec.edition_date === "string" && rec.edition_date.trim()
@@ -293,6 +493,11 @@ export const DEFAULT_PURATAN_WORKS: PuratanLibraryWorkRecord[] = [
     language_script: "Punjabi (Gurmukhi script)",
     manuscript_archive_ref: "Internet Archive: GuruGranthDarpanPSS",
     source_url: "https://archive.org/details/GuruGranthDarpanPSS",
+    external_host_type: "internet_archive",
+    pdf_embed_url: "https://archive.org/embed/GuruGranthDarpanPSS",
+    transcription_permitted: false,
+    knowledge_node_ids: ["ms-damdama-bir", "pub-mahan-kosh"],
+    copyright_reviewed: true,
     source_kind: "modern_scholarship",
     licensing_status: "institutional_archive",
     volumes_count: "Complete Ang 1 to 1430 Exegesis + Live Ang Reader",
@@ -370,6 +575,11 @@ export const DEFAULT_PURATAN_WORKS: PuratanLibraryWorkRecord[] = [
     language_script: "Punjabi / Braj Bhasha (Gurmukhi script) & English translation",
     manuscript_archive_ref: "Internet Archive: SriGurPanthPrakash",
     source_url: "https://archive.org/details/SriGurPanthPrakash",
+    external_host_type: "internet_archive",
+    pdf_embed_url: "https://archive.org/embed/SriGurPanthPrakash",
+    transcription_permitted: true,
+    knowledge_node_ids: ["pers-bhai-mani-singh", "event-khalsa-1699"],
+    copyright_reviewed: true,
     source_kind: "printed_edition",
     licensing_status: "public_domain",
     volumes_count: "Original Gurmukhi & English Translation (Episodes 1–81)",
@@ -541,6 +751,14 @@ export const DEFAULT_PURATAN_WORKS: PuratanLibraryWorkRecord[] = [
     language_script: "Gurmukhi (Larivaar continuous script)",
     manuscript_archive_ref: "Internet Archive: puratan-sri-guru-granth-sahib-ji",
     source_url: "https://archive.org/details/puratan-sri-guru-granth-sahib-ji",
+    external_host_type: "internet_archive",
+    pdf_embed_url: "https://archive.org/embed/puratan-sri-guru-granth-sahib-ji",
+    preview_image_url:
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Guru_Granth_Sahib_manuscript_with_superb_handwriting_and_expert_gold_illumination_held_at_Sri_Darbar_Sahib,_Amritsar_02.jpg?width=1200",
+    transcription_permitted: true,
+    digitisation_folio_id: "ex-kartarpur-folio",
+    knowledge_node_ids: ["ms-kartarpur-bir", "pers-bhai-gurdas", "ex-kartarpur-folio"],
+    copyright_reviewed: true,
     source_kind: "original_manuscript",
     licensing_status: "public_domain",
     volumes_count: "Complete Illuminated Manuscript + Live Larivaar Ang Reader",

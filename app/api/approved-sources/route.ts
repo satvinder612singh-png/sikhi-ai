@@ -2,14 +2,15 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import {
+  isDisallowedInstitutionalDomain,
   listApprovedSources,
   normalizeDomain,
   removeApprovedSource,
   saveApprovedSource,
-  verifyFounderAdminHeader,
   type ApprovedSourceRecord,
 } from "@/lib/articles-store";
-import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import { isBlockedHostOrIp } from "@/lib/proxy-security";
+import { getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import {
   getEpochValidatedPublicCache,
   invalidatePublicContentCache,
@@ -27,11 +28,17 @@ export async function GET() {
     sources: ApprovedSourceRecord[];
   }>("sources", "list");
   if (cached) {
-    return NextResponse.json(cached, {
-      headers: {
-        "Cache-Control": "no-store, max-age=0",
-      },
-    });
+    const safeSources = cached.sources.filter(
+      (s) => !isDisallowedInstitutionalDomain(s.domain) && !isDisallowedInstitutionalDomain(s.url) && (!s.rss_url || !isDisallowedInstitutionalDomain(s.rss_url))
+    );
+    return NextResponse.json(
+      { ...cached, count: safeSources.length, sources: safeSources },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   }
 
   const { sources, backend } = await listApprovedSources();
@@ -49,14 +56,33 @@ export async function GET() {
   });
 }
 
-export async function POST(req: Request) {
-  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
-  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
-    return NextResponse.json(
-      { ok: false, error: "Admin authentication required to manage Sikh sources." },
-      { status: 401 }
-    );
+async function sourceManagementDenial(req: Request) {
+  const auth = await getVerifiedUserWithRole(req, true);
+  if (!auth.user) {
+    return NextResponse.json({ ok: false, error: "Verified sign-in required." }, { status: 401 });
   }
+  if (!auth.user.emailVerified || !auth.isAdmin || auth.isRestricted) {
+    return NextResponse.json({ ok: false, error: "Only the verified Founder can manage approved scholarly sources." }, { status: 403 });
+  }
+  return null;
+}
+
+function sourceUrl(value: string): URL | null {
+  if (!value || value.length > 1000) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        isBlockedHostOrIp(url.hostname) || !url.hostname.includes(".") ||
+        isDisallowedInstitutionalDomain(url.hostname)) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+export async function POST(req: Request) {
+  const denial = await sourceManagementDenial(req);
+  if (denial) return denial;
 
   let body: Record<string, unknown>;
   try {
@@ -68,34 +94,33 @@ export async function POST(req: Request) {
     );
   }
 
-  const name = String(body.name || "").trim();
+  const name = String(body.name || "").trim().slice(0, 120);
   const rawUrl = String(body.url || body.domain || "").trim();
-  const domain = normalizeDomain(rawUrl);
+  const parsedSource = sourceUrl(rawUrl.includes("://") ? rawUrl : "https://" + rawUrl);
+  const domain = parsedSource ? normalizeDomain(parsedSource.hostname) : "";
 
-  if (!name || !domain) {
+  if (!name || !parsedSource || !domain) {
     return NextResponse.json(
-      { ok: false, error: "Source name and valid URL/domain are required." },
+      { ok: false, error: "Enter a name and a public HTTPS source outside institutional presets." },
       { status: 400 }
     );
   }
-
-  const normalizedUrl = /^https?:\/\//i.test(rawUrl)
-    ? rawUrl
-    : `https://${domain}`;
   const rssUrlRaw = String(body.rss_url || "").trim();
-  const rssUrl =
-    rssUrlRaw && /^https?:\/\//i.test(rssUrlRaw) ? rssUrlRaw : null;
+  const rssUrl = rssUrlRaw ? sourceUrl(rssUrlRaw) : null;
+  if (rssUrlRaw && !rssUrl) {
+    return NextResponse.json({ ok: false, error: "Enter a public HTTPS feed outside institutional presets." }, { status: 400 });
+  }
 
   const record: ApprovedSourceRecord = {
     id: crypto.randomUUID(),
     name,
     domain,
-    url: normalizedUrl,
-    rss_url: rssUrl,
+    url: parsedSource.href,
+    rss_url: rssUrl?.href || null,
     description:
-      String(body.description || "").trim() ||
+      String(body.description || "").trim().slice(0, 500) ||
       `Verified Sikh educational source (${domain}).`,
-    category: String(body.category || "").trim() || "Sikh Scholarship",
+    category: String(body.category || "").trim().slice(0, 80) || "Sikh Scholarship",
     is_active: true,
     created_at: new Date().toISOString(),
   };
@@ -125,13 +150,8 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
-  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
-    return NextResponse.json(
-      { ok: false, error: "Admin authentication required." },
-      { status: 401 }
-    );
-  }
+  const denial = await sourceManagementDenial(req);
+  if (denial) return denial;
 
   const { searchParams } = new URL(req.url);
   const idOrDomain = (searchParams.get("id") || searchParams.get("domain") || "").trim();

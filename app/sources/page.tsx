@@ -73,8 +73,8 @@ export default function SourcesPage() {
     "All",
     "Primary Scripture",
     "Canonical Exegesis",
+    "Independent Scholarship",
     "Historical Text",
-    "Code of Conduct",
   ];
 
   const filtered =

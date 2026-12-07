@@ -16,7 +16,6 @@ export interface NormalizedVerse {
   punjabiViakhia: string;
   englishTranslation: string;
   headerRank?: number;
-  existsSGPC?: boolean;
   existsMedium?: boolean;
   existsTaksal?: boolean;
   existsBuddhaDal?: boolean;
@@ -624,7 +623,6 @@ function normalizeBaniDbVerse(raw: any, fallbackShabadInfo?: any): NormalizedVer
     punjabiViakhia,
     englishTranslation,
     headerRank: Number(raw?.header ?? verseObj?.header ?? 0),
-    existsSGPC: editionFlag(raw?.existsSGPC),
     existsMedium: editionFlag(raw?.existsMedium),
     existsTaksal: editionFlag(raw?.existsTaksal),
     existsBuddhaDal: editionFlag(raw?.existsBuddhaDal),

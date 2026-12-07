@@ -16,6 +16,7 @@ import {
   STUDY_CIRCLES_COL,
   cleanCircleText,
   sanitizeCircleHref,
+  sanitizeSocietyProfile,
   type StudyCircleAnnouncement,
   type StudyCircleMemberRef,
   type StudyCircleReadingItem,
@@ -611,6 +612,37 @@ export async function POST(
         return NextResponse.json({
           ok: true,
           circle: view({ ...circle, announcements: nextAnns }),
+        });
+      }
+
+      if (action === "update_society_profile") {
+        if (!isHostOrMod) {
+          return NextResponse.json(
+            { ok: false, error: "Only the host or moderators may update Sikh Society details." },
+            { status: 403 }
+          );
+        }
+        if (circle.category !== "university_society") {
+          return NextResponse.json(
+            { ok: false, error: "Sikh Society profile is reserved for University Sikh Societies." },
+            { status: 400 }
+          );
+        }
+        const canVerifySociety = auth.isAdmin || auth.isModerator;
+        const preservedVerified = Boolean(circle.society_profile?.verified_society);
+        const nextProfile = sanitizeSocietyProfile(
+          body.society_profile,
+          canVerifySociety,
+          preservedVerified
+        );
+        update({
+          society_profile: nextProfile ?? null,
+          updated_at: Timestamp.now(),
+        });
+        return NextResponse.json({
+          ok: true,
+          circle: view({ ...circle, society_profile: nextProfile }),
+          message: "University Sikh Society profile updated.",
         });
       }
 

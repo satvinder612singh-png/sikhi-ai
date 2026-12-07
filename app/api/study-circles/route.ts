@@ -11,6 +11,7 @@ import {
   VALID_STUDY_CIRCLE_CATEGORIES,
   cleanCircleText,
   sanitizeCircleTags,
+  sanitizeSocietyProfile,
   toStudyCircleSummary,
   type StudyCircleCategory,
   type StudyCircleRecord,
@@ -105,7 +106,7 @@ export async function GET(req: NextRequest) {
           return false;
         }
         if (qParam) {
-          const hay = `${c.title} ${c.description} ${c.host_name} ${c.tags.join(" ")}`.toLowerCase();
+          const hay = `${c.title} ${c.description} ${c.host_name} ${c.tags.join(" ")} ${c.society_profile?.institution || ""} ${c.society_profile?.campus_city || ""}`.toLowerCase();
           if (!hay.includes(qParam)) return false;
         }
         return true;
@@ -224,6 +225,12 @@ export async function POST(req: NextRequest) {
           ? "Founder"
           : undefined;
 
+    const canVerifySociety = auth.isAdmin || auth.isModerator;
+    const societyProfile =
+      category === "university_society"
+        ? sanitizeSocietyProfile(body.society_profile, canVerifySociety, false)
+        : undefined;
+
     const record = {
       id,
       title,
@@ -250,6 +257,7 @@ export async function POST(req: NextRequest) {
       sessions: [],
       announcements: [],
       tags: sanitizeCircleTags(body.tags),
+      ...(societyProfile ? { society_profile: societyProfile } : {}),
       created_at: Timestamp.now(),
       updated_at: Timestamp.now(),
     };

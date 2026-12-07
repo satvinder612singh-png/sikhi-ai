@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 
 const SangatMemberRail = dynamic(
   () =>
@@ -29,6 +30,11 @@ const WelcomeOnboardingModal = dynamic(
  * route JS bundles.
  */
 export function DeferredShellWidgets() {
+  const pathname = usePathname();
+  if (pathname?.startsWith("/granths/read")) {
+    return null;
+  }
+
   return (
     <>
       <SangatMemberRail />
