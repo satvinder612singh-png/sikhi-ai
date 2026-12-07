@@ -782,7 +782,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
         transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.8 }}
         style={{
           ...(prefersReducedMotion ? {} : { willChange: "transform" }),
-          ...(solid ? { backgroundColor: "var(--bg-surface)" } : {}),
+          ...(solid
+            ? { background: "var(--bg-primary)", backgroundColor: "var(--bg-primary)" }
+            : {}),
         }}
         className={`header-glass-shell relative ${
           solid ? "" : "backdrop-blur-sm"

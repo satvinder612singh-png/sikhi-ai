@@ -363,7 +363,7 @@ export function CommandPalette({
             onClick={(e) => {
               if (e.target === e.currentTarget) onClose();
             }}
-            className="fixed inset-0 z-[110] h-[100dvh] w-full flex items-stretch md:items-start justify-center bg-black/75 p-0 md:p-4 md:pt-[7vh] backdrop-blur-md"
+            className="fixed inset-0 z-[200] h-[100dvh] w-full flex items-stretch md:items-start justify-center bg-black/80 p-0 md:p-4 md:pt-[7vh] backdrop-blur-md"
           >
             <motion.div
               initial={
