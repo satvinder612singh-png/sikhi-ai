@@ -159,7 +159,7 @@ export function WelcomingSanctuaryStrip() {
         }}
         className="rounded-2xl border p-4 sm:p-5 space-y-3.5"
       >
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="flex flex-col gap-3.5">
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C59B27]">
               <Compass className="h-3.5 w-3.5 shrink-0" />
@@ -180,7 +180,7 @@ export function WelcomingSanctuaryStrip() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2 shrink-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2">
             <Link
               href="/foundations#pathways"
               style={{
