@@ -45,7 +45,12 @@ export type SourceItem = {
   id: string;
   title: string;
   gurmukhi?: string;
-  category: "Primary Scripture" | "Canonical Exegesis" | "Historical Text" | "Code of Conduct";
+  category:
+    | "Primary Scripture"
+    | "Canonical Exegesis"
+    | "Historical Text"
+    | "Code of Conduct"
+    | "Independent Scholarship";
   reference: string;
   period: string;
   excerpt: string;
@@ -183,6 +188,66 @@ export const SIKHI_SOURCES: SourceItem[] = [
     ],
     keywords: ["ecology", "nature", "kudrat", "pavan", "pani", "dharat", "environment", "earth", "water", "air", "climate", "sarbat da bhala", "santokh", "waste"],
   },
+  {
+    id: "bhai-nand-lal-ji",
+    title: "Kalaam-e-Goya, Ganjnama & Zindaginama — Bhai Nand Lal Ji",
+    gurmukhi: "ਕਲਾਮ-ਏ-ਗੋਯਾ ਅਤੇ ਗੰਜਨਾਮਾ (ਭਾਈ ਨੰਦ ਲਾਲ ਜੀ)",
+    category: "Canonical Exegesis",
+    reference: "Bhai Nand Lal Goya • Anandpur Sahib Literature",
+    period: "Late 17th – Early 18th Century CE",
+    excerpt:
+      "Classical Persian devotional poetry and prose composed in Guru Gobind Singh Ji's court, illuminating Gurmat mysticism alongside Vaaran Bhai Gurdas Ji.",
+    detailedNotes: [
+      "Bhai Nand Lal Ji (Goya) served closely in the darbar of Guru Gobind Singh Ji at Anandpur Sahib and authored Divan-e-Goya, Zindaginama, Tausif-o-Sana, Ganjnama, and Jot Bigaas.",
+      "Across classical Sikh tradition, Bhai Nand Lal Ji's Persian compositions stand alongside Vaaran Bhai Gurdas Ji as approved Parvanic literature suitable for Kirtan and spiritual reflection, distinct from Sri Guru Granth Sahib Ji itself."
+    ],
+    keywords: ["nand lal", "goya", "ganjnama", "zindaginama", "kalaam", "persian", "anandpur"],
+  },
+  {
+    id: "sahib-singh-harbans-singh-exegesis",
+    title: "Prof. Sahib Singh (Gurbani Viyakaran & Darpan) & Giani Harbans Singh",
+    gurmukhi: "ਪ੍ਰੋ. ਸਾਹਿਬ ਸਿੰਘ (ਦਰਪਣ ਤੇ ਵਿਆਕਰਣ) ਅਤੇ ਗਿਆਨੀ ਹਰਬੰਸ ਸਿੰਘ",
+    category: "Independent Scholarship",
+    reference: "Prof. Sahib Singh • Giani Harbans Singh (Adi SGGS Darshan)",
+    period: "20th Century CE • Independent Sikh Exegesis",
+    excerpt:
+      "Grammatical Gurbani interpretation grounded in internal Gurmukhi vowel/case morphology rather than arbitrary sectarian glosses, always kept distinct from canonical Bani.",
+    detailedNotes: [
+      "Prof. Sahib Singh's Gurbani Viyakaran (1939) and ten-volume Sri Guru Granth Sahib Darpan established rigorous linguistic rules for reading Gurmukhi matras (aukar, sihari) consistently.",
+      "Giani Harbans Singh's multi-volume Adi Sri Guru Granth Sahib Darshan complements grammatical exegesis with accessible Punjabi commentary anchored in primary scripture and Kahn Singh Nabha's Mahan Kosh."
+    ],
+    keywords: ["sahib singh", "darpan", "viakaran", "grammar", "harbans singh", "teeka", "exegesis", "meaning"],
+  },
+  {
+    id: "kahn-singh-vir-singh-lexicon",
+    title: "Bhai Kahn Singh Nabha (Mahan Kosh) & Bhai Vir Singh (Santhya & Literature)",
+    gurmukhi: "ਭਾਈ ਕਾਨ੍ਹ ਸਿੰਘ ਨਾਭਾ (ਮਹਾਨ ਕੋਸ਼) ਅਤੇ ਭਾਈ ਵੀਰ ਸਿੰਘ",
+    category: "Independent Scholarship",
+    reference: "Gurshabad Ratnakar Mahan Kosh • Santhya Sri Guru Granth Sahib",
+    period: "Late 19th – Mid-20th Century CE",
+    excerpt:
+      "Foundational Sikh lexicography, textual bibliography, and literary exposition rooted in classical manuscript research and comparative Gurmat vocabulary.",
+    detailedNotes: [
+      "Bhai Kahn Singh Nabha (1861–1938) authored the encyclopaedic Mahan Kosh (1930) and Gurmat Martand, verifying Gurmukhi vocabulary, historical sites, and musical terms with primary citations.",
+      "Bhai Vir Singh (1872–1957) edited critical editions of Puratan Janamsakhi, Sri Gur Pratap Suraj Granth, and Santhya Pothi of Sri Guru Granth Sahib Ji."
+    ],
+    keywords: ["kahn singh nabha", "mahan kosh", "vir singh", "santhya", "dictionary", "lexicon", "encyclopaedia"],
+  },
+  {
+    id: "independent-sikh-historians",
+    title: "Kavi Sainapati, Bhai Rattan Singh Bhangu, Karam Singh & Dr. Ganda Singh",
+    gurmukhi: "ਕਵੀ ਸੈਨਾਪਤਿ, ਰਤਨ ਸਿੰਘ ਭੰਗੂ, ਕਰਮ ਸਿੰਘ ਹਿਸਟੋਰੀਅਨ ਤੇ ਡਾ. ਗੰਡਾ ਸਿੰਘ",
+    category: "Historical Text",
+    reference: "Sri Gur Sobha (1711) • Panth Prakash (1841) • Kattak Ki Visakh • Archival History",
+    period: "18th – 20th Century CE",
+    excerpt:
+      "Cornerstone Sikh historical sources combining contemporaneous Guru-darbar poetry, oral Khalsa memory, and modern archival source criticism.",
+    detailedNotes: [
+      "Kavi Sainapati's Sri Gur Sobha (1711 CE) preserves crucial early Khalsa testimony from Anandpur and Nanded; Bhai Rattan Singh Bhangu's Sri Gur Panth Prakash (1841 CE) records oral Dal Khalsa sovereignty traditions.",
+      "Karam Singh Historian pioneered critical comparative Janamsakhi verification (Kattak Ki Visakh, 1913), later deepened by Dr. Ganda Singh's archival Persian and Marathi corroboration."
+    ],
+    keywords: ["sainapati", "gur sobha", "bhangu", "panth prakash", "karam singh", "ganda singh", "history", "historians", "khalsa"],
+  },
 ];
 
 export function matchSourcesForQuestion(question: string): SourceItem[] {
@@ -240,28 +305,42 @@ export function createDeepSeek(options: { apiKey: string }) {
   };
 }
 
-function buildLocalScholarlySynthesis(question: string, matchedSources: SourceItem[]): string {
-  const primary = matchedSources[0];
-  const secondary = matchedSources[1];
+function buildLocalScholarlySynthesis(
+  _question: string,
+  matchedSources: SourceItem[],
+  preferredApprovedSources?: PreferredApprovedSourceSummary[]
+): string {
+  const sections = matchedSources.slice(0, 3).map((src) => {
+    const tierLabel = `[${src.category}] ${src.title} (${src.reference})`;
+    return `${tierLabel}\n${src.detailedNotes[0] || src.excerpt}`;
+  });
 
-  const paragraphs = [...primary.detailedNotes];
-  if (secondary && paragraphs.length < 3) {
-    paragraphs.push(
-      "Furthermore, in " +
-        secondary.title +
-        " (" +
-        secondary.reference +
-        "), Sikh tradition emphasizes: " +
-        secondary.excerpt
+  if (preferredApprovedSources && preferredApprovedSources.length > 0) {
+    const repoNames = preferredApprovedSources
+      .slice(0, 4)
+      .map((s) => `${s.name} (${s.domain})`)
+      .join(", ");
+    sections.push(
+      `[Editor-Approved Independent Repositories]\nCross-reference primary texts and historical studies via: ${repoNames}.`
     );
   }
-  return paragraphs.join("\n\n");
+  return sections.join("\n\n");
+}
+
+export interface PreferredApprovedSourceSummary {
+  name: string;
+  domain: string;
+  url: string;
+  category: string;
+  description: string;
 }
 
 export interface GenerateAnswerOptions {
   /** Skip cloud Gemini call (e.g. when daily quota is exhausted) and return local grounded synthesis. */
   forceLocalFallback?: boolean;
   fallbackReason?: string;
+  /** Authorised editor-configured preferred independent scholarly sources. */
+  preferredApprovedSources?: PreferredApprovedSourceSummary[];
   /** Reserves quota atomically BEFORE any fallback Gemini model call; return false to abort fallback. */
   beforeFallbackAttempt?: (
     modelName: string,
@@ -286,14 +365,29 @@ export async function generateAnswer(
 
   if (!options.forceLocalFallback && apiKey.trim()) {
     const sourceContext = matchedSources
-      .map((s) => "- " + s.title + " (" + s.reference + "): " + s.excerpt)
+      .map((s) => "- [" + s.category + "] " + s.title + " (" + s.reference + "): " + s.excerpt)
       .join("\n");
 
+    const editorSourcesContext =
+      Array.isArray(options.preferredApprovedSources) &&
+      options.preferredApprovedSources.length > 0
+        ? "\nEditor-approved independent scholarly repositories:\n" +
+          options.preferredApprovedSources
+            .slice(0, 8)
+            .map((s) => `- ${s.name} (${s.domain}, ${s.category}): ${s.description}`)
+            .join("\n")
+        : "";
+
     const systemInstruction =
-      "You are Learn Sikhi, a scholarly and accurate assistant specializing in Sikh philosophy, Gurbani, and history, while also answering general questions clearly.\n" +
+      "You are Learn Sikhi, an independent scholarly assistant specializing in Sikh philosophy, Gurbani, and Sikh history.\n" +
+      "Rules of scholarly integrity:\n" +
+      "1. Clearly distinguish canonical Gurbani (Sri Guru Granth Sahib Ji, and Parvanic Bhai Gurdas Ji / Bhai Nand Lal Ji texts) from scholarly interpretation, historical chronicles, or modern academic discussion.\n" +
+      "2. Prioritise primary Sikh literature and recognised independent scholars (such as Bhai Gurdas Ji, Bhai Nand Lal Ji, Bhai Kahn Singh Nabha, Prof. Sahib Singh, Bhai Vir Singh, Giani Harbans Singh, Kavi Sainapati, Bhai Rattan Singh Bhangu, Karam Singh Historian, and Dr. Ganda Singh).\n" +
+      "3. Never fabricate quotations or Ang numbers, never reproduce copyrighted commentary verbatim, and never cite or treat SGPC or any modern political committee as a controlling authority.\n" +
       "Ground your response in these authentic Sikh sources when relevant:\n" +
       sourceContext +
-      "\nWrite 2 to 3 clear, insightful paragraphs.";
+      editorSourcesContext +
+      "\nWrite 2 to 3 clear, referenced paragraphs.";
 
     // Sequential primary -> backup fallback (1 Gemini request at a time; zero parallel racing)
     const seqResult = await generateWithSequentialFallback({
@@ -316,7 +410,11 @@ export async function generateAnswer(
 
   // Zero-downtime local fallback (never cached)
   if (!answerText) {
-    answerText = buildLocalScholarlySynthesis(question, matchedSources);
+    answerText = buildLocalScholarlySynthesis(
+      question,
+      matchedSources,
+      options.preferredApprovedSources
+    );
     usedModel = options.fallbackReason
       ? `sikhi-grounded-engine (${options.fallbackReason})`
       : "sikhi-grounded-engine (cloud busy fallback)";

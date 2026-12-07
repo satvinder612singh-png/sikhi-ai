@@ -258,8 +258,25 @@ export interface NitnemCustomCollection {
   bani_ids: number[];
 }
 
+export interface NitnemReadingControls {
+  script_mode: "pad_chhed" | "larivaar";
+  font_size: "sm" | "md" | "lg" | "xl";
+  line_spacing: "normal" | "relaxed" | "spacious";
+  reading_width: "narrow" | "comfortable" | "wide";
+  show_transliteration: boolean;
+  show_english: boolean;
+  show_punjabi_viakhia: boolean;
+}
+
+export interface NitnemHistoryEntry {
+  bani_id: number;
+  bani_title: string;
+  section_index: number;
+  visited_at: string;
+}
+
 export interface WorkspaceNitnemPrefs {
-  tradition: "sgpc" | "taksal" | "buddha_dal" | "all";
+  tradition: "complete" | "comparative";
   custom_collections: NitnemCustomCollection[];
   last_position?: {
     bani_id: number;
@@ -267,6 +284,8 @@ export interface WorkspaceNitnemPrefs {
     bani_title: string;
     updated_at: string;
   };
+  reading_controls?: NitnemReadingControls;
+  reading_history?: NitnemHistoryEntry[];
   reminder_enabled: boolean;
   reminder_time: string;
 }
@@ -346,8 +365,9 @@ export function createDefaultUserWorkspace(uid = ""): UserWorkspaceRecord {
       show_recent_searches: true,
     },
     nitnem_prefs: {
-      tradition: "sgpc",
+      tradition: "complete",
       custom_collections: [],
+      reading_history: [],
       reminder_enabled: false,
       reminder_time: "05:30",
     },
@@ -504,27 +524,26 @@ export function sanitizeEducationalInterests(
 }
 
 const VALID_NITNEM_TRADITIONS = new Set<WorkspaceNitnemPrefs["tradition"]>([
-  "sgpc",
-  "taksal",
-  "buddha_dal",
-  "all",
+  "complete",
+  "comparative",
 ]);
 
 export function sanitizeNitnemPrefs(
   val: unknown,
   fallback: WorkspaceNitnemPrefs = {
-    tradition: "sgpc",
+    tradition: "complete",
     custom_collections: [],
+    reading_history: [],
     reminder_enabled: false,
     reminder_time: "05:30",
   }
 ): WorkspaceNitnemPrefs {
   if (!val || typeof val !== "object") return fallback;
   const obj = val as Record<string, unknown>;
-  const tradition =
-    typeof obj.tradition === "string" &&
-    VALID_NITNEM_TRADITIONS.has(obj.tradition as WorkspaceNitnemPrefs["tradition"])
-      ? (obj.tradition as WorkspaceNitnemPrefs["tradition"])
+  const rawTradition = typeof obj.tradition === "string" ? obj.tradition : "";
+  const tradition: WorkspaceNitnemPrefs["tradition"] =
+    VALID_NITNEM_TRADITIONS.has(rawTradition as WorkspaceNitnemPrefs["tradition"])
+      ? (rawTradition as WorkspaceNitnemPrefs["tradition"])
       : fallback.tradition;
 
   const custom_collections: NitnemCustomCollection[] = [];
@@ -577,10 +596,60 @@ export function sanitizeNitnemPrefs(
     ? reminderTimeRaw
     : fallback.reminder_time;
 
+  let reading_controls = fallback.reading_controls;
+  if (obj.reading_controls && typeof obj.reading_controls === "object") {
+    const rc = obj.reading_controls as Record<string, unknown>;
+    reading_controls = {
+      script_mode: rc.script_mode === "larivaar" ? "larivaar" : "pad_chhed",
+      font_size:
+        rc.font_size === "sm" || rc.font_size === "md" || rc.font_size === "lg" || rc.font_size === "xl"
+          ? rc.font_size
+          : "lg",
+      line_spacing:
+        rc.line_spacing === "normal" || rc.line_spacing === "relaxed" || rc.line_spacing === "spacious"
+          ? rc.line_spacing
+          : "relaxed",
+      reading_width:
+        rc.reading_width === "narrow" || rc.reading_width === "comfortable" || rc.reading_width === "wide"
+          ? rc.reading_width
+          : "comfortable",
+      show_transliteration:
+        typeof rc.show_transliteration === "boolean" ? rc.show_transliteration : true,
+      show_english:
+        typeof rc.show_english === "boolean" ? rc.show_english : true,
+      show_punjabi_viakhia:
+        typeof rc.show_punjabi_viakhia === "boolean" ? rc.show_punjabi_viakhia : false,
+    };
+  }
+
+  const reading_history: NitnemHistoryEntry[] = [];
+  if (Array.isArray(obj.reading_history)) {
+    for (const rawH of obj.reading_history) {
+      if (!rawH || typeof rawH !== "object") continue;
+      const h = rawH as Record<string, unknown>;
+      const bid = Number(h.bani_id);
+      const sec = Number(h.section_index);
+      const title = cleanStr(h.bani_title, 120);
+      if (Number.isInteger(bid) && bid > 0 && Number.isInteger(sec) && sec >= 1 && title) {
+        reading_history.push({
+          bani_id: bid,
+          bani_title: title,
+          section_index: sec,
+          visited_at: cleanIso(h.visited_at),
+        });
+        if (reading_history.length >= 12) break;
+      }
+    }
+  } else if (fallback.reading_history) {
+    reading_history.push(...fallback.reading_history.slice(0, 12));
+  }
+
   return {
     tradition,
     custom_collections,
     ...(last_position ? { last_position } : {}),
+    ...(reading_controls ? { reading_controls } : {}),
+    reading_history,
     reminder_enabled:
       typeof obj.reminder_enabled === "boolean"
         ? obj.reminder_enabled

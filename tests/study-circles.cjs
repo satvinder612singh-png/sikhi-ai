@@ -148,13 +148,13 @@ async function verify() {
   assert.ok(audits.includes("study_circle_remove_member"));
 
   const workspace = "/api/workspace";
-  await request(host, "PATCH", workspace, 200, { nitnem_prefs: { tradition: "taksal" } });
+  await request(host, "PATCH", workspace, 200, { nitnem_prefs: { tradition: "comparative" } });
   await request(host, "PATCH", workspace, 200, { topic_operation: { scope: "academy", action: "add", topics: ["gurmukhi:release-fixture"] } });
   const ownerWorkspace = (await request(host, "GET", workspace, 200)).data.workspace;
   const memberWorkspace = (await request(member, "GET", workspace, 200)).data.workspace;
-  assert.equal(ownerWorkspace.nitnem_prefs.tradition, "taksal");
+  assert.equal(ownerWorkspace.nitnem_prefs.tradition, "comparative");
   assert.ok(ownerWorkspace.learning_progress.completed_topics.includes("gurmukhi:release-fixture"));
-  assert.equal(memberWorkspace.nitnem_prefs.tradition, "sgpc");
+  assert.equal(memberWorkspace.nitnem_prefs.tradition, "complete");
   console.log("Study Circles rules, privacy, revocation, moderation, search and Workspace regressions passed.");
 }
 

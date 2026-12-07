@@ -7,6 +7,7 @@ import {
   getApiLogs,
   SIKHI_SOURCES,
 } from "@/lib/deepseek";
+import { listApprovedSources } from "@/lib/articles-store";
 import { MAX_PROMPT, MIN_PROMPT } from "@/lib/answer";
 import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
@@ -33,12 +34,35 @@ function fail(code: ErrorCode, detail?: string) {
   );
 }
 
-// GET /api/ask returns live logs and sources for the Front Page & Logs Drawer
+// GET /api/ask returns live logs and independent sources for the Front Page & Logs Drawer
 export async function GET() {
+  let approvedSources = [] as Array<{
+    name: string;
+    domain: string;
+    url: string;
+    category: string;
+    description: string;
+  }>;
+  try {
+    const res = await listApprovedSources();
+    approvedSources = res.sources
+      .filter((s) => s.is_active)
+      .map((s) => ({
+        name: s.name,
+        domain: s.domain,
+        url: s.url,
+        category: s.category,
+        description: s.description,
+      }));
+  } catch {
+    // non-fatal
+  }
+
   return Response.json({
     ok: true,
     logs: getApiLogs(),
     sources: SIKHI_SOURCES,
+    approvedSources,
   });
 }
 
@@ -104,10 +128,33 @@ export async function POST(req: NextRequest) {
   });
 
   try {
+    let preferredApprovedSources = [] as Array<{
+      name: string;
+      domain: string;
+      url: string;
+      category: string;
+      description: string;
+    }>;
+    try {
+      const approved = await listApprovedSources();
+      preferredApprovedSources = approved.sources
+        .filter((s) => s.is_active)
+        .map((s) => ({
+          name: s.name,
+          domain: s.domain,
+          url: s.url,
+          category: s.category,
+          description: s.description,
+        }));
+    } catch {
+      // non-fatal
+    }
+
     // AI-generated religious & historical answers are NOT cached until Phase 3 citation verification.
     const result = await generateAnswer(apiKey, trimmedQuestion, {
       forceLocalFallback: !quota.allowed,
       fallbackReason: !quota.allowed ? "daily quota reached" : undefined,
+      preferredApprovedSources,
       beforeFallbackAttempt: async () => {
         const extra = await reserveDailyAiQuota({
           feature: "ask",
