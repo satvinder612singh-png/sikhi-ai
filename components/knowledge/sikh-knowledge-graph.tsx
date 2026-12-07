@@ -67,15 +67,15 @@ function computeNodeLayout(nodes: KnowledgeNode[]): Map<string, GraphNodePositio
 
   // Distribute node types across balanced orbital / layered columns in an 880x540 SVG viewBox
   const centerMap: Record<KnowledgeNodeType, { cx: number; cy: number; dx: number; dy: number }> = {
-    guru: { cx: 150, cy: 270, dx: 0, dy: 72 },
-    personality: { cx: 310, cy: 135, dx: 95, dy: 45 },
-    event: { cx: 460, cy: 280, dx: 95, dy: 64 },
-    gurdwara: { cx: 650, cy: 140, dx: 95, dy: 52 },
-    location: { cx: 310, cy: 445, dx: 0, dy: 50 },
-    manuscript: { cx: 650, cy: 325, dx: 110, dy: 58 },
-    exhibition: { cx: 790, cy: 430, dx: 0, dy: 65 },
-    vocabulary: { cx: 470, cy: 455, dx: 115, dy: 0 },
-    publication: { cx: 785, cy: 230, dx: 0, dy: 68 },
+    guru: { cx: 105, cy: 265, dx: 0, dy: 78 },
+    personality: { cx: 345, cy: 95, dx: 120, dy: 32 },
+    event: { cx: 455, cy: 275, dx: 115, dy: 64 },
+    gurdwara: { cx: 690, cy: 135, dx: 105, dy: 55 },
+    location: { cx: 265, cy: 465, dx: 0, dy: 50 },
+    manuscript: { cx: 665, cy: 325, dx: 115, dy: 62 },
+    exhibition: { cx: 790, cy: 445, dx: 0, dy: 68 },
+    vocabulary: { cx: 470, cy: 465, dx: 145, dy: 0 },
+    publication: { cx: 785, cy: 225, dx: 0, dy: 70 },
   };
 
   const positions = new Map<string, GraphNodePosition>();

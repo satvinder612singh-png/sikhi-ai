@@ -875,7 +875,6 @@ export function ManuscriptDigitisationStudio() {
                       ref={imgRef}
                       src={activeImageSrc}
                       alt={session.metadata.title}
-                      crossOrigin={localUploadUrl || croppedPreviewUrl ? undefined : "anonymous"}
                       onError={() => setImageError(true)}
                       className="max-h-[460px] w-auto rounded-lg object-contain shadow"
                     />
