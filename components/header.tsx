@@ -32,7 +32,7 @@ import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import {
   useCmsSiteState,
   useAdminEditMode,
@@ -51,7 +51,7 @@ import {
   permanentlyDeleteCmsItem,
   clampFloatingWidgetPos,
   getRegisteredCanvasNodesSnapshot,
-} from "@/components/inline-cms-editor";
+} from "@/lib/inline-cms-helpers";
 
 const VISITOR_THEME_KEY = "learn_sikhi_theme_v2";
 
@@ -77,13 +77,13 @@ function resolveDefaultThemeId(raw?: string, pageBg?: string): string | null {
  * Focused 6-page core navigation architecture alongside Auth & Theme controls.
  */
 const LINKS: { href: string; title: string; sub?: string }[] = [
-  { href: "/", title: "Home", sub: "SikhStacks & SikhInterest" },
-  { href: "/qna", title: "Ask the Sangat", sub: "Human-Led Q&A & Scholars" },
-  { href: "/foundations", title: "Foundations", sub: "Foundations of Sikhi" },
-  { href: "/granths", title: "Granths & Kirtan", sub: "Scriptures, Nitnem & Raag Kirtan" },
+  { href: "/", title: "Home", sub: "Daily Gurbani, Essays & Community" },
+  { href: "/qna", title: "Q&A", sub: "Ask Scholars & Community" },
+  { href: "/foundations", title: "Learn", sub: "Foundations & Learning Pathways" },
+  { href: "/granths", title: "Scriptures & Kirtan", sub: "Sri Guru Granth Sahib Ji & Raag Kirtan" },
   { href: "/matriarchs", title: "Sikh Women", sub: "Matriarchs & Kaur Heritage" },
-  { href: "/games", title: "Games", sub: "Sikhi Games & Quizzes" },
-  { href: "/news", title: "Explore", sub: "Explore & Sikh News" },
+  { href: "/games", title: "Games", sub: "Interactive Quizzes & Study" },
+  { href: "/news", title: "News & Events", sub: "Sikh News & Community Samagams" },
 ];
 
 const focusRing =
@@ -997,7 +997,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               backgroundColor: "var(--bg-tertiary)",
               borderColor: "var(--card-border)",
             }}
-            className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg border ${focusRing}`}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
             <Search className="h-4 w-4 text-[#C59B27]" />
           </button>
@@ -1014,14 +1014,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 ? "var(--accent-primary)"
                 : "var(--card-border)",
             }}
-            className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg border ${focusRing}`}
+            className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
             <Users className="h-4 w-4 text-[#C59B27]" />
           </button>
           <button
             type="button"
             style={{ borderColor: "var(--border-subtle)" }}
-            className={`relative inline-flex min-h-[38px] sm:min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.16em] font-semibold ${focusRing}`}
+            className={`relative inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-md border px-2.5 sm:px-3 py-2 text-[11px] sm:text-xs uppercase tracking-[0.08em] sm:tracking-[0.16em] font-semibold ${focusRing}`}
             aria-expanded={open}
             aria-controls={menuId}
             aria-label={open ? "Close menu" : "Open menu"}

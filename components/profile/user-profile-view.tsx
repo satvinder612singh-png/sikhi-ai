@@ -24,7 +24,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { RoleApplicationCard } from "@/components/profile/role-application-card";
 import { CmsText } from "@/components/cms/editable-text";
 import { summaryToSnapshot } from "@/lib/sangat-social";

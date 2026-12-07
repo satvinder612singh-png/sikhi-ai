@@ -90,6 +90,11 @@ const FOUNDATIONS_STUDY_TOPICS = [
 
 export function PersonalWorkspaceClient() {
   const { user, authReady } = useAuth();
+  return <WorkspaceForAccount key={authReady ? user?.id || "guest" : "loading"} />;
+}
+
+function WorkspaceForAccount() {
+  const { user, authReady } = useAuth();
   const [workspace, setWorkspace] = useState<UserWorkspaceRecord>(() =>
     createDefaultUserWorkspace("")
   );
@@ -220,7 +225,10 @@ export function PersonalWorkspaceClient() {
   }, [authReady, loadWorkspaceData]);
 
   const patchWorkspace = useCallback(
-    async (patch: Partial<UserWorkspaceRecord>, feedback?: string) => {
+    async (patch: Partial<Omit<UserWorkspaceRecord, "learning_progress">> & {
+      learning_progress?: Partial<UserWorkspaceRecord["learning_progress"]>;
+      topic_operation?: { scope: "pathways"; action: "add" | "remove"; topics: string[] };
+    }, feedback?: string) => {
       if (!user?.id) return null;
       setSaving(true);
       setErrorMessage(null);
@@ -576,17 +584,12 @@ export function PersonalWorkspaceClient() {
 
   // Learning Progress handlers
   const toggleStudyTopic = (topicId: string) => {
-    const completed = new Set(workspace.learning_progress.completed_topics);
-    if (completed.has(topicId)) {
-      completed.delete(topicId);
-    } else {
-      completed.add(topicId);
-    }
     void patchWorkspace(
       {
-        learning_progress: {
-          ...workspace.learning_progress,
-          completed_topics: Array.from(completed),
+        topic_operation: {
+          scope: "pathways",
+          action: workspace.learning_progress.completed_topics.includes(topicId) ? "remove" : "add",
+          topics: [topicId],
         },
       },
       "Updated learning milestones."
@@ -599,7 +602,6 @@ export function PersonalWorkspaceClient() {
     void patchWorkspace(
       {
         learning_progress: {
-          ...workspace.learning_progress,
           goals_note: goalsDraft,
           ...(Number.isInteger(angNum) && angNum >= 1 && angNum <= 1430
             ? { last_ang_read: angNum }
@@ -878,13 +880,23 @@ export function PersonalWorkspaceClient() {
           </div>
         )}
 
-        {widgetId === "learning_progress" && (
+        {widgetId === "learning_progress" && (() => {
+          const foundationIds = new Set(FOUNDATIONS_STUDY_TOPICS.map((t) => t.id));
+          const completedFoundationsCount =
+            workspace.learning_progress.completed_topics.filter((id) =>
+              foundationIds.has(id)
+            ).length;
+          const gurmukhiPractisedIds =
+            workspace.learning_progress.completed_topics.filter((id) =>
+              id.startsWith("gurmukhi:")
+            );
+          return (
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span>
                 Completed Foundations:{" "}
                 <strong>
-                  {workspace.learning_progress.completed_topics.length} /{" "}
+                  {completedFoundationsCount} /{" "}
                   {FOUNDATIONS_STUDY_TOPICS.length}
                 </strong>
               </span>
@@ -896,6 +908,24 @@ export function PersonalWorkspaceClient() {
                   Ang {workspace.learning_progress.last_ang_read}
                 </Link>
               )}
+            </div>
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+            >
+              <span>
+                Gurmukhi Academy:{" "}
+                <strong>{gurmukhiPractisedIds.length} / 41</strong> letters practised
+              </span>
+              <Link
+                href="/gurmukhi"
+                className="text-[#C59B27] font-semibold hover:underline"
+              >
+                Open Academy →
+              </Link>
             </div>
             <div className="grid gap-1.5">
               {FOUNDATIONS_STUDY_TOPICS.slice(0, 4).map((t) => {
@@ -925,7 +955,8 @@ export function PersonalWorkspaceClient() {
               })}
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {widgetId === "upcoming_events" && (
           <div className="space-y-2">

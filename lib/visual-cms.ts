@@ -131,7 +131,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   {
     id: "home",
     label: "Home",
-    sub: "SikhStacks & SikhInterest",
+    sub: "Daily Gurbani, Essays & Community",
     href: "/",
     location: "both",
     visible: true,
@@ -139,8 +139,8 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   },
   {
     id: "qna",
-    label: "Ask the Sangat",
-    sub: "Human-Led Q&A & Scholars",
+    label: "Q&A",
+    sub: "Ask Scholars & Community",
     href: "/qna",
     location: "header",
     visible: true,
@@ -148,8 +148,8 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   },
   {
     id: "foundations",
-    label: "Foundations",
-    sub: "Foundations of Sikhi",
+    label: "Learn",
+    sub: "Foundations & Learning Pathways",
     href: "/foundations",
     location: "both",
     visible: true,
@@ -157,8 +157,8 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   },
   {
     id: "granths",
-    label: "Granths & Kirtan",
-    sub: "Scriptures, Nitnem & Raag Kirtan",
+    label: "Scriptures & Kirtan",
+    sub: "Sri Guru Granth Sahib Ji & Raag Kirtan",
     href: "/granths",
     location: "both",
     visible: true,
@@ -176,7 +176,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   {
     id: "games",
     label: "Games",
-    sub: "Sikhi Games & Quizzes",
+    sub: "Interactive Quizzes & Study",
     href: "/games",
     location: "both",
     visible: true,
@@ -184,8 +184,8 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   },
   {
     id: "news",
-    label: "Explore",
-    sub: "Explore & Sikh News",
+    label: "News & Events",
+    sub: "Sikh News & Community Samagams",
     href: "/news",
     location: "both",
     visible: true,

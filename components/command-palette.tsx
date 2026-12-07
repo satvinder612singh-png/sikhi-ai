@@ -37,16 +37,11 @@ type SearchFilterTab = "all" | UniversalSearchCategory;
 interface CachedPaletteStore {
   dynamicItems: UniversalSearchItem[];
   kirtanTracks: { id: string; title: string; ragi: string }[];
-  fetchedAt: number;
 }
 
-let cachedStore: CachedPaletteStore | null = null;
 let inFlightSearchFetch: Promise<CachedPaletteStore> | null = null;
 
 async function loadDynamicSearchStore(): Promise<CachedPaletteStore> {
-  if (cachedStore && Date.now() - cachedStore.fetchedAt < 60_000) {
-    return cachedStore;
-  }
   if (inFlightSearchFetch) return inFlightSearchFetch;
 
   inFlightSearchFetch = (async () => {
@@ -69,9 +64,7 @@ async function loadDynamicSearchStore(): Promise<CachedPaletteStore> {
           kirtanRes?.ok && Array.isArray(kirtanRes.tracks)
             ? (kirtanRes.tracks as { id: string; title: string; ragi: string }[])
             : [],
-        fetchedAt: Date.now(),
       };
-      cachedStore = next;
       return next;
     } finally {
       inFlightSearchFetch = null;
@@ -123,9 +116,8 @@ export function CommandPalette({
   const [pauseRecentHistory, setPauseRecentHistory] = useState(false);
 
   const [store, setStore] = useState<CachedPaletteStore>(() => ({
-    dynamicItems: cachedStore?.dynamicItems || [],
-    kirtanTracks: cachedStore?.kirtanTracks || [],
-    fetchedAt: cachedStore?.fetchedAt || 0,
+    dynamicItems: [],
+    kirtanTracks: [],
   }));
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -159,19 +151,37 @@ export function CommandPalette({
     setSelectedIndex(0);
     const t = window.setTimeout(() => inputRef.current?.focus(), 30);
 
-    let active = true;
-    setLoading(true);
-    void loadDynamicSearchStore()
-      .then((next) => {
-        if (active) setStore(next);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    let requestId = 0;
+    const refresh = () => {
+      const id = ++requestId;
+      setStore({ dynamicItems: [], kirtanTracks: [] });
+      setLoading(true);
+      void loadDynamicSearchStore()
+        .then((next) => {
+          if (requestId === id) setStore(next);
+        })
+        .finally(() => {
+          if (requestId === id) setLoading(false);
+        });
+    };
+    const onCatalogUpdate = () => {
+      if (inFlightSearchFetch) {
+        const id = ++requestId;
+        setStore({ dynamicItems: [], kirtanTracks: [] });
+        void inFlightSearchFetch.finally(() => { if (requestId === id) refresh(); });
+      } else {
+        refresh();
+      }
+    };
+    refresh();
+    window.addEventListener("learnsikhi-kirtan-catalog-updated", onCatalogUpdate);
+    window.addEventListener("focus", onCatalogUpdate);
 
     return () => {
-      active = false;
+      requestId++;
       window.clearTimeout(t);
+      window.removeEventListener("learnsikhi-kirtan-catalog-updated", onCatalogUpdate);
+      window.removeEventListener("focus", onCatalogUpdate);
     };
   }, [isOpen]);
 

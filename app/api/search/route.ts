@@ -29,7 +29,7 @@ export async function GET() {
   if (hit) {
     return NextResponse.json(hit, {
       headers: {
-        "Cache-Control": "public, max-age=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0",
       },
     });
   }
@@ -55,7 +55,7 @@ export async function GET() {
       db.collection("articles").where("status", "==", "published").limit(35).get(),
       db.collection("research_collections").where("visibility", "==", "public").limit(35).get(),
       db.collection("sangat_questions").limit(35).get(),
-      db.collection("kirtan_tracks").limit(35).get(),
+      db.collection("kirtan_tracks").where("status", "==", "published").limit(35).get(),
       db.collection("samagam_flyers").limit(30).get(),
       db.collection("puratan_library").where("status", "==", "approved").limit(30).get(),
       db.collection("profiles").where("role", "in", ["scholar", "founder"]).limit(30).get(),
@@ -119,7 +119,7 @@ export async function GET() {
 
     for (const doc of kirtanSnap.docs) {
       const d = doc.data() as Record<string, unknown>;
-      if (d.is_hidden === true || d.status === "hidden" || d.status === "staged") continue;
+      if (d.is_hidden === true || d.status !== "published") continue;
       const ragi = String(d.ragi || d.artist || "Puratan Kirtan");
       items.push({
         id: `pub-kirtan-${doc.id}`,
@@ -193,7 +193,7 @@ export async function GET() {
     setEpochValidatedPublicCache("universal_search", "public_index", payload, epoch, 120_000);
     return NextResponse.json(payload, {
       headers: {
-        "Cache-Control": "public, max-age=60, stale-while-revalidate=120",
+        "Cache-Control": "no-store, max-age=0",
       },
     });
   } catch {

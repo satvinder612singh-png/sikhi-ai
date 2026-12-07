@@ -433,12 +433,38 @@ html[data-theme="obsidian"] {
     line-height: 1.65;
   }
 
-  /* Generous Gurmukhi line-height so Sihari/Bihari/Lavan/Dulavan vowel marks never clip */
+  /* Generous Gurmukhi line-height & user script scale so Sihari/Bihari/Lavan/Dulavan vowel marks never clip */
   [lang="pa"],
   .font-gurmukhi {
     font-family: var(--font-gurmukhi), "Noto Sans Gurmukhi", "Noto Serif Gurmukhi", sans-serif;
-    line-height: 1.75;
-    letter-spacing: 0.01em;
+    line-height: 1.85;
+    letter-spacing: 0.012em;
+  }
+
+  html[data-gurmukhi-scale="comfortable"] [lang="pa"],
+  html[data-gurmukhi-scale="comfortable"] .font-gurmukhi {
+    font-size: 1.12em;
+    line-height: 1.95;
+  }
+  html[data-gurmukhi-scale="large"] [lang="pa"],
+  html[data-gurmukhi-scale="large"] .font-gurmukhi {
+    font-size: 1.24em;
+    line-height: 2.0;
+  }
+  html[data-gurmukhi-scale] [lang="pa"] .font-gurmukhi,
+  html[data-gurmukhi-scale] .font-gurmukhi [lang="pa"],
+  html[data-gurmukhi-scale] .font-gurmukhi .font-gurmukhi {
+    font-size: 1em;
+  }
+
+  /* WCAG AA Contrast Hardening on Light Themes (Ivory & Parchment) */
+  html[data-theme="ivory"] .text-\[\#C59B27\],
+  html[data-theme="parchment"] .text-\[\#C59B27\] {
+    color: var(--accent-text);
+  }
+  html[data-theme="ivory"] .bg-\[\#C59B27\],
+  html[data-theme="parchment"] .bg-\[\#C59B27\] {
+    background-color: var(--accent-primary);
   }
 
   ::selection {
@@ -1426,6 +1452,9 @@ html[data-font-scale="standard"] {
 html[data-font-scale="comfortable"] {
   font-size: 106%;
 }
+html[data-font-scale="large"] {
+  font-size: 112.5%;
+}
 
 html[data-card-surface="glass"] .theme-card,
 html[data-card-surface="glass"] .glass-card {
@@ -1518,6 +1547,18 @@ html[data-featured-accent="crimson"] {
     transform: none !important;
     transition: none !important;
   }
+}
+
+html[data-reduced-motion="true"],
+html[data-reduced-motion="true"] body {
+  scroll-behavior: auto !important;
+}
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 /* ============================================================================

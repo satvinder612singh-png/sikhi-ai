@@ -1,5 +1,7 @@
 "use client";
 
+import { getFirebaseAuth } from "@/lib/firebase/client";
+
 import React, {
   createContext,
   useCallback,
@@ -91,7 +93,7 @@ interface KirtanLibraryContextValue {
   nextTrack: () => void;
   prevTrack: () => void;
   closePlayer: () => void;
-  refreshTracks: () => Promise<void>;
+  refreshTracks: (force?: boolean) => Promise<void>;
 }
 
 interface KirtanProgressContextValue {
@@ -180,6 +182,12 @@ function cleanDisplayTitle(raw: string): string {
     .replace(/\.(mp3|m4a|wav|ogg|flac|aac|webm)$/i, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function formatRaagLabel(raw?: string | null): string {
+  const clean = (raw || "").trim();
+  if (!clean) return "";
+  return /^raag\b/i.test(clean) ? clean : `Raag ${clean}`;
 }
 
 function enrichTrackWithRaagPehar(raw: DriveKirtanTrack): DriveKirtanTrack {
@@ -311,7 +319,7 @@ export function KirtanPlayerProvider({
     activeTrackRef.current = activeTrack;
   }, [activeTrack]);
 
-  const refreshTracks = useCallback(async () => {
+  const refreshTracks = useCallback(async (_force = false) => {
     setLoadingTracks(true);
     setTracksError(null);
     try {
@@ -387,6 +395,13 @@ export function KirtanPlayerProvider({
       }
 
       setTracks(merged);
+      const active = activeTrackRef.current;
+      if (active && !merged.some(track => track.id === active.id)) {
+        audioRef.current?.pause();
+        audioRef.current?.removeAttribute("src");
+        setActiveTrack(null);
+        setIsPlaying(false);
+      }
       if (merged.length > 0 || catalogOk) {
         setMissingConfig(false);
         setMissingVars([]);
@@ -414,14 +429,16 @@ export function KirtanPlayerProvider({
   }, []);
 
   useEffect(() => {
-    void refreshTracks();
-    const onUpdated = () => void refreshTracks();
+    void refreshTracks(false);
+    const onUpdated = () => void refreshTracks(true);
     if (typeof window !== "undefined") {
       window.addEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
+      window.addEventListener("focus", onUpdated);
     }
     return () => {
       if (typeof window !== "undefined") {
         window.removeEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
+        window.removeEventListener("focus", onUpdated);
       }
     };
   }, [refreshTracks]);
@@ -460,6 +477,15 @@ export function KirtanPlayerProvider({
     }
 
     setActiveTrack(track);
+    if (typeof window !== "undefined") {
+      try {
+        const uid = getFirebaseAuth()?.currentUser?.uid || "guest";
+        window.localStorage.setItem("learnsikhi_last_kirtan_id_v2_" + uid, track.id);
+        window.dispatchEvent(new Event("learnsikhi-last-kirtan-updated"));
+      } catch {
+        // ignore storage limits
+      }
+    }
     setCurrentTime(0);
     setDuration(0);
     setPlaybackError(null);
@@ -1049,7 +1075,7 @@ function StickyDriveMiniPlayer() {
                       }}
                       className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold"
                     >
-                      Raag {activeTrack.raagName}
+                      {formatRaagLabel(activeTrack.raagName)}
                     </span>
                   )}
                   {typeof activeTrack.ang === "number" && (
@@ -1347,7 +1373,7 @@ const KirtanTrackRow = React.memo(function KirtanTrackRow({
                   title="Performed Raag in this recording"
                   className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
                 >
-                  Performed: Raag {track.performedRaag}
+                  Performed: {formatRaagLabel(track.performedRaag)}
                 </span>
                 <span
                   title="Canonical prescribed Raag in Sri Guru Granth Sahib Ji (BaniDB)"
@@ -1366,7 +1392,7 @@ const KirtanTrackRow = React.memo(function KirtanTrackRow({
                   }}
                   className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
                 >
-                  Raag {track.raagName}
+                  {formatRaagLabel(track.raagName)}
                   {track.raagGurmukhi ? ` · ${track.raagGurmukhi}` : ""}
                 </span>
               )
@@ -1640,7 +1666,7 @@ export function GoogleDriveKirtanTracklist() {
 
           <button
             type="button"
-            onClick={() => void refreshTracks()}
+            onClick={() => void refreshTracks(true)}
             disabled={loadingTracks}
             aria-label="Refresh Kirtan library"
             style={{
@@ -1904,7 +1930,7 @@ export function GoogleDriveKirtanTracklist() {
                     }
                     className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
                   >
-                    Raag {r} {rCount > 0 ? `(${rCount})` : ""}
+                    {formatRaagLabel(r)} {rCount > 0 ? `(${rCount})` : ""}
                   </button>
                 );
               })}
@@ -2037,7 +2063,7 @@ export function GoogleDriveKirtanTracklist() {
             </p>
             <button
               type="button"
-              onClick={() => void refreshTracks()}
+              onClick={() => void refreshTracks(true)}
               disabled={loadingTracks}
               style={{
                 background: `linear-gradient(90deg, ${theme.secondaryHex}, ${theme.accentHex})`,
@@ -2063,7 +2089,7 @@ export function GoogleDriveKirtanTracklist() {
             </p>
             <button
               type="button"
-              onClick={() => void refreshTracks()}
+              onClick={() => void refreshTracks(true)}
               disabled={loadingTracks}
               style={{
                 borderColor: theme.badgeBorder,

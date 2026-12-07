@@ -815,7 +815,11 @@ export default function GranthsAndKirtanPage() {
       gurmukhiTitle: dt.raagGurmukhi || "ਗੁਰਬਾਣੀ ਕੀਰਤਨ",
       ragi: dt.ragi || "Hazoori Ragi Jatha",
       raag: dt.raagName || "Gurmat Kirtan",
-      angCitation: dt.raagName ? `Raag ${dt.raagName}` : "Google Drive Archive",
+      angCitation: dt.raagName
+        ? /^raag\b/i.test(dt.raagName.trim())
+          ? dt.raagName.trim()
+          : `Raag ${dt.raagName.trim()}`
+        : "Google Drive Archive",
       tantiSaaj: dt.peharLabel || "All Pehars",
       timeOfDay: dt.peharTimeWindow
         ? `${dt.peharLabel || ""} (${dt.peharTimeWindow})`.trim()

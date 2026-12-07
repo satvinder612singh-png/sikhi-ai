@@ -96,6 +96,25 @@ const BG_OPTIONS: { id: BackgroundEffectId; label: string }[] = [
 ];
 
 const THEME_STORAGE_KEY = "learn_sikhi_theme_v2";
+const FONT_SCALE_STORAGE_KEY = "learn_sikhi_font_scale_v1";
+const GURMUKHI_SCALE_STORAGE_KEY = "learn_sikhi_gurmukhi_scale_v1";
+const REDUCED_MOTION_STORAGE_KEY = "learn_sikhi_reduced_motion_v1";
+
+type FontScaleId = "compact" | "standard" | "comfortable" | "large";
+type GurmukhiScaleId = "standard" | "comfortable" | "large";
+
+const FONT_SCALE_OPTIONS: { id: FontScaleId; label: string }[] = [
+  { id: "compact", label: "Compact" },
+  { id: "standard", label: "Standard" },
+  { id: "comfortable", label: "Comfortable" },
+  { id: "large", label: "Large" },
+];
+
+const GURMUKHI_SCALE_OPTIONS: { id: GurmukhiScaleId; label: string }[] = [
+  { id: "standard", label: "Standard" },
+  { id: "comfortable", label: "Relaxed" },
+  { id: "large", label: "Large" },
+];
 const VALID_THEME_IDS: SikhiThemeId[] = [
   "ivory",
   "parchment",
@@ -132,6 +151,9 @@ export function ThemeSwitcher({
 }) {
   const [theme, setTheme] = useState<SikhiThemeId>("ivory");
   const [bgEffect, setBgEffect] = useState<BackgroundEffectId>("watermark");
+  const [fontScale, setFontScale] = useState<FontScaleId>("standard");
+  const [gurmukhiScale, setGurmukhiScale] = useState<GurmukhiScaleId>("standard");
+  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [hasUserOverride, setHasUserOverride] = useState(false);
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -143,6 +165,26 @@ export function ThemeSwitcher({
         const attrBg = document.documentElement.getAttribute("data-bg-effect");
         if (savedBg) setBgEffect(savedBg as BackgroundEffectId);
         else if (attrBg) setBgEffect(attrBg as BackgroundEffectId);
+
+        const savedFont = window.localStorage.getItem(FONT_SCALE_STORAGE_KEY) as FontScaleId | null;
+        const domFont = document.documentElement.getAttribute("data-font-scale") as FontScaleId | null;
+        if (savedFont && FONT_SCALE_OPTIONS.some((o) => o.id === savedFont)) {
+          setFontScale(savedFont);
+          document.documentElement.setAttribute("data-font-scale", savedFont);
+        } else if (domFont && FONT_SCALE_OPTIONS.some((o) => o.id === domFont)) {
+          setFontScale(domFont);
+        }
+
+        const savedGurmukhi = window.localStorage.getItem(GURMUKHI_SCALE_STORAGE_KEY) as GurmukhiScaleId | null;
+        if (savedGurmukhi && GURMUKHI_SCALE_OPTIONS.some((o) => o.id === savedGurmukhi)) {
+          setGurmukhiScale(savedGurmukhi);
+          document.documentElement.setAttribute("data-gurmukhi-scale", savedGurmukhi);
+        }
+
+        const savedRm = window.localStorage.getItem(REDUCED_MOTION_STORAGE_KEY) === "true";
+        setReducedMotion(savedRm);
+        if (savedRm) document.documentElement.setAttribute("data-reduced-motion", "true");
+        else document.documentElement.removeAttribute("data-reduced-motion");
 
         const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
         if (saved && VALID_THEME_IDS.includes(saved as SikhiThemeId)) {
@@ -242,13 +284,67 @@ export function ThemeSwitcher({
     window.dispatchEvent(new Event(BG_EFFECT_CHANGED_EVENT));
   };
 
+  const selectFontScale = (next: FontScaleId) => {
+    setFontScale(next);
+    setHasUserOverride(true);
+    document.documentElement.setAttribute("data-font-scale", next);
+    try {
+      window.localStorage.setItem(FONT_SCALE_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new Event("learnsikhi-a11y-changed"));
+  };
+
+  const selectGurmukhiScale = (next: GurmukhiScaleId) => {
+    setGurmukhiScale(next);
+    setHasUserOverride(true);
+    document.documentElement.setAttribute("data-gurmukhi-scale", next);
+    try {
+      window.localStorage.setItem(GURMUKHI_SCALE_STORAGE_KEY, next);
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new Event("learnsikhi-a11y-changed"));
+  };
+
+  const toggleReducedMotionPref = (enable: boolean) => {
+    setReducedMotion(enable);
+    setHasUserOverride(true);
+    if (enable) {
+      document.documentElement.setAttribute("data-reduced-motion", "true");
+    } else {
+      document.documentElement.removeAttribute("data-reduced-motion");
+    }
+    try {
+      if (enable) {
+        window.localStorage.setItem(REDUCED_MOTION_STORAGE_KEY, "true");
+      } else {
+        window.localStorage.removeItem(REDUCED_MOTION_STORAGE_KEY);
+      }
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new Event("learnsikhi-a11y-changed"));
+  };
+
   const resetToSiteDefault = () => {
     try {
       window.localStorage.removeItem(THEME_STORAGE_KEY);
       window.localStorage.removeItem(BG_EFFECT_STORAGE_KEY);
+      window.localStorage.removeItem(FONT_SCALE_STORAGE_KEY);
+      window.localStorage.removeItem(GURMUKHI_SCALE_STORAGE_KEY);
+      window.localStorage.removeItem(REDUCED_MOTION_STORAGE_KEY);
     } catch {
       // ignore
     }
+    document.documentElement.removeAttribute("data-font-scale");
+    document.documentElement.removeAttribute("data-gurmukhi-scale");
+    document.documentElement.removeAttribute("data-reduced-motion");
+    setFontScale("standard");
+    setGurmukhiScale("standard");
+    setReducedMotion(false);
+    window.dispatchEvent(new Event("learnsikhi-a11y-changed"));
     const siteDefault = document.documentElement.getAttribute(
       "data-site-default-theme"
     );
@@ -404,23 +500,124 @@ export function ThemeSwitcher({
                     key={opt.id}
                     type="button"
                     onClick={() => selectBgEffect(opt.id)}
-                    style={{
-                      backgroundColor: active
-                        ? "var(--accent-primary)"
-                        : "var(--bg-tertiary)",
-                      color: active ? "#0F1115" : "var(--text-primary)",
-                      borderColor: active
-                        ? "var(--accent-primary)"
-                        : "var(--border-subtle)",
-                    }}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
-                      active ? "!text-[#0F1115]" : ""
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+                      style={{
+                        backgroundColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--bg-tertiary)",
+                        color: active ? "var(--cta-text)" : "var(--text-primary)",
+                        borderColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--border-subtle)",
+                      }}
+                      className="min-h-[36px] rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors"
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          {/* Reading Size, Gurmukhi Script Scale & Reduced Motion */}
+          <div
+            style={{ borderColor: "var(--border-subtle)" }}
+            className="border-t pt-2.5 space-y-2.5"
+          >
+            <div className="space-y-1.5">
+              <p
+                style={{ color: "var(--theme-text-muted)" }}
+                className="px-1.5 text-[11px] font-semibold uppercase tracking-wider"
+              >
+                Reading Text Size
+              </p>
+              <div className="flex flex-wrap gap-1.5 px-1">
+                {FONT_SCALE_OPTIONS.map((opt) => {
+                  const active = fontScale === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => selectFontScale(opt.id)}
+                      aria-pressed={active}
+                      style={{
+                        backgroundColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--bg-tertiary)",
+                        color: active ? "var(--cta-text)" : "var(--text-primary)",
+                        borderColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--border-subtle)",
+                      }}
+                      className="min-h-[36px] rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors"
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p
+                style={{ color: "var(--theme-text-muted)" }}
+                className="px-1.5 text-[11px] font-semibold uppercase tracking-wider"
+              >
+                Gurmukhi Script Size
+              </p>
+              <div className="flex flex-wrap gap-1.5 px-1">
+                {GURMUKHI_SCALE_OPTIONS.map((opt) => {
+                  const active = gurmukhiScale === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => selectGurmukhiScale(opt.id)}
+                      aria-pressed={active}
+                      style={{
+                        backgroundColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--bg-tertiary)",
+                        color: active ? "var(--cta-text)" : "var(--text-primary)",
+                        borderColor: active
+                          ? "var(--accent-primary)"
+                          : "var(--border-subtle)",
+                      }}
+                      className="min-h-[36px] rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors"
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 px-1.5 pt-0.5">
+              <span
+                style={{ color: "var(--theme-text-muted)" }}
+                className="text-[11px] font-semibold uppercase tracking-wider"
+              >
+                Reduced Motion
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reducedMotion}
+                onClick={() => toggleReducedMotionPref(!reducedMotion)}
+                style={{
+                  backgroundColor: reducedMotion
+                    ? "var(--accent-primary)"
+                    : "var(--bg-tertiary)",
+                  color: reducedMotion
+                    ? "var(--cta-text)"
+                    : "var(--text-primary)",
+                  borderColor: reducedMotion
+                    ? "var(--accent-primary)"
+                    : "var(--border-subtle)",
+                }}
+                className="min-h-[36px] rounded-lg border px-3 py-1 text-[11px] font-bold transition-colors"
+              >
+                {reducedMotion ? "Reduced (On)" : "System Default"}
+              </button>
             </div>
           </div>
 

@@ -16,7 +16,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client";
-import type { AvatarPresetId } from "@/components/sangat/profile-studio-modal";
+import type { AvatarPresetId } from "@/components/sangat/sikh-heritage-avatar";
 
 export type ProfileAccentId =
   | "darbar-gold"

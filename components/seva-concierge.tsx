@@ -810,7 +810,7 @@ export function SevaConcierge() {
     <div
       style={{
         position: "fixed",
-        bottom: anyMiniPlayerVisible ? "96px" : "20px",
+        bottom: anyMiniPlayerVisible ? "132px" : "20px",
         zIndex: 48,
       }}
       className="khoj-ai-floating-shell dark-surface right-3 sm:right-6 transition-[bottom,right] duration-300 ease-out"
@@ -934,8 +934,8 @@ export function SevaConcierge() {
             onClick={() => setOpen(true)}
             aria-expanded={open}
             aria-controls="khoj-ai-dialog"
-            aria-label="Open Khoj AI"
-            title="Open Khoj AI Assistant"
+            aria-label="Ask Khoj AI — Study Assistant"
+            title="Ask Khoj AI — Study Assistant"
             style={panelColor ? { backgroundColor: panelColor } : undefined}
             className="sanctuary-glass sanctuary-interactive hidden md:inline-flex items-center gap-2 rounded-full border border-amber-400/60 bg-[#090d16]/90 pl-1.5 pr-3.5 py-1.5 text-white hover:border-amber-300"
           >

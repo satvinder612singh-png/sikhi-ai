@@ -2712,7 +2712,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
       </div>
       </GodModeBox>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full min-w-0" role="tablist" aria-label="Foundations slides">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar lg:flex-wrap lg:overflow-visible pb-1 max-w-full min-w-0" role="tablist" aria-label="Foundations slides">
         {SLIDES.map((s, i) => {
           const active = i === index;
           return (

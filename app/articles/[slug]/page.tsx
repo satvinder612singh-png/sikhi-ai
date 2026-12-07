@@ -1,9 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { MotionConfig, motion } from "framer-motion";
+import {
+  ArrowUpRight,
+  BookOpen,
+  CheckCircle2,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  Share2,
+  ThumbsUp,
+  Type,
+} from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
@@ -13,6 +24,16 @@ import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import type { ArticleRecord } from "@/lib/articles-store";
+import { appendGuestReadingHistory } from "@/lib/daily-sikhi-content";
+import { STARTER_SIKHSTACKS_ARTICLES } from "@/lib/starter-community-content";
+import {
+  QuoteCardModal,
+  type QuoteCardPayload,
+} from "@/components/shared/quote-card-modal";
+
+type ReaderFontSize = "standard" | "large" | "relaxed";
+
+const ARTICLE_FEEDBACK_KEY = "learnsikhi_article_feedback_v1";
 
 function formatLongDate(iso: string): string {
   const ts = Date.parse(iso);
@@ -25,44 +46,75 @@ function formatLongDate(iso: string): string {
 }
 
 export default function ArticleReaderPage() {
+  const { user, authReady } = useAuth();
+  return <ArticleReader key={authReady ? user?.id || "guest" : "loading"} />;
+}
+
+function ArticleReader() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug || "";
-  const { user } = useAuth();
+  const { user, authReady } = useAuth();
+  const feedbackKey = ARTICLE_FEEDBACK_KEY + "_" + (user?.id || "guest");
   const { isAdmin } = useCurrentUserRole();
   const [article, setArticle] = useState<ArticleRecord | null>(null);
+  const [allArticles, setAllArticles] = useState<ArticleRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
+  const [fontSize, setFontSize] = useState<ReaderFontSize>("standard");
+  const [quoteModal, setQuoteModal] = useState<QuoteCardPayload | null>(null);
+  const [feedbackVote, setFeedbackVote] = useState<"helpful" | "improve" | null>(
+    null
+  );
 
   const canEditArticle = Boolean(
     article &&
       (isAdmin || (user?.id && article.author_id && user.id === article.author_id))
   );
 
-  useEffect(() => {
-    if (!slug) return;
+  const loadArticle = useCallback(() => {
+    if (!slug || !authReady) return;
     let active = true;
     setLoading(true);
     setError(null);
 
-    void fetch(`/api/articles/${encodeURIComponent(slug)}?preview=true`, {
-      cache: "no-store",
-    })
-      .then(async (res) => {
-        const data = (await res.json().catch(() => null)) as {
+    void Promise.all([
+      fetch(`/api/articles/${encodeURIComponent(slug)}${user ? "?preview=true" : ""}`, {
+        cache: "no-store",
+      }),
+      fetch("/api/articles?limit=14", { cache: "no-store" }).catch(() => null),
+    ])
+      .then(async ([articleRes, listRes]) => {
+        const data = (await articleRes.json().catch(() => null)) as {
           ok?: boolean;
           article?: ArticleRecord;
           error?: string;
         } | null;
         if (!active) return;
-        if (!res.ok || !data?.ok || !data.article) {
+        if (!articleRes.ok || !data?.ok || !data.article) {
           setError(data?.error || "Article not found.");
           setArticle(null);
         } else {
           setArticle(data.article);
+          if (authReady && !user && data.article.status === "published") appendGuestReadingHistory({
+            id: `article-${data.article.slug}`,
+            title: data.article.title,
+            href: `/articles/${encodeURIComponent(data.article.slug)}`,
+            kind: "article",
+          });
+        }
+
+        if (listRes && listRes.ok) {
+          const listData = (await listRes.json().catch(() => null)) as {
+            articles?: ArticleRecord[];
+          } | null;
+          if (active && Array.isArray(listData?.articles)) {
+            setAllArticles(listData.articles);
+          }
         }
       })
       .catch(() => {
-        if (active) setError("Unable to load article.");
+        if (active) setError("Unable to load article. Check your connection and retry.");
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -71,21 +123,97 @@ export default function ArticleReaderPage() {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, authReady, user?.id]);
+
+  useEffect(() => {
+    const cancel = loadArticle();
+    return cancel;
+  }, [loadArticle]);
+
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFocusMode(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [focusMode]);
+
+  useEffect(() => {
+    setFeedbackVote(null);
+    if (!authReady || !slug || typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem(feedbackKey);
+      const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+      const val = map[slug];
+      if (val === "helpful" || val === "improve") {
+        setFeedbackVote(val);
+      }
+    } catch {
+      // ignore
+    }
+  }, [slug, authReady, feedbackKey]);
+
+  const handleFeedback = (choice: "helpful" | "improve") => {
+    if (!authReady) return;
+    setFeedbackVote(choice);
+    if (typeof window === "undefined" || !slug) return;
+    try {
+      const raw = window.localStorage.getItem(feedbackKey);
+      const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+      map[slug] = choice;
+      window.localStorage.setItem(feedbackKey, JSON.stringify(map));
+    } catch {
+      // ignore
+    }
+  };
+
+  // Deterministic related recommendations using shared tags/category (zero AI)
+  const relatedArticles = useMemo(() => {
+    if (!article) return [];
+    const pool =
+      allArticles.length > 0 ? allArticles : STARTER_SIKHSTACKS_ARTICLES;
+    const targetTags = new Set((article.tags || []).map((t) => t.toLowerCase()));
+    return pool
+      .filter((candidate) => candidate.slug !== article.slug)
+      .map((candidate) => {
+        let score = candidate.category === article.category ? 3 : 0;
+        for (const tag of candidate.tags || []) {
+          if (targetTags.has(tag.toLowerCase())) score += 2;
+        }
+        return { candidate, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((entry) => entry.candidate);
+  }, [article, allArticles]);
+
+  const proseSizeClass =
+    fontSize === "relaxed"
+      ? "text-lg sm:text-xl leading-loose"
+      : fontSize === "large"
+        ? "text-base sm:text-lg leading-relaxed"
+        : "";
 
   return (
     <MotionConfig reducedMotion="user">
       <div
         style={{
-          backgroundColor: "transparent",
+          backgroundColor: focusMode ? "var(--bg-primary)" : "transparent",
           color: "var(--text-primary)",
         }}
         className="min-h-screen flex flex-col"
       >
-        <Header solid />
+        {!focusMode && <Header solid />}
 
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 pb-28 space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <main
+          className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 pb-28 space-y-8 ${
+            focusMode ? "max-w-3xl py-6 sm:py-10" : "max-w-4xl py-10 sm:py-14"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <Link
               href="/"
               style={{
@@ -95,17 +223,96 @@ export default function ArticleReaderPage() {
               className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-[#C59B27]"
             >
               <span aria-hidden="true">←</span>
-              <span>Back to SikhStacks</span>
+              <span>Back to Home</span>
             </Link>
 
-            {article && canEditArticle && (
-              <Link
-                href={`/studio?edit=${encodeURIComponent(article.slug)}`}
-                style={{ borderColor: "var(--border-subtle)" }}
-                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs font-bold hover:border-[#C59B27]"
-              >
-                ✎ Edit in Studio
-              </Link>
+            {article && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFontSize((prev) =>
+                      prev === "standard"
+                        ? "large"
+                        : prev === "large"
+                          ? "relaxed"
+                          : "standard"
+                    )
+                  }
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                  title="Adjust reading text size"
+                >
+                  <Type className="h-3.5 w-3.5 text-[#C59B27]" />
+                  Text:{" "}
+                  {fontSize === "standard"
+                    ? "Default"
+                    : fontSize === "large"
+                      ? "Large"
+                      : "Relaxed"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFocusMode((v) => !v)}
+                  aria-pressed={focusMode}
+                  style={{
+                    backgroundColor: focusMode
+                      ? "var(--accent-primary)"
+                      : "var(--bg-surface)",
+                    color: focusMode
+                      ? "var(--cta-text)"
+                      : "var(--text-primary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-bold hover:border-[#C59B27]"
+                >
+                  {focusMode ? (
+                    <>
+                      <Minimize2 className="h-3.5 w-3.5" />
+                      Exit Focus Mode
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="h-3.5 w-3.5 text-[#C59B27]" />
+                      Focus Mode
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setQuoteModal({
+                      title: article.title,
+                      quoteText:
+                        article.summary_short ||
+                        article.content_markdown.slice(0, 240),
+                      citation: `${article.author_name} • ${article.source_name || "Learn Sikhi"} (${formatLongDate(article.created_at) || "Archive"})`,
+                      sourceUrl:
+                        typeof window !== "undefined" ? window.location.href : "",
+                    })
+                  }
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                >
+                  <Share2 className="h-3.5 w-3.5 text-[#C59B27]" />
+                  Quote Card
+                </button>
+                {canEditArticle && (
+                  <Link
+                    href={`/studio?edit=${encodeURIComponent(article.slug)}`}
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                  >
+                    ✎ Edit in Studio
+                  </Link>
+                )}
+              </div>
             )}
           </div>
 
@@ -138,15 +345,25 @@ export default function ArticleReaderPage() {
                 {error || "Article Not Found"}
               </h1>
               <p style={{ color: "var(--theme-text-muted)" }} className="text-base">
-                This essay may be unpublished or moved. Return to the Articles
-                Sanctuary or write a new essay in the Studio.
+                This essay may have moved, be waiting for publication, or experienced a temporary connection issue.
               </p>
-              <div className="flex justify-center gap-3 pt-2">
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadArticle();
+                  }}
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-[#C59B27]"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  Retry
+                </button>
                 <Link
                   href="/"
                   className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-6 py-2.5 text-sm font-extrabold text-[#18181B]"
                 >
-                  Back to SikhStacks
+                  Return Home
                 </Link>
               </div>
             </div>
@@ -156,12 +373,14 @@ export default function ArticleReaderPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
               style={{
-                backgroundColor: "var(--bg-surface)",
+                backgroundColor: focusMode
+                  ? "var(--bg-primary)"
+                  : "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
               }}
               className="sanctuary-glass rounded-[var(--radius-card)] border overflow-hidden"
             >
-              {article.cover_image_url && (
+              {!focusMode && article.cover_image_url && (
                 <div className="w-full max-h-[26rem] overflow-hidden bg-zinc-950">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -173,7 +392,6 @@ export default function ArticleReaderPage() {
               )}
 
               <div className="p-6 sm:p-10 md:p-12 space-y-8">
-                {/* Article Header Metadata */}
                 <header
                   className="space-y-4 border-b pb-6"
                   style={{ borderColor: "var(--border-subtle)" }}
@@ -197,17 +415,6 @@ export default function ArticleReaderPage() {
                       className="rounded-full border px-3 py-1 font-bold"
                     >
                       {article.category}
-                    </span>
-                    <span
-                      className={`rounded-full border px-3 py-1 font-bold ${
-                        article.publication_tier === "scholarly"
-                          ? "border-purple-400/50 bg-purple-500/15 text-purple-300"
-                          : "border-zinc-500/40 bg-zinc-500/10 text-zinc-400"
-                      }`}
-                    >
-                      {article.publication_tier === "scholarly"
-                        ? "Scholarly Publication"
-                        : "Community Publication"}
                     </span>
                     {article.review_status === "independently_reviewed" && (
                       <span className="rounded-full border border-emerald-500/50 bg-emerald-500/15 px-3 py-1 font-bold text-emerald-400">
@@ -245,7 +452,6 @@ export default function ArticleReaderPage() {
                   </div>
                 </header>
 
-                {/* Built-In Device-Native Voice Reader */}
                 <VoiceReaderBar
                   title={article.title}
                   text={`${article.title}. ${article.summary_short || ""} ${article.content_markdown}`}
@@ -253,10 +459,10 @@ export default function ArticleReaderPage() {
                   label="Listen to Essay"
                 />
 
-                {/* Full In-Page Formatted Essay Content */}
-                <ArticleMarkdownRenderer content={article.content_markdown} />
+                <div className={proseSizeClass}>
+                  <ArticleMarkdownRenderer content={article.content_markdown} />
+                </div>
 
-                {/* Tags */}
                 {article.tags.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-4">
                     {article.tags.map((tag) => (
@@ -274,7 +480,6 @@ export default function ArticleReaderPage() {
                   </div>
                 )}
 
-                {/* Structured Citations & References Footer */}
                 <footer
                   style={{
                     backgroundColor: "var(--theme-card-darker)",
@@ -319,7 +524,130 @@ export default function ArticleReaderPage() {
             </motion.article>
           )}
 
-          {article && (
+          {/* Optional Privacy-Friendly Visitor Feedback */}
+          {article && !focusMode && (
+            <section
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              aria-label="Reader feedback"
+            >
+              <div className="space-y-0.5">
+                <p className="font-serif text-base font-bold">
+                  Was this resource clear and helpful?
+                </p>
+                <p
+                  style={{ color: "var(--theme-text-muted)" }}
+                  className="text-xs"
+                >
+                  Saved privately in this browser with zero tracking cookies.
+                </p>
+              </div>
+              {feedbackVote ? (
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-emerald-500">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Thank you for your feedback!
+                  </span>
+                  {feedbackVote === "improve" && (
+                    <Link
+                      href="/research?tab=verification"
+                      className="text-[#C59B27] underline font-bold"
+                    >
+                      Submit source correction →
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleFeedback("helpful")}
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5 text-[#C59B27]" />
+                    Yes, helpful
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleFeedback("improve")}
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                  >
+                    Suggest Improvement
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Related Articles & Contextual Study Recommendations */}
+          {article && !focusMode && (
+            <section
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="rounded-2xl border p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-xl font-bold flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-[#C59B27]" />
+                  <span>Related Readings &amp; Next Steps</span>
+                </h2>
+                <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                  <Link href="/foundations#pathways" className="text-[#C59B27] hover:underline">
+                    Learning Pathways →
+                  </Link>
+                  <Link href="/granths" className="text-[#C59B27] hover:underline">
+                    Granths &amp; Kirtan →
+                  </Link>
+                </div>
+              </div>
+              {relatedArticles.length === 0 ? (
+                <p style={{ color: "var(--theme-text-muted)" }} className="text-xs">
+                  Explore more essays on the homepage or ask scholars in the Q&amp;A forum.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {relatedArticles.map((rel) => (
+                    <Link
+                      key={rel.slug}
+                      href={`/articles/${encodeURIComponent(rel.slug)}`}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                      }}
+                      className="rounded-xl border p-4 flex flex-col justify-between gap-2 hover:border-[#C59B27] transition"
+                    >
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                          {rel.category}
+                        </span>
+                        <h3 className="font-serif text-sm font-bold leading-snug line-clamp-2">
+                          {rel.title}
+                        </h3>
+                        <p
+                          style={{ color: "var(--theme-text-muted)" }}
+                          className="text-xs line-clamp-2"
+                        >
+                          {rel.summary_short}
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+                        Read Article <ArrowUpRight className="h-3.5 w-3.5" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {article && !focusMode && (
             <ScholarReviewsPanel
               articleSlug={article.slug}
               articleAuthorId={article.author_id}
@@ -328,10 +656,16 @@ export default function ArticleReaderPage() {
             />
           )}
 
-          {article && <ThreadedComments postId={article.id} />}
+          {article && !focusMode && <ThreadedComments postId={article.id} />}
         </main>
 
-        <Footer />
+        {!focusMode && <Footer />}
+
+        <QuoteCardModal
+          open={Boolean(quoteModal)}
+          quote={quoteModal}
+          onClose={() => setQuoteModal(null)}
+        />
       </div>
     </MotionConfig>
   );

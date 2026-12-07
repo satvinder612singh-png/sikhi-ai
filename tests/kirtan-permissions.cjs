@@ -121,6 +121,33 @@ async function verify() {
   const forgedFounder = await makeAccount("founder");
   const title = `QA Recording ${stamp}`;
 
+  const workspace = "/api/workspace";
+  await call(null, "GET", workspace, null, 401);
+  const topic = (scope, action, topics) => ({ topic_operation: { scope, action, topics } });
+  await call(editor, "PATCH", workspace, topic("pathways", "add", ["mool_mantar"]), 200);
+  await call(editor, "PATCH", workspace, topic("academy", "add", ["gurmukhi:practice-1"]), 200);
+  await call(editor, "PATCH", workspace, topic("academy", "add", ["mool_mantar"]), 400);
+  await call(member, "PATCH", workspace, topic("academy", "add", ["gurmukhi:practice-2"]), 200);
+  await call(editor, "PATCH", workspace, topic("academy", "reset", []), 200);
+  assert.deepEqual((await call(editor, "GET", workspace, null, 200)).workspace.learning_progress.completed_topics, ["mool_mantar"]);
+  assert.deepEqual((await call(member, "GET", workspace, null, 200)).workspace.learning_progress.completed_topics, ["gurmukhi:practice-2"]);
+  await deny(getDocFromServer(doc(member.db, "user_workspaces", editor.uid)));
+
+  await call(null, "GET", "/api/cms?mode=editor", null, 401);
+  await call(member, "GET", "/api/cms?mode=editor", null, 403);
+  await call(member, "POST", "/api/cms", {}, 403);
+  await call(editor, "GET", "/api/cms?mode=editor", null, 200);
+  const publicCms = await call(null, "GET", "/api/cms", null, 200);
+  assert.ok(publicCms.published);
+  assert.equal(Object.hasOwn(publicCms, "draft"), false);
+
+  const slug = `private-research-${stamp}`;
+  const privateResearch = "/api/research/collections?slug=" + slug;
+  await db.collection("research_collections").doc(slug).set({ slug, owner_uid: editor.uid, visibility: "private", title: "Private test collection" });
+  await call(editor, "GET", privateResearch, null, 200);
+  await call(member, "GET", privateResearch, null, 403);
+  await call(null, "GET", privateResearch, null, 403);
+  await deny(getDocFromServer(doc(member.db, "research_collections", slug)));
 
   for (const actor of [member, unverified, forgedFounder]) {
     await call(actor, "GET", privateScope, null, 403);
@@ -205,7 +232,15 @@ async function verify() {
   assert.ok((await fetch(changed.audio_url)).ok);
   assert.equal((await fetch(published.audio_url)).ok, false);
 
+  const publicSearch = await call(null, "GET", "/api/search", null, 200);
+  const searchId = `pub-kirtan-${published.id}`;
+  assert.equal(publicSearch.items.some(item => item.id === searchId), true);
+  const searchResponse = await fetch(base + "/api/search");
+  assert.match(searchResponse.headers.get("cache-control"), /no-store/);
+  assert.equal((await searchResponse.json()).items.some(item => item.id === searchId), true);
   const hidden = (await call(editor, "PATCH", endpoint, { id: published.id, action: "hide", confirmed: true }, 200)).track;
+  const hiddenSearch = await call(null, "GET", "/api/search", null, 200);
+  assert.equal(hiddenSearch.items.some(item => item.id === searchId), false);
   assert.equal(hidden.status, "hidden");
   assert.equal((await fetch(changed.audio_url)).ok, false);
   assert.equal((await call(null, "GET", endpoint, null, 200)).tracks.some((track) => track.id === published.id), false);

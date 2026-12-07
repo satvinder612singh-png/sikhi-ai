@@ -5,7 +5,7 @@ import { ArrowBigUp, MessageSquare, CornerDownRight, Pencil, Send } from "lucide
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
-import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
+import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { ReportContentButton } from "@/components/social/report-content-button";
 import { checkContentWithAiModeration } from "@/lib/admin-command";
 import {
