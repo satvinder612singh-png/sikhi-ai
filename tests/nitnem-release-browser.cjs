@@ -69,6 +69,23 @@ async function run() {
           assert.equal(active.length, 1);
           return active[0];
         }
+        await page.goto(local + "/library", { waitUntil: "domcontentloaded" });
+        await page.getByRole("heading", { name: /digital sikh library/i }).first().waitFor();
+        await page.getByPlaceholder(/Search title, Gurmukhi/i).fill("Rattan Singh Bhangu");
+        const work = page.getByRole("heading", { name: /Sri Gur Panth Prakash/i });
+        await work.waitFor();
+        await page.getByRole("heading", { name: /Khalsa Dharam Shastar/i }).waitFor({ state: "hidden" });
+        await page.getByRole("link", { name: "Open Reader", exact: true }).first().click();
+        await page.waitForURL(url => url.pathname === "/granths/read/panth-prakash");
+        await page.getByRole("heading", { name: /Sri Gur Panth Prakash/i }).first().waitFor();
+        await fits();
+
+        await page.goto(local + "/knowledge-graph", { waitUntil: "domcontentloaded" });
+        await page.getByRole("searchbox", { name: "Filter knowledge graph nodes" }).fill("Guru Nanak");
+        await page.getByRole("button", { name: /Sri Guru Nanak Dev Ji/i }).first().click();
+        await page.locator('aside[aria-label="Selected entity details"]').getByRole("heading", { name: /Sri Guru Nanak Dev Ji/i }).waitFor();
+        await fits();
+
         await page.goto(local + "/nitnem", { waitUntil: "domcontentloaded" });
         const tabs = page.getByRole("tablist", { name: "Independent Nitnem categories" });
         await tabs.waitFor();
@@ -96,6 +113,14 @@ async function run() {
         await page.getByText(kirtan, { exact: true }).first().click();
         const kirtanAudio = await waitForAudio();
         assert.equal(kirtanAudio.source, managed.audio_url);
+        await fits();
+        await page.goto(local + "/digitisation", { waitUntil: "domcontentloaded" });
+        const transcription = page.locator("#gurmukhi-transcription-editor");
+        await transcription.fill("ਹੱਥੀਂ ਲਿਖਤ");
+        assert.equal(await transcription.inputValue(), "ਹੱਥੀਂ ਲਿਖਤ");
+        await fits();
+        await page.goto(local + "/admin", { waitUntil: "domcontentloaded" });
+        await page.getByText(/restricted to verified LearnSikhi Founders/i).waitFor();
         await fits();
         assert.deepEqual(hydration, [], "Reduced-motion routes must hydrate without a mismatch");
         console.log(JSON.stringify({ width, nitnem: nitnemAudio.seconds, kirtan: kirtanAudio.seconds,

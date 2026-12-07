@@ -95,7 +95,7 @@ function loadTesseractScript(): Promise<TesseractGlobal> {
         else reject(new Error("Tesseract script loaded without global API."));
       });
       existing.addEventListener("error", () =>
-        reject(new Error("Failed to load optional Tesseract.js CDN bundle."))
+        reject(new Error("Could not load the optional local OCR engine. Manual transcription remains available."))
       );
       return;
     }
@@ -109,10 +109,12 @@ function loadTesseractScript(): Promise<TesseractGlobal> {
       if (window.Tesseract) {
         resolve(window.Tesseract);
       } else {
+        script.remove();
         reject(new Error("Tesseract.js loaded, but OCR engine did not initialise."));
       }
     };
     script.onerror = () => {
+      script.remove();
       reject(
         new Error(
           "Could not download Apache-2.0 Tesseract.js script (offline or network blocked). Manual transcription remains fully available."

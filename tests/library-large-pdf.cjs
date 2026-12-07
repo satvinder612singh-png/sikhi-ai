@@ -78,7 +78,10 @@ const file = http.createServer(async(request,response) => {
   }
   response.end();
 });
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port","23215"], {stdio:"ignore"});
+const server = spawn(process.execPath, [".next/standalone/server.js"], {
+  env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: "23215" },
+  stdio: "ignore",
+});
 (async()=>{
   await new Promise(resolve=>file.listen(23214,"127.0.0.1",resolve));
   let ready=false;

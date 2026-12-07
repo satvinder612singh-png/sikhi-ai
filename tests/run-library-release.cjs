@@ -13,7 +13,10 @@ const env = {
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const port = process.env.LIBRARY_TEST_PORT || "23212";
-const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", port], { env, stdio: "inherit" });
+const server = spawn(process.execPath, [".next/standalone/server.js"], {
+  env: { ...env, HOSTNAME: "127.0.0.1", PORT: port },
+  stdio: "inherit",
+});
 async function runScript(name) {
   const child = spawn(process.execPath, [name], { env: { ...env, STUDY_CIRCLES_TEST_URL: "http://127.0.0.1:" + port }, stdio: "inherit" });
   return (await new Promise(resolve => child.on("exit", resolve))) ?? 1;

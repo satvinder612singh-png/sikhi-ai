@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/verify-ocr-assets.cjs && next build",
-    "start": "next start",
+    "build": "node scripts/verify-ocr-assets.cjs && next build && node scripts/package-standalone.cjs",
+    "start": "node .next/standalone/server.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
