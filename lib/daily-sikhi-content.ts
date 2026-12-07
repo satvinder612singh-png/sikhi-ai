@@ -45,14 +45,14 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     context: "Sri Guru Granth Sahib Ji • Ang 1 (Japji Sahib, Pauri 1)",
   },
   {
-    id: "gurbani-ang-13",
-    ang: 13,
-    raag: "Sodar (Rehras Sahib)",
+    id: "gurbani-ang-12",
+    ang: 12,
+    raag: "Aasaa (Sodar / Rehras)",
     author: "Sri Guru Arjan Dev Ji",
     gurmukhi: "ਭਈ ਪਰਾਪਤਿ ਮਾਨੁਖ ਦੇਹੁਰੀਆ ॥ ਗੋਬਿੰਦ ਮਿਲਣ ਕੀ ਇਹ ਤੇਰੀ ਬਰੀਆ ॥",
     translation:
       "This human life has been bestowed upon you; this is your opportunity to meet the Creator of the Universe.",
-    context: "Sri Guru Granth Sahib Ji • Ang 12–13 (Raag Aasaa)",
+    context: "Sri Guru Granth Sahib Ji • Ang 12 (Raag Aasaa, Mahalla 5)",
   },
   {
     id: "gurbani-ang-262",
@@ -65,24 +65,24 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     context: "Sri Guru Granth Sahib Ji • Ang 262 (Raag Gauri, Sukhmani Sahib)",
   },
   {
-    id: "gurbani-ang-473",
-    ang: 473,
-    raag: "Asa Di Vaar",
+    id: "gurbani-ang-468",
+    ang: 468,
+    raag: "Aasaa (Asa Di Vaar)",
     author: "Sri Guru Nanak Dev Ji",
     gurmukhi: "ਸਚੁ ਤਾ ਪਰੁ ਜਾਣੀਐ ਜਾ ਰਿਦੈ ਸਚਾ ਹੋਇ ॥",
     translation:
       "Truth is truly known only when the One True Divine dwells within the heart.",
-    context: "Sri Guru Granth Sahib Ji • Ang 468–473 (Raag Aasaa, Asa Di Vaar)",
+    context: "Sri Guru Granth Sahib Ji • Ang 468 (Raag Aasaa, Asa Di Vaar)",
   },
   {
     id: "gurbani-ang-722",
     ang: 722,
     raag: "Tilang",
     author: "Sri Guru Nanak Dev Ji",
-    gurmukhi: "ਮੈ ਨਾਹੀ ਕਛੁ ਹਉ ਨਹੀ ਕਿਛੁ ਆਹਿ ਨ ਮੋਰਾ ॥",
+    gurmukhi: "ਜੈਸੀ ਮੈ ਆਵੈ ਖਸਮ ਕੀ ਬਾਣੀ ਤੈਸੜਾ ਕਰੀ ਗਿਆਨੁ ਵੇ ਲਾਲੋ ॥",
     translation:
-      "I am nothing, nothing belongs to me; everything is Yours alone.",
-    context: "Sri Guru Granth Sahib Ji • Ang 722 (Raag Tilang)",
+      "As the Word of the Forgiving Lord comes to me, so do I express it, O Lalo.",
+    context: "Sri Guru Granth Sahib Ji • Ang 722 (Raag Tilang, Mahalla 1)",
   },
   {
     id: "gurbani-ang-819",

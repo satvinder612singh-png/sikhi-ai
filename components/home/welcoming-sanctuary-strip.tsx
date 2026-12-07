@@ -204,7 +204,18 @@ export function WelcomingSanctuaryStrip() {
               <span>Scriptures &amp; Raag Kirtan</span>
             </Link>
             <Link
-              href="/sources"
+              href="/gurmukhi"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
+            >
+              <Sparkles className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span>Gurmukhi Academy</span>
+            </Link>
+            <Link
+              href="/history"
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
@@ -212,7 +223,18 @@ export function WelcomingSanctuaryStrip() {
               className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
             >
               <Landmark className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span>Primary Sources &amp; Research</span>
+              <span>History Timeline</span>
+            </Link>
+            <Link
+              href="/exhibitions"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
+            >
+              <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span>Exhibitions</span>
             </Link>
           </div>
         </div>
