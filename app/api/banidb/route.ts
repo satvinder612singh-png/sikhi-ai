@@ -16,6 +16,10 @@ export interface NormalizedVerse {
   punjabiViakhia: string;
   englishTranslation: string;
   headerRank?: number;
+  existsSGPC?: boolean;
+  existsMedium?: boolean;
+  existsTaksal?: boolean;
+  existsBuddhaDal?: boolean;
 }
 
 export interface NormalizedShabad {
@@ -615,6 +619,14 @@ function normalizeBaniDbVerse(raw: any, fallbackShabadInfo?: any): NormalizedVer
     punjabiViakhia,
     englishTranslation,
     headerRank: Number(raw?.header ?? verseObj?.header ?? 0),
+    existsSGPC:
+      raw?.existsSGPC !== undefined ? Boolean(raw.existsSGPC) : true,
+    existsMedium:
+      raw?.existsMedium !== undefined ? Boolean(raw.existsMedium) : true,
+    existsTaksal:
+      raw?.existsTaksal !== undefined ? Boolean(raw.existsTaksal) : true,
+    existsBuddhaDal:
+      raw?.existsBuddhaDal !== undefined ? Boolean(raw.existsBuddhaDal) : true,
   };
 }
 
@@ -876,6 +888,16 @@ export async function GET(req: NextRequest) {
   // 2. Complete Bani Lookup for Nitnem & Sukhmani Sahib Reader: GET /api/banidb?baniId=...
   if (baniIdParam) {
     const baniIdNum = Number(baniIdParam);
+    const baniCacheKey = `bani:${baniIdNum}`;
+    const cachedBani = getPublicCached<Record<string, unknown>>("banidb", baniCacheKey);
+    if (cachedBani) {
+      return Response.json(cachedBani, {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
+      });
+    }
+
     const data = await fetchBaniDbJson(
       `https://api.banidb.com/v2/banis/${encodeURIComponent(baniIdParam)}`,
       8000
@@ -888,7 +910,7 @@ export async function GET(req: NextRequest) {
         .filter((v: NormalizedVerse) => Boolean(v.gurmukhiUnicode));
 
       const sections = groupVersesIntoSections(verses, baniIdNum);
-      return Response.json({
+      const payload = {
         ok: true,
         source: "banidb-live",
         baniInfo: {
@@ -900,6 +922,12 @@ export async function GET(req: NextRequest) {
         },
         sections,
         totalVerses: verses.length,
+      };
+      setPublicCached("banidb", baniCacheKey, payload, 60 * 60_000);
+      return Response.json(payload, {
+        headers: {
+          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        },
       });
     }
 

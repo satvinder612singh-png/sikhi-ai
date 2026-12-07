@@ -28,6 +28,7 @@ import {
 } from "@/lib/page-layout-store";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
@@ -105,6 +106,32 @@ export function Header({ solid = false }: { solid?: boolean }) {
     toggleMemberRail,
     openCommandPalette,
   } = useSangatSocial();
+  const { locale, setLocale, t } = useLocale();
+  const translatedNavTitle = (href: string, fallback: string) => {
+    if (locale !== "pa") return fallback;
+    switch (href) {
+      case "/":
+        return t("nav.home");
+      case "/qna":
+        return t("nav.qna");
+      case "/foundations":
+        return t("nav.learn");
+      case "/granths":
+        return t("nav.granths");
+      case "/nitnem":
+        return t("nav.nitnem");
+      case "/dictionary":
+        return t("nav.dictionary");
+      case "/matriarchs":
+        return t("nav.matriarchs");
+      case "/games":
+        return t("nav.games");
+      case "/news":
+        return t("nav.news");
+      default:
+        return fallback;
+    }
+  };
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const {
@@ -825,7 +852,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       className="pointer-events-none absolute inset-x-1.5 2xl:inset-x-2 -bottom-0.5 h-[2.5px] rounded-full transition-opacity duration-150"
                     />
                   )}
-                  <span className="relative z-10">{l.title}</span>
+                  <span className="relative z-10">
+                    {translatedNavTitle(l.href, l.title)}
+                  </span>
                 </Link>
               </li>
             );
@@ -846,7 +875,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             className={`shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
           >
             <Search className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
-            <span className="hidden 2xl:inline">Search</span>
+            <span className="hidden 2xl:inline">{t("nav.search")}</span>
             <kbd
               style={{
                 backgroundColor: "var(--bg-surface)",
@@ -889,6 +918,30 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </button>
 
           <ThemeSwitcher compactBelow2xl />
+          <button
+            type="button"
+            onClick={() => setLocale(locale === "en" ? "pa" : "en")}
+            aria-label={
+              locale === "en"
+                ? "Switch interface to Punjabi (Gurmukhi)"
+                : "Switch interface to English"
+            }
+            aria-pressed={locale === "pa"}
+            style={{
+              backgroundColor:
+                locale === "pa" ? "var(--accent-primary)" : "var(--bg-surface)",
+              color: locale === "pa" ? "var(--cta-text)" : "var(--text-primary)",
+              borderColor:
+                locale === "pa"
+                  ? "var(--accent-primary)"
+                  : "var(--border-subtle)",
+            }}
+            className={`whitespace-nowrap shrink-0 inline-flex h-8 2xl:h-auto items-center rounded-lg border px-2 py-1.5 text-xs font-bold transition-colors hover:border-[var(--accent-primary)] ${
+              locale === "pa" ? "font-gurmukhi" : ""
+            } ${focusRing}`}
+          >
+            {locale === "en" ? "ਪੰਜਾਬੀ" : "EN"}
+          </button>
 
           {user ? (
             <div className="shrink-0 flex items-center gap-1.5 2xl:gap-2">
@@ -1027,7 +1080,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? "Close" : "Menu"}
+            {open ? t("nav.close") : t("nav.menu")}
             {user && totalBadgeCount > 0 && !open && (
               <span
                 aria-hidden="true"
@@ -1074,7 +1127,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-black/5"
               >
                 <span className={`text-sm ${isActive(l.href) ? "font-bold" : "font-medium"}`}>
-                  {l.title}
+                  {translatedNavTitle(l.href, l.title)}
                 </span>
                 {l.sub && (
                   <span className="text-xs text-right" style={{ color: "var(--theme-text-muted)" }}>
@@ -1108,6 +1161,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <span>Khoj AI</span>
             </button>
             <ThemeSwitcher />
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "en" ? "pa" : "en")}
+              aria-label={t("a11y.language_label")}
+              aria-pressed={locale === "pa"}
+              style={{
+                backgroundColor:
+                  locale === "pa" ? "var(--accent-primary)" : "var(--bg-tertiary)",
+                color: locale === "pa" ? "var(--cta-text)" : "var(--text-primary)",
+                borderColor: "var(--card-border)",
+              }}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border px-3.5 py-2 text-xs font-bold font-gurmukhi"
+            >
+              {locale === "en" ? "ਪੰਜਾਬੀ" : "English (EN)"}
+            </button>
           </li>
 
           <li className="mt-1.5 border-t pt-1.5" style={{ borderColor: "var(--border-subtle)" }}>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useLocale } from "@/components/locale-provider";
 import {
   BG_EFFECT_CHANGED_EVENT,
   BG_EFFECT_STORAGE_KEY,
@@ -149,6 +150,7 @@ export function ThemeSwitcher({
 }: {
   compactBelow2xl?: boolean;
 }) {
+  const { locale, setLocale, t } = useLocale();
   const [theme, setTheme] = useState<SikhiThemeId>("ivory");
   const [bgEffect, setBgEffect] = useState<BackgroundEffectId>("watermark");
   const [fontScale, setFontScale] = useState<FontScaleId>("standard");
@@ -379,7 +381,7 @@ export function ThemeSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Appearance and theme selector"
+        aria-label={t("a11y.appearance_selector")}
         title={`Theme: ${currentObj.name}`}
         style={{
           borderColor: "var(--border-subtle)",
@@ -415,12 +417,58 @@ export function ThemeSwitcher({
           }}
           className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl border p-3 backdrop-blur-xl z-[45] space-y-3"
         >
+          {/* Accessible Interface Language Selector (EN / ਪੰਜਾਬੀ) */}
+          <div
+            style={{ borderColor: "var(--border-subtle)" }}
+            className="border-b pb-2.5 space-y-1.5"
+          >
+            <p
+              style={{ color: "var(--theme-text-muted)" }}
+              className="px-1.5 text-[11px] font-semibold uppercase tracking-wider"
+            >
+              {t("a11y.language_label")}
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 px-1">
+              {(
+                [
+                  { code: "en", label: "English" },
+                  { code: "pa", label: "ਪੰਜਾਬੀ (ਗੁਰਮੁਖੀ)" },
+                ] as const
+              ).map((langOpt) => {
+                const active = locale === langOpt.code;
+                return (
+                  <button
+                    key={langOpt.code}
+                    type="button"
+                    onClick={() => setLocale(langOpt.code)}
+                    aria-pressed={active}
+                    lang={langOpt.code}
+                    style={{
+                      backgroundColor: active
+                        ? "var(--accent-primary)"
+                        : "var(--bg-tertiary)",
+                      color: active ? "var(--cta-text)" : "var(--text-primary)",
+                      borderColor: active
+                        ? "var(--accent-primary)"
+                        : "var(--border-subtle)",
+                    }}
+                    className={`min-h-[38px] rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                      langOpt.code === "pa" ? "font-gurmukhi" : ""
+                    }`}
+                  >
+                    {langOpt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="px-1.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider"
             >
-              Reading Theme
+              {t("a11y.reading_theme")}
             </p>
             <div className="grid grid-cols-1 gap-1">
               {SIKHI_THEMES.map((item) => {
@@ -490,7 +538,7 @@ export function ThemeSwitcher({
               style={{ color: "var(--theme-text-muted)" }}
               className="px-1.5 text-[11px] font-semibold uppercase tracking-wider"
             >
-              Background Effect
+              {t("a11y.background_effect")}
             </p>
             <div className="flex flex-wrap gap-1.5 px-1">
               {BG_OPTIONS.map((opt) => {
@@ -528,7 +576,7 @@ export function ThemeSwitcher({
                 style={{ color: "var(--theme-text-muted)" }}
                 className="px-1.5 text-[11px] font-semibold uppercase tracking-wider"
               >
-                Reading Text Size
+                {t("a11y.reading_text_size")}
               </p>
               <div className="flex flex-wrap gap-1.5 px-1">
                 {FONT_SCALE_OPTIONS.map((opt) => {
@@ -562,7 +610,7 @@ export function ThemeSwitcher({
                 style={{ color: "var(--theme-text-muted)" }}
                 className="px-1.5 text-[11px] font-semibold uppercase tracking-wider"
               >
-                Gurmukhi Script Size
+                {t("a11y.gurmukhi_size")}
               </p>
               <div className="flex flex-wrap gap-1.5 px-1">
                 {GURMUKHI_SCALE_OPTIONS.map((opt) => {
@@ -596,7 +644,7 @@ export function ThemeSwitcher({
                 style={{ color: "var(--theme-text-muted)" }}
                 className="text-[11px] font-semibold uppercase tracking-wider"
               >
-                Reduced Motion
+                {t("a11y.reduced_motion")}
               </span>
               <button
                 type="button"
@@ -616,7 +664,7 @@ export function ThemeSwitcher({
                 }}
                 className="min-h-[36px] rounded-lg border px-3 py-1 text-[11px] font-bold transition-colors"
               >
-                {reducedMotion ? "Reduced (On)" : "System Default"}
+                {reducedMotion ? t("a11y.reduced_on") : t("a11y.system_default")}
               </button>
             </div>
           </div>
@@ -632,7 +680,7 @@ export function ThemeSwitcher({
               }}
               className="w-full rounded-xl border-t pt-2.5 pb-1 text-center text-xs font-semibold hover:underline"
             >
-              Reset to Site Default
+              {t("a11y.reset_site_default")}
             </button>
           )}
         </div>

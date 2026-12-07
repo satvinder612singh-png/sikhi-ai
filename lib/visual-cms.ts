@@ -2,6 +2,7 @@ import { sanitizeSafeExternalUrl } from "@/lib/citations";
 
 export interface CmsSlotValue {
   text?: string;
+  textPa?: string;
   href?: string;
   imageUrl?: string;
   posX?: number;
@@ -582,6 +583,9 @@ export function sanitizeCmsSlots(
     if (typeof rec.text === "string") {
       nextSlot.text = sanitizeCmsText(rec.text, 2000);
     }
+    if (typeof rec.textPa === "string") {
+      nextSlot.textPa = sanitizeCmsText(rec.textPa, 2000);
+    }
     if (typeof rec.href === "string") {
       const safeHref = sanitizeCmsHref(rec.href);
       if (safeHref || rec.href.trim() === "") {
@@ -615,6 +619,7 @@ export function sanitizeCmsSlots(
 
     if (
       nextSlot.text !== undefined ||
+      nextSlot.textPa !== undefined ||
       nextSlot.href !== undefined ||
       nextSlot.imageUrl !== undefined ||
       nextSlot.posX !== undefined ||

@@ -2,12 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
+import { useLocale } from "@/components/locale-provider";
 
 type TextTag = "h1" | "h2" | "h3" | "h4" | "p" | "span" | "div";
 
 export interface CmsTextProps {
   slotKey: string;
   defaultText: string;
+  defaultTextPa?: string;
   label?: string;
   as?: TextTag;
   className?: string;
@@ -24,6 +26,7 @@ export interface CmsTextProps {
 export function CmsText({
   slotKey,
   defaultText,
+  defaultTextPa,
   label,
   as: Tag = "span",
   className = "",
@@ -31,6 +34,7 @@ export function CmsText({
   lang,
   lockedCanonical = false,
 }: CmsTextProps) {
+  const { locale } = useLocale();
   const {
     editMode,
     activeSlots,
@@ -51,16 +55,35 @@ export function CmsText({
       slotKey: normalizedKey,
       label: label || normalizedKey,
       defaultText,
+      defaultTextPa,
       lockedCanonical,
     });
-  }, [editMode, normalizedKey, label, defaultText, lockedCanonical, registerSlotMeta]);
+  }, [
+    editMode,
+    normalizedKey,
+    label,
+    defaultText,
+    defaultTextPa,
+    lockedCanonical,
+    registerSlotMeta,
+  ]);
 
   const slot = activeSlots[normalizedKey];
   const isHidden = Boolean(slot?.hidden && !lockedCanonical);
-  const resolvedText =
+  const usePunjabi = !lockedCanonical && locale === "pa";
+  const resolvedEnglish =
     !lockedCanonical && typeof slot?.text === "string" && slot.text.length > 0
       ? slot.text
       : defaultText;
+  const resolvedText = usePunjabi
+    ? (typeof slot?.textPa === "string" && slot.textPa.length > 0
+        ? slot.textPa
+        : defaultTextPa || resolvedEnglish)
+    : resolvedEnglish;
+  const effectiveLang = lang || (usePunjabi ? "pa" : undefined);
+  const effectiveClass = usePunjabi
+    ? `${className} font-gurmukhi`.trim()
+    : className;
 
   useEffect(() => {
     setDraftValue(resolvedText);
@@ -79,7 +102,7 @@ export function CmsText({
 
   if (!editMode) {
     return (
-      <Tag className={className} style={style} lang={lang}>
+      <Tag className={effectiveClass} style={style} lang={effectiveLang}>
         {resolvedText}
       </Tag>
     );
@@ -91,7 +114,7 @@ export function CmsText({
     setInlineEditing(false);
     const trimmed = draftValue.trim();
     if (trimmed && trimmed !== resolvedText) {
-      updateSlot(normalizedKey, { text: trimmed });
+      updateSlot(normalizedKey, usePunjabi ? { textPa: trimmed } : { text: trimmed });
     } else {
       setDraftValue(resolvedText);
     }
