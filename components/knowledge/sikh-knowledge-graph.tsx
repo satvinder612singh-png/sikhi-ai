@@ -106,6 +106,14 @@ export function SikhKnowledgeGraph() {
   const [livePublications, setLivePublications] = useState<LiveResearchHit[]>([]);
   const [liveLoading, setLiveLoading] = useState(false);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const nodeParam = new URLSearchParams(window.location.search).get("node");
+    if (nodeParam && getKnowledgeNodeById(nodeParam)) {
+      setSelectedNodeId(nodeParam);
+    }
+  }, []);
+
   const visibleNodes = useMemo(() => {
     const q = query.trim().toLowerCase();
     return KNOWLEDGE_NODES.filter((node) => {

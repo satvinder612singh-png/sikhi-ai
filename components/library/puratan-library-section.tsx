@@ -27,10 +27,10 @@ import {
 } from "@/lib/puratan-library";
 
 interface Props {
-  onOpenReader: (work: PuratanLibraryWorkRecord, mode: "bookreader" | "native") => void;
+  onOpenReader?: (work: PuratanLibraryWorkRecord, mode: "bookreader" | "native") => void;
 }
 
-export function PuratanLibrarySection({ onOpenReader }: Props) {
+export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
   const { isScholar, isAdmin } = useCurrentUserRole();
   const canSubmit = isScholar || isAdmin;
 
@@ -786,22 +786,42 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
               >
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                    <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 font-bold text-[#C59B27]">
+                    <span
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--bg-tertiary)",
+                        color: "var(--accent-text)",
+                      }}
+                      className="rounded-full border px-2.5 py-0.5 font-bold"
+                    >
                       {work.category}
                     </span>
-                    <span className="rounded-full border border-purple-400/40 bg-purple-500/15 px-2.5 py-0.5 font-bold text-purple-300">
+                    <span
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--bg-tertiary)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="rounded-full border px-2.5 py-0.5 font-bold"
+                    >
                       {SOURCE_KIND_LABELS[work.source_kind]}
                     </span>
-                    <span className="rounded-full border border-zinc-500/40 px-2 py-0.5 font-semibold opacity-80">
+                    <span
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--theme-text-muted)",
+                      }}
+                      className="rounded-full border px-2 py-0.5 font-semibold"
+                    >
                       {LICENSING_LABELS[work.licensing_status]}
                     </span>
                     {work.review_kind === "independent_scholarly_review" && (
-                      <span className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-300">
+                      <span className="rounded-full border border-emerald-600/40 bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-300">
                         Independently Reviewed
                       </span>
                     )}
                     {work.review_kind === "administrative_publication" && (
-                      <span className="rounded-full border border-sky-400/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300">
+                      <span className="rounded-full border border-sky-600/40 bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-700 dark:text-sky-300">
                         Administratively Published
                       </span>
                     )}
@@ -942,9 +962,8 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
                   className="pt-3 border-t flex flex-wrap items-center gap-2"
                 >
                   {hasBookReader && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenReader(work, "bookreader")}
+                    <Link
+                      href={`/granths/read/${encodeURIComponent(work.id)}`}
                       style={{
                         backgroundColor: "var(--accent-primary)",
                         color: "var(--cta-text)",
@@ -952,23 +971,25 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
                       className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold hover:brightness-105"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
-                      Open Interactive BookReader →
-                    </button>
+                      Open Full-Page Reader →
+                    </Link>
                   )}
                   {(work.chapters.length > 0 || work.supports_live_ang_reader) && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenReader(work, "native")}
+                    <Link
+                      href={`/granths/read/${encodeURIComponent(work.id)}?mode=${
+                        work.supports_live_ang_reader ? "ang" : "chapters"
+                      }`}
                       style={{
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
                       }}
                       className="rounded-xl border px-3 py-2 text-xs font-semibold hover:border-[var(--accent-primary)]"
                     >
                       {work.supports_live_ang_reader
                         ? "Live Ang Reader"
                         : "Sample Chapters"}
-                    </button>
+                    </Link>
                   )}
                   {!hasBookReader && work.source_url && (
                     <a
@@ -1011,8 +1032,11 @@ export function PuratanLibrarySection({ onOpenReader }: Props) {
                             ? setCardPanel(null)
                             : openAddEditionPanel(work)
                         }
-                        style={{ borderColor: "var(--border-subtle)" }}
-                        className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-semibold text-[#C59B27] hover:border-[var(--accent-primary)]"
+                        style={{
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--accent-text)",
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-semibold hover:border-[var(--accent-primary)]"
                       >
                         <Plus className="w-3 h-3" />
                         Add Edition

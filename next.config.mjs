@@ -8,13 +8,21 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion"],
   },
+  webpack: (config) => {
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      canvas: false,
+    };
+    return config;
+  },
   async headers() {
     const digitisationCsp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net",
       "worker-src 'self' blob: https://cdn.jsdelivr.net",
-      "connect-src 'self' data: blob: https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.googleapis.com https://*.firebaseio.com https://api.banidb.com http://127.0.0.1:8080 http://127.0.0.1:9099",
-      "img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org https://archive.org https://*.googleusercontent.com",
+      "connect-src 'self' data: blob: https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://*.googleapis.com https://*.firebaseio.com https://api.banidb.com https://*.archive.org http://127.0.0.1:8080 http://127.0.0.1:9099",
+      "img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org https://archive.org https://*.archive.org https://*.googleusercontent.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "object-src 'none'",

@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSectionGlideVariants } from "@/lib/motion-presets";
 import Header from "@/components/header";
@@ -10,7 +11,12 @@ import { useAuth } from "@/components/auth-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { PuratanLibrarySection } from "@/components/library/puratan-library-section";
-import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
+import {
+  buildReaderDeepLink,
+  listRecentResumeEntries,
+  type ReaderResumeEntry,
+} from "@/lib/book-reader";
+import { sanitizeSafeExternalUrl } from "@/lib/citations";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import {
   EditableHeritageImage,
@@ -40,10 +46,8 @@ import {
   useVerifiedLiveEdit,
   type InlineTopicEditData,
 } from "@/components/inline-cms-editor";
-import { ArchiveBookReader, GranthReadingWindow, readerControl } from "./granth-reading-window";
 import { AnimatedModal } from "@/components/animated-modal";
 import { ModalPortal } from "@/components/ui/modal-portal";
-import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { SGGS_31_RAAGS, type RaagInfo } from "@/lib/raags-data";
 import { SikhiIcon } from "@/components/sikhi-icons";
 import {
@@ -53,7 +57,6 @@ import {
   type KirtanTrack,
 } from "@/components/kirtan-audio-context";
 import {
-  AUDIO_FOCUS_EVENT,
   GoogleDriveKirtanTracklist,
   useKirtanPlayerOptional,
   type DriveKirtanTrack,
@@ -399,18 +402,6 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
   },
 ];
 
-type LiveAngVerse = {
-  verseId: number;
-  pageNo: number;
-  writer: string;
-  raag: string;
-  gurmukhiUnicode: string;
-  larivaarUnicode: string;
-  transliteration: string;
-  punjabiViakhia: string;
-  englishTranslation: string;
-};
-
 const TANTI_SAAJ_LIST = [
   { name: "Rabab (ਰਬਾਬ)", note: "Plucked lute of Bhai Mardana Ji & Guru Nanak Dev Ji." },
   { name: "Saranda (ਸਰੰਦਾ)", note: "Deep bowed instrument tailored for meend & Vairaag." },
@@ -624,27 +615,29 @@ export default function GranthsAndKirtanPage() {
   const [raagFilterPehar, setRaagFilterPehar] = useState<string>("All");
   const [raagSearch, setRaagSearch] = useState("");
   const localFileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const router = useRouter();
   const [granthQuery, setGranthQuery] = useState("");
   const [granthCategory, setGranthCategory] = useState<string>("All");
-  const [selectedGranth, setSelectedGranth] = useState<GranthVolume | null>(null);
-  const [modalMode, setModalMode] = useState<"bookreader" | "native">(
-    "bookreader"
-  );
-  const [selectedEditionIdx, setSelectedEditionIdx] = useState(0);
-  const [selectedChapterIdx, setSelectedChapterIdx] = useState(0);
-  const angRequest = React.useRef<AbortController | null>(null);
-  const readingArea = React.useRef<HTMLDivElement>(null);
-  const chapterSection = React.useRef<HTMLDivElement>(null);
+  const [recentResumes, setRecentResumes] = useState<ReaderResumeEntry[]>([]);
+  const [showCustomUrlBar, setShowCustomUrlBar] = useState(false);
+  const [customDocUrl, setCustomDocUrl] = useState("");
+  const [customDocTitle, setCustomDocTitle] = useState("");
+  const [customDocError, setCustomDocError] = useState<string | null>(null);
 
-  // Live Ang-by-Ang Reader State (for SGGS Darpan & Puratan Manuscript)
-  const [angInput, setAngInput] = useState("1");
-  const [activeAng, setActiveAng] = useState(1);
-  const deepLinkConsumed = React.useRef(false);
-  const [angVerses, setAngVerses] = useState<LiveAngVerse[]>([]);
-  const [loadingAng, setLoadingAng] = useState(false);
-  const [angError, setAngError] = useState(false);
-  const [curatedAng, setCuratedAng] = useState(false);
-  const [larivaarMode, setLarivaarMode] = useState(false);
+  useEffect(() => {
+    setRecentResumes(listRecentResumeEntries(4));
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const tabParam = sp.get("tab");
+    const angParam = Number(sp.get("ang"));
+    if (Number.isInteger(angParam) && angParam >= 1 && angParam <= 1430) {
+      router.replace(`/granths/read/sggs-darpan?mode=ang&ang=${angParam}`);
+      return;
+    }
+    if (tabParam === "granths") {
+      setActiveTab("granths");
+    }
+  }, [router]);
 
   const { user } = useAuth();
   const cms = useCmsSiteState();
@@ -1107,39 +1100,6 @@ export default function GranthsAndKirtanPage() {
     }
   };
 
-  const fetchLiveAng = useCallback(async (angNumber: number) => {
-    const clamped = Math.max(1, Math.min(1430, Math.trunc(angNumber)));
-    angRequest.current?.abort();
-    const request = new AbortController();
-    angRequest.current = request;
-    setActiveAng(clamped);
-    setAngInput(String(clamped));
-    setAngVerses([]);
-    setAngError(false);
-    setCuratedAng(false);
-    setLoadingAng(true);
-    readingArea.current?.scrollTo(0, 0);
-    try {
-      const res = await fetch(`/api/banidb?ang=${clamped}`, { signal: request.signal });
-      const data = await res.json();
-      if (request.signal.aborted) return;
-      if (!res.ok || !data?.ok || data.ang !== clamped ||
-          !Array.isArray(data.verses) || !data.verses.length ||
-          data.verses.some((verse: LiveAngVerse) => verse.pageNo !== clamped)) {
-        setAngError(true);
-        return;
-      }
-      setAngVerses(data.verses);
-      setCuratedAng(data.source === "curated-archive");
-    } catch {
-      if (!request.signal.aborted) setAngError(true);
-    } finally {
-      if (!request.signal.aborted) setLoadingAng(false);
-    }
-  }, []);
-
-  useEffect(() => () => angRequest.current?.abort(), []);
-
   const filteredGranths = useMemo(() => {
     const matched = HISTORICAL_GRANTHS.filter((g) => {
       const matchesCat =
@@ -1260,68 +1220,6 @@ export default function GranthsAndKirtanPage() {
   const headingSizeCls = resolveCmsHeadingClass(layoutCfg.headingScale);
   const bodySizeCls = resolveCmsBodyClass(layoutCfg.bodyScale);
   const gurmukhiSizeCls = resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale);
-
-  const openGranthModal = useCallback((
-    granth: GranthVolume,
-    initialMode: "bookreader" | "native",
-    requestedAng?: number
-  ) => {
-    setSelectedGranth(granth);
-    setSelectedEditionIdx(0);
-    setSelectedChapterIdx(0);
-    setLarivaarMode(granth.id === "puratan-sggs-manuscript");
-    setModalMode(initialMode);
-    if (granth.supportsLiveAngReader) void fetchLiveAng(requestedAng ?? granth.defaultAng ?? 1);
-    silenceReadingAudio();
-  }, [fetchLiveAng]);
-
-  const silenceReadingAudio = () => {
-    window.dispatchEvent(new CustomEvent(AUDIO_FOCUS_EVENT, { detail: { owner: "granth-reader" } }));
-  };
-
-  const closeGranthReader = () => {
-    angRequest.current?.abort();
-    silenceReadingAudio();
-    setSelectedGranth(null);
-  };
-
-  const switchReaderMode = (mode: "bookreader" | "native") => {
-    if (modalMode === mode) return;
-    silenceReadingAudio();
-    setModalMode(mode);
-  };
-
-  const toggleReaderMusic = () => {
-    if (drivePlayer?.isPlaying || isPlaying) {
-      silenceReadingAudio();
-      return;
-    }
-    if (drivePlayer && driveTracks.length) {
-      if (!drivePlayer.isReadingMode) drivePlayer.toggleReadingMode();
-      drivePlayer.playTrack(drivePlayer.activeTrack || driveTracks[0]);
-    } else {
-      const track = currentTrack || filteredKirtanTracks[0];
-      if (!track) return;
-      setVolume(0.25);
-      playTrack(track);
-    }
-  };
-
-  useEffect(() => {
-    if (deepLinkConsumed.current) return;
-    const suppliedAng = new URLSearchParams(window.location.search).get("ang");
-    if (!suppliedAng || !/^\d{1,4}$/.test(suppliedAng)) return;
-    const ang = Number(suppliedAng);
-    if (ang < 1 || ang > 1430) return;
-    const darpan = filteredGranths.find(granth => granth.id === "sggs-darpan");
-    if (!darpan) return;
-    deepLinkConsumed.current = true;
-    setActiveTab("granths");
-    openGranthModal(darpan, "native", ang);
-  }, [filteredGranths, openGranthModal]);
-  const edition = selectedGranth?.editions[selectedEditionIdx];
-  const hasNativeReader = Boolean(selectedGranth?.supportsLiveAngReader || selectedGranth?.chapters.length);
-
 
   return (
     <div
@@ -2104,7 +2002,7 @@ export default function GranthsAndKirtanPage() {
         )}
 
         {/* ================================================================
-            TAB B: INTERACTIVE GRANTH BOOKREADER & CHAPTER VIEWER
+            TAB B: INTERACTIVE GRANTH READER & UNIVERSAL SIKH LIBRARY
         ================================================================ */}
         {activeTab === "granths" && (
           <motion.div
@@ -2114,70 +2012,220 @@ export default function GranthsAndKirtanPage() {
             initial="enter"
             animate="center"
             exit="exit"
-            className="space-y-8 min-w-0 max-w-full"
+            className="space-y-6 sm:space-y-8 min-w-0 max-w-full"
           >
+            {/* Continue Reading Strip */}
+            {recentResumes.length > 0 && (
+              <section
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                  color: "var(--text-primary)",
+                }}
+                className="rounded-2xl border p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    style={{ color: "var(--accent-text)" }}
+                    className="text-[11px] font-extrabold uppercase tracking-[0.18em]"
+                  >
+                    Continue Reading
+                  </span>
+                  <Link
+                    href="/workspace"
+                    style={{ color: "var(--accent-text)" }}
+                    className="text-xs font-semibold hover:underline"
+                  >
+                    Personal Workspace →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  {recentResumes.map((entry) => (
+                    <Link
+                      key={entry.workId}
+                      href={buildReaderDeepLink(entry.workId, {
+                        edition: entry.editionId,
+                        page: entry.physicalPage,
+                        ang: entry.gurbaniAng,
+                        mode: entry.mode,
+                      })}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="rounded-xl border p-3 hover:border-[var(--accent-primary)] transition-colors space-y-1"
+                    >
+                      <p className="text-xs font-bold truncate">{entry.title}</p>
+                      <p
+                        style={{ color: "var(--accent-text)" }}
+                        className="text-[11px] font-semibold truncate"
+                      >
+                        Resume at Leaf {entry.physicalPage}
+                        {entry.printedPage ? ` (p. ${entry.printedPage})` : ""}
+                        {entry.gurbaniAng ? ` · Ang ${entry.gurbaniAng}` : ""}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* Search & Category Filter Bar */}
             <GodModeBox id="granths-books-search-box" pageKey="granths" label="Granths Search & Filter Bar">
-            <div className="p-4 sm:p-6 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-[#d4af37]/30 shadow-xl shadow-black/10 dark:shadow-2xl dark:shadow-black/30 flex flex-col md:flex-row md:items-center justify-between gap-4 min-w-0 max-w-full">
-              <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 min-w-0 max-w-full" role="tablist" aria-label="Filter Granths by category">
-                {[
-                  "All",
-                  "Scriptural Teeka & Manuscript",
-                  "Historical Chronicle",
-                  "Gurmat Musicology & Rehit",
-                ].map((cat) => {
-                  const active = granthCategory === cat;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => setGranthCategory(cat)}
-                      className={`relative shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
-                        active
-                          ? "text-[#18181B] font-bold"
-                          : "bg-[#121C15] border border-[#C59B27]/35 text-[#E2E8F0] hover:border-[#C59B27]"
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="granths-cat-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706]"
-                        />
-                      )}
-                      <span className="relative z-10">
+            <div
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
+              }}
+              className="p-4 sm:p-6 rounded-2xl border shadow-sm space-y-4 min-w-0 max-w-full"
+            >
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 min-w-0 max-w-full" role="tablist" aria-label="Filter Granths by category">
+                  {[
+                    "All",
+                    "Scriptural Teeka & Manuscript",
+                    "Historical Chronicle",
+                    "Gurmat Musicology & Rehit",
+                  ].map((cat) => {
+                    const active = granthCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setGranthCategory(cat)}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: "var(--accent-primary)",
+                                color: "var(--cta-text)",
+                                borderColor: "var(--accent-primary)",
+                              }
+                            : {
+                                backgroundColor: "var(--bg-tertiary)",
+                                borderColor: "var(--border-subtle)",
+                                color: "var(--text-primary)",
+                              }
+                        }
+                        className="relative shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors hover:border-[var(--accent-primary)]"
+                      >
                         <GodModeText
                           id={`granths-cat-${cat.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
                           pageKey="granths"
                           tag="span"
                           defaultText={cat}
                         />
-                      </span>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-end gap-2 w-full md:w-auto">
+                  <div className="flex-1 md:w-72">
+                    <GodModeText
+                      id="granths-books-search-placeholder"
+                      pageKey="granths"
+                      tag="span"
+                      defaultText="Search Granth, author, or topic..."
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="block text-[10px] font-bold uppercase tracking-wider mb-1"
+                    />
+                    <input
+                      type="search"
+                      value={granthQuery}
+                      onChange={(e) => setGranthQuery(e.target.value)}
+                      placeholder={granthSearchPlaceholder}
+                      aria-label="Search Historical Granths"
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="w-full rounded-xl border px-4 py-2 text-xs sm:text-sm focus:outline-none focus:border-[var(--accent-primary)]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowCustomUrlBar((v) => !v)}
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                    className="shrink-0 rounded-xl border px-3 py-2 text-xs font-bold hover:border-[var(--accent-primary)]"
+                  >
+                    Open URL
+                  </button>
+                </div>
               </div>
 
-              <div className="w-full md:w-80">
-                <GodModeText
-                  id="granths-books-search-placeholder"
-                  pageKey="granths"
-                  tag="span"
-                  defaultText="Search Granth, author, or topic..."
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="block text-[10px] font-bold uppercase tracking-wider mb-1"
-                />
-                <input
-                  type="search"
-                  value={granthQuery}
-                  onChange={(e) => setGranthQuery(e.target.value)}
-                  placeholder={granthSearchPlaceholder}
-                  aria-label="Search Historical Granths"
-                  className="w-full rounded-xl border border-[#C59B27]/45 bg-[#121C15] px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#C59B27]"
-                />
-              </div>
+              {showCustomUrlBar && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setCustomDocError(null);
+                    const safe = sanitizeSafeExternalUrl(customDocUrl);
+                    if (!safe) {
+                      setCustomDocError(
+                        "Enter a valid https:// PDF, Internet Archive, Wikimedia, or Google Drive link."
+                      );
+                      return;
+                    }
+                    router.push(
+                      buildReaderDeepLink("custom", {
+                        customUrl: safe,
+                        customTitle: customDocTitle.trim() || undefined,
+                      })
+                    );
+                  }}
+                  style={{ borderColor: "var(--border-subtle)" }}
+                  className="pt-3 border-t flex flex-col sm:flex-row gap-2 items-stretch sm:items-center"
+                >
+                  <input
+                    type="url"
+                    required
+                    value={customDocUrl}
+                    onChange={(e) => setCustomDocUrl(e.target.value)}
+                    placeholder="Paste permitted PDF, Archive.org, Wikimedia, or Google Drive URL..."
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                    className="flex-1 rounded-xl border px-3 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={customDocTitle}
+                    onChange={(e) => setCustomDocTitle(e.target.value)}
+                    placeholder="Optional title"
+                    style={{
+                      backgroundColor: "var(--bg-tertiary)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-primary)",
+                    }}
+                    className="sm:w-48 rounded-xl border px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: "var(--accent-primary)",
+                      color: "var(--cta-text)",
+                    }}
+                    className="rounded-xl px-4 py-2 text-xs font-bold shrink-0"
+                  >
+                    Open in Reader →
+                  </button>
+                  {customDocError && (
+                    <p className="text-xs text-rose-500 font-semibold sm:basis-full">
+                      {customDocError}
+                    </p>
+                  )}
+                </form>
+              )}
             </div>
             </GodModeBox>
 
@@ -2194,7 +2242,12 @@ export default function GranthsAndKirtanPage() {
                 <article
                   key={granth.id}
                   id={`topic-${granth.id}`}
-                  className={`min-w-0 max-w-full rounded-2xl border border-[#C59B27]/40 bg-[#1B2A20] p-5 sm:p-6 shadow-sm hover:border-[#C59B27] transition flex flex-col justify-between gap-6 scroll-mt-28 ${
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }}
+                  className={`min-w-0 max-w-full rounded-2xl border p-5 sm:p-6 shadow-sm hover:border-[var(--accent-primary)] transition flex flex-col justify-between gap-6 scroll-mt-28 ${
                     (cms.archivedIds || []).includes(granth.id)
                       ? "opacity-55 ring-2 ring-amber-400/70"
                       : ""
@@ -2232,12 +2285,24 @@ export default function GranthsAndKirtanPage() {
                         <SikhiIcon name="scroll" size={26} />
                         <span
                           lang="pa"
-                          className="h-8 w-8 rounded-lg bg-[#121C15] border border-[#C59B27]/40 font-gurmukhi text-sm font-bold text-[#C59B27] flex items-center justify-center"
+                          style={{
+                            backgroundColor: "var(--bg-tertiary)",
+                            borderColor: "var(--border-subtle)",
+                            color: "var(--accent-text)",
+                          }}
+                          className="h-8 w-8 rounded-lg border font-gurmukhi text-sm font-bold flex items-center justify-center"
                         >
                           {granth.numeral}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C59B27] px-2.5 py-1 rounded-full bg-[#121C15] border border-[#C59B27]/30">
+                      <span
+                        style={{
+                          backgroundColor: "var(--bg-tertiary)",
+                          borderColor: "var(--border-subtle)",
+                          color: "var(--accent-text)",
+                        }}
+                        className="text-[10px] font-bold uppercase tracking-[0.14em] px-2.5 py-1 rounded-full border"
+                      >
                         {gOv?.badge || granth.category}
                       </span>
                     </div>
@@ -2245,47 +2310,76 @@ export default function GranthsAndKirtanPage() {
                     <div>
                       <p
                         lang="pa"
-                        className="font-gurmukhi text-base font-medium text-[#D97706]"
+                        style={{ color: "var(--accent-text)" }}
+                        className="font-gurmukhi text-base font-medium"
                       >
                         {gOv?.gurmukhi || granth.gurmukhiTitle}
                       </p>
                       <h3 className="text-xl font-serif font-bold mt-0.5">
                         {gOv?.title || granth.title}
                       </h3>
-                      <p className="text-xs font-semibold text-[#4A554E] mt-1">
+                      <p
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-xs font-semibold mt-1"
+                      >
                         {gOv?.subtitle || `${granth.author} • ${granth.period}`}
                       </p>
                     </div>
 
-                    <p className="text-sm text-[#4A554E] leading-relaxed">
+                    <p
+                      style={{ color: "var(--theme-text-muted)" }}
+                      className="text-sm leading-relaxed"
+                    >
                       {gOv?.description || granth.summary}
                     </p>
 
-                    <div className="p-3.5 rounded-xl bg-[#121C15] border border-[#C59B27]/25 text-xs text-[#4A554E] leading-relaxed">
-                      <strong className="text-[#C59B27] block mb-0.5">
-                        Built-In Reader Features:
+                    <div
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--theme-text-muted)",
+                      }}
+                      className="p-3.5 rounded-xl border text-xs leading-relaxed"
+                    >
+                      <strong
+                        style={{ color: "var(--accent-text)" }}
+                        className="block mb-0.5"
+                      >
+                        Full-Page Reader Capabilities:
                       </strong>
                       {granth.significance}
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 pt-3 border-t border-[#C59B27]/25">
-                    <button
-                      type="button"
-                      onClick={() => openGranthModal(granth, "bookreader")}
-                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+                  <div
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="space-y-2.5 pt-3 border-t"
+                  >
+                    <Link
+                      href={`/granths/read/${encodeURIComponent(granth.id)}`}
+                      style={{
+                        backgroundColor: "var(--accent-primary)",
+                        color: "var(--cta-text)",
+                      }}
+                      className="block text-center w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
                     >
-                      Open Interactive BookReader →
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openGranthModal(granth, "native")}
-                      className="w-full py-2 px-4 rounded-xl border border-[#C59B27]/45 bg-[#121C15] text-xs font-bold uppercase tracking-wider hover:border-[#C59B27] transition"
+                      Open Full-Page Reader →
+                    </Link>
+                    <Link
+                      href={`/granths/read/${encodeURIComponent(granth.id)}?mode=${
+                        granth.supportsLiveAngReader ? "ang" : "chapters"
+                      }`}
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--text-primary)",
+                      }}
+                      className="block text-center w-full py-2 px-4 rounded-xl border text-xs font-bold uppercase tracking-wider hover:border-[var(--accent-primary)] transition"
                     >
                       {granth.supportsLiveAngReader
-                        ? "Open Instant Native Ang 1–1430 Reader"
-                        : "Open Instant Native Chapter Reader"}
-                    </button>
+                        ? "Open Live Ang 1–1430 Reader"
+                        : "Open Curated Chapters"}
+                    </Link>
                   </div>
                 </article>
                 );
@@ -2295,321 +2389,12 @@ export default function GranthsAndKirtanPage() {
 
             {/* Firestore-Backed Puratan Digital Research Library (Search, Filters, Editions & Scholar Submissions) */}
             <div className="pt-8 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-              <PuratanLibrarySection
-                onOpenReader={(work: PuratanLibraryWorkRecord, mode) => {
-                  const adapted: GranthVolume = {
-                    id: work.id,
-                    numeral: work.numeral || "✦",
-                    category:
-                      work.category === "Scriptural Teeka & Manuscript" ||
-                      work.category === "Historical Chronicle" ||
-                      work.category === "Gurmat Musicology & Rehit" ||
-                      work.category === "Canonical Bani & Lexicon"
-                        ? work.category
-                        : "Historical Chronicle",
-                    title: work.title_english,
-                    gurmukhiTitle: work.title_gurmukhi,
-                    author: work.author,
-                    period: work.composition_date,
-                    volumesCount: work.volumes_count || work.edition_publication_date || "",
-                    summary: work.summary,
-                    significance: work.scholarly_notes || work.historical_context || work.summary,
-                    supportsLiveAngReader: work.supports_live_ang_reader,
-                    defaultAng: work.default_ang,
-                    editions: work.editions
-                      .filter((e) => Boolean(e.embed_url))
-                      .map((e) => ({
-                        label: e.label,
-                        embedUrl: e.embed_url!,
-                        archiveDetailsUrl: e.source_url,
-                      })),
-                    gurmatVeecharUrl: work.gurmat_veechar_url || work.source_url || "",
-                    chapters: work.chapters || [],
-                  };
-                  openGranthModal(adapted, mode);
-                }}
-              />
+              <PuratanLibrarySection />
             </div>
           </motion.div>
         )}
         </AnimatePresence>
         </CmsSection>
-
-        {/* ================================================================
-            DUAL-MODE BUILT-IN GRANTH READER EXTENSION MODAL
-        ================================================================ */}
-        {selectedGranth && (
-          <GranthReadingWindow
-            title={selectedGranth.title}
-            description={[selectedGranth.category, selectedGranth.volumesCount, selectedGranth.author].filter(Boolean).join(" • ")}
-            onClose={closeGranthReader}
-            controls={
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-1.5" aria-label="Reading mode">
-                  <button type="button" className={readerControl} aria-pressed={modalMode === "bookreader"} disabled={!selectedGranth.editions.length} onClick={() => switchReaderMode("bookreader")}>BookReader</button>
-                  <button type="button" className={readerControl} aria-pressed={modalMode === "native"} disabled={!hasNativeReader} onClick={() => switchReaderMode("native")}>Native reader</button>
-                  {modalMode === "native" && (
-                    <button type="button" className={readerControl} disabled={!driveTracks.length && !currentTrack && !filteredKirtanTracks.length} onClick={toggleReaderMusic}>
-                      {drivePlayer?.isPlaying || isPlaying ? "Pause reading music" : "Play reading music"}
-                    </button>
-                  )}
-                </div>
-                {modalMode === "bookreader" ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {selectedGranth.editions.length > 1 && (
-                      <select aria-label="Archive edition" value={selectedEditionIdx} onChange={(event) => setSelectedEditionIdx(Number(event.target.value))} className={`${readerControl} max-w-full bg-[var(--bg-primary)]`}>
-                        {selectedGranth.editions.map((item, index) => <option key={item.embedUrl} value={index}>{item.label}</option>)}
-                      </select>
-                    )}
-                    {edition?.archiveDetailsUrl && <a className={readerControl} href={edition.archiveDetailsUrl} target="_blank" rel="noopener noreferrer">Open Archive.org ↗</a>}
-                    {selectedGranth.gurmatVeecharUrl && <a className="text-sm font-semibold underline" href={selectedGranth.gurmatVeecharUrl} target="_blank" rel="noopener noreferrer">Browse GurmatVeechar Repository ↗</a>}
-                  </div>
-                ) : (
-                  <>
-                    {selectedGranth.supportsLiveAngReader && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={activeAng <= 1 || loadingAng}
-                            onClick={() => void fetchLiveAng(activeAng - 1)}
-                            className={readerControl}
-                          >
-                            ← Prev Ang
-                          </button>
-
-                          <form
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              void fetchLiveAng(Number(angInput) || 1);
-                            }}
-                            className="flex items-center gap-1.5"
-                          >
-                            <label htmlFor="ang-jump-input" className="text-xs font-semibold">
-                              Ang:
-                            </label>
-                            <input
-                              id="ang-jump-input"
-                              type="number"
-                              min={1}
-                              max={1430}
-                              value={angInput}
-                              onChange={(e) => setAngInput(e.target.value)}
-                              className="min-h-10 w-16 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-1.5 text-center text-sm"
-                            />
-                            <button
-                              type="submit"
-                              className={readerControl}
-                            >
-                              Go
-                            </button>
-                          </form>
-
-                          <button
-                            type="button"
-                            disabled={activeAng >= 1430 || loadingAng}
-                            onClick={() => void fetchLiveAng(activeAng + 1)}
-                            className={readerControl}
-                          >
-                            Next Ang →
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setLarivaarMode((v) => !v)}
-                            aria-pressed={larivaarMode}
-                            className={readerControl}
-                          >
-                            {larivaarMode ? "Larivaar (Unbroken)" : "Padchhed (Spaced)"}
-                          </button>
-                        </div>
-                    )}
-                    {selectedGranth.chapters.length > 0 && (
-                      <select aria-label="Curated chapter" value={selectedChapterIdx} onChange={(event) => {
-                        setSelectedChapterIdx(Number(event.target.value));
-                        chapterSection.current?.scrollIntoView({ block: "start" });
-                      }} className={`${readerControl} max-w-full bg-[var(--bg-primary)]`}>
-                        {selectedGranth.chapters.map((chapter, index) => <option key={chapter.title} value={index}>{chapter.title}</option>)}
-                      </select>
-                    )}
-                  </>
-                )}
-              </div>
-            }
-          >
-            {modalMode === "bookreader" ? (
-              <ArchiveBookReader title={selectedGranth.title} embedUrl={edition?.embedUrl || ""} />
-            ) : (
-              <div ref={readingArea} role="region" aria-label="Native reading area" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent-primary)]">
-                <div className="mx-auto max-w-4xl space-y-5 px-3 py-4 sm:px-6 sm:py-6">
-                  {selectedGranth.supportsLiveAngReader && (
-                    <section className="space-y-4">
-                      <h3 className="font-serif text-lg font-bold sm:text-xl">Ang {activeAng} • Gurmukhi + Prof. Sahib Singh Darpan Teeka + English</h3>
-                      {loadingAng ? (
-                        <div role="status" className="py-10 text-center text-sm text-[var(--theme-text-muted)]">
-                          Loading Ang {activeAng} and Prof. Sahib Singh Darpan Teeka...
-                        </div>
-                      ) : angError ? (
-                        <div role="status" className="space-y-3 rounded-xl border border-[var(--border-subtle)] p-4">
-                          <p>Ang {activeAng} is temporarily unavailable.</p>
-                          <button type="button" className={readerControl} onClick={() => void fetchLiveAng(activeAng)}>Retry Ang {activeAng}</button>
-                        </div>
-                      ) : (
-                        <>
-                        {curatedAng && <p role="status" className="text-sm text-[var(--theme-text-muted)]">Showing available curated verses from Ang {activeAng}.</p>}
-                        <VoiceReaderBar
-                          title={`Ang ${activeAng} Translation`}
-                          text={angVerses
-                            .map((v) => v.englishTranslation)
-                            .filter(Boolean)
-                            .join(" ")}
-                          punjabiText={angVerses
-                            .map((v) => v.punjabiViakhia || v.gurmukhiUnicode)
-                            .filter(Boolean)
-                            .join(" ")}
-                          sourceKey={`granth-ang-${activeAng}`}
-                          label={`Listen to Ang ${activeAng}`}
-                          className="mb-3"
-                        />
-                        <div className="space-y-4">
-                          {angVerses.map((v) => (
-                            <div
-                              key={v.verseId}
-                              style={{
-                                backgroundColor: "var(--bg-tertiary)",
-                                borderColor: "var(--border-subtle)",
-                                color: "var(--text-primary)",
-                              }}
-                              className="p-4 rounded-xl border space-y-2"
-                            >
-                              <p
-                                lang="pa"
-                                style={{ color: "var(--accent-text)" }}
-                                className="font-gurmukhi text-xl sm:text-2xl leading-relaxed"
-                              >
-                                {larivaarMode ? v.larivaarUnicode : v.gurmukhiUnicode}
-                              </p>
-                              {v.transliteration && (
-                                <p
-                                  style={{ color: "var(--theme-text-muted)" }}
-                                  className="text-xs italic"
-                                >
-                                  {v.transliteration}
-                                </p>
-                              )}
-                              {v.punjabiViakhia && (
-                                <p
-                                  lang="pa"
-                                  style={{
-                                    borderColor: "var(--border-subtle)",
-                                    color: "var(--text-primary)",
-                                  }}
-                                  className="font-gurmukhi text-sm sm:text-base leading-relaxed pt-1 border-t"
-                                >
-                                  <strong style={{ color: "var(--accent-text)" }}>
-                                    ਪ੍ਰੋ. ਸਾਹਿਬ ਸਿੰਘ ਦਰਪਣ ਟੀਕਾ:
-                                  </strong>{" "}
-                                  {v.punjabiViakhia}
-                                </p>
-                              )}
-                              {v.englishTranslation && (
-                                <p className="text-sm leading-relaxed sm:text-base">
-                                  {v.englishTranslation}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                        </>
-                      )}
-                    </section>
-                  )}
-
-                  {/* Curated Native Chapters & Exegesis Viewer */}
-                  <div ref={chapterSection} className="space-y-4">
-                    {selectedGranth.chapters[selectedChapterIdx] && (
-                      <div
-                        style={{
-                          backgroundColor: "var(--bg-tertiary)",
-                          borderColor: "var(--border-subtle)",
-                          color: "var(--text-primary)",
-                        }}
-                        className="space-y-4 rounded-2xl border p-4 sm:p-6"
-                      >
-                        <VoiceReaderBar
-                          title={selectedGranth.chapters[selectedChapterIdx].title}
-                          text={`${selectedGranth.chapters[selectedChapterIdx].title}. ${selectedGranth.chapters[selectedChapterIdx].englishTranslation} ${selectedGranth.chapters[selectedChapterIdx].scholarlyNote}`}
-                          punjabiText={selectedGranth.chapters[selectedChapterIdx].punjabiTeeka}
-                          sourceKey={`granth-ch-${selectedGranth.id}-${selectedChapterIdx}`}
-                          label="Listen to Exegesis"
-                        />
-                        <span
-                          style={{ color: "var(--accent-text)" }}
-                          className="block text-xs font-bold uppercase tracking-[0.18em]"
-                        >
-                          {selectedGranth.chapters[selectedChapterIdx].reference}
-                        </span>
-                        <p
-                          lang="pa"
-                          style={{ color: "var(--accent-text)" }}
-                          className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed"
-                        >
-                          {selectedGranth.chapters[selectedChapterIdx].gurmukhi}
-                        </p>
-                        <p
-                          style={{ color: "var(--theme-text-muted)" }}
-                          className="text-sm italic"
-                        >
-                          {
-                            selectedGranth.chapters[selectedChapterIdx]
-                              .transliteration
-                          }
-                        </p>
-                        <p
-                          lang="pa"
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="font-gurmukhi text-base leading-relaxed pt-2 border-t"
-                        >
-                          {selectedGranth.chapters[selectedChapterIdx].punjabiTeeka}
-                        </p>
-                        <p className="text-base font-medium leading-relaxed">
-                          {
-                            selectedGranth.chapters[selectedChapterIdx]
-                              .englishTranslation
-                          }
-                        </p>
-                        <div
-                          style={{
-                            backgroundColor: "var(--bg-surface)",
-                            borderColor: "var(--border-subtle)",
-                            color: "var(--theme-text-muted)",
-                          }}
-                          className="p-4 rounded-xl border text-xs sm:text-sm leading-relaxed"
-                        >
-                          <strong
-                            style={{ color: "var(--accent-text)" }}
-                            className="block mb-1"
-                          >
-                            Scholarly &amp; Historical Commentary:
-                          </strong>
-                          {
-                            selectedGranth.chapters[selectedChapterIdx]
-                              .scholarlyNote
-                          }
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {!hasNativeReader && <p role="status">Native text is unavailable for this edition.</p>}
-                  <div className="flex flex-wrap gap-2 border-t border-[var(--border-subtle)] pt-3">
-                    {edition?.archiveDetailsUrl && <a className={readerControl} href={edition.archiveDetailsUrl} target="_blank" rel="noopener noreferrer">View Complete Volume on Archive.org ↗</a>}
-                    {selectedGranth.gurmatVeecharUrl && <a className={readerControl} href={selectedGranth.gurmatVeecharUrl} target="_blank" rel="noopener noreferrer">Browse GurmatVeechar Repository ↗</a>}
-                  </div>
-                </div>
-              </div>
-            )}
-          </GranthReadingWindow>
-        )}
 
         {/* Submit Kirtan / PDF / Resource for Admin Approval Queue */}
         {isSubmitApprovalOpen && (
