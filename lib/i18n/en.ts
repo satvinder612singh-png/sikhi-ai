@@ -92,6 +92,7 @@ export const EN_DICTIONARY = {
   "home.cta_exhibitions": "Exhibitions",
   "home.cta_knowledge_graph": "Knowledge Graph",
   "home.cta_digitisation": "Digitisation Studio",
+  "home.cta_library": "Digital Library",
   "home.personalise": "Personalise Home",
   "home.continue_study": "Continue Study:",
   "home.today_gurbani": "Today's Gurbani",
