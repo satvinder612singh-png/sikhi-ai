@@ -114,7 +114,7 @@ export function PersonalWorkspaceClient() {
   // Forms: Saved Item
   const [savedKind, setSavedKind] = useState<SavedItemKind>("article");
   const [savedTitle, setSavedTitle] = useState("");
-  const [savedHref, setSavedHref] = useState("/sikhstacks");
+  const [savedHref, setSavedHref] = useState("/explore");
   const [savedFolder, setSavedFolder] = useState("Reading List");
   const [savedTags, setSavedTags] = useState("Research");
 
@@ -1551,7 +1551,7 @@ export function PersonalWorkspaceClient() {
                             type="text"
                             value={savedHref}
                             onChange={(e) => setSavedHref(e.target.value)}
-                            placeholder="Link path (e.g. /sikhstacks or /news)"
+                            placeholder="Link path (e.g. /explore or /news)"
                             className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
                             style={{ borderColor: "var(--border-subtle)" }}
                           />

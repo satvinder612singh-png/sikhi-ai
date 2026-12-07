@@ -423,7 +423,7 @@ export function CommandPalette({
                   borderColor: "var(--card-border)",
                   backgroundColor: "var(--bg-tertiary)",
                 }}
-                className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1.5 border-b px-3.5 py-2 shrink-0"
+                className="flex flex-wrap items-center gap-1.5 border-b px-3.5 py-2 shrink-0"
               >
                 {(
                   Object.entries(SEARCH_CATEGORY_LABELS) as [
