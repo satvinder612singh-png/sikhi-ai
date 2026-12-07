@@ -182,6 +182,12 @@ function cleanDisplayTitle(raw: string): string {
     .trim();
 }
 
+function formatRaagLabel(raw?: string | null): string {
+  const clean = (raw || "").trim();
+  if (!clean) return "";
+  return /^raag\b/i.test(clean) ? clean : `Raag ${clean}`;
+}
+
 function enrichTrackWithRaagPehar(raw: DriveKirtanTrack): DriveKirtanTrack {
   const cleanedTitle = cleanDisplayTitle(raw.title);
   if (raw.raagName && raw.peharId) {
@@ -1049,7 +1055,7 @@ function StickyDriveMiniPlayer() {
                       }}
                       className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold"
                     >
-                      Raag {activeTrack.raagName}
+                      {formatRaagLabel(activeTrack.raagName)}
                     </span>
                   )}
                   {typeof activeTrack.ang === "number" && (
@@ -1347,7 +1353,7 @@ const KirtanTrackRow = React.memo(function KirtanTrackRow({
                   title="Performed Raag in this recording"
                   className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
                 >
-                  Performed: Raag {track.performedRaag}
+                  Performed: {formatRaagLabel(track.performedRaag)}
                 </span>
                 <span
                   title="Canonical prescribed Raag in Sri Guru Granth Sahib Ji (BaniDB)"
@@ -1366,7 +1372,7 @@ const KirtanTrackRow = React.memo(function KirtanTrackRow({
                   }}
                   className="rounded-full border px-2 py-0.5 text-[10px] font-bold max-w-full truncate"
                 >
-                  Raag {track.raagName}
+                  {formatRaagLabel(track.raagName)}
                   {track.raagGurmukhi ? ` · ${track.raagGurmukhi}` : ""}
                 </span>
               )
@@ -1904,7 +1910,7 @@ export function GoogleDriveKirtanTracklist() {
                     }
                     className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors"
                   >
-                    Raag {r} {rCount > 0 ? `(${rCount})` : ""}
+                    {formatRaagLabel(r)} {rCount > 0 ? `(${rCount})` : ""}
                   </button>
                 );
               })}

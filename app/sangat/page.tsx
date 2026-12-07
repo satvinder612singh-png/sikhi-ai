@@ -14,6 +14,7 @@ import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
+import { WelcomingSanctuaryStrip } from "@/components/home/welcoming-sanctuary-strip";
 import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
@@ -2204,7 +2205,9 @@ function SangatHubContent() {
         })()}
         </CmsSection>
 
-        <CmsSection sectionKey="home.switcher" label="Homepage View Switcher" defaultOrder={1}>
+        <WelcomingSanctuaryStrip />
+
+        <CmsSection sectionKey="home.switcher" label="Homepage View Switcher" defaultOrder={2}>
         {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest ↔ Ask the Sangat) */}
         <div className="flex justify-center min-w-0 max-w-full">
           <div
@@ -2220,17 +2223,17 @@ function SangatHubContent() {
               [
                 {
                   id: "sikhstacks",
-                  label: "SikhStacks",
+                  label: "Essays",
                   icon: <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
                 {
                   id: "lounge",
-                  label: "Sangat Lounge",
+                  label: "Community Lounge",
                   icon: <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
                 {
                   id: "sikhinterest",
-                  label: "SikhInterest",
+                  label: "Art & Heritage",
                   icon: <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />,
                 },
               ] as const
@@ -2276,7 +2279,7 @@ function SangatHubContent() {
               className="shrink-0 whitespace-nowrap min-h-[42px] sm:min-h-0 px-2 sm:px-5 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-sm font-bold transition-colors duration-150 inline-flex items-center justify-center gap-1 sm:gap-1.5 hover:opacity-85"
             >
               <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span>Ask the Sangat</span>
+              <span>Q&amp;A Forum</span>
             </Link>
           </div>
         </div>

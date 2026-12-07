@@ -77,13 +77,13 @@ function resolveDefaultThemeId(raw?: string, pageBg?: string): string | null {
  * Focused 6-page core navigation architecture alongside Auth & Theme controls.
  */
 const LINKS: { href: string; title: string; sub?: string }[] = [
-  { href: "/", title: "Home", sub: "SikhStacks & SikhInterest" },
-  { href: "/qna", title: "Ask the Sangat", sub: "Human-Led Q&A & Scholars" },
-  { href: "/foundations", title: "Foundations", sub: "Foundations of Sikhi" },
-  { href: "/granths", title: "Granths & Kirtan", sub: "Scriptures, Nitnem & Raag Kirtan" },
+  { href: "/", title: "Home", sub: "Daily Gurbani, Essays & Community" },
+  { href: "/qna", title: "Q&A", sub: "Ask Scholars & Community" },
+  { href: "/foundations", title: "Learn", sub: "Foundations & Learning Pathways" },
+  { href: "/granths", title: "Scriptures & Kirtan", sub: "Sri Guru Granth Sahib Ji & Raag Kirtan" },
   { href: "/matriarchs", title: "Sikh Women", sub: "Matriarchs & Kaur Heritage" },
-  { href: "/games", title: "Games", sub: "Sikhi Games & Quizzes" },
-  { href: "/news", title: "Explore", sub: "Explore & Sikh News" },
+  { href: "/games", title: "Games", sub: "Interactive Quizzes & Study" },
+  { href: "/news", title: "News & Events", sub: "Sikh News & Community Samagams" },
 ];
 
 const focusRing =

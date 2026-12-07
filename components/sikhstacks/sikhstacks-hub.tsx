@@ -477,6 +477,16 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
                 Delete
               </button>
             )}
+            <Link
+              href={`/articles/${encodeURIComponent(post.slug)}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{ color: "var(--accent-text, var(--accent-primary))" }}
+              className="inline-flex items-center gap-0.5 font-semibold hover:underline"
+              title="Open full bookmarkable article page with Focus Mode"
+            >
+              <span>Full Page</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </Link>
             <span
               style={{ color: "var(--text-primary)" }}
               className="font-semibold group-hover:underline"
@@ -1092,6 +1102,17 @@ export function SikhStacksHub() {
           </button>
 
           <div className="flex items-center gap-2">
+            <Link
+              href={`/articles/${encodeURIComponent(selectedPost.slug)}`}
+              style={{
+                backgroundColor: "var(--accent-primary)",
+                color: "var(--cta-text)",
+              }}
+              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 rounded-lg px-3 py-1.5 sm:py-1 text-xs font-bold hover:brightness-105 transition"
+            >
+              <span>Focus Reader</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
             <span
               style={{
                 backgroundColor: "var(--bg-tertiary)",
@@ -1146,12 +1167,26 @@ export function SikhStacksHub() {
               heightClass="aspect-[16/9] sm:aspect-[21/9] max-h-80"
               overlayContent={
                 <>
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/25" />
-                  <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs text-white">
-                    <span className="rounded-full border border-amber-300/45 bg-black/70 px-3 py-1 font-bold uppercase tracking-wider text-amber-200">
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/25" />
+                  <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span
+                      style={{
+                        backgroundColor: "rgba(18, 18, 22, 0.90)",
+                        color: "#F5D372",
+                        borderColor: "rgba(197, 155, 39, 0.55)",
+                      }}
+                      className="rounded-full border px-3 py-1 font-bold uppercase tracking-wider shadow"
+                    >
                       {selectedPost.category}
                     </span>
-                    <span className="rounded-full border border-white/25 bg-black/70 px-3 py-1 font-semibold">
+                    <span
+                      style={{
+                        backgroundColor: "rgba(18, 18, 22, 0.90)",
+                        color: "#FAF8F5",
+                        borderColor: "rgba(255, 255, 255, 0.28)",
+                      }}
+                      className="rounded-full border px-3 py-1 font-semibold shadow"
+                    >
                       {estimateReadMinutes(selectedPost.content_markdown)} min read
                     </span>
                   </div>
