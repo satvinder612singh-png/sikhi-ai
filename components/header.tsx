@@ -618,7 +618,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
       }
     >
       {user && isStealthAdminEmail(user.email) && !user.emailVerified && !canShowEditStrip && (
-        <div className="border-b border-amber-400/40 bg-[#090D16]/95 text-amber-200 px-3 sm:px-6 py-1.5 text-[11px]">
+        <div className="border-b border-amber-400/40 bg-[#090D16] text-amber-200 px-3 sm:px-6 py-1.5 text-[11px]">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">
               Signed in as {user.email} — verify your email address in Firebase Auth to unlock Founder Admin &amp; Studio controls.
@@ -633,7 +633,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </div>
       )}
       {canShowEditStrip && (
-        <div className="border-b border-amber-400/35 bg-[#090D16]/95 text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
+        <div className="border-b border-amber-400/35 bg-[#090D16] text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               <span

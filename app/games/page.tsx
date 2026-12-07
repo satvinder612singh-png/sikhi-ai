@@ -228,7 +228,7 @@ function LearnerSetupPanel({
             style={{ color: "var(--theme-text-muted)" }}
             className="text-xs sm:text-sm font-medium"
           >
-            {previewCount} tailored game{previewCount === 1 ? "" : "s"} unlocked
+            {previewCount} tailored {previewCount === 1 ? "game" : "games"} unlocked
             for this profile
           </p>
         )}
