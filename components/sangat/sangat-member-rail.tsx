@@ -16,6 +16,7 @@ import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import type { PublicSangatMember } from "@/app/api/profiles/route";
+import { CmsText } from "@/components/cms/editable-text";
 
 type RoleGroupKey = "founder" | "sevadar" | "scholar" | "member";
 
@@ -154,11 +155,17 @@ export function SangatMemberRail() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const mq = window.matchMedia("(max-width: 1279px)");
-    const sync = () => setIsMobileViewport(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
+    const sync = (isInitial = false) => {
+      setIsMobileViewport(mq.matches);
+      if (!isInitial && mq.matches) {
+        setMemberRailOpen(false);
+      }
+    };
+    sync(true);
+    const onChange = () => sync(false);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [setMemberRailOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -300,9 +307,13 @@ export function SangatMemberRail() {
         <div className="flex items-center gap-2 min-w-0">
           <Users className="h-4 w-4 text-[#C59B27] shrink-0" />
           <div className="min-w-0">
-            <h2 className="text-xs font-bold uppercase tracking-[0.14em] truncate">
-              Sangat Directory
-            </h2>
+            <CmsText
+              slotKey="sangat.directory.title"
+              label="Sangat Directory Title"
+              as="h2"
+              defaultText="Sangat Directory"
+              className="text-xs font-bold uppercase tracking-[0.14em] truncate"
+            />
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="text-[11px] truncate"
@@ -379,9 +390,21 @@ export function SangatMemberRail() {
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs leading-relaxed"
             >
-              {filterText
-                ? "No Sangat members match that search."
-                : "Sign in to view and connect with the Sangat community."}
+              {filterText ? (
+                <CmsText
+                  slotKey="sangat.directory.emptysearch"
+                  label="Sangat Directory Empty Search"
+                  as="span"
+                  defaultText="No Sangat members match that search."
+                />
+              ) : (
+                <CmsText
+                  slotKey="sangat.directory.emptysignedout"
+                  label="Sangat Directory Signed-Out Prompt"
+                  as="span"
+                  defaultText="Sign in to view and connect with the Sangat community."
+                />
+              )}
             </p>
           </div>
         ) : (
@@ -451,7 +474,7 @@ export function SangatMemberRail() {
           borderColor: "var(--card-border)",
           color: "var(--theme-text-muted)",
         }}
-        className="border-t px-4 py-2.5 text-[10px] leading-snug"
+        className="border-t px-4 py-2.5 xl:pb-20 text-[10px] leading-snug"
       >
         Click any member to inspect bio, Add Friend, or send a DM.
       </div>

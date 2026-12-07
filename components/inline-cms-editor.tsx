@@ -381,7 +381,7 @@ export function HiddenItemBadgeBar({ itemId }: { itemId: string }) {
         setBusy(true);
         void toggleCmsArchiveItem(cms, itemId).finally(() => setBusy(false));
       }}
-      className="w-full rounded-xl border border-amber-400 bg-amber-500/20 px-3 py-1.5 text-left text-[11px] font-extrabold text-amber-300 shadow-sm hover:bg-amber-500/30 transition"
+      className="w-full rounded-xl border border-[#C59B27]/80 bg-[#14120F]/90 px-3 py-1.5 text-left text-[11px] font-extrabold text-[#F5D372] shadow-sm hover:bg-[#14120F] transition"
     >
       👁️‍🗨️ HIDDEN FROM USERS — Click to Unhide
     </button>

@@ -20,6 +20,7 @@ import { CURATED_SIKHI_NEWS_ITEMS } from "@/lib/samagam-flyers";
 import { getNanakshahiDate } from "@/lib/sikhi-foundations-data";
 import { FUTURISTIC_EASE } from "@/lib/motion-presets";
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
+import { CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const SikhNewsBriefingDeck = dynamic(
   () =>
@@ -65,7 +66,11 @@ export default function ExploreNewsPage() {
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
   const [newsLoading, setNewsLoading] = useState(true);
 
-  const nsToday = useMemo(() => getNanakshahiDate(new Date()), []);
+  const [nsToday, setNsToday] = useState<ReturnType<typeof getNanakshahiDate> | null>(null);
+
+  useEffect(() => {
+    setNsToday(getNanakshahiDate(new Date()));
+  }, []);
 
   const loadNews = useCallback(async () => {
     setNewsLoading(true);
@@ -115,10 +120,11 @@ export default function ExploreNewsPage() {
       >
         <Header solid />
 
-        <main className="relative z-10 flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-14 pb-28 space-y-10 sm:space-y-12">
+        <main className="relative z-10 flex-1 flex flex-col w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-14 pb-28 space-y-10 sm:space-y-12">
           {/* ================================================================
               1. GLOBAL SIKH HUB HERO
           ================================================================ */}
+          <CmsSection sectionKey="news.hero" label="News & Samagams Hero" defaultOrder={0}>
           <motion.section
             initial={
               prefersReducedMotion
@@ -141,36 +147,47 @@ export default function ExploreNewsPage() {
                     className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em]"
                   >
                     <Compass className="w-3.5 h-3.5" />
-                    Explore &amp; Global Sikh Hub
+                    <CmsText
+                      slotKey="news.hero.eyebrow"
+                      label="Explore & News Eyebrow"
+                      as="span"
+                      defaultText="Explore & Global Sikh Hub"
+                    />
                   </span>
-                  <span
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--card-border)",
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
-                  >
-                    <CalendarDays className="h-3 w-3 text-[#C59B27]" />
-                    <span lang="pa" className="font-gurmukhi text-[#C59B27]">
-                      {nsToday.month.gurmukhi}
+                  {nsToday && (
+                    <span
+                      style={{
+                        backgroundColor: "var(--bg-tertiary)",
+                        borderColor: "var(--card-border)",
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
+                    >
+                      <CalendarDays className="h-3 w-3 text-[#C59B27]" />
+                      <span lang="pa" className="font-gurmukhi text-[#C59B27]">
+                        {nsToday.month.gurmukhi}
+                      </span>
+                      <span>
+                        {nsToday.day}, NS {nsToday.nsYear}
+                      </span>
                     </span>
-                    <span>
-                      {nsToday.day}, NS {nsToday.nsYear}
-                    </span>
-                  </span>
+                  )}
                 </div>
 
-                <h1 className="font-serif text-3xl sm:text-5xl font-bold tracking-tight">
-                  Global Samagams, Panthic News &amp; Interactive Learning
-                </h1>
-                <p
+                <CmsText
+                  slotKey="news.hero.title"
+                  label="Explore & News Hero Title"
+                  as="h1"
+                  defaultText="Global Samagams, Panthic News & Interactive Learning"
+                  className="font-serif text-3xl sm:text-5xl font-bold tracking-tight"
+                />
+                <CmsText
+                  slotKey="news.hero.subtitle"
+                  label="Explore & News Hero Subtitle"
+                  as="p"
+                  defaultText="Discover Kirtan Samagams, Youth Camps, Rainsabais, and Nagar Kirtans across every continent, browse curated Sikhi dispatches, and track upcoming Gurpurab dates & historical milestones."
                   style={{ color: "var(--theme-text-muted)" }}
                   className="text-sm sm:text-base leading-relaxed"
-                >
-                  Discover Kirtan Samagams, Youth Camps, Rainsabais, and Nagar
-                  Kirtans across every continent, browse curated Sikhi dispatches,
-                  and track upcoming Gurpurab dates &amp; historical milestones.
-                </p>
+                />
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -184,7 +201,12 @@ export default function ExploreNewsPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-sm hover:brightness-105 transition"
                 >
                   <Globe2 className="h-4 w-4" />
-                  Samagam Flyers
+                  <CmsText
+                    slotKey="news.cta.samagams"
+                    label="News Samagams CTA"
+                    as="span"
+                    defaultText="Samagam Flyers"
+                  />
                 </a>
                 <a
                   href="#global-news"
@@ -195,7 +217,12 @@ export default function ExploreNewsPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
                 >
                   <Newspaper className="h-4 w-4 text-[#C59B27]" />
-                  Global News
+                  <CmsText
+                    slotKey="news.cta.global"
+                    label="News Global CTA"
+                    as="span"
+                    defaultText="Global News"
+                  />
                 </a>
                 <Link
                   href="/foundations"
@@ -206,13 +233,20 @@ export default function ExploreNewsPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
                 >
                   <BookOpen className="h-4 w-4 text-[#C59B27]" />
-                  Foundations
+                  <CmsText
+                    slotKey="news.cta.foundations"
+                    label="News Foundations CTA"
+                    as="span"
+                    defaultText="Foundations"
+                  />
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>
           </motion.section>
+          </CmsSection>
 
+          <CmsSection sectionKey="news.content" label="Samagams, News & Timeline" defaultOrder={1} className="space-y-10 sm:space-y-12">
           {/* ================================================================
               2. GLOBAL SAMAGAM & PROGRAMS FLYER BOARD
           ================================================================ */}
@@ -261,6 +295,7 @@ export default function ExploreNewsPage() {
           <div id="sikhi-activities" className="scroll-mt-24">
             <ExploreActivitiesStrip />
           </div>
+          </CmsSection>
         </main>
 
         <Footer />

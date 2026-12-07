@@ -24,8 +24,10 @@ export type PublicCacheScope =
   | "qna"
   | "library"
   | "appearance"
+  | "visual_cms"
   | "kirtan"
-  | "banidb";
+  | "banidb"
+  | "universal_search";
 
 const EPOCH_DOC_ID = "public_cache_epochs";
 

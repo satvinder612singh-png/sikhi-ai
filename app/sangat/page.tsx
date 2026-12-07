@@ -16,6 +16,7 @@ import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { SikhStacksHub } from "@/components/sikhstacks/sikhstacks-hub";
 import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
+import { CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const ReshareModal = dynamic(
   () =>
@@ -43,6 +44,7 @@ import {
   saveAndSyncFrame,
   useAdminEditMode,
   useCmsSiteState,
+  fetchSiteFramesOnce,
   writeCmsCache,
   resolveCmsFontFamily,
   resolveCmsHeadingClass,
@@ -674,10 +676,7 @@ function SangatHubContent() {
         cache: "no-store",
         signal: controller.signal,
       }).then((r) => (r.ok ? r.json() : null)),
-      fetch(`/api/site-frames?t=${Date.now()}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      }).then((r) => (r.ok ? r.json() : null)),
+      fetchSiteFramesOnce(),
     ])
       .then(([sikhInterestData, data]) => {
         const dbPins: SangatVisualPin[] = Array.isArray(sikhInterestData?.posts)
@@ -2057,13 +2056,14 @@ function SangatHubContent() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
+      <main className="flex-1 flex flex-col max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="sangat-hero"
           pageKey="sangat"
           defaultTitle="Sangat, SikhStack & SikhInterest"
         />
 
+        <CmsSection sectionKey="home.hero" label="Homepage Hero Banner" defaultOrder={0}>
         {/* ================================================================
             PUBLICATION HEADER BAR + MINIMAL FEED TABS
         ================================================================ */}
@@ -2099,7 +2099,6 @@ function SangatHubContent() {
             | InlineTopicEditData
             | undefined;
           return (
-        <>
         <GodModeBox id="sangat-hero-box" pageKey="sangat" label="Hero Section">
         <section
           id="topic-sangat-hero"
@@ -2117,10 +2116,10 @@ function SangatHubContent() {
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 min-w-0">
             <div className={`space-y-2 max-w-2xl min-w-0 break-words [overflow-wrap:anywhere] ${alignCls}`}>
               <div className="flex flex-wrap items-center gap-2">
-                <GodModeText
-                  id="sangat-hero-badge"
-                  pageKey="sangat"
-                  tag="p"
+                <CmsText
+                  slotKey="home.hero.eyebrow"
+                  label="Homepage Hero Eyebrow"
+                  as="p"
                   defaultText={
                     heroInline?.badge || "LEARN SIKHI • EDITORIAL & VISUAL COMMONS"
                   }
@@ -2138,10 +2137,10 @@ function SangatHubContent() {
                   }}
                 />
               </div>
-              <GodModeText
-                id="sangat-hero-title"
-                pageKey="sangat"
-                tag="h1"
+              <CmsText
+                slotKey="home.hero.title"
+                label="Homepage Hero Title"
+                as="h1"
                 defaultText={
                   heroInline?.title ||
                   heroSec?.customTitle ||
@@ -2149,10 +2148,10 @@ function SangatHubContent() {
                 }
                 className="text-3xl sm:text-4xl font-serif font-bold tracking-tight"
               />
-              <GodModeText
-                id="sangat-hero-desc"
-                pageKey="sangat"
-                tag="p"
+              <CmsText
+                slotKey="home.hero.description"
+                label="Homepage Hero Description"
+                as="p"
                 defaultText={
                   heroInline?.description ||
                   heroSec?.customSubtitle ||
@@ -2201,7 +2200,11 @@ function SangatHubContent() {
           </div>
         </section>
         </GodModeBox>
+          );
+        })()}
+        </CmsSection>
 
+        <CmsSection sectionKey="home.switcher" label="Homepage View Switcher" defaultOrder={1}>
         {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest ↔ Ask the Sangat) */}
         <div className="flex justify-center min-w-0 max-w-full">
           <div
@@ -2255,15 +2258,9 @@ function SangatHubContent() {
                   className="relative shrink-0 whitespace-nowrap min-h-[42px] sm:min-h-0 px-2 sm:px-6 py-2 rounded-xl sm:rounded-full text-[11px] sm:text-sm font-semibold transition-colors duration-150 inline-flex items-center justify-center gap-1 sm:gap-2"
                 >
                   {active && (
-                    <motion.span
-                      layoutId="home-bubble-pill"
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 32,
-                      }}
+                    <span
                       style={{ backgroundColor: "var(--text-primary)" }}
-                      className="absolute inset-0 rounded-xl sm:rounded-full z-0"
+                      className="absolute inset-0 rounded-xl sm:rounded-full z-0 transition-opacity duration-150"
                     />
                   )}
                   <span className="relative z-10 inline-flex items-center gap-1 sm:gap-2">
@@ -2283,7 +2280,9 @@ function SangatHubContent() {
             </Link>
           </div>
         </div>
+        </CmsSection>
 
+        <CmsSection sectionKey="home.feed" label="Homepage Feed & Discussions" defaultOrder={2} className="space-y-8">
         <AnimatePresence mode="wait" initial={false} custom={homeBubble === "sikhstacks" ? -1 : 1}>
           {homeBubble === "sikhstacks" ? (
             <motion.div
@@ -2327,15 +2326,21 @@ function SangatHubContent() {
                 className="rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <p
+                  <CmsText
+                    slotKey="home.sikhinterest.eyebrow"
+                    label="SikhInterest Section Eyebrow"
+                    as="p"
+                    defaultText="SikhInterest • Visual Heritage Gallery"
                     style={{ color: "var(--accent-text)" }}
                     className="text-[11px] font-semibold uppercase tracking-[0.18em]"
-                  >
-                    SikhInterest • Visual Heritage Gallery
-                  </p>
-                  <h2 className="font-serif text-xl sm:text-2xl font-bold">
-                    Paintings, Gurmukhi Calligraphy &amp; Visual Graphics
-                  </h2>
+                  />
+                  <CmsText
+                    slotKey="home.sikhinterest.heading"
+                    label="SikhInterest Section Heading"
+                    as="h2"
+                    defaultText="Paintings, Gurmukhi Calligraphy & Visual Graphics"
+                    className="font-serif text-xl sm:text-2xl font-bold"
+                  />
                 </div>
 
                 {isMaintenancePaused ? (
@@ -2369,13 +2374,10 @@ function SangatHubContent() {
             </motion.div>
           )}
         </AnimatePresence>
-        </>
-          );
-        })()}
 
         {shareToast && (
           <div className="p-3.5 rounded-2xl border border-[#C59B27] bg-[#C59B27]/15 text-xs font-bold text-[#C59B27] text-center">
-            âœ“ {shareToast}
+            ✓ {shareToast}
           </div>
         )}
 
@@ -2414,7 +2416,7 @@ function SangatHubContent() {
                       style={{ color: "var(--theme-text-muted)" }}
                       className="text-xs font-semibold"
                     >
-                      {activeBlog.readingTime} â€¢ {activeBlog.createdAt}
+                      {activeBlog.readingTime} • {activeBlog.createdAt}
                     </span>
                   </div>
                 </div>
@@ -2475,7 +2477,7 @@ function SangatHubContent() {
                         style={{ color: "var(--theme-text-muted)" }}
                         className="text-xs"
                       >
-                        {activeBlog.authorRole} â€¢ Click to view Researcher Profile
+                        {activeBlog.authorRole} • Click to view Researcher Profile
                       </p>
                     </div>
                   </button>
@@ -2582,7 +2584,7 @@ function SangatHubContent() {
                                 style={{ color: "var(--theme-text-muted)" }}
                                 className="block text-[10px]"
                               >
-                                {com.authorRole} â€¢ {com.createdAt}
+                                {com.authorRole} • {com.createdAt}
                               </span>
                             </div>
                           </div>
@@ -2598,7 +2600,7 @@ function SangatHubContent() {
                             }
                             className="text-xs font-bold text-[#C59B27] hover:underline"
                           >
-                            â†© Reply
+                            ↩ Reply
                           </button>
                         </div>
 
@@ -2627,7 +2629,7 @@ function SangatHubContent() {
                                     {displayContributor(rep.authorName)}
                                   </span>
                                   <span className="text-[10px] text-[#C59B27]">
-                                    â€¢ {rep.createdAt}
+                                    • {rep.createdAt}
                                   </span>
                                 </div>
                                 <p className="text-xs leading-relaxed">
@@ -3028,6 +3030,7 @@ function SangatHubContent() {
           </div>
         </SlidePresentationCanvas>
         )}
+        </CmsSection>
       </main>
 
       {reshareTarget && (
@@ -4184,7 +4187,7 @@ function SangatHubContent() {
                     onChange={(e) => setNewPinAvailable(e.target.checked)}
                     className="accent-[#C59B27]"
                   />
-                  Mark Original Artwork as &ldquo;Available â€” Coordinate with
+                  Mark Original Artwork as &ldquo;Available — Coordinate with
                   Artist&rdquo;
                 </label>
                 {newPinAvailable && (
@@ -4298,14 +4301,14 @@ function SangatHubContent() {
           >
             <div className="flex items-center justify-between border-b border-[#C59B27]/25 pb-3">
               <h3 className="text-xl font-serif font-bold">
-                Dil Di Baat â€” Share Joy, Sorrow, Questions or Gratitude
+                Dil Di Baat — Share Joy, Sorrow, Questions or Gratitude
               </h3>
               <button
                 type="button"
                 onClick={() => setIsDilComposerOpen(false)}
                 className="px-3 py-1 rounded-xl border border-[#C59B27]/40 text-xs font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -4671,7 +4674,7 @@ export default function SangatPage() {
     <Suspense
       fallback={
         <div className="min-h-screen flex items-center justify-center p-12 font-serif text-xl">
-          Opening SikhInterest &amp; Vichaar Sanctuaryâ€¦
+          Opening SikhInterest &amp; Vichaar Sanctuary&hellip;
         </div>
       }
     >

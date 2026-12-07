@@ -42,7 +42,7 @@
       "postcss": "8.5.32"
     },
     "faye-websocket@0.11.4": {
-      "websocket-driver": "0.8.2"
+      "websocket-driver": "0.8.3"
     },
     "@google/genai@^3.2.0": {
       "ws": "8.23.0"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "@/components/header";
 import { Footer } from "@/components/footer";
 import { SIKHI_SOURCES } from "@/lib/deepseek";
+import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const GURMUKHI_NUMERALS = ["੧", "੨", "੩", "੪", "੫", "੬", "੭", "੮"];
 
@@ -88,21 +89,33 @@ export default function SourcesPage() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+      <main className="flex-1 flex flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+        <CmsSection sectionKey="sources.hero" label="Scriptural Sources Concordance" defaultOrder={0}>
         <section>
           <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.25em] text-[#D97706]">
-              Archival Concordance • Primary Works
-            </span>
+            <CmsText
+              slotKey="sources.hero.eyebrow"
+              label="Sources Hero Eyebrow"
+              as="span"
+              defaultText="Archival Concordance • Primary Works"
+              className="text-xs font-semibold uppercase tracking-[0.25em] text-[#D97706]"
+            />
             <span className="h-[1px] w-16 bg-[#C59B27]/50" />
           </div>
-          <h1 className="text-4xl font-serif font-bold text-[#171917] mt-1">
-            Scriptural &amp; Historical Sources
-          </h1>
-          <p className="text-[#4A554E] mt-2 max-w-2xl">
-            Explore the primary Sikh scriptures, canonical Vaaran, and historical documents
-            referenced across Learn Sikhi.
-          </p>
+          <CmsText
+            slotKey="sources.hero.title"
+            label="Sources Hero Title"
+            as="h1"
+            defaultText="Scriptural & Historical Sources"
+            className="text-4xl font-serif font-bold text-[#171917] mt-1"
+          />
+          <CmsText
+            slotKey="sources.hero.description"
+            label="Sources Hero Description"
+            as="p"
+            defaultText="Explore the primary Sikh scriptures, canonical Vaaran, and historical documents referenced across Learn Sikhi."
+            className="text-[#4A554E] mt-2 max-w-2xl"
+          />
 
           <div className="flex flex-wrap gap-2 mt-6 mb-8">
             {categories.map((cat) => (
@@ -169,25 +182,39 @@ export default function SourcesPage() {
             ))}
           </div>
         </section>
+        </CmsSection>
 
         {/* Want to Learn More? Explore Independent Sikhi Archives & Research */}
+        <CmsSection sectionKey="sources.archives" label="Independent Archives & Research" defaultOrder={1}>
         <section className="pt-8 border-t border-[#C59B27]/30 space-y-8">
           <div className="max-w-3xl">
-            <span className="text-xs font-bold uppercase tracking-[0.25em] text-[#C59B27]">
-              Deep-Dive Resources • Independent Scholarship
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-serif font-bold mt-1">
-              Want to Learn More? Explore Independent Sikhi Archives &amp; Research
-            </h2>
-            <p className="text-sm sm:text-base text-[#4A554E] mt-2 leading-relaxed">
-              If you want to dive deeper into classical Sikh manuscripts, philosophy, and
-              historical documentation, explore these respected resources:
-            </p>
+            <CmsText
+              slotKey="sources.archives.eyebrow"
+              label="Independent Archives Eyebrow"
+              as="span"
+              defaultText="Deep-Dive Resources • Independent Scholarship"
+              className="text-xs font-bold uppercase tracking-[0.25em] text-[#C59B27]"
+            />
+            <CmsText
+              slotKey="sources.archives.heading"
+              label="Independent Archives Heading"
+              as="h2"
+              defaultText="Want to Learn More? Explore Independent Sikhi Archives & Research"
+              className="text-3xl sm:text-4xl font-serif font-bold mt-1"
+            />
+            <CmsText
+              slotKey="sources.archives.description"
+              label="Independent Archives Description"
+              as="p"
+              defaultText="If you want to dive deeper into classical Sikh manuscripts, philosophy, and historical documentation, explore these respected resources:"
+              className="text-sm sm:text-base text-[#4A554E] mt-2 leading-relaxed"
+            />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {INDEPENDENT_ARCHIVES.map((item) => (
-              <article
+              <CmsMagneticCard
+                as="article"
                 key={item.name}
                 className="theme-card theme-card-hover rounded-2xl border p-6 flex flex-col justify-between gap-5"
               >
@@ -222,10 +249,11 @@ export default function SourcesPage() {
                     </a>
                   ))}
                 </div>
-              </article>
+              </CmsMagneticCard>
             ))}
           </div>
         </section>
+        </CmsSection>
       </main>
 
       <Footer />

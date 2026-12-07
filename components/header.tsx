@@ -30,6 +30,7 @@ import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
+import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/profile-studio-modal";
 import {
@@ -106,6 +107,19 @@ export function Header({ solid = false }: { solid?: boolean }) {
   } = useSangatSocial();
   const cms = useCmsSiteState();
   const [liveEditMode, setLiveEditMode] = useAdminEditMode();
+  const {
+    navigation: cmsNavigation,
+    editMode: visualCmsEditMode,
+    setEditMode: setVisualCmsEditMode,
+    canEdit: canUseVisualCms,
+  } = useVisualCms();
+  const headerLinks = (() => {
+    const mapped = cmsNavigation
+      .filter((item) => item.visible && (item.location === "header" || item.location === "both"))
+      .sort((a, b) => a.order - b.order)
+      .map((item) => ({ href: item.href, title: item.label, sub: item.sub }));
+    return mapped.length > 0 ? mapped : LINKS;
+  })();
   const pathname = usePathname();
   const activePageSlug = normalizePageSlug(pathname);
   const {
@@ -604,7 +618,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
       }
     >
       {user && isStealthAdminEmail(user.email) && !user.emailVerified && !canShowEditStrip && (
-        <div className="border-b border-amber-400/40 bg-[#090D16]/95 text-amber-200 px-3 sm:px-6 py-1.5 text-[11px]">
+        <div className="border-b border-amber-400/40 bg-[#090D16] text-amber-200 px-3 sm:px-6 py-1.5 text-[11px]">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">
               Signed in as {user.email} — verify your email address in Firebase Auth to unlock Founder Admin &amp; Studio controls.
@@ -619,7 +633,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </div>
       )}
       {canShowEditStrip && (
-        <div className="border-b border-amber-400/35 bg-[#090D16]/95 text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
+        <div className="border-b border-amber-400/35 bg-[#090D16] text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
               <span
@@ -644,6 +658,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
               >
                 ✏️ Edit Mode: {liveEditMode ? "ON" : "OFF"}
               </button>
+              {canUseVisualCms && (
+                <button
+                  type="button"
+                  onClick={() => setVisualCmsEditMode(!visualCmsEditMode)}
+                  title="Open Universal Visual CMS (Inline Text, Nav, Design Tokens & Revisions)"
+                  className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-extrabold border transition ${
+                    visualCmsEditMode
+                      ? "bg-amber-400 text-[#14120F] border-amber-300 shadow-sm"
+                      : "border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:border-cyan-300"
+                  } ${focusRing}`}
+                >
+                  <Sparkles className="inline w-3 h-3 mr-1" />
+                  Visual CMS: {visualCmsEditMode ? "ON" : "OFF"}
+                </button>
+              )}
               {liveEditMode && (
                 <>
                   <button
@@ -751,8 +780,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
               }
         }
         transition={{ type: "spring", stiffness: 360, damping: 34, mass: 0.8 }}
-        style={prefersReducedMotion ? undefined : { willChange: "transform" }}
-        className={`header-glass-shell relative backdrop-blur-sm transition-colors duration-200 ${
+        style={{
+          ...(prefersReducedMotion ? {} : { willChange: "transform" }),
+          ...(solid
+            ? { background: "var(--bg-primary)", backgroundColor: "var(--bg-primary)" }
+            : {}),
+        }}
+        className={`header-glass-shell relative ${
+          solid ? "" : "backdrop-blur-sm"
+        } transition-colors duration-200 ${
           isFloatingGlass
             ? "mx-auto max-w-[82rem] rounded-2xl border shadow-lg sm:mx-4 xl:mx-auto"
             : "w-full border-b"
@@ -770,7 +806,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
 
         <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0">
-          {LINKS.map((l) => {
+          {headerLinks.map((l) => {
             const active = isActive(l.href);
             return (
               <li key={l.href} className="shrink-0">
@@ -784,11 +820,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   style={active ? { color: "var(--accent-text, var(--accent-primary))" } : undefined}
                 >
                   {active && (
-                    <motion.span
-                      layoutId="header-nav-active-pill"
-                      transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    <span
                       style={{ backgroundColor: "var(--accent-primary)" }}
-                      className="pointer-events-none absolute inset-x-1.5 2xl:inset-x-2 -bottom-0.5 h-[2.5px] rounded-full"
+                      className="pointer-events-none absolute inset-x-1.5 2xl:inset-x-2 -bottom-0.5 h-[2.5px] rounded-full transition-opacity duration-150"
                     />
                   )}
                   <span className="relative z-10">{l.title}</span>
@@ -1032,7 +1066,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         className="mx-3 sm:mx-4 mt-2 mb-3 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-2xl border p-2.5 shadow-xl backdrop-blur-sm xl:hidden"
       >
         <ul className="flex flex-col gap-0.5">
-          {LINKS.map((l) => (
+          {headerLinks.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}

@@ -11,6 +11,7 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { ChitrakariCardHeader } from "@/components/chitrakari-card-header";
 import { PuratanLibrarySection } from "@/components/library/puratan-library-section";
 import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
+import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import {
   EditableHeritageImage,
   useCmsSiteState,
@@ -750,15 +751,6 @@ export default function GranthsAndKirtanPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isSubmitApprovalOpen]);
 
-  useEffect(() => {
-    if (!selectedGranth) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [selectedGranth]);
-
   const filteredRaags = useMemo(() => {
     const q = raagSearch.trim().toLowerCase();
     return SGGS_31_RAAGS.filter((r) => {
@@ -1275,13 +1267,14 @@ export default function GranthsAndKirtanPage() {
     >
       <Header solid />
 
-      <main className="flex-1 w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
+      <main className="flex-1 flex flex-col w-full min-w-0 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="granths-kirtan-hub"
           pageKey="granths"
           defaultTitle="Puratan Raag Darbar & Interactive Granths"
         />
 
+        <CmsSection sectionKey="granths.hero" label="Granths & Kirtan Hero" defaultOrder={0}>
         {/* Page Header */}
         {(() => {
           const liveHubSec = (cms.sectionLayoutMap?.["granths-kirtan-hub"] ||
@@ -1345,29 +1338,29 @@ export default function GranthsAndKirtanPage() {
               <div className={`flex flex-col justify-between space-y-5 min-w-0 max-w-full ${alignCls}`}>
                 <div className={`space-y-3 flex flex-col max-w-4xl min-w-0 ${alignCls}`}>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <GodModeText
-                      id="granths-hero-badge"
-                      pageKey="granths"
-                      tag="span"
+                    <CmsText
+                      slotKey="granths.hero.eyebrow"
+                      label="Granths & Kirtan Eyebrow"
+                      as="span"
                       defaultText={
                         heroOv?.badge ||
                         "SANCTUARY ARCHIVE • PURATAN KIRTAN & GRANTH BOOKREADER"
                       }
                       className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C158] px-3 py-1 rounded-full border border-[#C59B27]/45 bg-[#121C15] max-w-full"
                     />
-                    <GodModeText
-                      id="granths-hero-gurmukhi"
-                      pageKey="granths"
-                      tag="span"
+                    <CmsText
+                      slotKey="granths.hero.gurmukhi"
+                      label="Granths & Kirtan Gurmukhi Label"
+                      as="span"
                       lang="pa"
                       defaultText={heroOv?.gurmukhi || "ਗੁਰਮਤਿ ਸੰਗੀਤ ਅਤੇ ਇਤਿਹਾਸਕ ਗ੍ਰੰਥ"}
                       className="font-gurmukhi text-sm text-[#E5C158]"
                     />
                   </div>
-                  <GodModeText
-                    id="granths-hero-title"
-                    pageKey="granths"
-                    tag="h1"
+                  <CmsText
+                    slotKey="granths.hero.title"
+                    label="Granths & Kirtan Title"
+                    as="h1"
                     defaultText={
                       heroOv?.title ||
                       hubSec.customTitle ||
@@ -1378,10 +1371,10 @@ export default function GranthsAndKirtanPage() {
                     }}
                     className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight leading-tight`}
                   />
-                  <GodModeText
-                    id="granths-hero-subtitle"
-                    pageKey="granths"
-                    tag="p"
+                  <CmsText
+                    slotKey="granths.hero.subtitle"
+                    label="Granths & Kirtan Subtitle"
+                    as="p"
                     defaultText={
                       heroOv?.subtitle ||
                       heroOv?.description ||
@@ -1416,17 +1409,15 @@ export default function GranthsAndKirtanPage() {
                       }`}
                     >
                       {activeTab === "kirtan" && (
-                        <motion.span
-                          layoutId="granths-main-tab-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                        <span
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm transition-opacity duration-150"
                         />
                       )}
                       <span className="relative z-10">
-                        <GodModeText
-                          id="granths-tab-kirtan"
-                          pageKey="granths"
-                          tag="span"
+                        <CmsText
+                          slotKey="granths.tab.kirtan"
+                          label="Kirtan Library Tab Label"
+                          as="span"
                           defaultText="੧ · Kirtan Playlist & Raags"
                         />
                       </span>
@@ -1443,17 +1434,15 @@ export default function GranthsAndKirtanPage() {
                       }`}
                     >
                       {activeTab === "granths" && (
-                        <motion.span
-                          layoutId="granths-main-tab-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                        <span
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm transition-opacity duration-150"
                         />
                       )}
                       <span className="relative z-10">
-                        <GodModeText
-                          id="granths-tab-bookreader"
-                          pageKey="granths"
-                          tag="span"
+                        <CmsText
+                          slotKey="granths.tab.bookreader"
+                          label="Granth Library Tab Label"
+                          as="span"
                           defaultText="੨ · Granth BookReader"
                         />
                       </span>
@@ -1537,7 +1526,9 @@ export default function GranthsAndKirtanPage() {
         </GodModeBox>
           );
         })()}
+        </CmsSection>
 
+        <CmsSection sectionKey="granths.workspace" label="Kirtan & BookReader Workspace" defaultOrder={1}>
         {/* ================================================================
             TAB A & TAB B WITH SMOOTH GPU TRANSITION
         ================================================================ */}
@@ -2275,6 +2266,7 @@ export default function GranthsAndKirtanPage() {
           </motion.div>
         )}
         </AnimatePresence>
+        </CmsSection>
 
         {/* ================================================================
             DUAL-MODE BUILT-IN GRANTH READER EXTENSION MODAL

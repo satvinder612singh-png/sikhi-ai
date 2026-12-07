@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { AuthProvider } from "@/components/auth-provider";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteAppearanceProvider } from "@/components/site-appearance-provider";
+import { VisualCmsProvider } from "@/components/cms/visual-cms-provider";
 import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
@@ -130,6 +131,7 @@ export default function RootLayout({
         </a>
         <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
           <SangatSocialProvider>
+            <VisualCmsProvider>
             <SiteAppearanceProvider />
             <AmbientBackground />
             <SikhiIconDefs />
@@ -143,6 +145,7 @@ export default function RootLayout({
                 <WelcomeOnboardingModal />
               </KirtanPlayerProvider>
             </KirtanAudioProvider>
+            </VisualCmsProvider>
           </SangatSocialProvider>
         </AuthProvider>
       </body>

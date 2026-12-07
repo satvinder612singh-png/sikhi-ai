@@ -12,6 +12,7 @@ import {
   BG_EFFECT_CHANGED_EVENT,
   BG_EFFECT_STORAGE_KEY,
 } from "@/components/ambient-background";
+import { useVisualCms } from "@/components/cms/visual-cms-provider";
 
 const APPEARANCE_CACHE_KEY = "learnsikhi_site_appearance_v1";
 const APPEARANCE_SYNC_KEY = "learnsikhi_site_appearance_sync_v1";
@@ -172,6 +173,7 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
  * tabs via BroadcastChannel + storage events.
  */
 export function SiteAppearanceProvider() {
+  const { announcement: cmsAnnouncement } = useVisualCms();
   const [settings, setSettings] = useState<SiteAppearanceSettings>(
     DEFAULT_SITE_APPEARANCE
   );
@@ -287,16 +289,29 @@ export function SiteAppearanceProvider() {
     };
   }, []);
 
-  const bannerKey = `${settings.announcement_text}|${settings.announcement_link}`;
+  const effectiveAnnouncementEnabled =
+    cmsAnnouncement.enabled && Boolean(cmsAnnouncement.text)
+      ? true
+      : settings.announcement_enabled;
+  const effectiveAnnouncementText =
+    cmsAnnouncement.enabled && cmsAnnouncement.text
+      ? cmsAnnouncement.text
+      : settings.announcement_text;
+  const effectiveAnnouncementLink =
+    cmsAnnouncement.enabled && cmsAnnouncement.text
+      ? cmsAnnouncement.href
+      : settings.announcement_link;
+
+  const bannerKey = `${effectiveAnnouncementText}|${effectiveAnnouncementLink}`;
   if (
-    !settings.announcement_enabled ||
-    !settings.announcement_text ||
+    !effectiveAnnouncementEnabled ||
+    !effectiveAnnouncementText ||
     dismissedKey === bannerKey
   ) {
     return null;
   }
 
-  const isExternal = /^https?:\/\//i.test(settings.announcement_link);
+  const isExternal = /^https?:\/\//i.test(effectiveAnnouncementLink);
 
   return (
     <div
@@ -315,12 +330,12 @@ export function SiteAppearanceProvider() {
             <Megaphone className="h-3 w-3" />
           </span>
           <span className="truncate sm:whitespace-normal">
-            {settings.announcement_text}
+            {effectiveAnnouncementText}
           </span>
-          {settings.announcement_link &&
+          {effectiveAnnouncementLink &&
             (isExternal ? (
               <a
-                href={settings.announcement_link}
+                href={effectiveAnnouncementLink}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: "var(--accent-text, var(--accent-primary))" }}
@@ -331,7 +346,7 @@ export function SiteAppearanceProvider() {
               </a>
             ) : (
               <Link
-                href={settings.announcement_link}
+                href={effectiveAnnouncementLink}
                 style={{ color: "var(--accent-text, var(--accent-primary))" }}
                 className="inline-flex items-center gap-0.5 underline underline-offset-2 shrink-0"
               >

@@ -33,6 +33,16 @@ import {
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
 import { SikhiIcon } from "@/components/sikhi-icons";
+import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
+
+function ConditionalSlideCanvas({
+  enabled,
+  children,
+  ...props
+}: React.ComponentProps<typeof SlidePresentationCanvas> & { enabled: boolean }) {
+  if (!enabled) return <>{children}</>;
+  return <SlidePresentationCanvas {...props}>{children}</SlidePresentationCanvas>;
+}
 
 type MatriarchCategory =
   | "Spiritual Pioneers"
@@ -401,13 +411,14 @@ export default function MatriarchsPage() {
     >
       <Header solid />
 
-      <main className="flex-1 max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
+      <main id="main-content" aria-label="Sikh Matriarchs and Warriors Archive" className="flex-1 flex flex-col max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="matriarchs-archive"
           pageKey="matriarchs"
           defaultTitle="The Unsung Matriarchs & Warriors of the Panth"
         />
 
+        <CmsSection sectionKey="matriarchs.hero" label="Matriarchs Hero Banner" defaultOrder={0}>
         {/* Hero Banner */}
         {(() => {
           const matSec = (
@@ -475,26 +486,27 @@ export default function MatriarchsPage() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8 min-w-0">
             <div className={`space-y-3 max-w-3xl min-w-0 ${alignCls}`}>
               <div className="flex flex-wrap items-center gap-2.5">
-                <GodModeText
-                  id="matriarchs-hero-badge"
-                  pageKey="matriarchs"
-                  tag="span"
+                <CmsText
+                  slotKey="matriarchs.hero.eyebrow"
+                  label="Matriarchs Hero Eyebrow"
+                  as="span"
                   defaultText={heroOv?.badge || "SOVEREIGN EQUALITY ARCHIVE • ANG 473 & ANG 967"}
                   className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27] px-3 py-1 rounded-full border border-[#C59B27]/40 bg-[#121C15]"
                 />
-                <GodModeText
-                  id="matriarchs-hero-gurmukhi"
-                  pageKey="matriarchs"
-                  tag="span"
+                <CmsText
+                  slotKey="canonical.matriarchs.hero.gurmukhi"
+                  label="Matriarchs Hero Ang 473 Pankti"
+                  as="span"
                   lang="pa"
+                  lockedCanonical
                   defaultText={heroOv?.gurmukhi || "ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ"}
                   className="font-gurmukhi text-sm text-[#D97706]"
                 />
               </div>
-              <GodModeText
-                id="matriarchs-hero-title"
-                pageKey="matriarchs"
-                tag="h1"
+              <CmsText
+                slotKey="matriarchs.hero.title"
+                label="Matriarchs Hero Title"
+                as="h1"
                 defaultText={
                   heroOv?.title ||
                   matSec?.customTitle ||
@@ -505,10 +517,10 @@ export default function MatriarchsPage() {
                 }}
                 className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight`}
               />
-              <GodModeText
-                id="matriarchs-hero-subtitle"
-                pageKey="matriarchs"
-                tag="p"
+              <CmsText
+                slotKey="matriarchs.hero.subtitle"
+                label="Matriarchs Hero Subtitle"
+                as="p"
                 defaultText={
                   heroOv?.subtitle ||
                   heroOv?.description ||
@@ -529,25 +541,28 @@ export default function MatriarchsPage() {
               }}
               className="p-5 rounded-2xl border text-center w-full lg:max-w-xs space-y-1.5 min-w-0"
             >
-              <GodModeText
-                id="matriarchs-quote-gurmukhi"
-                pageKey="matriarchs"
-                tag="p"
+              <CmsText
+                slotKey="canonical.matriarchs.quote.gurmukhi"
+                label="Ang 473 Quote (Gurmukhi)"
+                as="p"
                 lang="pa"
+                lockedCanonical
                 defaultText="ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ ॥"
                 className="font-gurmukhi text-xl font-semibold text-[#C59B27]"
               />
-              <GodModeText
-                id="matriarchs-quote-translation"
-                pageKey="matriarchs"
-                tag="p"
+              <CmsText
+                slotKey="canonical.matriarchs.quote.translation"
+                label="Ang 473 Quote (Translation)"
+                as="p"
+                lockedCanonical
                 defaultText="“Why call her inferior, from whom sovereigns are born?”"
                 className="text-xs text-[#4A554E] italic"
               />
-              <GodModeText
-                id="matriarchs-quote-citation"
-                pageKey="matriarchs"
-                tag="span"
+              <CmsText
+                slotKey="canonical.matriarchs.quote.citation"
+                label="Ang 473 Citation"
+                as="span"
+                lockedCanonical
                 defaultText="— Sri Guru Granth Sahib Ji, Ang 473"
                 className="text-[11px] font-bold text-[#D97706] block"
               />
@@ -558,7 +573,9 @@ export default function MatriarchsPage() {
         </GodModeBox>
           );
         })()}
+        </CmsSection>
 
+        <CmsSection sectionKey="matriarchs.filters" label="Matriarchs Category Filter & Search" defaultOrder={1}>
         {/* Category Filter Pills & Search Bar */}
         <GodModeBox id="matriarchs-filter-search-bar" pageKey="matriarchs" label="Filter & Search Bar">
         <section className="theme-card p-4 sm:p-6 rounded-2xl border flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0 max-w-full">
@@ -605,7 +622,9 @@ export default function MatriarchsPage() {
           </GodModeBox>
         </section>
         </GodModeBox>
+        </CmsSection>
 
+        <CmsSection sectionKey="matriarchs.grid" label="Matriarchs Biography Archive Grid" defaultOrder={2}>
         {/* 13 Matriarchs & Warriors Grid */}
         <EditableCardGrid
           pageSlug="matriarchs"
@@ -631,8 +650,9 @@ export default function MatriarchsPage() {
             const effectiveSummary = layoutOv.body || profile.shortSummary;
 
             return (
-              <article
-                id={`topic-${profile.id}`}
+              <CmsMagneticCard
+                as="article"
+                key={profile.id}
                 style={{
                   fontFamily: ov?.fontFamily
                     ? resolveCmsFontFamily(ov.fontFamily)
@@ -671,7 +691,7 @@ export default function MatriarchsPage() {
                   defaultSrc={
                     profile.image ||
                     (COMMONS_ART[profile.id]?.file
-                      ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(COMMONS_ART[profile.id].file)}?width=1200`
+                      ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(COMMONS_ART[profile.id].file)}?width=600`
                       : "")
                   }
                   alt={effectiveName}
@@ -697,7 +717,8 @@ export default function MatriarchsPage() {
                 />
 
                 <div className="flex items-center justify-between gap-2">
-                  <SlidePresentationCanvas
+                  <ConditionalSlideCanvas
+                    enabled={isVerifiedLiveEdit}
                     id={`matriarch-icon-${profile.id}`}
                     pageKey="matriarchs"
                     label="Emblem & Numeral"
@@ -721,8 +742,9 @@ export default function MatriarchsPage() {
                         {profile.numeral}
                       </span>
                     </div>
-                  </SlidePresentationCanvas>
-                  <SlidePresentationCanvas
+                  </ConditionalSlideCanvas>
+                  <ConditionalSlideCanvas
+                    enabled={isVerifiedLiveEdit}
                     id={`matriarch-badge-${profile.id}`}
                     pageKey="matriarchs"
                     label="Category Badge"
@@ -736,11 +758,12 @@ export default function MatriarchsPage() {
                     >
                       {ov?.badge || profile.category}
                     </span>
-                  </SlidePresentationCanvas>
+                  </ConditionalSlideCanvas>
                 </div>
 
                 <div className="space-y-0.5">
-                  <SlidePresentationCanvas
+                  <ConditionalSlideCanvas
+                    enabled={isVerifiedLiveEdit}
                     id={`matriarch-pa-${profile.id}`}
                     pageKey="matriarchs"
                     label="Gurmukhi Name"
@@ -754,8 +777,9 @@ export default function MatriarchsPage() {
                     >
                       {profile.gurmukhiName}
                     </p>
-                  </SlidePresentationCanvas>
-                  <SlidePresentationCanvas
+                  </ConditionalSlideCanvas>
+                  <ConditionalSlideCanvas
+                    enabled={isVerifiedLiveEdit}
                     id={`matriarch-title-${profile.id}`}
                     pageKey="matriarchs"
                     label="Title"
@@ -770,7 +794,7 @@ export default function MatriarchsPage() {
                     >
                       {effectiveName}
                     </h2>
-                  </SlidePresentationCanvas>
+                  </ConditionalSlideCanvas>
                   <p
                     style={{ color: "var(--accent-text)" }}
                     className="text-xs font-semibold mt-0.5"
@@ -785,7 +809,8 @@ export default function MatriarchsPage() {
                   </p>
                 </div>
 
-                <SlidePresentationCanvas
+                <ConditionalSlideCanvas
+                  enabled={isVerifiedLiveEdit}
                   id={`matriarch-desc-${profile.id}`}
                   pageKey="matriarchs"
                   label="Summary"
@@ -798,7 +823,7 @@ export default function MatriarchsPage() {
                   >
                     {effectiveSummary}
                   </p>
-                </SlidePresentationCanvas>
+                </ConditionalSlideCanvas>
 
                 <div
                   style={{
@@ -822,7 +847,8 @@ export default function MatriarchsPage() {
                 >
                   {profile.primaryCitation}
                 </span>
-                <SlidePresentationCanvas
+                <ConditionalSlideCanvas
+                  enabled={isVerifiedLiveEdit}
                   id={`matriarch-cta-${profile.id}`}
                   pageKey="matriarchs"
                   label="Bio Button"
@@ -838,12 +864,13 @@ export default function MatriarchsPage() {
                   >
                     Read Biography →
                   </button>
-                </SlidePresentationCanvas>
+                </ConditionalSlideCanvas>
               </div>
-            </article>
+            </CmsMagneticCard>
             );
           }}
         />
+        </CmsSection>
 
         {/* Expandable Biography & Primary Citation Modal */}
         {activeProfile && (
@@ -912,7 +939,7 @@ export default function MatriarchsPage() {
                     defaultSrc={
                       activeProfile.image ||
                       (COMMONS_ART[activeProfile.id]?.file
-                        ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(COMMONS_ART[activeProfile.id].file)}?width=1200`
+                        ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(COMMONS_ART[activeProfile.id].file)}?width=1000`
                         : "")
                     }
                     alt={activeProfile.name}

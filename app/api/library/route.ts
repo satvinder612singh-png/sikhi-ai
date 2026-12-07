@@ -441,9 +441,9 @@ export async function POST(req: NextRequest) {
       updated_at: nowTs,
       ...(initialStatus === "approved" ? { reviewed_at: nowTs } : {}),
     });
-    addCacheEpochBumpToBatch(db, batch, "library");
+    addCacheEpochBumpToBatch(db, batch, "library", "universal_search");
     await batch.commit();
-    clearLocalPublicContentCache("library");
+    clearLocalPublicContentCache("library", "universal_search");
 
     await writeServerModerationLog({
       action:

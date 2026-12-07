@@ -351,6 +351,8 @@ export async function POST(req: Request) {
     // ignore outside request context
   }
 
+  await invalidatePublicContentCache("articles", "universal_search");
+
   return NextResponse.json(
     {
       ok: true,
@@ -508,6 +510,8 @@ export async function PATCH(req: Request) {
     // ignore outside request context
   }
 
+  await invalidatePublicContentCache("articles", "universal_search");
+
   return NextResponse.json(
     { ok: true, article: result.article },
     { headers: { "Cache-Control": "no-store, max-age=0" } }
@@ -529,6 +533,9 @@ export async function DELETE(req: Request) {
       );
     }
     const delRes = await deleteArticleBySlugOrId(singleId);
+    if (delRes.ok) {
+      await invalidatePublicContentCache("articles", "universal_search");
+    }
     try {
       revalidatePath("/articles");
       revalidatePath("/sangat");
@@ -557,7 +564,7 @@ export async function DELETE(req: Request) {
   }
 
   const res = await wipeAllArticlesAndFeeds();
-  await invalidatePublicContentCache("articles", "comments_counts");
+  await invalidatePublicContentCache("articles", "comments_counts", "universal_search");
   try {
     revalidatePath("/articles");
     revalidatePath("/sangat");

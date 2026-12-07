@@ -61,6 +61,18 @@ export function SubstackPublishingStudio() {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [tagsInput, setTagsInput] = useState("");
   const [viewMode, setViewMode] = useState<"write" | "preview">("write");
+  const [focusMode, setFocusMode] = useState(false);
+  const [lastAutoSavedAt, setLastAutoSavedAt] = useState<string | null>(null);
+  const [revisionsList, setRevisionsList] = useState<
+    { revision_number: number; edited_by_name?: string; created_at?: string; edit_note?: string }[]
+  >([]);
+  const [showRevisionsPanel, setShowRevisionsPanel] = useState(false);
+
+  const wordCount = React.useMemo(() => {
+    const clean = contentMarkdown.trim();
+    return clean ? clean.split(/\s+/).length : 0;
+  }, [contentMarkdown]);
+  const readingMinutes = Math.max(1, Math.ceil(wordCount / 220));
 
   // Upload & save status
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -153,6 +165,65 @@ export function SubstackPublishingStudio() {
         }
       });
   }, [editSlug, loadArticleIntoEditor]);
+
+  // Debounced account-scoped automatic local draft backup
+  useEffect(() => {
+    if (typeof window === "undefined" || !user?.id) return;
+    if (!title && !summaryShort && !contentMarkdown) return;
+    const key = `learnsikhi_studio_autosave_${user.id}_${editingSlug || "new"}`;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(
+          key,
+          JSON.stringify({ title, summaryShort, contentMarkdown, savedAt: new Date().toISOString() })
+        );
+        setLastAutoSavedAt(new Date().toLocaleTimeString());
+      } catch {
+        // ignore quota limits
+      }
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [user?.id, title, summaryShort, contentMarkdown, editingSlug]);
+
+  // Fetch article revision history when editing an existing article
+  useEffect(() => {
+    if (!editingSlug) {
+      setRevisionsList([]);
+      return;
+    }
+    void fetch(`/api/articles/${encodeURIComponent(editingSlug)}/reviews`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { ok?: boolean; revisions?: typeof revisionsList } | null) => {
+        if (d?.ok && Array.isArray(d.revisions)) setRevisionsList(d.revisions);
+      })
+      .catch(() => {});
+  }, [editingSlug]);
+
+  // Keyboard shortcuts: Ctrl/Cmd+S (save draft), Ctrl/Cmd+Shift+F (focus mode), Ctrl/Cmd+Shift+P (preview)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && focusMode) {
+        setFocusMode(false);
+        return;
+      }
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const lower = e.key.toLowerCase();
+      if (lower === "s") {
+        e.preventDefault();
+        if (title.trim() && summaryShort.trim() && contentMarkdown.trim()) {
+          void handleSave("draft");
+        }
+      } else if (e.shiftKey && lower === "f") {
+        e.preventDefault();
+        setFocusMode((f) => !f);
+      } else if (e.shiftKey && lower === "p") {
+        e.preventDefault();
+        setViewMode((v) => (v === "write" ? "preview" : "write"));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const insertSnippet = (snippet: string) => {
     const el = textareaRef.current;
@@ -332,9 +403,9 @@ export function SubstackPublishingStudio() {
         }}
         className="min-h-screen flex flex-col"
       >
-        <Header solid />
+        {!focusMode && <Header solid />}
 
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 pb-28 space-y-8">
+        <main className={`flex-1 w-full mx-auto px-4 sm:px-6 lg:px-8 pb-28 space-y-8 ${focusMode ? "max-w-4xl py-6" : "max-w-6xl py-10 sm:py-14"}`}>
           {/* Top Studio Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
@@ -347,9 +418,33 @@ export function SubstackPublishingStudio() {
               <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
                 Write &amp; Publish Sikh Research
               </h1>
+              <p style={{ color: "var(--theme-text-muted)" }} className="text-xs flex flex-wrap items-center gap-2">
+                <span>{wordCount} words</span>
+                <span>·</span>
+                <span>{readingMinutes} min read</span>
+                {lastAutoSavedAt && <span>· Auto-saved {lastAutoSavedAt}</span>}
+              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFocusMode((f) => !f)}
+                style={{ borderColor: "var(--border-subtle)" }}
+                className={`sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] ${focusMode ? "bg-[#C59B27] text-[#14120F]" : ""}`}
+              >
+                {focusMode ? "Exit Focus Mode (Esc)" : "Focus Mode"}
+              </button>
+              <Link
+                href="/research"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+              >
+                Research Studio
+              </Link>
               <Link
                 href="/"
                 style={{
@@ -395,7 +490,7 @@ export function SubstackPublishingStudio() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Main Substack-Style Editor Column */}
-            <div className="lg:col-span-8 space-y-6">
+            <div className={`${focusMode ? "lg:col-span-12" : "lg:col-span-8"} space-y-6`}>
               <div
                 style={{
                   backgroundColor: "var(--bg-surface)",
@@ -582,6 +677,30 @@ export function SubstackPublishingStudio() {
                         >
                           • List
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => insertSnippet("\n\n| Source | Date | Folio / Reference |\n| --- | --- | --- |\n| Text | Year | Ang / p. |\n")}
+                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                        >
+                          Table
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertSnippet("[^1]\n\n[^1]: Primary source citation & archival note.")}
+                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                        >
+                          Footnote
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertSnippet("\n[Archival Document / PDF Reference](https://...)\n")}
+                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                        >
+                          PDF Link
+                        </button>
                         {["ੴ", "॥", "ਵਾਹਿਗੁਰੂ"].map((glyph) => (
                           <button
                             key={glyph}
@@ -695,7 +814,7 @@ export function SubstackPublishingStudio() {
             </div>
 
             {/* Right Sidebar: Verified Citation Metadata + Writer's Drafts */}
-            <aside className="lg:col-span-4 space-y-6">
+            {!focusMode && <aside className="lg:col-span-4 space-y-6">
               <CitationsEditor
                 citations={citations}
                 onChange={setCitations}
@@ -909,11 +1028,49 @@ export function SubstackPublishingStudio() {
                   </div>
                 )}
               </div>
-            </aside>
+
+              {revisionsList.length > 0 && (
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="sanctuary-glass rounded-[var(--radius-card)] border p-6 space-y-3"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowRevisionsPanel((v) => !v)}
+                    className="w-full flex items-center justify-between font-serif text-lg font-bold"
+                  >
+                    <span>Revision History ({revisionsList.length})</span>
+                    <span className="text-xs font-sans opacity-75">
+                      {showRevisionsPanel ? "Hide" : "View"}
+                    </span>
+                  </button>
+                  {showRevisionsPanel && (
+                    <ul className="space-y-2 max-h-56 overflow-y-auto text-xs">
+                      {revisionsList.map((rev) => (
+                        <li
+                          key={rev.revision_number}
+                          style={{ borderColor: "var(--border-subtle)" }}
+                          className="rounded-lg border p-2.5 space-y-0.5"
+                        >
+                          <div className="flex justify-between font-bold">
+                            <span>v{rev.revision_number}</span>
+                            <span className="opacity-70">{rev.edited_by_name || "Author"}</span>
+                          </div>
+                          {rev.edit_note && <p className="opacity-80">{rev.edit_note}</p>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </aside>}
           </div>
         </main>
 
-        <Footer />
+        {!focusMode && <Footer />}
       </div>
     </MotionConfig>
   );
