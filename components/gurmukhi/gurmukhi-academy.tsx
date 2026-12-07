@@ -448,8 +448,8 @@ export function GurmukhiAcademy() {
                   type="button"
                   onClick={() => togglePractised(activeLetter.id)}
                   style={{
-                    backgroundColor: "var(--accent-primary)",
-                    color: "var(--cta-text)",
+                    backgroundColor: "var(--text-primary)",
+                    color: "var(--bg-primary)",
                   }}
                   className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
                 >
