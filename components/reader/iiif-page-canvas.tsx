@@ -312,17 +312,24 @@ export function IiifPageCanvas({
     return [];
   }, [pages, currentPage, layoutMode, coverSoloInDouble]);
 
-  // Gentle preloading of next 1-2 pages
+  // Gentle preloading of next 1-2 pages with cleanup
   useEffect(() => {
     if (layoutMode === "continuous" || pages.length === 0) return;
     const step = layoutMode === "double" ? 2 : 1;
     const nextIndexes = [currentPage - 1 + step, currentPage - 1 + step + 1];
+    const preloaded: HTMLImageElement[] = [];
     for (const ni of nextIndexes) {
       if (ni >= 0 && ni < pages.length) {
         const img = new window.Image();
         img.src = pages[ni].getImageUrl(targetWidth);
+        preloaded.push(img);
       }
     }
+    return () => {
+      for (const img of preloaded) {
+        img.src = "";
+      }
+    };
   }, [currentPage, layoutMode, pages, targetWidth]);
 
   // Pan & touch gestures for single / double canvas

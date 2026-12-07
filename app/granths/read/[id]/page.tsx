@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { PremiumBookReader } from "@/components/reader/premium-book-reader";
-import { sanitizeSafeExternalUrl } from "@/lib/citations";
 import {
   DEFAULT_PURATAN_WORKS,
   type PuratanLibraryWorkRecord,
 } from "@/lib/puratan-library";
-import type { ReaderEngineMode } from "@/lib/book-reader";
+import {
+  sanitizeCustomReaderUrl,
+  synthesizeWorkEditions,
+  type ReaderEngineMode,
+} from "@/lib/book-reader";
 
 const VALID_MODES = new Set<ReaderEngineMode>([
   "iiif",
@@ -63,7 +66,7 @@ function GranthReaderLoader() {
   const customWork = useMemo<PuratanLibraryWorkRecord | null>(() => {
     if (rawId !== "custom") return null;
     const rawUrl = searchParams.get("url") || "";
-    const safeUrl = sanitizeSafeExternalUrl(rawUrl);
+    const safeUrl = sanitizeCustomReaderUrl(rawUrl);
     if (!safeUrl) return null;
     const title = (searchParams.get("title") || "").trim().slice(0, 180) || "External Document";
     const author =
@@ -107,9 +110,16 @@ function GranthReaderLoader() {
   }, [rawId, searchParams]);
 
   const resolvedWork = useMemo(() => {
-    if (rawId === "custom") return customWork;
-    return works.find((w) => w.id === rawId || w.slug === rawId) || null;
+    const base =
+      rawId === "custom"
+        ? customWork
+        : works.find((w) => w.id === rawId || w.slug === rawId) || null;
+    if (!base) return null;
+    const editions = synthesizeWorkEditions(base);
+    return editions === base.editions ? base : { ...base, editions };
   }, [rawId, customWork, works]);
+
+  const fromLibrary = searchParams.get("from") === "library";
 
   const initialEditionId = searchParams.get("edition") || undefined;
   const pageNum = Number(searchParams.get("page"));
@@ -166,7 +176,7 @@ function GranthReaderLoader() {
             className="text-xs leading-relaxed"
           >
             {rawId === "custom"
-              ? "Provide a valid https:// or http:// document URL to open in the reader."
+              ? "Provide a valid https:// document URL on a public host to open in the reader."
               : "This Granth or manuscript could not be located in the digital library."}
           </p>
           <Link
@@ -194,6 +204,8 @@ function GranthReaderLoader() {
       initialAng={initialAng}
       initialMode={initialMode}
       initialCompare={initialCompare}
+      returnHref={fromLibrary ? "/library" : "/granths?tab=granths"}
+      returnLabel={fromLibrary ? "Digital Library" : "Library"}
     />
   );
 }

@@ -39,7 +39,6 @@ import {
   LIBRARY_CATEGORIES,
   LICENSING_LABELS,
   SOURCE_KIND_LABELS,
-  derivePermittedReaderEmbedUrl,
   detectExternalHostType,
   libraryWorkToStructuredCitation,
   type ExternalHostType,
@@ -104,7 +103,6 @@ export function UniversalDigitalLibrary() {
   const [transcriptionOnly, setTranscriptionOnly] = useState(false);
 
   // Active modals / drawers
-  const [readerWork, setReaderWork] = useState<PuratanLibraryWorkRecord | null>(null);
   const [citationWork, setCitationWork] = useState<PuratanLibraryWorkRecord | null>(null);
   const [notesWork, setNotesWork] = useState<PuratanLibraryWorkRecord | null>(null);
   const [circlePickerWork, setCirclePickerWork] =
@@ -154,22 +152,26 @@ export function UniversalDigitalLibrary() {
     void loadCatalogue();
   }, [loadCatalogue]);
 
-  // Hydrate personal workspace or guest local storage
+  // Hydrate personal workspace or guest local storage (strictly isolated by account)
   useEffect(() => {
     if (!authReady) return;
     if (!user?.id) {
       try {
         const sRaw = window.localStorage.getItem(GUEST_SAVED_KEY);
         const nRaw = window.localStorage.getItem(GUEST_NOTES_KEY);
-        if (sRaw) setGuestSavedIds(JSON.parse(sRaw) as string[]);
-        if (nRaw) setGuestNotes(JSON.parse(nRaw) as Record<string, string>);
+        setGuestSavedIds(sRaw ? (JSON.parse(sRaw) as string[]) : []);
+        setGuestNotes(nRaw ? (JSON.parse(nRaw) as Record<string, string>) : {});
       } catch {
-        // ignore
+        setGuestSavedIds([]);
+        setGuestNotes({});
       }
       setWorkspace(null);
       return;
     }
 
+    // Clear guest local state from active memory when authenticated
+    setGuestSavedIds([]);
+    setGuestNotes({});
     let cancelled = false;
     void (async () => {
       try {
@@ -560,11 +562,13 @@ export function UniversalDigitalLibrary() {
               {works.map((work) => {
                 const hostType =
                   work.external_host_type || detectExternalHostType(work.source_url);
-                const readerEmbed = derivePermittedReaderEmbedUrl(
-                  work.source_url,
-                  work.licensing_status,
-                  work.pdf_embed_url || work.editions[0]?.embed_url
-                );
+                const canOpenSharedReader =
+                  work.licensing_status !== "external_reference_only" &&
+                  (work.editions.length > 0 ||
+                    Boolean(work.pdf_embed_url) ||
+                    Boolean(work.source_url) ||
+                    Boolean(work.supports_live_ang_reader) ||
+                    (work.chapters?.length ?? 0) > 0);
                 const connectedNodes = resolveConnectedNodes(work);
                 const canTranscribe =
                   work.licensing_status !== "external_reference_only" &&
@@ -648,7 +652,7 @@ export function UniversalDigitalLibrary() {
                           {connectedNodes.map((n) => (
                             <Link
                               key={n.id}
-                              href="/knowledge-graph"
+                              href={`/knowledge-graph?node=${encodeURIComponent(n.id)}`}
                               style={{
                                 backgroundColor: "var(--bg-tertiary)",
                                 borderColor: "var(--border-subtle)",
@@ -673,11 +677,10 @@ export function UniversalDigitalLibrary() {
                       style={{ borderColor: "var(--border-subtle)" }}
                       className="border-t pt-3 flex flex-wrap gap-2 text-xs"
                     >
-                      {/* 1. Open in Permitted Internal or External Reader */}
-                      {readerEmbed && (
-                        <button
-                          type="button"
-                          onClick={() => setReaderWork(work)}
+                      {/* 1. Open in Shared Full-Page Premium Reader */}
+                      {canOpenSharedReader && (
+                        <Link
+                          href={`/granths/read/${encodeURIComponent(work.id)}?from=library`}
                           style={{
                             backgroundColor: "var(--accent-primary)",
                             color: "var(--cta-text)",
@@ -686,7 +689,7 @@ export function UniversalDigitalLibrary() {
                         >
                           <BookOpen className="h-3.5 w-3.5" />
                           Open Reader
-                        </button>
+                        </Link>
                       )}
                       {work.source_url && (
                         <a
@@ -813,60 +816,7 @@ export function UniversalDigitalLibrary() {
       </main>
       <Footer />
 
-      {/* 1. Permitted Internal Reader Modal */}
-      {readerWork && (
-        <ModalPortal>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={readerWork.title_english}
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setReaderWork(null);
-            }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 overflow-y-auto"
-          >
-            <div
-              style={{ backgroundColor: "var(--bg-surface)", color: "var(--theme-text)", borderColor: "var(--border-subtle)" }}
-              className="w-full max-w-5xl rounded-2xl border p-4 sm:p-5 space-y-3 shadow-2xl"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="font-serif text-lg font-bold">
-                    {readerWork.title_english}
-                  </h2>
-                  <p className="text-xs opacity-75">
-                    {readerWork.author} · External Metadata Reader (Not mirrored in Firebase)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReaderWork(null)}
-                  aria-label="Close reader"
-                  className="p-1.5 rounded-lg hover:bg-black/10"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="w-full h-[65vh] rounded-xl overflow-hidden border" style={{ borderColor: "var(--border-subtle)" }}>
-                <iframe
-                  src={
-                    derivePermittedReaderEmbedUrl(
-                      readerWork.source_url,
-                      readerWork.licensing_status,
-                      readerWork.pdf_embed_url || readerWork.editions[0]?.embed_url
-                    ) || ""
-                  }
-                  title={readerWork.title_english}
-                  className="w-full h-full border-0"
-                  sandbox="allow-scripts allow-same-origin allow-popups"
-                />
-              </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
-
-      {/* 2. Academic Citations Export Modal */}
+      {/* 1. Academic Citations Export Modal */}
       {citationWork && (
         <ModalPortal>
           {(() => {

@@ -14,9 +14,9 @@ import { PuratanLibrarySection } from "@/components/library/puratan-library-sect
 import {
   buildReaderDeepLink,
   listRecentResumeEntries,
+  sanitizeCustomReaderUrl,
   type ReaderResumeEntry,
 } from "@/lib/book-reader";
-import { sanitizeSafeExternalUrl } from "@/lib/citations";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import {
   EditableHeritageImage,
@@ -624,8 +624,15 @@ export default function GranthsAndKirtanPage() {
   const [customDocTitle, setCustomDocTitle] = useState("");
   const [customDocError, setCustomDocError] = useState<string | null>(null);
 
+  const { user } = useAuth();
+  const cms = useCmsSiteState();
+  const isVerifiedLiveEdit = useVerifiedLiveEdit();
+
   useEffect(() => {
-    setRecentResumes(listRecentResumeEntries(4));
+    setRecentResumes(listRecentResumeEntries(4, user?.id));
+  }, [user?.id]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const sp = new URLSearchParams(window.location.search);
     const tabParam = sp.get("tab");
@@ -638,10 +645,6 @@ export default function GranthsAndKirtanPage() {
       setActiveTab("granths");
     }
   }, [router]);
-
-  const { user } = useAuth();
-  const cms = useCmsSiteState();
-  const isVerifiedLiveEdit = useVerifiedLiveEdit();
 
   // Remote Kirtan Vault, Edits, Frames & Approval Queue Submission State
   const [remoteKirtanTracks, setRemoteKirtanTracks] = useState<RemoteKirtanTrack[]>([]);
@@ -2167,10 +2170,10 @@ export default function GranthsAndKirtanPage() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     setCustomDocError(null);
-                    const safe = sanitizeSafeExternalUrl(customDocUrl);
+                    const safe = sanitizeCustomReaderUrl(customDocUrl);
                     if (!safe) {
                       setCustomDocError(
-                        "Enter a valid https:// PDF, Internet Archive, Wikimedia, or Google Drive link."
+                        "Enter a valid public https:// PDF, Internet Archive, Wikimedia, or Google Drive link."
                       );
                       return;
                     }

@@ -15,6 +15,7 @@ import {
 import {
   loadInternetArchiveBook,
   resolveEditionSource,
+  sanitizeCustomReaderUrl,
   type ReaderPageDescriptor,
 } from "@/lib/book-reader";
 import { LiveAngPanel } from "@/components/reader/live-ang-panel";
@@ -352,21 +353,39 @@ export function SideBySideComparePanel({
                 className="w-full rounded-xl border px-3 py-2 text-xs"
               />
               <div className="flex-1 flex items-center justify-center">
-                {customImageUrl.trim() ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={customImageUrl.trim()}
-                    alt="Custom comparison manuscript"
-                    className="max-h-full max-w-full object-contain rounded-lg"
-                  />
-                ) : (
-                  <p
-                    style={{ color: "var(--theme-text-muted)" }}
-                    className="text-xs text-center max-w-sm"
-                  >
-                    Enter any permitted manuscript image URL (e.g., Wikimedia Commons or Kartarpuri/Banno folio scan) to compare side-by-side.
-                  </p>
-                )}
+                {(() => {
+                  const rawUrl = customImageUrl.trim();
+                  if (!rawUrl) {
+                    return (
+                      <p
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-xs text-center max-w-sm"
+                      >
+                        Enter any permitted manuscript image URL (e.g., Wikimedia Commons or Kartarpuri/Banno folio scan) to compare side-by-side.
+                      </p>
+                    );
+                  }
+                  const safeUrl = sanitizeCustomReaderUrl(rawUrl);
+                  if (!safeUrl) {
+                    return (
+                      <p
+                        style={{ color: "#ef4444" }}
+                        className="text-xs text-center max-w-sm"
+                      >
+                        Only public HTTPS image URLs are allowed for side-by-side comparison.
+                      </p>
+                    );
+                  }
+                  return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={safeUrl}
+                      alt="Custom comparison manuscript"
+                      referrerPolicy="no-referrer"
+                      className="max-h-full max-w-full object-contain rounded-lg"
+                    />
+                  );
+                })()}
               </div>
             </div>
           ) : loadingRight ? (

@@ -44,6 +44,7 @@ import {
   saveAnnotationsForWork,
   saveReaderPrefs,
   saveResumeEntry,
+  scopedReaderStorageKey,
   type InternetArchiveBookData,
   type PageLocation,
   type ReaderEngineMode,
@@ -92,10 +93,12 @@ const READER_LOCAL_BOOKMARKS_KEY = "learnsikhi_reader_bookmarks_v1";
 
 const GURBANI_LOCAL_BOOKMARKS_KEY = "learnsikhi_gurbani_bookmarks_v1";
 
-function loadLocalGurbaniBookmarks(): GurbaniBookmarkItem[] {
+function loadLocalGurbaniBookmarks(uid?: string | null): GurbaniBookmarkItem[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(GURBANI_LOCAL_BOOKMARKS_KEY);
+    const raw = window.localStorage.getItem(
+      scopedReaderStorageKey(GURBANI_LOCAL_BOOKMARKS_KEY, uid)
+    );
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as GurbaniBookmarkItem[]) : [];
@@ -104,11 +107,14 @@ function loadLocalGurbaniBookmarks(): GurbaniBookmarkItem[] {
   }
 }
 
-function saveLocalGurbaniBookmarks(items: GurbaniBookmarkItem[]) {
+function saveLocalGurbaniBookmarks(
+  items: GurbaniBookmarkItem[],
+  uid?: string | null
+) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(
-      GURBANI_LOCAL_BOOKMARKS_KEY,
+      scopedReaderStorageKey(GURBANI_LOCAL_BOOKMARKS_KEY, uid),
       JSON.stringify(items.slice(0, 100))
     );
   } catch {
@@ -127,10 +133,12 @@ interface LocalReaderBookmark {
   savedAt: string;
 }
 
-function loadReaderBookmarks(): LocalReaderBookmark[] {
+function loadReaderBookmarks(uid?: string | null): LocalReaderBookmark[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(READER_LOCAL_BOOKMARKS_KEY);
+    const raw = window.localStorage.getItem(
+      scopedReaderStorageKey(READER_LOCAL_BOOKMARKS_KEY, uid)
+    );
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? (parsed as LocalReaderBookmark[]) : [];
@@ -139,11 +147,14 @@ function loadReaderBookmarks(): LocalReaderBookmark[] {
   }
 }
 
-function saveReaderBookmarks(items: LocalReaderBookmark[]) {
+function saveReaderBookmarks(
+  items: LocalReaderBookmark[],
+  uid?: string | null
+) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(
-      READER_LOCAL_BOOKMARKS_KEY,
+      scopedReaderStorageKey(READER_LOCAL_BOOKMARKS_KEY, uid),
       JSON.stringify(items.slice(0, 120))
     );
   } catch {
@@ -159,6 +170,8 @@ interface PremiumBookReaderProps {
   initialAng?: number;
   initialMode?: ReaderEngineMode;
   initialCompare?: boolean;
+  returnHref?: string;
+  returnLabel?: string;
 }
 
 export function PremiumBookReader({
@@ -169,13 +182,15 @@ export function PremiumBookReader({
   initialAng,
   initialMode,
   initialCompare = false,
+  returnHref = "/granths?tab=granths",
+  returnLabel = "Library",
 }: PremiumBookReaderProps) {
   const { user } = useAuth();
   const kirtanAudio = useKirtanAudio();
   const drivePlayer = useKirtanPlayerOptional();
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const [prefs, setPrefs] = useState(() => loadReaderPrefs());
+  const [prefs, setPrefs] = useState(() => loadReaderPrefs(user?.id));
 
   const initialEditionIndex = useMemo(() => {
     if (initialEditionId) {
@@ -250,12 +265,18 @@ export function PremiumBookReader({
   const [bookmarks, setBookmarks] = useState<LocalReaderBookmark[]>([]);
   const [annotations, setAnnotations] = useState<ReaderPageAnnotation[]>([]);
 
-  // Restore saved resume position if no explicit page/mode was specified
+  // Re-hydrate account-scoped bookmarks, annotations, prefs, and resume position
   useEffect(() => {
-    setBookmarks(loadReaderBookmarks());
-    setAnnotations(loadAnnotationsForWork(work.id));
+    const nextPrefs = loadReaderPrefs(user?.id);
+    setPrefs(nextPrefs);
+    setLayoutMode(nextPrefs.layoutMode);
+    setFitMode(nextPrefs.fitMode);
+    setZoomPct(nextPrefs.zoomPct);
+    setSmoothTransitions(nextPrefs.smoothTransitions);
+    setBookmarks(loadReaderBookmarks(user?.id));
+    setAnnotations(loadAnnotationsForWork(work.id, user?.id));
     if (!initialPage && !initialMode) {
-      const saved = getResumeEntry(work.id);
+      const saved = getResumeEntry(work.id, user?.id);
       if (saved && saved.physicalPage > 1) {
         if (saved.editionId) {
           const idx = work.editions.findIndex((e) => e.id === saved.editionId);
@@ -275,7 +296,7 @@ export function PremiumBookReader({
     }
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [work.id]);
+  }, [work.id, user?.id]);
 
   // Load Internet Archive IIIF & Metadata when source is ia_iiif
   useEffect(() => {
@@ -369,14 +390,17 @@ export function PremiumBookReader({
     return resolvedSource.pdfUrl || iaBook?.pdfDerivative?.url || null;
   }, [resolvedSource.pdfUrl, iaBook?.pdfDerivative?.url]);
 
-  // Persist user preferences
-  const updatePrefs = useCallback((patch: Partial<typeof prefs>) => {
-    setPrefs((prev) => {
-      const next = { ...prev, ...patch };
-      saveReaderPrefs(next);
-      return next;
-    });
-  }, []);
+  // Persist user preferences (scoped per account)
+  const updatePrefs = useCallback(
+    (patch: Partial<typeof prefs>) => {
+      setPrefs((prev) => {
+        const next = { ...prev, ...patch };
+        saveReaderPrefs(next, user?.id);
+        return next;
+      });
+    },
+    [user?.id]
+  );
 
   const handleLayoutChange = useCallback(
     (next: ReaderLayoutMode) => {
@@ -446,7 +470,7 @@ export function PremiumBookReader({
       mode: engineMode,
       updatedAt: new Date().toISOString(),
     };
-    saveResumeEntry(entry);
+    saveResumeEntry(entry, user?.id);
 
     if (!user) return;
     const timer = window.setTimeout(async () => {
@@ -582,7 +606,7 @@ export function PremiumBookReader({
         ];
 
     setBookmarks(nextList);
-    saveReaderBookmarks(nextList);
+    saveReaderBookmarks(nextList, user?.id);
 
     if (!user) return;
     try {
@@ -633,7 +657,7 @@ export function PremiumBookReader({
 
   const handleBookmarkAng = useCallback(
     async (angNum: number, line: string) => {
-      const localList = loadLocalGurbaniBookmarks();
+      const localList = loadLocalGurbaniBookmarks(user?.id);
       const id = `ang-${angNum}`;
       if (!localList.some((b) => b.ang === angNum)) {
         const nextLocal: GurbaniBookmarkItem[] = [
@@ -648,7 +672,7 @@ export function PremiumBookReader({
           },
           ...localList,
         ];
-        saveLocalGurbaniBookmarks(nextLocal);
+        saveLocalGurbaniBookmarks(nextLocal, user?.id);
       }
 
       if (!user) return;
@@ -706,7 +730,7 @@ export function PremiumBookReader({
       };
       const next = [newAnn, ...annotations];
       setAnnotations(next);
-      saveAnnotationsForWork(work.id, next);
+      saveAnnotationsForWork(work.id, next, user?.id);
 
       if (!user) return;
       try {
@@ -763,7 +787,7 @@ export function PremiumBookReader({
     async (annId: string) => {
       const next = annotations.filter((a) => a.id !== annId);
       setAnnotations(next);
-      saveAnnotationsForWork(work.id, next);
+      saveAnnotationsForWork(work.id, next, user?.id);
 
       if (!user) return;
       try {
@@ -929,7 +953,7 @@ export function PremiumBookReader({
         {/* Left: Return to library + Title/Author */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <Link
-            href="/granths?tab=granths"
+            href={returnHref}
             style={{
               backgroundColor: "var(--bg-tertiary)",
               borderColor: "var(--border-subtle)",
@@ -938,7 +962,7 @@ export function PremiumBookReader({
             className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold hover:border-[var(--accent-primary)] shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Library</span>
+            <span className="hidden sm:inline">{returnLabel}</span>
           </Link>
 
           <div className="min-w-0">

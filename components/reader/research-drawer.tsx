@@ -745,16 +745,30 @@ export function ResearchDrawer({
               <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
                 Send this folio image to the Digitisation Studio for cropping, rotation, manual Gurmukhi transcription, or optional OCR.
               </p>
-              <Link
-                href={digitisationHref}
-                style={{
-                  backgroundColor: "var(--accent-primary)",
-                  color: "var(--cta-text)",
-                }}
-                className="inline-flex items-center justify-center gap-1.5 w-full rounded-xl py-2 font-bold"
-              >
-                Open in Digitisation Studio →
-              </Link>
+              {work.licensing_status !== "external_reference_only" &&
+              work.transcription_permitted !== false ? (
+                <Link
+                  href={digitisationHref}
+                  style={{
+                    backgroundColor: "var(--accent-primary)",
+                    color: "var(--cta-text)",
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 w-full rounded-xl py-2 font-bold"
+                >
+                  Open in Digitisation Studio →
+                </Link>
+              ) : (
+                <p
+                  style={{
+                    backgroundColor: "var(--bg-tertiary)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--theme-text-muted)",
+                  }}
+                  className="rounded-xl border px-3 py-2 text-[11px] font-semibold"
+                >
+                  Transcription Restricted (Copyright / Archive Permissions Unconfirmed)
+                </p>
+              )}
             </div>
 
             {/* Study Circle Reading Lists */}

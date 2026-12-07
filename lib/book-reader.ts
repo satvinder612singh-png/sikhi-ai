@@ -128,6 +128,78 @@ const RESUME_STORAGE_KEY = "learnsikhi_reader_resume_v1";
 const ANNOTATIONS_STORAGE_KEY = "learnsikhi_reader_annotations_v1";
 const PREFS_STORAGE_KEY = "learnsikhi_reader_prefs_v1";
 
+export function scopedReaderStorageKey(baseKey: string, uid?: string | null): string {
+  const cleanUid = typeof uid === "string" ? uid.trim().replace(/[^\w\-:.]/g, "") : "";
+  return `${baseKey}:${cleanUid || "guest"}`;
+}
+
+/**
+ * Validates user-supplied external document or comparison image URLs.
+ * Enforces HTTPS only, blocks credentials/non-443 ports, and rejects localhost
+ * or private/link-local/internal hosts.
+ */
+export function sanitizeCustomReaderUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2048) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+  if (parsed.port && parsed.port !== "443") return null;
+  const host = parsed.hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    !host ||
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host === "metadata" ||
+    host === "metadata.google.internal" ||
+    host.includes(":") ||
+    /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) ||
+    /^(?:0x[0-9a-f]+|\d+)$/i.test(host)
+  ) {
+    return null;
+  }
+  return parsed.toString().slice(0, 1500);
+}
+
+/**
+ * Ensures any Universal Digital Library work (including metadata-only bulk
+ * imports without an explicit `editions[]` array) exposes a primary edition
+ * descriptor for the shared full-page reader.
+ */
+export function synthesizeWorkEditions(
+  work: PuratanLibraryWorkRecord
+): PuratanEditionRecord[] {
+  if (Array.isArray(work.editions) && work.editions.length > 0) {
+    return work.editions;
+  }
+  const sourceUrl = (work.source_url || work.pdf_embed_url || "").trim();
+  if (!sourceUrl) return [];
+  return [
+    {
+      id: "primary",
+      label: work.edition_publication_date
+        ? `Primary Edition (${work.edition_publication_date})`
+        : "Primary Digital Edition",
+      source_kind: work.source_kind,
+      edition_date: work.edition_publication_date || null,
+      publisher: work.publisher || null,
+      language_script: work.language_script || null,
+      archive_reference: work.manuscript_archive_ref || null,
+      source_url: sourceUrl,
+      embed_url: work.pdf_embed_url || null,
+      licensing_status: work.licensing_status,
+    },
+  ];
+}
+
 export function formatByteSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return "Unknown size";
   const units = ["B", "KB", "MB", "GB", "TB"];
@@ -722,10 +794,10 @@ export function buildReaderDeepLink(
   return `/granths/read/${encodeURIComponent(workId)}${qs ? `?${qs}` : ""}`;
 }
 
-export function loadResumeMap(): Record<string, ReaderResumeEntry> {
+export function loadResumeMap(uid?: string | null): Record<string, ReaderResumeEntry> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(RESUME_STORAGE_KEY);
+    const raw = window.localStorage.getItem(scopedReaderStorageKey(RESUME_STORAGE_KEY, uid));
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     return parsed && typeof parsed === "object"
@@ -736,39 +808,39 @@ export function loadResumeMap(): Record<string, ReaderResumeEntry> {
   }
 }
 
-export function getResumeEntry(workId: string): ReaderResumeEntry | null {
-  const map = loadResumeMap();
+export function getResumeEntry(workId: string, uid?: string | null): ReaderResumeEntry | null {
+  const map = loadResumeMap(uid);
   return map[workId] || null;
 }
 
-export function saveResumeEntry(entry: ReaderResumeEntry): void {
+export function saveResumeEntry(entry: ReaderResumeEntry, uid?: string | null): void {
   if (typeof window === "undefined") return;
   try {
-    const map = loadResumeMap();
+    const key = scopedReaderStorageKey(RESUME_STORAGE_KEY, uid);
+    const map = loadResumeMap(uid);
     map[entry.workId] = entry;
     // Keep most recent 40 works
     const entries = Object.entries(map)
       .sort((a, b) => Date.parse(b[1].updatedAt) - Date.parse(a[1].updatedAt))
       .slice(0, 40);
-    window.localStorage.setItem(
-      RESUME_STORAGE_KEY,
-      JSON.stringify(Object.fromEntries(entries))
-    );
+    window.localStorage.setItem(key, JSON.stringify(Object.fromEntries(entries)));
   } catch {
     // ignore quota errors
   }
 }
 
-export function listRecentResumeEntries(limit = 6): ReaderResumeEntry[] {
-  return Object.values(loadResumeMap())
+export function listRecentResumeEntries(limit = 6, uid?: string | null): ReaderResumeEntry[] {
+  return Object.values(loadResumeMap(uid))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     .slice(0, limit);
 }
 
-export function loadAnnotationsForWork(workId: string): ReaderPageAnnotation[] {
+export function loadAnnotationsForWork(workId: string, uid?: string | null): ReaderPageAnnotation[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(ANNOTATIONS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(
+      scopedReaderStorageKey(ANNOTATIONS_STORAGE_KEY, uid)
+    );
     if (!raw) return [];
     const parsed = JSON.parse(raw) as Record<string, ReaderPageAnnotation[]>;
     const list = parsed?.[workId];
@@ -780,16 +852,18 @@ export function loadAnnotationsForWork(workId: string): ReaderPageAnnotation[] {
 
 export function saveAnnotationsForWork(
   workId: string,
-  items: ReaderPageAnnotation[]
+  items: ReaderPageAnnotation[],
+  uid?: string | null
 ): void {
   if (typeof window === "undefined") return;
   try {
-    const raw = window.localStorage.getItem(ANNOTATIONS_STORAGE_KEY);
+    const key = scopedReaderStorageKey(ANNOTATIONS_STORAGE_KEY, uid);
+    const raw = window.localStorage.getItem(key);
     const parsed = raw
       ? (JSON.parse(raw) as Record<string, ReaderPageAnnotation[]>)
       : {};
     parsed[workId] = items.slice(0, 150);
-    window.localStorage.setItem(ANNOTATIONS_STORAGE_KEY, JSON.stringify(parsed));
+    window.localStorage.setItem(key, JSON.stringify(parsed));
   } catch {
     // ignore quota errors
   }
@@ -804,10 +878,12 @@ const DEFAULT_PREFS: ReaderUserPrefs = {
   printedOffsets: {},
 };
 
-export function loadReaderPrefs(): ReaderUserPrefs {
+export function loadReaderPrefs(uid?: string | null): ReaderUserPrefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
   try {
-    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    const raw = window.localStorage.getItem(
+      scopedReaderStorageKey(PREFS_STORAGE_KEY, uid)
+    );
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<ReaderUserPrefs>;
     return {
@@ -823,10 +899,13 @@ export function loadReaderPrefs(): ReaderUserPrefs {
   }
 }
 
-export function saveReaderPrefs(prefs: ReaderUserPrefs): void {
+export function saveReaderPrefs(prefs: ReaderUserPrefs, uid?: string | null): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+    window.localStorage.setItem(
+      scopedReaderStorageKey(PREFS_STORAGE_KEY, uid),
+      JSON.stringify(prefs)
+    );
   } catch {
     // ignore
   }
@@ -871,9 +950,15 @@ const WORK_TO_GRAPH_IDS: Record<string, string[]> = {
 };
 
 export function getRelatedKnowledgeNodesForWork(
-  work: Pick<PuratanLibraryWorkRecord, "id" | "title_english" | "summary" | "author">
+  work: Pick<
+    PuratanLibraryWorkRecord,
+    "id" | "title_english" | "summary" | "author" | "knowledge_node_ids"
+  >
 ): { nodes: KnowledgeNode[]; edges: KnowledgeEdge[] } {
-  const mappedIds = WORK_TO_GRAPH_IDS[work.id] || [];
+  const mappedIds = [
+    ...(Array.isArray(work.knowledge_node_ids) ? work.knowledge_node_ids : []),
+    ...(WORK_TO_GRAPH_IDS[work.id] || []),
+  ];
   const matchedNodes: KnowledgeNode[] = [];
   const seenIds = new Set<string>();
 

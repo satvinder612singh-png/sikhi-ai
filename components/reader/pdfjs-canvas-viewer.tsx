@@ -127,6 +127,10 @@ function PdfPageCanvasSlot({
       } catch {
         // ignore cancel
       }
+      if (canvasRef.current) {
+        canvasRef.current.width = 0;
+        canvasRef.current.height = 0;
+      }
     };
   }, [
     pdfDoc,
