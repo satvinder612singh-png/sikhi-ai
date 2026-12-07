@@ -3,6 +3,34 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+// Ref-counted body scroll lock: overlapping/nested modals never capture each
+// other's "hidden" value, and the original overflow is always restored once
+// the last lock is released (close, Escape, navigation or unmount).
+let scrollLockCount = 0;
+let originalBodyOverflow: string | null = null;
+
+export function acquireBodyScrollLock() {
+  if (typeof document === "undefined") return;
+  if (scrollLockCount === 0) {
+    originalBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  scrollLockCount += 1;
+}
+
+export function releaseBodyScrollLock() {
+  if (typeof document === "undefined" || scrollLockCount === 0) return;
+  scrollLockCount -= 1;
+  if (scrollLockCount === 0) {
+    if (originalBodyOverflow) {
+      document.body.style.overflow = originalBodyOverflow;
+    } else {
+      document.body.style.removeProperty("overflow");
+    }
+    originalBodyOverflow = null;
+  }
+}
+
 /**
  * Symmetric enter + exit animation wrapper for any existing modal/drawer.
  *
@@ -68,14 +96,11 @@ export function AnimatedModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, exitMs]);
 
-  // Lock background scroll only while visible
+  // Lock background scroll only while visible (shared ref-counted lock)
   useEffect(() => {
     if (!mounted) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
+    acquireBodyScrollLock();
+    return () => releaseBodyScrollLock();
   }, [mounted]);
 
   if (!mounted || !isClient) return null;

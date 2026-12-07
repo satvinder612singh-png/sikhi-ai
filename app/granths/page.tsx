@@ -751,15 +751,6 @@ export default function GranthsAndKirtanPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isSubmitApprovalOpen]);
 
-  useEffect(() => {
-    if (!selectedGranth) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [selectedGranth]);
-
   const filteredRaags = useMemo(() => {
     const q = raagSearch.trim().toLowerCase();
     return SGGS_31_RAAGS.filter((r) => {
