@@ -293,7 +293,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     sourceRef: "Sri Guru Granth Sahib Ji · Raag Asa, Ang 462–475",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਆਸਾ, ਅੰਗ ੪੬੨–੪੭੫",
     historicalVariationsEn:
-      "24 Pauris with 59 accompanying Saloks sung before dawn at Sri Harmandir Sahib and Gurdwaras since Guru Arjan Dev Ji's time, traditionally accompanied in kirtan by Guru Ram Das Ji's 24 Chhants in Raag Asa.",
+      "24 Pauris with accompanying Saloks by Guru Nanak Dev Ji and Guru Angad Dev Ji sung before dawn at Sri Harmandir Sahib and Gurdwaras since Guru Arjan Dev Ji's era, traditionally accompanied in kirtan by Guru Ram Das Ji's 24 Chhants in Raag Asa.",
     historicalVariationsPa:
       "੨੪ ਪਉੜੀਆਂ ਅਤੇ ੫੯ ਸਲੋਕ (ਅੰਗ ੪੬੨–੪੭੫); ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਦੇ ਸਮੇਂ ਤੋਂ ਪ੍ਰਭਾਤ ਕੀਰਤਨ ਵਿੱਚ ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ ਦੇ ੨੪ ਛੰਤਾਂ ਸਮੇਤ ਗਾਉਣ ਦੀ ਮਰਯਾਦਾ ਰਹੀ ਹੈ।",
     permittedSources: [
@@ -320,12 +320,12 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     slot: "extended",
     titleEn: "Shabad Hazare",
     titlePa: "ਸ਼ਬਦ ਹਜ਼ਾਰੇ",
-    authorEn: "Guru Nanak Dev Ji, Guru Ram Das Ji & Guru Arjan Dev Ji",
-    authorPa: "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ, ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ ਅਤੇ ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
-    sourceRef: "Sri Guru Granth Sahib Ji (Selected Shabads incl. Ang 96–97)",
-    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ (ਚੁਣੇ ਹੋਏ ਸ਼ਬਦ, ਅੰਗ ੯੬–੯੭ ਆਦਿ)",
+    authorEn: "Guru Nanak Dev Ji & Guru Arjan Dev Ji",
+    authorPa: "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਅਤੇ ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Ang 96–97, 661, 721, 728, 795",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਅੰਗ ੯੬–੯੭, ੬੬੧, ੭੨੧, ੭੨੮, ੭੯੫",
     historicalVariationsEn:
-      "Six deeply devotional Shabads including Guru Arjan Dev Ji's 'Mera Man Lochai Gur Darshan Taee' composed in yearning for Guru Ram Das Ji. Read widely in morning contemplative practice alongside or before Nitnem.",
+      "Anthology of 7 deeply devotional Shabads compiled in Sundar Gutkas, opening with Guru Arjan Dev Ji's letters ('Mera Man Lochai Gur Darshan Taee', Ang 96–97) alongside Shabads by Guru Nanak Dev Ji in Tilang, Dhanasari, Suhi, and Bilawal.",
     historicalVariationsPa:
       "ਛੇ ਵੈਰਾਗਮਈ ਸ਼ਬਦ ('ਮੇਰਾ ਮਨੁ ਲੋਚੈ ਗੁਰ ਦਰਸਨ ਤਾਈ' ਸਮੇਤ) ਜੋ ਪ੍ਰੇਮ-ਭਗਤੀ ਦੇ ਰੋਜ਼ਾਨਾ ਪਾਠ ਵਜੋਂ ਪ੍ਰਸਿੱਧ ਹਨ।",
     permittedSources: [
@@ -379,9 +379,9 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     slot: "extended",
     titleEn: "Dukh Bhanjani Sahib",
     titlePa: "ਦੁਖ ਭੰਜਨੀ ਸਾਹਿਬ",
-    authorEn: "Guru Arjan Dev Ji (and Guru Ram Das Ji)",
-    authorPa: "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਅਤੇ ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ",
-    sourceRef: "Sri Guru Granth Sahib Ji · Selected SGGS Shabads",
+    authorEn: "Guru Arjan Dev Ji (Selected SGGS Shabads)",
+    authorPa: "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ (ਚੁਣੇ ਹੋਏ ਸ਼ਬਦ)",
+    sourceRef: "Sri Guru Granth Sahib Ji · Selected Raag Shabads (Ang 191–825)",
     sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਚੁਣੇ ਹੋਏ ਸ਼ਬਦ",
     historicalVariationsEn:
       "Anthology of Shabads compiled in devotional Gutka collections focusing on healing, surrender, and freedom from suffering through Naam Simran; arrangement differs subtly between Gutka printings.",

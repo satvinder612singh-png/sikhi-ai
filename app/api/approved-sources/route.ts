@@ -10,7 +10,7 @@ import {
   verifyFounderAdminHeader,
   type ApprovedSourceRecord,
 } from "@/lib/articles-store";
-import { getVerifiedSessionUser } from "@/lib/firebase/admin";
+import { getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import {
   getEpochValidatedPublicCache,
   invalidatePublicContentCache,
@@ -28,11 +28,17 @@ export async function GET() {
     sources: ApprovedSourceRecord[];
   }>("sources", "list");
   if (cached) {
-    return NextResponse.json(cached, {
-      headers: {
-        "Cache-Control": "no-store, max-age=0",
-      },
-    });
+    const safeSources = cached.sources.filter(
+      (s) => !isDisallowedInstitutionalDomain(s.domain)
+    );
+    return NextResponse.json(
+      { ...cached, count: safeSources.length, sources: safeSources },
+      {
+        headers: {
+          "Cache-Control": "no-store, max-age=0",
+        },
+      }
+    );
   }
 
   const { sources, backend } = await listApprovedSources();
@@ -51,12 +57,21 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
-  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
-    return NextResponse.json(
-      { ok: false, error: "Admin authentication required to manage Sikh sources." },
-      { status: 401 }
-    );
+  const isFounderHeader = verifyFounderAdminHeader(req);
+  if (!isFounderHeader) {
+    const auth = await getVerifiedUserWithRole(req, true);
+    if (!auth.user) {
+      return NextResponse.json(
+        { ok: false, error: "Verified sign-in required to manage Sikh scholarly sources." },
+        { status: 401 }
+      );
+    }
+    if (auth.isRestricted || (!auth.isAdmin && !auth.canReviewEditorial)) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Authorised editorial or admin access required." },
+        { status: 403 }
+      );
+    }
   }
 
   let body: Record<string, unknown>;
@@ -136,12 +151,21 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
-  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
-    return NextResponse.json(
-      { ok: false, error: "Admin authentication required." },
-      { status: 401 }
-    );
+  const isFounderHeader = verifyFounderAdminHeader(req);
+  if (!isFounderHeader) {
+    const auth = await getVerifiedUserWithRole(req, true);
+    if (!auth.user) {
+      return NextResponse.json(
+        { ok: false, error: "Verified sign-in required." },
+        { status: 401 }
+      );
+    }
+    if (auth.isRestricted || (!auth.isAdmin && !auth.canReviewEditorial)) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Authorised editorial or admin access required." },
+        { status: 403 }
+      );
+    }
   }
 
   const { searchParams } = new URL(req.url);

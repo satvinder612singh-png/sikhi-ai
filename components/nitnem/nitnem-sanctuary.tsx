@@ -212,11 +212,16 @@ function NitnemForAccount({
 
   useEffect(() => {
     if (!authReady || !user?.id) return;
+    const controller = new AbortController();
     let active = true;
     void (async () => {
       try {
         const headers = await getFreshAuthHeaders();
-        const res = await fetch("/api/workspace", { headers, cache: "no-store" });
+        const res = await fetch("/api/workspace", {
+          headers,
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!res.ok || !active) return;
         const data = await res.json();
         const wsPrefs = data?.workspace?.nitnem_prefs;
@@ -231,6 +236,7 @@ function NitnemForAccount({
     })();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [authReady, user?.id]);
 

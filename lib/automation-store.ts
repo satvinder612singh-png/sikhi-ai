@@ -541,7 +541,8 @@ export async function listPublishedAutomation(db: Firestore, now = new Date().to
   return snapshot.docs.flatMap(doc => {
     const item = doc.data() as DraftRecord;
     if (!item.verifiedAt || (item.state !== "approved" && !(scheduledPublishing && item.state === "scheduled")) ||
-        automationExpired(item, now)) return [];
+        automationExpired(item, now) ||
+        /(?:^|\.)sgpc\.(?:net|org)$/i.test(sourceHost(item.sourceUrl))) return [];
     return [{
       id: doc.id, kind: item.kind, title: item.title, summary: item.summary, attribution: item.attribution,
       sourceUrl: item.sourceUrl, sourcePublishedAt: item.sourcePublishedAt, copyright: item.copyright,
@@ -556,5 +557,8 @@ export async function filterPublishedFeedPermissions(db: Firestore, items: Await
   if (!ids.length) return items.filter(item => !item.publisherId && !item.permissionVersion);
   const snapshots = await db.getAll(...ids.map(id => document(db, "publishers", id)));
   const publishers = new Map(snapshots.map(snapshot => [snapshot.id, snapshot.data() as Publisher | undefined]));
-  return items.filter(item => hasCurrentPermission(item, publishers.get(item.publisherId || ""), now));
+  return items.filter(item =>
+    !/(?:^|\.)sgpc\.(?:net|org)$/i.test(sourceHost(item.sourceUrl)) &&
+    hasCurrentPermission(item, publishers.get(item.publisherId || ""), now)
+  );
 }

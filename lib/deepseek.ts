@@ -305,22 +305,26 @@ export function createDeepSeek(options: { apiKey: string }) {
   };
 }
 
-function buildLocalScholarlySynthesis(question: string, matchedSources: SourceItem[]): string {
-  const primary = matchedSources[0];
-  const secondary = matchedSources[1];
+function buildLocalScholarlySynthesis(
+  _question: string,
+  matchedSources: SourceItem[],
+  preferredApprovedSources?: PreferredApprovedSourceSummary[]
+): string {
+  const sections = matchedSources.slice(0, 3).map((src) => {
+    const tierLabel = `[${src.category}] ${src.title} (${src.reference})`;
+    return `${tierLabel}\n${src.detailedNotes[0] || src.excerpt}`;
+  });
 
-  const paragraphs = [...primary.detailedNotes];
-  if (secondary && paragraphs.length < 3) {
-    paragraphs.push(
-      "Furthermore, in " +
-        secondary.title +
-        " (" +
-        secondary.reference +
-        "), Sikh tradition emphasizes: " +
-        secondary.excerpt
+  if (preferredApprovedSources && preferredApprovedSources.length > 0) {
+    const repoNames = preferredApprovedSources
+      .slice(0, 4)
+      .map((s) => `${s.name} (${s.domain})`)
+      .join(", ");
+    sections.push(
+      `[Editor-Approved Independent Repositories]\nCross-reference primary texts and historical studies via: ${repoNames}.`
     );
   }
-  return paragraphs.join("\n\n");
+  return sections.join("\n\n");
 }
 
 export interface PreferredApprovedSourceSummary {
@@ -406,7 +410,11 @@ export async function generateAnswer(
 
   // Zero-downtime local fallback (never cached)
   if (!answerText) {
-    answerText = buildLocalScholarlySynthesis(question, matchedSources);
+    answerText = buildLocalScholarlySynthesis(
+      question,
+      matchedSources,
+      options.preferredApprovedSources
+    );
     usedModel = options.fallbackReason
       ? `sikhi-grounded-engine (${options.fallbackReason})`
       : "sikhi-grounded-engine (cloud busy fallback)";
