@@ -2217,7 +2217,7 @@ function SangatHubContent() {
         {/* Prominent Centered Sliding Bubble Switcher (SikhStacks ↔ Sangat Lounge ↔ SikhInterest ↔ Ask the Sangat) */}
         <div className="flex justify-center min-w-0 max-w-full">
           <div
-            role="tablist"
+            role="group"
             aria-label="Home feed view"
             style={{
               backgroundColor: "var(--bg-surface)",
@@ -2249,8 +2249,7 @@ function SangatHubContent() {
                 <button
                   key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
+                  aria-pressed={active}
                   onClick={() => {
                     React.startTransition(() => {
                       setHomeBubble(tab.id);

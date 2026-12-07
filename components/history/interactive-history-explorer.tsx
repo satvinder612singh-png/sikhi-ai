@@ -167,22 +167,21 @@ export function InteractiveHistoryExplorer() {
             }}
             className="rounded-2xl border p-4 sm:p-5 space-y-4"
           >
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter by historical period">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by historical period">
               {HISTORICAL_PERIODS.map((p) => {
                 const active = period === p.id;
                 return (
                   <button
                     key={p.id}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
+                    aria-pressed={active}
                     onClick={() => setPeriod(p.id)}
                     style={
                       active
                         ? {
-                            backgroundColor: "var(--accent-primary)",
-                            color: "var(--cta-text)",
-                            borderColor: "transparent",
+                            backgroundColor: "var(--bg-tertiary)",
+                            color: "var(--text-primary)",
+                            borderColor: "var(--accent-primary)",
                           }
                         : {
                             backgroundColor: "var(--bg-tertiary)",
@@ -192,7 +191,7 @@ export function InteractiveHistoryExplorer() {
                     }
                     className="rounded-xl border px-3.5 py-2 text-xs font-bold transition"
                   >
-                    {p.label} <span className="opacity-75 font-medium">({p.span})</span>
+                    {p.label} <span className="font-medium">({p.span})</span>
                   </button>
                 );
               })}
@@ -324,7 +323,7 @@ export function InteractiveHistoryExplorer() {
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {ev.disputedNote && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-500">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold" style={{ color: "var(--text-primary)" }}>
                               <AlertTriangle className="h-3 w-3" />
                               Debated Date / Account
                             </span>
@@ -416,7 +415,7 @@ export function InteractiveHistoryExplorer() {
 
               {selectedEvent.disputedNote && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs space-y-1">
-                  <div className="font-bold flex items-center gap-1.5 text-amber-500">
+                  <div className="font-bold flex items-center gap-1.5" style={{ color: "var(--text-primary)" }}>
                     <AlertTriangle className="h-3.5 w-3.5" />
                     Historiographical &amp; Dating Note
                   </div>

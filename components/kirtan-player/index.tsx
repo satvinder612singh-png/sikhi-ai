@@ -278,6 +278,7 @@ export function KirtanPlayerProvider({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const tracksRef = useRef<DriveKirtanTrack[]>([]);
+  const refreshControllerRef = useRef<AbortController | null>(null);
   const activeQueueRef = useRef<DriveKirtanTrack[] | null>(null);
   const activeTrackRef = useRef<DriveKirtanTrack | null>(null);
   const volumeRef = useRef(0.85);
@@ -320,12 +321,15 @@ export function KirtanPlayerProvider({
   }, [activeTrack]);
 
   const refreshTracks = useCallback(async (_force = false) => {
+    refreshControllerRef.current?.abort();
+    const controller = new AbortController();
+    refreshControllerRef.current = controller;
     setLoadingTracks(true);
     setTracksError(null);
     try {
       const [catalogRes, driveRes] = await Promise.allSettled([
-        fetch("/api/kirtan-tracks", { cache: "no-store" }),
-        fetch("/api/kirtan-list", { cache: "no-store" }),
+        fetch("/api/kirtan-tracks", { cache: "no-store", signal: controller.signal }),
+        fetch("/api/kirtan-list", { cache: "no-store", signal: controller.signal }),
       ]);
 
       const merged: DriveKirtanTrack[] = [];
@@ -356,6 +360,7 @@ export function KirtanPlayerProvider({
       }
 
       let driveMissing = false;
+      let driveOk = false;
       let driveMissingVars: string[] = [];
       let driveError: string | null = null;
 
@@ -381,6 +386,7 @@ export function KirtanPlayerProvider({
             ? data.missingVars
             : [];
         } else {
+          driveOk = true;
           const rawList = Array.isArray(data.tracks)
             ? data.tracks
             : Array.isArray(data.files)
@@ -394,11 +400,16 @@ export function KirtanPlayerProvider({
         driveError = "Network error while syncing Kirtan archive.";
       }
 
+      if (controller.signal.aborted) return;
       setTracks(merged);
       const active = activeTrackRef.current;
-      if (active && !merged.some(track => track.id === active.id)) {
+      const updated = active && merged.find(track => track.id === active.id);
+      const activeCatalogOk = active?.source === "google-drive" ? driveOk : catalogOk;
+      if (active && activeCatalogOk && (!updated || updated.streamUrl !== active.streamUrl)) {
         audioRef.current?.pause();
         audioRef.current?.removeAttribute("src");
+        audioRef.current?.load();
+        activeTrackRef.current = null;
         setActiveTrack(null);
         setIsPlaying(false);
       }
@@ -416,6 +427,7 @@ export function KirtanPlayerProvider({
         setTracksError(driveError);
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       const errMsg =
         err instanceof Error
           ? err.message
@@ -424,7 +436,10 @@ export function KirtanPlayerProvider({
       setMissingVars([]);
       setTracksError(errMsg);
     } finally {
-      setLoadingTracks(false);
+      if (refreshControllerRef.current === controller) {
+        refreshControllerRef.current = null;
+        setLoadingTracks(false);
+      }
     }
   }, []);
 
@@ -436,6 +451,7 @@ export function KirtanPlayerProvider({
       window.addEventListener("focus", onUpdated);
     }
     return () => {
+      refreshControllerRef.current?.abort();
       if (typeof window !== "undefined") {
         window.removeEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
         window.removeEventListener("focus", onUpdated);

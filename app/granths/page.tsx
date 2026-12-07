@@ -635,8 +635,12 @@ export default function GranthsAndKirtanPage() {
   // Live Ang-by-Ang Reader State (for SGGS Darpan & Puratan Manuscript)
   const [angInput, setAngInput] = useState("1");
   const [activeAng, setActiveAng] = useState(1);
+  const deepLinkConsumed = React.useRef(false);
+  const initialNativeAng = React.useRef<number | null>(null);
+  const angRequestId = React.useRef(0);
   const [angVerses, setAngVerses] = useState<LiveAngVerse[]>([]);
   const [loadingAng, setLoadingAng] = useState(false);
+  const [angFailed, setAngFailed] = useState(false);
   const [larivaarMode, setLarivaarMode] = useState(false);
 
   const { user } = useAuth();
@@ -1101,26 +1105,28 @@ export default function GranthsAndKirtanPage() {
   };
 
   const fetchLiveAng = useCallback(async (angNumber: number) => {
-    const clamped = Math.max(1, Math.min(1430, angNumber));
+    const clamped = Math.max(1, Math.min(1430, Math.trunc(angNumber)));
+    const requestId = ++angRequestId.current;
     setActiveAng(clamped);
     setAngInput(String(clamped));
+    setAngVerses([]);
+    setAngFailed(false);
     setLoadingAng(true);
     try {
       const res = await fetch(`/api/banidb?ang=${clamped}`);
       const data = await res.json();
-      if (data?.ok && Array.isArray(data.verses)) {
-        setAngVerses(data.verses);
-      }
+      if (!res.ok || !data?.ok || !Array.isArray(data.verses) || !data.verses.length) throw new Error("Ang unavailable");
+      if (requestId === angRequestId.current) setAngVerses(data.verses);
     } catch {
-      // Keep existing verses if offline
+      if (requestId === angRequestId.current) setAngFailed(true);
     } finally {
-      setLoadingAng(false);
+      if (requestId === angRequestId.current) setLoadingAng(false);
     }
   }, []);
 
   useEffect(() => {
     if (selectedGranth?.supportsLiveAngReader) {
-      void fetchLiveAng(selectedGranth.defaultAng || 1);
+      void fetchLiveAng(initialNativeAng.current ?? selectedGranth.defaultAng ?? 1);
       if (selectedGranth.id === "puratan-sggs-manuscript") {
         setLarivaarMode(true);
       } else {
@@ -1254,11 +1260,27 @@ export default function GranthsAndKirtanPage() {
     granth: GranthVolume,
     initialMode: "bookreader" | "native"
   ) => {
+    initialNativeAng.current = null;
     setSelectedGranth(granth);
     setSelectedEditionIdx(0);
     setSelectedChapterIdx(0);
     setModalMode(initialMode);
   };
+
+  useEffect(() => {
+    if (deepLinkConsumed.current) return;
+    const suppliedAng = new URLSearchParams(window.location.search).get("ang");
+    if (!suppliedAng || !/^\d{1,4}$/.test(suppliedAng)) return;
+    const ang = Number(suppliedAng);
+    if (ang < 1 || ang > 1430) return;
+    const darpan = filteredGranths.find(granth => granth.id === "sggs-darpan");
+    if (!darpan) return;
+    deepLinkConsumed.current = true;
+    initialNativeAng.current = ang;
+    setActiveTab("granths");
+    setModalMode("native");
+    setSelectedGranth(darpan);
+  }, [filteredGranths]);
 
   return (
     <div
@@ -2495,6 +2517,13 @@ export default function GranthsAndKirtanPage() {
                       {loadingAng ? (
                         <div className="py-12 text-center text-sm text-[#4A554E]">
                           Loading Ang {activeAng} and Prof. Sahib Singh Darpan Teeka...
+                        </div>
+                      ) : angFailed ? (
+                        <div className="space-y-2 py-8 text-center" role="status">
+                          <p>Ang {activeAng} could not be loaded.</p>
+                          <button type="button" className="rounded-xl border px-3 py-2" onClick={() => void fetchLiveAng(activeAng)}>
+                            Retry Ang {activeAng}
+                          </button>
                         </div>
                       ) : (
                         <>

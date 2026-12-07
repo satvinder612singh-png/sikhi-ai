@@ -281,14 +281,12 @@ function ArticleReader() {
                     </>
                   )}
                 </button>
-                <button
+                {article.status === "published" && article.summary_short?.trim() && <button
                   type="button"
                   onClick={() =>
                     setQuoteModal({
                       title: article.title,
-                      quoteText:
-                        article.summary_short ||
-                        article.content_markdown.slice(0, 240),
+                      quoteText: article.summary_short,
                       citation: `${article.author_name} • ${article.source_name || "Learn Sikhi"} (${formatLongDate(article.created_at) || "Archive"})`,
                       sourceUrl:
                         typeof window !== "undefined" ? window.location.href : "",
@@ -302,7 +300,7 @@ function ArticleReader() {
                 >
                   <Share2 className="h-3.5 w-3.5 text-[#C59B27]" />
                   Quote Card
-                </button>
+                </button>}
                 {canEditArticle && (
                   <Link
                     href={`/studio?edit=${encodeURIComponent(article.slug)}`}
