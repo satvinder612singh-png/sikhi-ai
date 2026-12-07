@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -29,7 +30,13 @@ import {
   type QuoteCardPayload,
 } from "@/components/shared/quote-card-modal";
 
+const HeritageAtlasMap = dynamic(
+  () => import("./heritage-atlas-map").then((m) => m.HeritageAtlasMap),
+  { ssr: false }
+);
+
 export function InteractiveHistoryExplorer() {
+  const [viewMode, setViewMode] = useState<"timeline" | "atlas">("timeline");
   const [period, setPeriod] = useState<HistoricalPeriodId>("all");
   const [personFilter, setPersonFilter] = useState<string>("All");
   const [regionFilter, setRegionFilter] = useState<string>("All");
@@ -132,6 +139,50 @@ export function InteractiveHistoryExplorer() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
+              <div
+                role="group"
+                aria-label="History view mode"
+                style={{ borderColor: "var(--border-subtle)" }}
+                className="inline-flex rounded-xl border p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode("timeline")}
+                  aria-pressed={viewMode === "timeline"}
+                  style={{
+                    backgroundColor:
+                      viewMode === "timeline"
+                        ? "var(--accent-primary)"
+                        : "transparent",
+                    color:
+                      viewMode === "timeline"
+                        ? "var(--cta-text)"
+                        : "var(--text-primary)",
+                  }}
+                  className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-bold"
+                >
+                  Chronological Timeline
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("atlas")}
+                  aria-pressed={viewMode === "atlas"}
+                  style={{
+                    backgroundColor:
+                      viewMode === "atlas"
+                        ? "var(--accent-primary)"
+                        : "transparent",
+                    color:
+                      viewMode === "atlas"
+                        ? "var(--cta-text)"
+                        : "var(--text-primary)",
+                  }}
+                  className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Heritage Atlas
+                </button>
+              </div>
               <Link
                 href="/exhibitions"
                 style={{
@@ -158,6 +209,21 @@ export function InteractiveHistoryExplorer() {
           </div>
         </CmsSection>
 
+        {viewMode === "atlas" ? (
+          <CmsSection sectionKey="history.atlas" label="Interactive Sikh Heritage Atlas" defaultOrder={1}>
+            <HeritageAtlasMap
+              onSelectTimelineEvent={(evId) => {
+                const match = SIKH_HISTORY_TIMELINE.find((e) => e.id === evId);
+                if (match) {
+                  setSelectedEvent(match);
+                  setPeriod("all");
+                }
+                setViewMode("timeline");
+              }}
+            />
+          </CmsSection>
+        ) : (
+          <>
         {/* Period & Filters Bar */}
         <CmsSection sectionKey="history.filters" label="History Timeline Filters" defaultOrder={1}>
           <div
@@ -505,6 +571,8 @@ export function InteractiveHistoryExplorer() {
             </div>
           </aside>
         </div>
+          </>
+        )}
       </main>
 
       <Footer />

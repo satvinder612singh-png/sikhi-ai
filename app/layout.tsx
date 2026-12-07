@@ -10,6 +10,7 @@ import { KirtanPlayerProvider } from "@/components/kirtan-player";
 import { PageTransitionShell } from "@/components/page-transition-shell";
 import { SangatSocialProvider } from "@/components/social/sangat-social-provider";
 import { DeferredShellWidgets } from "@/components/deferred-shell-widgets";
+import { LocaleProvider } from "@/components/locale-provider";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
 
@@ -101,6 +102,12 @@ const THEME_INIT_SCRIPT = `
     if (userGurmukhiScale) root.setAttribute("data-gurmukhi-scale", userGurmukhiScale);
     var userReducedMotion = window.localStorage.getItem("learn_sikhi_reduced_motion_v1");
     if (userReducedMotion === "true") root.setAttribute("data-reduced-motion", "true");
+    var userLocale = window.localStorage.getItem("learn_sikhi_locale_v1");
+    if (userLocale === "pa" || userLocale === "en") {
+      root.setAttribute("lang", userLocale);
+      root.setAttribute("dir", "ltr");
+      root.setAttribute("data-locale", userLocale);
+    }
   } catch (e) {}
 })();
 `;
@@ -134,6 +141,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <AuthProvider initialUser={null} configured={isFirebaseConfigured}>
+          <LocaleProvider>
           <SangatSocialProvider>
             <VisualCmsProvider>
             <SiteAppearanceProvider />
@@ -149,6 +157,7 @@ export default function RootLayout({
             </KirtanAudioProvider>
             </VisualCmsProvider>
           </SangatSocialProvider>
+          </LocaleProvider>
         </AuthProvider>
       </body>
     </html>

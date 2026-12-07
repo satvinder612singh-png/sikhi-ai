@@ -51,6 +51,7 @@ export async function GET() {
       flyersSnap,
       librarySnap,
       researchersSnap,
+      circlesSnap,
     ] = await Promise.all([
       db.collection("articles").where("status", "==", "published").limit(35).get(),
       db.collection("research_collections").where("visibility", "==", "public").limit(35).get(),
@@ -59,6 +60,7 @@ export async function GET() {
       db.collection("samagam_flyers").limit(30).get(),
       db.collection("puratan_library").where("status", "==", "approved").limit(30).get(),
       db.collection("profiles").where("role", "in", ["scholar", "founder"]).limit(30).get(),
+      db.collection("study_circles").where("visibility", "==", "public").limit(25).get(),
     ]);
 
     const items: UniversalSearchItem[] = [];
@@ -181,6 +183,22 @@ export async function GET() {
         sourceType: "editorial",
         keywords: `${String(d.research_interests || "")} ${String(d.languages_scripts || "")} ${String(d.orcid_id || "")}`,
         badge: role === "founder" ? "Founder" : "Verified Scholar",
+      });
+    }
+
+    for (const doc of circlesSnap.docs) {
+      const d = doc.data() as Record<string, unknown>;
+      if (d.visibility !== "public") continue;
+      items.push({
+        id: `pub-circle-${doc.id}`,
+        category: "pages",
+        title: String(d.title || "Sangat Study Circle"),
+        author: String(d.host_name || "Sangat Host"),
+        subtitle: `Public Study Circle · ${String(d.category || "study").replace(/_/g, " ")} — ${String(d.description || "").slice(0, 100)}`,
+        href: `/circles?id=${encodeURIComponent(doc.id)}`,
+        sourceType: "community",
+        keywords: `${String(d.category || "")} study circle ${Array.isArray(d.tags) ? d.tags.map(String).join(" ") : ""}`,
+        badge: "Study Circle",
       });
     }
 

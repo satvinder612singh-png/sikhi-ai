@@ -458,10 +458,12 @@ export function VisualCmsStudio() {
                       <>
                         <div className="space-y-1">
                           <label className="font-semibold opacity-80">
-                            {selectedMeta?.allowsImage ? "Alt Text / Caption" : "Text Content"}
+                            {selectedMeta?.allowsImage
+                              ? "Alt Text / Caption (English)"
+                              : "English Text Content"}
                           </label>
                           <textarea
-                            rows={selectedMeta?.allowsImage ? 2 : 4}
+                            rows={selectedMeta?.allowsImage ? 2 : 3}
                             value={
                               selectedSlot?.text ??
                               selectedMeta?.defaultText ??
@@ -477,6 +479,33 @@ export function VisualCmsStudio() {
                             className="w-full rounded-xl border px-3 py-2 text-xs leading-relaxed"
                           />
                         </div>
+
+                        {!selectedMeta?.allowsImage && (
+                          <div className="space-y-1">
+                            <label className="font-semibold opacity-80 flex items-center justify-between gap-2">
+                              <span>Punjabi (Gurmukhi) Copy</span>
+                              <span className="text-[10px] opacity-70">lang=&quot;pa&quot;</span>
+                            </label>
+                            <textarea
+                              lang="pa"
+                              rows={3}
+                              placeholder="ਪੰਜਾਬੀ ਅਨੁਵਾਦ (Optional human-reviewed copy)…"
+                              value={
+                                selectedSlot?.textPa ??
+                                selectedMeta?.defaultTextPa ??
+                                ""
+                              }
+                              onChange={(e) =>
+                                updateSlot(selectedSlotKey, { textPa: e.target.value })
+                              }
+                              style={{
+                                backgroundColor: "var(--bg-surface)",
+                                borderColor: "var(--border-subtle)",
+                              }}
+                              className="w-full rounded-xl border px-3 py-2 text-xs leading-relaxed font-gurmukhi"
+                            />
+                          </div>
+                        )}
 
                         {(selectedMeta?.allowsImage || selectedSlot?.imageUrl) && (
                           <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-2.5">

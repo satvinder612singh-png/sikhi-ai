@@ -29,6 +29,7 @@ import {
   CmsText,
 } from "@/components/cms/editable-text";
 import { useAuth } from "@/components/auth-provider";
+import { useLocale } from "@/components/locale-provider";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import { useKirtanPlayerOptional } from "@/components/kirtan-player";
 import {
@@ -98,6 +99,7 @@ function SanctuaryForAccount() {
   const { user, authReady } = useAuth();
   const storageScope = user?.id || "guest";
   const prefsKey = HOME_PREFS_STORAGE_KEY + storageScope;
+  const { t } = useLocale();
   const drivePlayer = useKirtanPlayerOptional();
 
   const [dailyGurbani, setDailyGurbani] = useState<DailyGurbaniEntry>(
@@ -370,6 +372,7 @@ function SanctuaryForAccount() {
                   label="Welcome Eyebrow"
                   as="span"
                   defaultText="Welcome to Learn Sikhi · Open Access Learning"
+                  defaultTextPa={t("home.welcome_eyebrow")}
                 />
               </div>
               <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight">
@@ -378,6 +381,7 @@ function SanctuaryForAccount() {
                   label="Welcome Path Heading"
                   as="span"
                   defaultText="Begin your Sikhi study at your own pace"
+                  defaultTextPa={t("home.welcome_heading")}
                 />
               </h2>
             </div>
@@ -399,7 +403,7 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:border-[#C59B27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-              <span>Personalise Home</span>
+              <span>{t("home.personalise")}</span>
             </button>
           </div>
 
@@ -413,10 +417,10 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold shadow-sm hover:brightness-105 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
             >
               <GraduationCap className="h-4 w-4 shrink-0" />
-              <span>New to Sikhi? Start Learning Path</span>
+              <span>{t("home.cta_learning_path")}</span>
             </Link>
             <Link
-              href="/granths"
+              href="/nitnem"
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
@@ -424,7 +428,7 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
             >
               <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span>Scriptures &amp; Raag Kirtan</span>
+              <span>{t("home.cta_nitnem")}</span>
             </Link>
             <Link
               href="/gurmukhi"
@@ -435,7 +439,29 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
             >
               <Sparkles className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span>Gurmukhi Academy</span>
+              <span>{t("home.cta_gurmukhi")}</span>
+            </Link>
+            <Link
+              href="/dictionary"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+            >
+              <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span>{t("home.cta_dictionary")}</span>
+            </Link>
+            <Link
+              href="/circles"
+              style={{
+                backgroundColor: "var(--bg-tertiary)",
+                borderColor: "var(--border-subtle)",
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+            >
+              <Compass className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <span>{t("home.cta_circles")}</span>
             </Link>
             <Link
               href="/history"
@@ -446,7 +472,7 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
             >
               <Landmark className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span>History Timeline</span>
+              <span>{t("home.cta_history")}</span>
             </Link>
             <Link
               href="/exhibitions"
@@ -457,7 +483,7 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
             >
               <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
-              <span>Exhibitions</span>
+              <span>{t("home.cta_exhibitions")}</span>
             </Link>
           </div>
         </div>
@@ -618,7 +644,7 @@ function SanctuaryForAccount() {
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#C59B27] shrink-0">
                 <History className="h-3.5 w-3.5" />
-                Continue Study:
+                {t("home.continue_study")}
               </span>
               {gurmukhiPractisedCount > 0 && (
                 <Link
@@ -708,7 +734,7 @@ function SanctuaryForAccount() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
                         <Sparkles className="h-3.5 w-3.5" />
-                        Today&apos;s Gurbani
+                        {t("home.today_gurbani")}
                       </span>
                       <span
                         style={{
@@ -777,7 +803,7 @@ function SanctuaryForAccount() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
                         <Music className="h-3.5 w-3.5" />
-                        Kirtan of the Day
+                        {t("home.kirtan_day")}
                       </span>
                       {kirtanOfDay?.peharLabel && (
                         <span
@@ -877,7 +903,7 @@ function SanctuaryForAccount() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
                         <Landmark className="h-3.5 w-3.5" />
-                        In Sikh History
+                        {t("home.sikh_history")}
                       </span>
                       <span
                         style={{
@@ -942,7 +968,7 @@ function SanctuaryForAccount() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
                       <Compass className="h-3.5 w-3.5" />
-                      Recommended For Your Selected Interests
+                      {t("home.interests_heading")}
                     </span>
                     <button
                       type="button"

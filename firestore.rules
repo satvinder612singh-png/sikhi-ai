@@ -1009,6 +1009,12 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 13. Study Circle documents contain private rosters and pending applications.
+    //     The API projects permitted fields and audits moderator access.
+    match /study_circles/{circleId} {
+      allow read, write: if false;
+    }
+
     // Default deny: all other collections (articles, revisions, scholar_reviews,
     // sikhinterest_posts, comments, comment_votes, sangat_questions, answers,
     // qna_votes, qna_bookmarks, puratan_library, hidden_vichaars, reshares,

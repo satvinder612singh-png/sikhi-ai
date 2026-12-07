@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { useAuth } from "@/components/auth-provider";
+import { useLocale } from "@/components/locale-provider";
 import {
   SEARCH_CATEGORY_LABELS,
   SEARCH_SUGGESTIONS,
@@ -103,6 +104,7 @@ export function CommandPalette({
 }) {
   const router = useRouter();
   const { user } = useAuth();
+  const { locale, t } = useLocale();
   const prefersReducedMotion = useReducedMotion();
 
   const [queryText, setQueryText] = useState("");
@@ -406,7 +408,7 @@ export function CommandPalette({
                   type="text"
                   value={queryText}
                   onChange={(e) => setQueryText(e.target.value)}
-                  placeholder="Search Ang 1–1430, Gurmukhi (ੴ), history, manuscripts, Kirtan, Q&A, researchers…"
+                  placeholder={t("search.placeholder")}
                   style={{ color: "var(--theme-text-primary)" }}
                   className="w-full min-w-0 bg-transparent text-sm sm:text-base focus:outline-none border-0"
                 />
@@ -442,6 +444,23 @@ export function CommandPalette({
                   ][]
                 ).map(([id, label]) => {
                   const active = activeTab === id;
+                  const localizedTabMap: Record<string, string> = {
+                    all: t("search.all"),
+                    gurbani: t("search.gurbani"),
+                    foundations: t("search.foundations"),
+                    history: t("search.history"),
+                    granths: t("search.granths"),
+                    publications: t("search.publications"),
+                    collections: t("search.collections"),
+                    kirtan: t("search.kirtan"),
+                    qna: t("search.qna"),
+                    news: t("nav.news"),
+                    research: t("nav.research_studio"),
+                    researchers: "ਖੋਜਕਰਤਾ",
+                    pages: t("search.pages"),
+                  };
+                  const localizedTabLabel =
+                    locale === "pa" ? localizedTabMap[id] || label : label;
                   return (
                     <button
                       key={id}
@@ -462,7 +481,7 @@ export function CommandPalette({
                       }
                       className="shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold transition-colors hover:text-[var(--theme-text-primary)]"
                     >
-                      {label}
+                      {localizedTabLabel}
                     </button>
                   );
                 })}
@@ -486,7 +505,7 @@ export function CommandPalette({
                           : "opacity-70 hover:opacity-100"
                       }`}
                     >
-                      {st === "all" ? "All Sources" : `${st}`}
+                      {st === "all" ? t("search.filter_source_all") : `${st}`}
                     </button>
                   ))}
                 </div>

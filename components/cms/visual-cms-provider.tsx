@@ -46,6 +46,7 @@ export interface CmsSlotMeta {
   slotKey: string;
   label: string;
   defaultText: string;
+  defaultTextPa?: string;
   lockedCanonical?: boolean;
   allowsHref?: boolean;
   allowsImage?: boolean;
@@ -379,6 +380,7 @@ export function VisualCmsProvider({
       existing &&
       existing.label === meta.label &&
       existing.defaultText === meta.defaultText &&
+      existing.defaultTextPa === meta.defaultTextPa &&
       Boolean(existing.lockedCanonical) === Boolean(meta.lockedCanonical) &&
       Boolean(existing.allowsImage) === Boolean(meta.allowsImage) &&
       Boolean(existing.allowsHref) === Boolean(meta.allowsHref)
