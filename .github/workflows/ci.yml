@@ -37,6 +37,9 @@ jobs:
       - name: Production build
         run: npm run build
 
+      - name: Verify deployed OCR artifact
+        run: node scripts/verify-ocr-deployment.cjs
+
       - name: Static security regression audit
         run: |
           if grep -rnE "verified_founder_1313|Sikhstudent@13|learnsikhi-dev-admin-secret-change-me" app/ components/ lib/; then

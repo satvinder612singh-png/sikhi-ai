@@ -222,7 +222,23 @@ async function run() {
       assert.match(await page.locator("#gurmukhi-transcription-editor").inputValue(), /[\u0a00-\u0a7f]/);
       assert.ok(ocrRequests.every(url => url.startsWith(base + "/ocr/v1/")));
       assert.ok(ocrRequests.some(url => url.endsWith("/tesseract.min.js")));
+      const blockLoader = route => route.fulfill({ status: 404, body: "Missing OCR fixture" });
+      await ctx.route("**/ocr/v1/tesseract.min.js", blockLoader);
+      await go("/digitisation");
+      await page.locator("input[type=file]").first().setInputFiles({ name: "offline-ocr-fixture.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+      await page.getByText("Loaded image strictly in browser memory", { exact: false }).waitFor();
+      await page.getByRole("button", { name: "Configure Optional OCR" }).click();
+      await page.getByRole("checkbox", { name: /I consent to download/ }).check();
+      await page.getByRole("button", { name: "Load & Run Optional Client-Side OCR" }).click();
+      await page.getByText(/Manual transcription remains fully available/).waitFor();
+      const manual = page.locator("#gurmukhi-transcription-editor");
+      await manual.fill("ਹੱਥੀਂ ਲਿਖਤ");
+      assert.equal(await manual.inputValue(), "ਹੱਥੀਂ ਲਿਖਤ");
+      await ctx.unroute("**/ocr/v1/tesseract.min.js", blockLoader);
+      await page.getByRole("button", { name: "Load & Run Optional Client-Side OCR" }).click();
+      await page.getByText("Unverified OCR output inserted into draft", { exact: false }).waitFor({ timeout: 45000 });
       assert.ok(!consoleErrors.some(message => /hydrat|#418/i.test(message)), JSON.stringify(consoleErrors));
+      console.log("Forced OCR loader 404 preserved manual editing and supported a successful retry.");
       console.log("Punjabi OCR stayed lazy and browser-local, produced unverified Gurmukhi:", JSON.stringify({ files: ocrRequests.map(url => url.split("/").at(-1)), consoleErrors }));
     });
   } finally {
