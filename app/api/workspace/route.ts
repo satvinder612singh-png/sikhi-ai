@@ -18,9 +18,11 @@ import {
   sanitizeHomeWidgetOrder,
   sanitizeKirtanPlaylists,
   sanitizeLearningProgress,
+  sanitizeNitnemPrefs,
   sanitizePersonalNotes,
   sanitizeReadingHistory,
   sanitizeSavedItems,
+  sanitizeSavedVocabulary,
   sanitizeWidgetOrder,
   type UserWorkspaceRecord,
 } from "@/lib/user-workspace";
@@ -219,6 +221,14 @@ export async function PATCH(req: NextRequest) {
           : current.learning_progress,
       dashboard_layout: nextLayout,
       privacy: nextPrivacy,
+      nitnem_prefs:
+        body.nitnem_prefs !== undefined
+          ? sanitizeNitnemPrefs(body.nitnem_prefs, current.nitnem_prefs)
+          : current.nitnem_prefs,
+      saved_vocabulary:
+        body.saved_vocabulary !== undefined
+          ? sanitizeSavedVocabulary(body.saved_vocabulary)
+          : current.saved_vocabulary,
       updated_at: new Date().toISOString(),
     };
 
