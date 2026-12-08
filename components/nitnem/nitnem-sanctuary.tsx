@@ -19,8 +19,6 @@ import {
   Pause,
   Play,
   Plus,
-  RefreshCw,
-  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { Header } from "@/components/header";
@@ -44,44 +42,11 @@ import {
   type NitnemReadingControls,
   type WorkspaceNitnemPrefs,
 } from "@/lib/user-workspace";
+import type { NitnemScriptureEdition } from "@/lib/nitnem-scripture/types";
 import { WordExplorerDrawer } from "@/components/dictionary/word-explorer-drawer";
 
 const NITNEM_STORAGE_KEY = "learnsikhi_nitnem_guest_v3";
 const PREVIOUS_GUEST_STORAGE_KEY = "learnsikhi_nitnem_guest_v2";
-
-interface NormalizedVerse {
-  verseId: number;
-  shabadId: number;
-  pageNo: number;
-  writer: string;
-  raag: string;
-  gurmukhiUnicode: string;
-  larivaarUnicode: string;
-  transliteration: string;
-  punjabiViakhia: string;
-  englishTranslation: string;
-}
-
-interface BaniSectionPage {
-  sectionIndex: number;
-  title: string;
-  gurmukhiTitle: string;
-  verses: NormalizedVerse[];
-}
-
-interface BaniPayloadResponse {
-  ok: boolean;
-  source?: string;
-  baniInfo?: {
-    baniId: number;
-    nameGurmukhi: string;
-    nameEnglish: string;
-    writer: string;
-    raag: string;
-  };
-  sections?: BaniSectionPage[];
-  totalVerses?: number;
-}
 
 const DEFAULT_READING_CONTROLS: NitnemReadingControls = {
   script_mode: "pad_chhed",
@@ -115,23 +80,23 @@ function readLocalNitnemPrefs(): WorkspaceNitnemPrefs {
 }
 
 export function NitnemSanctuary({
-  inlineGurbaniPermitted = false,
+  scripture,
 }: {
-  inlineGurbaniPermitted?: boolean;
+  scripture: readonly NitnemScriptureEdition[];
 }) {
   const { user, authReady } = useAuth();
   return (
     <NitnemForAccount
       key={JSON.stringify([authReady, user?.id])}
-      inlineGurbaniPermitted={inlineGurbaniPermitted}
+      scripture={scripture}
     />
   );
 }
 
 function NitnemForAccount({
-  inlineGurbaniPermitted,
+  scripture,
 }: {
-  inlineGurbaniPermitted: boolean;
+  scripture: readonly NitnemScriptureEdition[];
 }) {
   const { user, authReady } = useAuth();
   const { locale, t } = useLocale();
@@ -140,11 +105,6 @@ function NitnemForAccount({
   const [activeSlot, setActiveSlot] = useState<NitnemTimeSlot>("morning");
   const [selectedBaniId, setSelectedBaniId] = useState<number>(2);
   const [sectionIdx, setSectionIdx] = useState<number>(1);
-  const [baniData, setBaniData] = useState<BaniPayloadResponse | null>(null);
-  const [loadingBani, setLoadingBani] = useState<boolean>(inlineGurbaniPermitted);
-  const [baniNotice, setBaniNotice] = useState<string | null>(null);
-  const [fetchNonce, setFetchNonce] = useState<number>(0);
-
   // Reading comfort controls (initialized deterministically, persisted in prefs)
   const [controls, setControls] = useState<NitnemReadingControls>(
     DEFAULT_READING_CONTROLS
@@ -250,52 +210,6 @@ function NitnemForAccount({
     };
   }, [authReady, user?.id]);
 
-  // Fetch Bani verses ONLY when inline redistribution permission is explicitly enabled
-  useEffect(() => {
-    if (!inlineGurbaniPermitted) {
-      setLoadingBani(false);
-      setBaniData(null);
-      setBaniNotice(null);
-      return;
-    }
-
-    const controller = new AbortController();
-    let active = true;
-    setLoadingBani(true);
-    setBaniData(null);
-    setBaniNotice(null);
-
-    void (async () => {
-      try {
-        const res = await fetch(`/api/banidb?baniId=${selectedBaniId}`, {
-          signal: controller.signal,
-        });
-        const data = (await res.json()) as BaniPayloadResponse;
-        if (!active) return;
-        if (
-          !res.ok ||
-          data.source !== "banidb-live" ||
-          data.baniInfo?.baniId !== selectedBaniId ||
-          !data.totalVerses
-        ) {
-          setBaniNotice(t("status.load_error"));
-          return;
-        }
-        setBaniData(data);
-      } catch (err) {
-        if (!active || (err instanceof Error && err.name === "AbortError")) return;
-        setBaniNotice(t("status.load_error"));
-      } finally {
-        if (active) setLoadingBani(false);
-      }
-    })();
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [inlineGurbaniPermitted, selectedBaniId, fetchNonce, t]);
-
   // Escape exits distraction-free fullscreen cleanly
   useEffect(() => {
     if (!fullscreenMode) return;
@@ -313,11 +227,8 @@ function NitnemForAccount({
     NITNEM_STUDY_MODES.find((m) => m.id === prefs.tradition) ||
     NITNEM_STUDY_MODES[0];
 
-  const rawSections = useMemo(
-    () =>
-      baniData?.baniInfo?.baniId === selectedBaniId ? baniData.sections || [] : [],
-    [baniData, selectedBaniId]
-  );
+  const edition = scripture.find((item) => item.baniId === selectedBaniId);
+  const rawSections = edition?.sections ?? [];
 
   const safeSectionIdx = Math.max(
     1,
@@ -373,6 +284,8 @@ function NitnemForAccount({
 
   const selectBani = (entry: NitnemBaniEntry, targetSection = 1, keepSlot = false) => {
     setSelectedBaniId(entry.baniId);
+    setFullscreenMode(false);
+    setInspectedWord(null);
     if (!keepSlot) setActiveSlot(entry.slot);
     setSectionIdx(targetSection);
     recordBaniVisit(entry.baniId, targetSection, entry.titleEn);
@@ -526,7 +439,7 @@ function NitnemForAccount({
             </p>
             <h2 className="font-serif text-xl sm:text-2xl font-bold flex flex-wrap items-center gap-2">
               <span lang="pa" className="font-gurmukhi">
-                {baniData?.baniInfo?.nameGurmukhi || activeBaniMeta.titlePa}
+                {activeBaniMeta.titlePa}
               </span>
               <span className="opacity-75 text-base sm:text-lg">
                 · {activeBaniMeta.titleEn}
@@ -541,36 +454,37 @@ function NitnemForAccount({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Script Toggle: Pad Chhed / Larivaar */}
-            <div
-              role="group"
-              aria-label="Script format"
-              style={{ borderColor: "var(--border-subtle)" }}
-              className="inline-flex rounded-xl border p-0.5"
-            >
-              {(["pad_chhed", "larivaar"] as const).map((mode) => {
-                const active = controls.script_mode === mode;
-                return (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => updateControls({ script_mode: mode })}
-                    aria-pressed={active}
-                    style={{
-                      backgroundColor: active
-                        ? "var(--accent-primary)"
-                        : "transparent",
-                      color: active ? "var(--cta-text)" : "var(--text-primary)",
-                    }}
-                    className="min-h-[38px] rounded-lg px-3 py-1 text-xs font-bold"
-                  >
-                    {mode === "pad_chhed"
-                      ? t("nitnem.pad_chhed")
-                      : t("nitnem.larivaar")}
-                  </button>
-                );
-              })}
-            </div>
+            {edition && (
+              <div
+                role="group"
+                aria-label="Script format"
+                style={{ borderColor: "var(--border-subtle)" }}
+                className="inline-flex rounded-xl border p-0.5"
+              >
+                {(["pad_chhed", "larivaar"] as const).map((mode) => {
+                  const active = controls.script_mode === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => updateControls({ script_mode: mode })}
+                      aria-pressed={active}
+                      style={{
+                        backgroundColor: active
+                          ? "var(--accent-primary)"
+                          : "transparent",
+                        color: active ? "var(--cta-text)" : "var(--text-primary)",
+                      }}
+                      className="min-h-[38px] rounded-lg px-3 py-1 text-xs font-bold"
+                    >
+                      {mode === "pad_chhed"
+                        ? t("nitnem.pad_chhed")
+                        : t("nitnem.larivaar")}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {primaryAudioTrack && drivePlayer ? (
               <button
@@ -611,163 +525,123 @@ function NitnemForAccount({
               </Link>
             )}
 
-            <button
-              type="button"
-              onClick={() => setFullscreenMode((v) => !v)}
-              style={{
-                backgroundColor: fullscreenMode
-                  ? "var(--accent-primary)"
-                  : "var(--bg-tertiary)",
-                color: fullscreenMode ? "var(--cta-text)" : "var(--text-primary)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27]"
-            >
-              {fullscreenMode ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5" /> {t("nitnem.exit_fullscreen")}
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" /> {t("nitnem.fullscreen")}
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Reading Comfort Bar: Persisted across reloads/Workspace */}
-        <div
-          style={{
-            backgroundColor: "var(--bg-tertiary)",
-            borderColor: "var(--border-subtle)",
-          }}
-          className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold opacity-75">
-              {locale === "pa" ? "ਅੱਖਰ:" : "Size:"}
-            </span>
-            {(["sm", "md", "lg", "xl"] as const).map((sz) => (
+            {edition && (
               <button
-                key={sz}
                 type="button"
-                onClick={() => updateControls({ font_size: sz })}
-                aria-pressed={controls.font_size === sz}
+                onClick={() => setFullscreenMode((v) => !v)}
                 style={{
-                  backgroundColor:
-                    controls.font_size === sz
-                      ? "var(--accent-primary)"
-                      : "var(--bg-surface)",
-                  color:
-                    controls.font_size === sz
-                      ? "var(--cta-text)"
-                      : "var(--text-primary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="min-h-[34px] rounded-lg border px-2.5 py-1 uppercase font-bold"
-              >
-                {sz}
-              </button>
-            ))}
-
-            <span className="font-semibold opacity-75 ml-1">
-              {locale === "pa" ? "ਵਿੱਥ:" : "Spacing:"}
-            </span>
-            {(["normal", "relaxed", "spacious"] as const).map((sp) => (
-              <button
-                key={sp}
-                type="button"
-                onClick={() => updateControls({ line_spacing: sp })}
-                aria-pressed={controls.line_spacing === sp}
-                style={{
-                  backgroundColor:
-                    controls.line_spacing === sp
-                      ? "var(--accent-primary)"
-                      : "var(--bg-surface)",
-                  color:
-                    controls.line_spacing === sp
-                      ? "var(--cta-text)"
-                      : "var(--text-primary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="min-h-[34px] rounded-lg border px-2.5 py-1 capitalize font-semibold"
-              >
-                {sp}
-              </button>
-            ))}
-
-            <span className="font-semibold opacity-75 ml-1">
-              {locale === "pa" ? "ਚੌੜਾਈ:" : "Width:"}
-            </span>
-            {(["narrow", "comfortable", "wide"] as const).map((w) => (
-              <button
-                key={w}
-                type="button"
-                onClick={() => updateControls({ reading_width: w })}
-                aria-pressed={controls.reading_width === w}
-                style={{
-                  backgroundColor:
-                    controls.reading_width === w
-                      ? "var(--accent-primary)"
-                      : "var(--bg-surface)",
-                  color:
-                    controls.reading_width === w
-                      ? "var(--cta-text)"
-                      : "var(--text-primary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="min-h-[34px] rounded-lg border px-2.5 py-1 capitalize font-semibold"
-              >
-                {w}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {[
-              {
-                label: t("nitnem.transliteration"),
-                active: controls.show_transliteration,
-                toggle: () =>
-                  updateControls({
-                    show_transliteration: !controls.show_transliteration,
-                  }),
-              },
-              {
-                label: t("nitnem.english"),
-                active: controls.show_english,
-                toggle: () =>
-                  updateControls({ show_english: !controls.show_english }),
-              },
-              {
-                label: t("nitnem.punjabi_viakhia"),
-                active: controls.show_punjabi_viakhia,
-                toggle: () =>
-                  updateControls({
-                    show_punjabi_viakhia: !controls.show_punjabi_viakhia,
-                  }),
-              },
-            ].map((opt) => (
-              <button
-                key={opt.label}
-                type="button"
-                onClick={opt.toggle}
-                aria-pressed={opt.active}
-                style={{
-                  backgroundColor: opt.active
+                  backgroundColor: fullscreenMode
                     ? "var(--accent-primary)"
-                    : "var(--bg-surface)",
-                  color: opt.active ? "var(--cta-text)" : "var(--text-primary)",
+                    : "var(--bg-tertiary)",
+                  color: fullscreenMode ? "var(--cta-text)" : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[34px] rounded-lg border px-2.5 py-1 font-semibold"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27]"
               >
-                {opt.label}
+                {fullscreenMode ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5" /> {t("nitnem.exit_fullscreen")}
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5" /> {t("nitnem.fullscreen")}
+                  </>
+                )}
               </button>
-            ))}
+            )}
           </div>
         </div>
+
+        {edition && (
+          <div
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              borderColor: "var(--border-subtle)",
+            }}
+            className="rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold opacity-75">
+                {locale === "pa" ? "ਅੱਖਰ:" : "Size:"}
+              </span>
+              {(["sm", "md", "lg", "xl"] as const).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => updateControls({ font_size: sz })}
+                  aria-pressed={controls.font_size === sz}
+                  style={{
+                    backgroundColor:
+                      controls.font_size === sz
+                        ? "var(--accent-primary)"
+                        : "var(--bg-surface)",
+                    color:
+                      controls.font_size === sz
+                        ? "var(--cta-text)"
+                        : "var(--text-primary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="min-h-[34px] rounded-lg border px-2.5 py-1 uppercase font-bold"
+                >
+                  {sz}
+                </button>
+              ))}
+
+              <span className="font-semibold opacity-75 ml-1">
+                {locale === "pa" ? "ਵਿੱਥ:" : "Spacing:"}
+              </span>
+              {(["normal", "relaxed", "spacious"] as const).map((sp) => (
+                <button
+                  key={sp}
+                  type="button"
+                  onClick={() => updateControls({ line_spacing: sp })}
+                  aria-pressed={controls.line_spacing === sp}
+                  style={{
+                    backgroundColor:
+                      controls.line_spacing === sp
+                        ? "var(--accent-primary)"
+                        : "var(--bg-surface)",
+                    color:
+                      controls.line_spacing === sp
+                        ? "var(--cta-text)"
+                        : "var(--text-primary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="min-h-[34px] rounded-lg border px-2.5 py-1 capitalize font-semibold"
+                >
+                  {sp}
+                </button>
+              ))}
+
+              <span className="font-semibold opacity-75 ml-1">
+                {locale === "pa" ? "ਚੌੜਾਈ:" : "Width:"}
+              </span>
+              {(["narrow", "comfortable", "wide"] as const).map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => updateControls({ reading_width: w })}
+                  aria-pressed={controls.reading_width === w}
+                  style={{
+                    backgroundColor:
+                      controls.reading_width === w
+                        ? "var(--accent-primary)"
+                        : "var(--bg-surface)",
+                    color:
+                      controls.reading_width === w
+                        ? "var(--cta-text)"
+                        : "var(--text-primary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                  className="min-h-[34px] rounded-lg border px-2.5 py-1 capitalize font-semibold"
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+
+          </div>
+        )}
 
         {/* Documented Historical Variations & Sources Context */}
         <div
@@ -882,7 +756,7 @@ function NitnemForAccount({
         )}
 
         {/* Permitted External Reading Alternatives vs Live Inline Reader */}
-        {!inlineGurbaniPermitted ? (
+        {!edition ? (
           <div className="space-y-4">
             <div
               style={{
@@ -891,19 +765,10 @@ function NitnemForAccount({
               }}
               className="rounded-2xl border p-4 space-y-2"
             >
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4" />
+              <p className="text-sm">
                 {locale === "pa"
-                  ? "ਸਿੱਧਾ ਪਾਠ ਅਧਿਕਾਰ ਸੁਰੱਖਿਆ (ਪ੍ਰਮਾਣਿਤ ਬਾਹਰੀ ਸਰੋਤ)"
-                  : "Inline Redistribution Guardrail Active — Verified Reading Portals"}
-              </p>
-              <p
-                style={{ color: "var(--theme-text-muted)" }}
-                className="text-xs leading-relaxed"
-              >
-                {locale === "pa"
-                  ? "ਕਾਪੀਰਾਈਟ ਅਤੇ ਵੰਡ ਅਧਿਕਾਰ ਪੁਸ਼ਟੀ ਤੱਕ ਸਫ਼ੇ ਦੇ ਅੰਦਰ ਪੂਰਾ ਪਾਠ ਬੰਦ ਰੱਖਿਆ ਗਿਆ ਹੈ। ਹੇਠਾਂ ਦਿੱਤੇ ਪ੍ਰਮਾਣਿਤ ਮਨੁੱਖ-ਪੜ੍ਹਨਯੋਗ ਸਰੋਤਾਂ 'ਤੇ ਸਿੱਧਾ ਪੜ੍ਹੋ:"
-                  : "Inline verse rendering stays disabled until explicit source redistribution permissions are confirmed. Read this Baani cleanly on the verified human-readable Gurbani portals below (no raw API JSON links):"}
+                  ? "ਇਹ ਬਾਣੀ ਪੜ੍ਹਨ ਲਈ ਹੇਠਾਂ ਦਿੱਤਾ ਕੋਈ ਸਰੋਤ ਖੋਲ੍ਹੋ।"
+                  : "Choose a source below to read this Baani."}
               </p>
             </div>
 
@@ -933,7 +798,7 @@ function NitnemForAccount({
                     </p>
                   </div>
                   <span className="text-[11px] font-bold text-[#C59B27]">
-                    {locale === "pa" ? "ਸਰੋਤ ਖੋਲ੍ਹੋ →" : "Open Permitted Portal →"}
+                    {locale === "pa" ? "ਸਰੋਤ ਖੋਲ੍ਹੋ →" : "Open reading source →"}
                   </span>
                 </a>
               ))}
@@ -941,42 +806,14 @@ function NitnemForAccount({
           </div>
         ) : (
           <>
-            <div
-              style={{ color: "var(--theme-text-muted)" }}
-              className="text-xs flex flex-wrap items-center justify-between gap-2"
-            >
-              <span>
-                {controls.script_mode === "pad_chhed"
-                  ? t("nitnem.word_hint")
-                  : "Continuous Larivaar script preserved cleanly."}
-              </span>
-              <span>
-                Audio verse highlighting is disabled unless verified timing metadata is attached.
-              </span>
-            </div>
-
-            {baniNotice && (
-              <div
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="rounded-xl border px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
-              >
-                <span>{baniNotice}</span>
-                <button
-                  type="button"
-                  onClick={() => setFetchNonce((n) => n + 1)}
-                  style={{
-                    backgroundColor: "var(--accent-primary)",
-                    color: "var(--cta-text)",
-                  }}
-                  className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-bold"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" /> Retry
-                </button>
-              </div>
-            )}
+            <p className="text-xs" style={{ color: "var(--theme-text-muted)" }}>
+              <a href={edition.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                {edition.sourceLabel}
+              </a>
+              {controls.script_mode === "larivaar" && (locale === "pa"
+                ? " · ਇਸੇ ਪਾਠ ਨੂੰ ਸ਼ਬਦਾਂ ਵਿਚਕਾਰ ਖਾਲੀ ਥਾਂ ਤੋਂ ਬਿਨਾਂ ਵਿਖਾਇਆ ਗਿਆ ਹੈ।"
+                : " · The same text without spaces between words.")}
+            </p>
 
             {rawSections.length > 1 && (
               <div className="flex items-center justify-between gap-3">
@@ -990,9 +827,9 @@ function NitnemForAccount({
                   }}
                   className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" /> Previous Pauri
+                  <ArrowLeft className="h-3.5 w-3.5" /> {locale === "pa" ? "ਪਿਛਲਾ ਭਾਗ" : "Previous section"}
                 </button>
-                <div className="text-center">
+                <div className="text-center" aria-live="polite">
                   <span lang="pa" className="font-gurmukhi font-bold text-sm">
                     {currentSection?.gurmukhiTitle}
                   </span>
@@ -1013,97 +850,44 @@ function NitnemForAccount({
                   }}
                   className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
                 >
-                  Next Pauri <ArrowRight className="h-3.5 w-3.5" />
+                  {locale === "pa" ? "ਅਗਲਾ ਭਾਗ" : "Next section"} <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
 
-            {loadingBani ? (
-              <div className="py-12 text-center space-y-2 text-sm opacity-75">
-                <p>{t("status.loading_banis")}</p>
-              </div>
-            ) : currentSection ? (
+            {currentSection ? (
               <div className={spacingClass}>
-                {currentSection.verses.map((v) => {
-                  const tokens =
-                    controls.script_mode === "pad_chhed"
-                      ? v.gurmukhiUnicode.split(/\s+/).filter(Boolean)
-                      : [];
-                  return (
-                    <article
-                      key={v.verseId}
-                      style={{ borderColor: "var(--border-subtle)" }}
-                      className="rounded-2xl border p-4 sm:p-5 space-y-2"
+                {currentSection.lines.map((line) => (
+                  <article
+                    key={line.id}
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="rounded-2xl border p-4 sm:p-5 space-y-2"
+                  >
+                    <p
+                      lang="pa"
+                      className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.95] whitespace-pre-wrap [overflow-wrap:anywhere]`}
                     >
-                      {controls.script_mode === "pad_chhed" ? (
-                        <p
-                          lang="pa"
-                          className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.9] flex flex-wrap gap-x-2 gap-y-1`}
-                        >
-                          {tokens.map((tok, i) => (
-                            <button
-                              key={`${v.verseId}-${i}`}
-                              type="button"
-                              onClick={() =>
-                                setInspectedWord({
-                                  word: tok,
-                                  line: v.gurmukhiUnicode,
-                                  ang: v.pageNo,
-                                })
-                              }
-                              className="rounded px-0.5 hover:bg-amber-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] transition-colors text-left"
-                              title="Inspect word meaning"
-                            >
-                              {tok}
-                            </button>
-                          ))}
-                        </p>
-                      ) : (
-                        <p
-                          lang="pa"
-                          className={`font-gurmukhi font-semibold ${fontSizeClass} leading-[1.95] break-words`}
-                        >
-                          {v.larivaarUnicode}
-                        </p>
-                      )}
-
-                      {controls.show_transliteration && v.transliteration && (
-                        <p
-                          style={{ color: "var(--theme-text-muted)" }}
-                          className="text-sm italic leading-relaxed"
-                        >
-                          {v.transliteration}
-                        </p>
-                      )}
-
-                      {controls.show_english && v.englishTranslation && (
-                        <p className="text-sm sm:text-base leading-relaxed">
-                          {v.englishTranslation}
-                        </p>
-                      )}
-
-                      {controls.show_punjabi_viakhia && v.punjabiViakhia && (
-                        <p
-                          lang="pa"
-                          style={{ color: "var(--theme-text-muted)" }}
-                          className="font-gurmukhi text-sm leading-relaxed border-t pt-2"
-                        >
-                          {v.punjabiViakhia}
-                        </p>
-                      )}
-
-                      <div
-                        style={{ color: "var(--theme-text-muted)" }}
-                        className="text-[11px] flex items-center justify-between pt-1 opacity-75"
-                      >
-                        <span>
-                          {v.writer} · {v.raag}
-                        </span>
-                        <span>Ang {v.pageNo}</span>
-                      </div>
-                    </article>
-                  );
-                })}
+                      {controls.script_mode === "larivaar"
+                        ? line.text.replaceAll(" ", "")
+                        : line.text.split(/(\s+)/u).map((token, index) =>
+                            /[\p{L}]/u.test(token) ? (
+                              <button
+                                key={index}
+                                type="button"
+                                onClick={() => setInspectedWord({ word: token, line: line.text, ang: line.ang })}
+                                className="inline rounded hover:bg-amber-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                                title="Inspect word meaning"
+                              >
+                                {token}
+                              </button>
+                            ) : token
+                          )}
+                    </p>
+                    <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
+                      Ang {line.ang}
+                    </p>
+                  </article>
+                ))}
               </div>
             ) : null}
           </>
@@ -1188,7 +972,8 @@ function NitnemForAccount({
 
           {/* Resume Previous Reading Banner */}
           {prefs.last_position &&
-            prefs.last_position.bani_id !== selectedBaniId && (
+            (prefs.last_position.bani_id !== selectedBaniId ||
+              (edition && prefs.last_position.section_index !== safeSectionIdx)) && (
               <div
                 style={{
                   backgroundColor: "var(--bg-surface)",
