@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NitnemSanctuary } from "@/components/nitnem/nitnem-sanctuary";
+import { getApprovedNitnemScripture } from "@/lib/nitnem-scripture/approved";
 
 export const metadata: Metadata = {
   title: "Personal Nitnem Sanctuary | Learn Sikhi",
@@ -10,8 +11,5 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default function NitnemPage() {
-  const inlineGurbaniPermitted =
-    process.env.NITNEM_SOURCE_PERMISSION_CONFIRMED === "true";
-
-  return <NitnemSanctuary inlineGurbaniPermitted={inlineGurbaniPermitted} />;
+  return <NitnemSanctuary scripture={getApprovedNitnemScripture()} />;
 }
