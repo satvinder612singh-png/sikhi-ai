@@ -95,13 +95,21 @@ export async function GET(req: NextRequest) {
   const editionId = req.nextUrl.searchParams.get("edition");
   const page = Number(req.nextUrl.searchParams.get("page"));
   if (!validId(workId) || !validId(editionId) || !validPage(page)) return fail("Invalid page reference.", 400);
+  const editorial = req.nextUrl.searchParams.get("editorial") === "1";
+  if (editorial) {
+    const auth = await getVerifiedUserWithRole(req, true);
+    if (!auth.user?.emailVerified || auth.isRestricted || !auth.canReviewEditorial) return fail("Editorial access required.", 403);
+  }
   const { db } = getSafeAdminDb();
   if (!db) return fail("Unavailable.", 503);
   return db.runTransaction(async tx => {
     const entry = await loadEdition(tx, db, workId, editionId);
-    if (!entry || !entry.rights.permissions.render || !entry.rights.permissions.export) return fail("No published transcription.", 404);
+    if (!entry || (!editorial && (!entry.rights.permissions.render || !entry.rights.permissions.export))) return fail("No published transcription.", 404);
     const snap = await tx.get(pageRef(db, workId, editionId, page));
     const data = snap.data();
+    if (editorial && data && data.source_url === entry.edition.source_url) {
+      return NextResponse.json({ ok: true, page, status: data.status, source_sha256: data.source_sha256, candidate_sha256: data.candidate_sha256, candidate_text: data.candidate_text, method: data.method }, { headers: noCache });
+    }
     if (!data || data.status !== "verified" || data.source_url !== entry.edition.source_url ||
       typeof data.verified_text !== "string" || !data.verified_text.trim()) return fail("No published transcription.", 404);
     return NextResponse.json({ ok: true, page, text: data.verified_text, status: "verified" }, { headers: noCache });
