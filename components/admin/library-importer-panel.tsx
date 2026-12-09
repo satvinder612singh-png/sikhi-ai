@@ -101,7 +101,7 @@ function parseBulkInput(rawText: string): Record<string, unknown>[] {
   });
 }
 
-export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
+export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }: { canApprove: boolean; isFounder?: boolean; actorUid?: string }) {
   const [titleEn, setTitleEn] = useState("");
   const [titlePa, setTitlePa] = useState("");
   const [author, setAuthor] = useState("");
@@ -258,23 +258,26 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
 
   const handleModerateWork = async (
     workId: string,
-    action: "approve" | "hide"
+    action: "approve" | "hide" | "publish_own_catalogue_entry"
   ) => {
+    const administrativePublication = action === "publish_own_catalogue_entry";
+    if (administrativePublication && !window.confirm("Have you checked the metadata and external source? Publish the reference only, without independent review or scan permissions?")) return;
     setBusy(true);
+    setNotice(null);
     setErrorMsg(null);
     try {
       const headers = await getFreshAuthHeaders();
       const res = await fetch(`/api/library/${encodeURIComponent(workId)}`, {
         method: "PATCH",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
+        body: JSON.stringify({ action, ...(administrativePublication ? { confirm_external_reference_only: true } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "Failed to update library work.");
         return;
       }
-      setNotice(`Library record updated (${action}).`);
+      setNotice(administrativePublication ? "Reference published administratively; scan rights still require independent review." : `Library record updated (${action}).`);
       void loadPendingWorks();
     } catch {
       setErrorMsg("Failed updating library approval queue.");
@@ -543,6 +546,8 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
           <ShieldCheck className="h-4 w-4 text-[#C59B27]" />
           Pending Publication Approval Queue ({pendingWorks.length})
         </h3>
+        {errorMsg && <p role="alert" className="text-xs font-semibold text-rose-500">{errorMsg}</p>}
+        {isFounder && <p className="text-xs opacity-80">Own new external-reference-only entries may be published administratively, not independently reviewed. Scan permissions remain separate.</p>}
         {loadingPending ? (
           <p className="text-xs opacity-75">Loading pending library submissions…</p>
         ) : pendingWorks.length === 0 ? (
@@ -576,11 +581,11 @@ export function LibraryImporterPanel({ canApprove }: { canApprove: boolean }) {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      disabled={busy}
-                      onClick={() => void handleModerateWork(w.id, "approve")}
-                      className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-3 font-bold"
+                      disabled={busy || (Boolean(actorUid) && w.submitted_by_uid === actorUid && (!isFounder || w.status !== "pending_review" || w.licensing_status !== "external_reference_only" || !w.source_url || w.editions.some(edition => edition.licensing_status !== "external_reference_only")))}
+                      onClick={() => void handleModerateWork(w.id, isFounder && w.submitted_by_uid === actorUid ? "publish_own_catalogue_entry" : "approve")}
+                      className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-3 font-bold disabled:opacity-50"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Approve &amp; Publish
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {isFounder && w.submitted_by_uid === actorUid ? "Publish Reference Only" : "Approve & Publish"}
                     </button>
                     <button
                       type="button"
