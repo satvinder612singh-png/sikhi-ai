@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { LibraryEditionRightsReview } from "@/components/admin/library-edition-rights-review";
+import { PrivateOcrReviewPanel } from "@/components/admin/private-ocr-review-panel";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import {
   EXTERNAL_HOST_LABELS,
@@ -603,6 +604,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
           </div>
         )}
       </div>
+      {isFounder && <PrivateOcrReviewPanel />}
       {canApprove && <LibraryEditionRightsReview />}
     </section>
   );
