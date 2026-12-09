@@ -311,7 +311,12 @@ export function BookOcrVerificationPanel() {
       </label>
       {candidateSha && (
         <div className="space-y-2">
-          <p className="text-[11px] opacity-75">Status: {candidateStatus} • Source SHA-256: {sourceSha.slice(0, 12)}…</p>
+          <p className="text-[11px] opacity-75">
+            {candidateStatus === "verified"
+              ? "Independently verified text — published to reader"
+              : "Machine-generated OCR candidate — not yet verified as authentic scripture"}{" "}
+            • Source SHA-256: {sourceSha.slice(0, 12)}…
+          </p>
           <textarea className="w-full min-h-[140px] rounded border bg-transparent p-2 text-xs" value={text} onChange={e => setText(e.target.value)} />
           <button type="button" className="rounded border px-3 py-1.5 text-xs disabled:opacity-40" disabled={busy || !confirmed || candidateStatus !== "unverified_ocr"} onClick={() => void publishVerified()}>
             Verify &amp; Publish Single Page

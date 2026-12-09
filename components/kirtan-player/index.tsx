@@ -1809,7 +1809,7 @@ export function GoogleDriveKirtanTracklist() {
           <div
             role="tablist"
             aria-label="Browse Kirtan by 8 Pehars"
-            className="flex flex-nowrap overflow-x-auto no-scrollbar snap-x snap-mandatory gap-2 pb-1 md:grid md:grid-cols-4 2xl:grid-cols-8 md:overflow-visible md:pb-0 min-w-0 max-w-full"
+            className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-8 gap-2 min-w-0 max-w-full"
           >
             {PEHAR_SCHEDULE.map((pehar) => {
               const isSelected = selectedPehar === pehar.id;
@@ -1840,7 +1840,7 @@ export function GoogleDriveKirtanTracklist() {
                             borderColor: "rgba(255,255,255,0.12)",
                           }
                   }
-                  className="group shrink-0 w-[144px] sm:w-[156px] md:w-auto snap-start min-w-0 rounded-xl border p-2.5 text-left transition-colors hover:border-white/40 flex flex-col justify-between gap-1.5"
+                  className="group min-w-0 rounded-xl border p-2.5 text-left transition-colors hover:border-white/40 flex flex-col justify-between gap-1.5"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span

@@ -136,7 +136,17 @@ export async function PATCH(req: NextRequest) {
     if (!validId(workId) || !validId(editionId) || b.confirm_source_and_publication_rights !== true) {
       return fail("Valid book, edition, and explicit source/rights confirmation required.", 400);
     }
-    const result = await db.runTransaction(async tx => {
+
+    const allWorkPages = await db.collection("library_ocr_pages").where("work_id", "==", workId).get();
+    const candidateRefs = allWorkPages.docs
+      .filter(d => {
+        const row = d.data();
+        return row.edition_id === editionId && row.status === "unverified_ocr";
+      })
+      .map(d => d.ref);
+
+    const sliceRefs = candidateRefs.slice(0, 25);
+    const txResult = await db.runTransaction(async tx => {
       const entry = await loadEdition(tx, db, workId, editionId);
       if (!entry || !entry.rights.permissions.render || !entry.rights.permissions.export) {
         return { error: "Current edition permissions do not allow this.", status: 403 as const };
@@ -149,45 +159,55 @@ export async function PATCH(req: NextRequest) {
       if (!binding || binding.source_url !== entry.edition.source_url || !validHash(binding.source_sha256)) {
         return { error: "No bound OCR source edition found.", status: 404 as const };
       }
-      return { entry, bindingSha: String(binding.source_sha256) };
-    });
-    if (typeof result.error === "string") return fail(result.error, result.status);
-    if (!result.entry || !result.bindingSha) return fail("No bound OCR source edition found.", 404);
+      const bindingSha = String(binding.source_sha256);
 
-    const allWorkPages = await db.collection("library_ocr_pages").where("work_id", "==", workId).get();
-    const candidates = allWorkPages.docs.filter(d => {
-      const row = d.data();
-      return (
-        row.edition_id === editionId &&
-        row.status === "unverified_ocr" &&
-        row.source_url === result.entry.edition.source_url &&
-        row.source_sha256 === result.bindingSha &&
-        typeof row.candidate_text === "string" &&
-        row.candidate_text.trim().length > 0 &&
-        row.candidate_text.length <= 30000
-      );
-    });
-    const ownUpload = candidates.find(d => d.data().uploaded_by_uid === actor);
-    if (ownUpload) {
-      return fail("An independent reviewer who did not upload the OCR pages is required.", 403);
-    }
-
-    const slice = candidates.slice(0, 200);
-    if (slice.length > 0) {
-      const batch = db.batch();
+      const pageSnaps = sliceRefs.length > 0 ? await tx.getAll(...sliceRefs) : [];
       const now = Timestamp.now();
-      for (const docSnap of slice) {
-        batch.update(docSnap.ref, {
+      let verifiedCount = 0;
+
+      for (const snap of pageSnaps) {
+        if (!snap.exists) continue;
+        const row = snap.data() || {};
+        if (row.uploaded_by_uid === actor) {
+          return { error: "An independent reviewer who did not upload the OCR pages is required.", status: 403 as const };
+        }
+        if (
+          row.status !== "unverified_ocr" ||
+          row.work_id !== workId ||
+          row.edition_id !== editionId ||
+          row.source_url !== entry.edition.source_url ||
+          row.source_sha256 !== bindingSha ||
+          !validHash(row.candidate_sha256) ||
+          typeof row.candidate_text !== "string" ||
+          !row.candidate_text.trim() ||
+          row.candidate_text.length > 30000 ||
+          hash(row.candidate_text) !== row.candidate_sha256
+        ) {
+          return { error: "OCR candidate changed, failed integrity validation, or mismatched source PDF.", status: 409 as const };
+        }
+        tx.update(snap.ref, {
           status: "verified",
-          verified_text: String(docSnap.data().candidate_text),
+          verified_text: row.candidate_text,
           reviewed_by_uid: actor,
           reviewed_at: now,
         });
+        verifiedCount++;
       }
-      await batch.commit();
-    }
+
+      return {
+        verifiedCount,
+        remainingUnverified: Math.max(0, candidateRefs.length - sliceRefs.length),
+      };
+    });
+
+    if (typeof txResult.error === "string") return fail(txResult.error, txResult.status);
     return NextResponse.json(
-      { ok: true, verified_count: slice.length, remaining_unverified: Math.max(0, candidates.length - slice.length), status: "verified" },
+      {
+        ok: true,
+        verified_count: txResult.verifiedCount ?? 0,
+        remaining_unverified: txResult.remainingUnverified ?? 0,
+        status: "verified",
+      },
       { headers: noCache }
     );
   }
