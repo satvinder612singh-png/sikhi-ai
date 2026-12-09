@@ -13,7 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { LibraryEditionRightsReview } from "@/components/admin/library-edition-rights-review";
-import { BookOcrPublisher } from "@/components/admin/book-ocr-publisher";
+import { BookOcrPublisher, BookOcrVerificationPanel } from "@/components/admin/book-ocr-publisher";
 import { PrivateOcrReviewPanel } from "@/components/admin/private-ocr-review-panel";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import {
@@ -606,6 +606,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
         )}
       </div>
       {isFounder && <BookOcrPublisher />}
+      {canApprove && <BookOcrVerificationPanel />}
       {isFounder && <details className="rounded-xl border p-3"><summary className="cursor-pointer text-sm">Legacy OCR pilot — optional local line review</summary><PrivateOcrReviewPanel /></details>}
       {canApprove && <LibraryEditionRightsReview />}
     </section>

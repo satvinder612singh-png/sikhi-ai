@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import { permitsEdition } from "@/lib/library-rights";
-import type { PuratanEditionRecord } from "@/lib/puratan-library";
+import type { PuratanEditionRecord, PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 import ocrAssets from "@/lib/ocr-assets.json";
 import { TESSERACT_ASSET_PATH, TESSERACT_SCRIPT_URL, TESSERACT_WORKER_URL, TESSERACT_CORE_PATH } from "@/lib/manuscript-digitisation";
 
@@ -29,6 +29,7 @@ function loadOcr(): Promise<Engine> {
 const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 export function BookOcrPublisher() {
+  const [catalogWorks, setCatalogWorks] = useState<PuratanLibraryWorkRecord[]>([]);
   const [query, setQuery] = useState("");
   const [workId, setWorkId] = useState("");
   const [editions, setEditions] = useState<PuratanEditionRecord[]>([]);
@@ -40,10 +41,25 @@ export function BookOcrPublisher() {
   const [message, setMessage] = useState("");
   const cancel = useRef(false);
   const edition = editions.find(e => e.id === editionId);
-  async function load() {
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/library?transcriptionPermitted=true", { cache: "no-store" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!active || !Array.isArray(data?.works)) return;
+        setCatalogWorks(data.works as PuratanLibraryWorkRecord[]);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  async function load(targetId?: string) {
+    const idToLoad = (targetId ?? query).trim();
+    if (!idToLoad) return;
     setBusy(true); setWorkId(""); setEditions([]); setEditionId(""); setConfirmed(false); setMessage("");
     try {
-      const res = await fetch("/api/library/" + encodeURIComponent(query.trim()), { headers: await getFreshAuthHeaders(), cache: "no-store" });
+      const res = await fetch("/api/library/" + encodeURIComponent(idToLoad), { headers: await getFreshAuthHeaders(), cache: "no-store" });
       const data = await res.json();
       if (!res.ok || data.work?.status !== "approved") throw new Error("Choose an approved catalogue entry.");
       const eligible = (data.work.editions as PuratanEditionRecord[]).filter(e => permitsEdition(e, "transcribe"));
@@ -128,6 +144,25 @@ export function BookOcrPublisher() {
   return <section className="space-y-3 rounded-xl border p-4" aria-label="Whole book OCR">
     <h3 className="font-semibold">Book OCR — process an entire Granth</h3>
     <p className="text-sm opacity-80">Choose an approved book and its exact PDF. The processor extracts every page and saves it directly to the edition, without manual line selection or report exports. Embedded text may include multiple scripts; scanned-page OCR in this version is Gurmukhi only. Machine text is not published as scripture.</p>
+    {catalogWorks.length > 0 && (
+      <label className="block text-sm">Select transcription-permitted book
+        <select
+          className="block w-full rounded border bg-transparent p-2"
+          disabled={busy}
+          value={catalogWorks.some(w => w.id === query) ? query : ""}
+          onChange={e => {
+            const val = e.target.value;
+            setQuery(val);
+            if (val) void load(val);
+          }}
+        >
+          <option value="">-- Choose an approved book --</option>
+          {catalogWorks.map(w => (
+            <option key={w.id} value={w.id}>{w.title_english} ({w.id})</option>
+          ))}
+        </select>
+      </label>
+    )}
     <label className="block text-sm">Catalogue work ID or slug
       <input className="block w-full rounded border bg-transparent p-2" value={query} disabled={busy} onChange={e => { setQuery(e.target.value); setWorkId(""); setEditions([]); setEditionId(""); setConfirmed(false); }} />
     </label>
@@ -149,4 +184,98 @@ export function BookOcrPublisher() {
     </>}
     {message && <p role="status" className="text-sm">{message}</p>}
   </section>;
+}
+
+export function BookOcrVerificationPanel() {
+  const [workId, setWorkId] = useState("");
+  const [editionId, setEditionId] = useState("");
+  const [page, setPage] = useState("1");
+  const [sourceSha, setSourceSha] = useState("");
+  const [candidateSha, setCandidateSha] = useState("");
+  const [candidateStatus, setCandidateStatus] = useState("");
+  const [text, setText] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [statusMsg, setStatusMsg] = useState("");
+
+  async function loadCandidate() {
+    if (!workId.trim() || !editionId.trim()) return;
+    setBusy(true); setStatusMsg(""); setConfirmed(false);
+    try {
+      const qs = new URLSearchParams({
+        work: workId.trim(),
+        edition: editionId.trim(),
+        page: String(Math.max(1, Number(page) || 1)),
+        editorial: "1",
+      });
+      const res = await fetch("/api/library/ocr-pages?" + qs, { headers: await getFreshAuthHeaders(), cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Unable to load OCR candidate.");
+      setCandidateStatus(String(data.status || ""));
+      setSourceSha(String(data.source_sha256 || ""));
+      setCandidateSha(String(data.candidate_sha256 || ""));
+      setText(String(data.candidate_text || data.text || ""));
+      setStatusMsg(`Loaded page ${data.page} (${data.status}).`);
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Failed to load OCR candidate.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function publishVerified() {
+    if (!confirmed || !sourceSha || !candidateSha || !text.trim()) return;
+    setBusy(true); setStatusMsg("");
+    try {
+      const res = await fetch("/api/library/ocr-pages", {
+        method: "PATCH",
+        headers: { ...await getFreshAuthHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          work_id: workId.trim(),
+          edition_id: editionId.trim(),
+          page: Math.max(1, Number(page) || 1),
+          source_sha256: sourceSha,
+          candidate_sha256: candidateSha,
+          verified_text: text,
+          confirm_source_and_publication_rights: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Verification failed.");
+      setCandidateStatus("verified");
+      setStatusMsg(`Page ${data.page} verified and published to reader.`);
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Verification failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-3 rounded-xl border p-4" aria-label="Independent OCR page verification">
+      <h3 className="font-semibold">Independent OCR Verification</h3>
+      <p className="text-xs opacity-80">Compare machine-extracted candidate text against the original PDF page before publishing it inside the Granth reader.</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input className="rounded border bg-transparent p-2 text-xs" placeholder="Work ID" value={workId} onChange={e => setWorkId(e.target.value)} />
+        <input className="rounded border bg-transparent p-2 text-xs" placeholder="Edition ID" value={editionId} onChange={e => setEditionId(e.target.value)} />
+        <input className="rounded border bg-transparent p-2 text-xs" type="number" min={1} placeholder="Page" value={page} onChange={e => setPage(e.target.value)} />
+      </div>
+      <button type="button" className="rounded border px-3 py-1.5 text-xs" disabled={busy || !workId.trim() || !editionId.trim()} onClick={() => void loadCandidate()}>
+        Load candidate page
+      </button>
+      {candidateSha && (
+        <div className="space-y-2">
+          <p className="text-[11px] opacity-75">Status: {candidateStatus} • Source SHA-256: {sourceSha.slice(0, 12)}…</p>
+          <textarea className="w-full min-h-[140px] rounded border bg-transparent p-2 text-xs" value={text} onChange={e => setText(e.target.value)} />
+          <label className="block text-xs">
+            <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I compared this against the original edition and confirm publication rights apply.
+          </label>
+          <button type="button" className="rounded border px-3 py-1.5 text-xs disabled:opacity-40" disabled={busy || !confirmed || candidateStatus !== "unverified_ocr"} onClick={() => void publishVerified()}>
+            Verify &amp; Publish Page Text
+          </button>
+        </div>
+      )}
+      {statusMsg && <p role="status" className="text-xs">{statusMsg}</p>}
+    </section>
+  );
 }

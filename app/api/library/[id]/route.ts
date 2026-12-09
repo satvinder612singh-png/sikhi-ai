@@ -44,16 +44,20 @@ async function loadWorkById(
 }> {
   if (!id || id.length > 160 || id.includes("/")) return { work: null, fromFirestore: false };
   if (db) {
-    const collection = db.collection("puratan_library");
-    const byId = await collection.doc(id).get();
-    const snap = byId.exists ? byId : (await collection.where("slug", "==", id).limit(1).get()).docs[0];
-    if (snap?.exists) {
-      const data = (snap.data() || {}) as Record<string, unknown>;
-      return {
-        fromFirestore: true,
-        updateTime: snap.updateTime,
-        work: docToLibraryWork(snap.id, data),
-      };
+    try {
+      const collection = db.collection("puratan_library");
+      const byId = await collection.doc(id).get();
+      const snap = byId.exists ? byId : (await collection.where("slug", "==", id).limit(1).get()).docs[0];
+      if (snap?.exists) {
+        const data = (snap.data() || {}) as Record<string, unknown>;
+        return {
+          fromFirestore: true,
+          updateTime: snap.updateTime,
+          work: docToLibraryWork(snap.id, data),
+        };
+      }
+    } catch {
+      // Fall back to curated baseline works if Firestore is temporarily unreachable.
     }
   }
   const seeded = DEFAULT_PURATAN_WORKS.find((w) => w.id === id || w.slug === id);
@@ -104,7 +108,12 @@ export async function GET(
     (verified && Boolean(auth.user?.id) &&
       work.pending_revision?.submitted_by_uid === auth.user?.id);
 
-  const projected = await projectEditionRights(db, work);
+  let projected: PuratanLibraryWorkRecord;
+  try {
+    projected = await projectEditionRights(db, work);
+  } catch {
+    projected = { ...work, editions: synthesizeWorkEditions(work), transcription_permitted: false };
+  }
   return NextResponse.json(
     {
       ok: true,

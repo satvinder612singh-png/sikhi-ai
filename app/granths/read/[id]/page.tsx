@@ -42,10 +42,18 @@ function GranthReaderLoader() {
     if (rawId === "custom") return;
     setLoadingRemote(true);
     void fetch(`/api/library/${encodeURIComponent(rawId)}`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
+      .then(async (res) => {
+        if (res.status === 404) return { notFound: true as const };
+        if (!res.ok) return null;
+        return (await res.json().catch(() => null)) as { ok?: boolean; work?: PuratanLibraryWorkRecord } | null;
+      })
       .then((data) => {
-        if (!active) return;
-        if (!data?.ok || data.work?.status !== "approved") {
+        if (!active || !data) return;
+        if ("notFound" in data && data.notFound) {
+          setWorks([]);
+          return;
+        }
+        if (!("ok" in data) || !data.ok || data.work?.status !== "approved") {
           setWorks([]);
           return;
         }
@@ -59,7 +67,7 @@ function GranthReaderLoader() {
         setWorks(merged);
       })
       .catch(() => {
-        if (active) setWorks([]);
+        // Keep baseline DEFAULT_PURATAN_WORKS if the API is temporarily unreachable.
       })
       .finally(() => {
         if (active) setLoadingRemote(false);

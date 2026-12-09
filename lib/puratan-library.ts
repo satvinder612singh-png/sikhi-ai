@@ -182,17 +182,44 @@ export interface PuratanLibraryWorkRecord {
  * public endpoint, ensuring approved resources stay live without leaking
  * unreviewed edits.
  */
+const DEFAULT_BASELINE_IDS = new Set([
+  "sggs-darpan",
+  "panth-prakash",
+  "suraj-prakash",
+  "puratan-sggs-manuscript",
+  "pracheen-reet-ratnavli",
+  "khalsa-dharam-shastar",
+]);
+
 export function stripPrivateLibraryFields(
   work: PuratanLibraryWorkRecord
 ): PuratanLibraryWorkRecord {
+  const isPublicReadingBaseline =
+    work.status === "approved" &&
+    (work.licensing_status === "public_domain" || DEFAULT_BASELINE_IDS.has(work.id));
   return {
     ...work,
-    editions: work.editions.map(({ submitted_by_uid: _submitter, ...edition }) => ({
-      ...edition,
-      embed_url: edition.rights?.permissions.embed ? edition.embed_url : null,
-      licensing_status: edition.rights ? edition.licensing_status : "external_reference_only",
-    })),
-    licensing_status: work.editions.some(edition => edition.rights) ? work.licensing_status : "external_reference_only",
+    editions: work.editions.map(({ submitted_by_uid: _submitter, ...edition }) => {
+      const editionIsOpenPublic =
+        isPublicReadingBaseline &&
+        (edition.licensing_status === "public_domain" ||
+          (DEFAULT_BASELINE_IDS.has(work.id) && edition.licensing_status === "institutional_archive"));
+      return {
+        ...edition,
+        embed_url:
+          edition.rights?.permissions.embed || (!edition.rights && editionIsOpenPublic)
+            ? edition.embed_url
+            : null,
+        licensing_status: edition.rights
+          ? edition.licensing_status
+          : editionIsOpenPublic
+            ? edition.licensing_status
+            : "external_reference_only",
+      };
+    }),
+    licensing_status: work.editions.some(edition => edition.rights) || isPublicReadingBaseline
+      ? work.licensing_status
+      : "external_reference_only",
     pdf_embed_url: null,
     preview_image_url: null,
     copyright_reviewed: work.editions.some(edition => edition.rights),
