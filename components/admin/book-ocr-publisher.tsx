@@ -55,7 +55,7 @@ export function BookOcrPublisher() {
   async function run() {
     if (!file || !edition || !workId || !confirmed || busy || !permitsEdition(edition, "transcribe")) return;
     setBusy(true); cancel.current = false; setMessage("Opening book…");
-    let pdf: Awaited<ReturnType<typeof import("pdfjs-dist")["getDocument"]>["promise"]> | undefined;
+    let loadingTask: ReturnType<typeof import("pdfjs-dist")["getDocument"]> | undefined;
     let worker: Awaited<ReturnType<Engine["createWorker"]>> | undefined;
     let saved = 0;
     try {
@@ -64,7 +64,8 @@ export function BookOcrPublisher() {
       const sourceHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).map(n => n.toString(16).padStart(2, "0")).join("");
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-      pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
+      loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+      const pdf = await loadingTask.promise;
       if (pdf.numPages > 2000) throw new Error("This first batch processor supports up to 2,000 pages.");
       for (let page = 1; page <= pdf.numPages; page++) {
         if (cancel.current) break;
@@ -119,7 +120,7 @@ export function BookOcrPublisher() {
     } catch (e) { setMessage((e instanceof Error ? e.message : "Processing failed.") + " " + saved + " page(s) were stored before stopping."); }
     finally {
       await worker?.terminate().catch(() => {});
-      await pdf?.destroy().catch(() => {});
+      await loadingTask?.destroy().catch(() => {});
       setBusy(false);
     }
   }
