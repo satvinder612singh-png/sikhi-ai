@@ -108,6 +108,7 @@ export interface PuratanEditionRecord {
   licensing_status: LicensingStatus;
   notes?: string | null;
   rights?: LibraryEditionRights;
+  rights_restricted?: boolean;
   submitted_by_uid?: string;
 }
 
@@ -202,19 +203,22 @@ export function stripPrivateLibraryFields(
     editions: work.editions.map(({ submitted_by_uid: _submitter, ...edition }) => {
       const editionIsOpenPublic =
         isPublicReadingBaseline &&
+        !edition.rights_restricted &&
         (edition.licensing_status === "public_domain" ||
           (DEFAULT_BASELINE_IDS.has(work.id) && edition.licensing_status === "institutional_archive"));
       return {
         ...edition,
         embed_url:
-          edition.rights?.permissions.embed || (!edition.rights && editionIsOpenPublic)
+          !edition.rights_restricted && (edition.rights?.permissions.embed || (!edition.rights && editionIsOpenPublic))
             ? edition.embed_url
             : null,
-        licensing_status: edition.rights
-          ? edition.licensing_status
-          : editionIsOpenPublic
+        licensing_status: edition.rights_restricted
+          ? "external_reference_only"
+          : edition.rights
             ? edition.licensing_status
-            : "external_reference_only",
+            : editionIsOpenPublic
+              ? edition.licensing_status
+              : "external_reference_only",
       };
     }),
     licensing_status: work.editions.some(edition => edition.rights) || isPublicReadingBaseline

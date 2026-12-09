@@ -794,12 +794,17 @@ function NitnemForAccount({
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="rounded-2xl border p-4 space-y-2"
+              className="rounded-2xl border p-4 space-y-1.5"
             >
+              <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                {locale === "pa"
+                  ? "ਬਾਹਰੀ ਪਾਠ ਪੋਰਟਲ (Learn Sikhi ਤੋਂ ਬਾਹਰ ਖੁੱਲ੍ਹਦੇ ਹਨ)"
+                  : "External Reading Portals (Opens Outside Learn Sikhi)"}
+              </p>
               <p className="text-sm">
                 {locale === "pa"
-                  ? "ਇਹ ਬਾਣੀ ਪੜ੍ਹਨ ਲਈ ਹੇਠਾਂ ਦਿੱਤਾ ਕੋਈ ਸਰੋਤ ਖੋਲ੍ਹੋ।"
-                  : "Choose a source below to read this Baani."}
+                  ? "ਇਸ ਬਾਣੀ ਦਾ ਇਨ-ਐਪ ਪਾਠ ਸੰਪਾਦਕੀ ਤਸਦੀਕ ਦੀ ਉਡੀਕ ਵਿੱਚ ਹੈ; ਪੜ੍ਹਨ ਲਈ ਹੇਠਾਂ ਦਿੱਤਾ ਬਾਹਰੀ ਸਰੋਤ ਖੋਲ੍ਹੋ।"
+                  : "In-app text for this Baani is awaiting editorial verification; choose an external reading portal below to read on the publisher's site."}
               </p>
             </div>
 
@@ -837,7 +842,10 @@ function NitnemForAccount({
           </div>
         ) : (
           <>
-            <p className="text-xs" style={{ color: "var(--theme-text-muted)" }}>
+            <p className="text-xs font-semibold text-emerald-500">
+              {locale === "pa"
+                ? "ਤਸਦੀਕਸ਼ੁਦਾ ਇਨ-ਐਪ ਪਾਠ · "
+                : "Verified In-App Reading · "}
               <a href={edition.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
                 {edition.sourceLabel}
               </a>

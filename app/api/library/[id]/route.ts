@@ -221,7 +221,14 @@ export async function PATCH(
         if (!rights) return NextResponse.json({ ok: false, error: "Documented HTTPS source and evidence, reading permission, and a future review expiry are required." }, { status: 400 });
         transaction.set(ref, { ...rights, work_id: current.id, edition_id: edition.id, embed_url: edition.embed_url || null });
       } else {
-        transaction.delete(ref);
+        transaction.set(ref, {
+          revoked: true,
+          revoked_at: nowTs.toDate().toISOString(),
+          revoked_by_uid: actorUid,
+          work_id: current.id,
+          edition_id: edition.id,
+          source_url: edition.source_url,
+        });
       }
       const audit = db.collection("moderation_logs").doc();
       transaction.create(audit, {

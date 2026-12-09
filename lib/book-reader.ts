@@ -305,12 +305,15 @@ export function resolveEditionSource(
     extractInternetArchiveId(sourceUrl) || extractInternetArchiveId(edition?.embed_url)
   );
   const openPublicFallback =
+    !edition?.rights_restricted &&
     !hasExplicitRights &&
     (rawLicense === "public_domain" || (rawLicense === "institutional_archive" && archiveCandidate));
-  const native = hasExplicitRights ? permitsEdition(edition, "render") : openPublicFallback;
-  const canEmbed = hasExplicitRights
-    ? permitsEdition(edition, "embed")
-    : Boolean(openPublicFallback && (edition?.embed_url || archiveCandidate || extractGoogleDriveFileId(sourceUrl)));
+  const native = edition?.rights_restricted ? false : hasExplicitRights ? permitsEdition(edition, "render") : openPublicFallback;
+  const canEmbed = edition?.rights_restricted
+    ? false
+    : hasExplicitRights
+      ? permitsEdition(edition, "embed")
+      : Boolean(openPublicFallback && (edition?.embed_url || archiveCandidate || extractGoogleDriveFileId(sourceUrl)));
   const effectiveLicense = native || canEmbed ? rawLicense : "external_reference_only";
   const embedUrl = canEmbed ? (edition?.embed_url || "").trim() || null : null;
   const editionId = edition?.id || "primary";

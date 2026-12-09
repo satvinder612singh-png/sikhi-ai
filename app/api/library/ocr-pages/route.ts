@@ -162,9 +162,9 @@ export async function PATCH(req: NextRequest) {
       const bindingSha = String(binding.source_sha256);
 
       const pageSnaps = sliceRefs.length > 0 ? await tx.getAll(...sliceRefs) : [];
-      const now = Timestamp.now();
-      let verifiedCount = 0;
+      const validatedUpdates: Array<{ ref: FirebaseFirestore.DocumentReference; verifiedText: string }> = [];
 
+      // Validate every candidate before scheduling any Firestore writes.
       for (const snap of pageSnaps) {
         if (!snap.exists) continue;
         const row = snap.data() || {};
@@ -185,17 +185,21 @@ export async function PATCH(req: NextRequest) {
         ) {
           return { error: "OCR candidate changed, failed integrity validation, or mismatched source PDF.", status: 409 as const };
         }
-        tx.update(snap.ref, {
+        validatedUpdates.push({ ref: snap.ref, verifiedText: row.candidate_text });
+      }
+
+      const now = Timestamp.now();
+      for (const updateItem of validatedUpdates) {
+        tx.update(updateItem.ref, {
           status: "verified",
-          verified_text: row.candidate_text,
+          verified_text: updateItem.verifiedText,
           reviewed_by_uid: actor,
           reviewed_at: now,
         });
-        verifiedCount++;
       }
 
       return {
-        verifiedCount,
+        verifiedCount: validatedUpdates.length,
         remainingUnverified: Math.max(0, candidateRefs.length - sliceRefs.length),
       };
     });
