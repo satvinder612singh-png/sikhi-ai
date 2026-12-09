@@ -119,6 +119,7 @@ export async function GET(
  * PATCH /api/library/[id]
  * Supports:
  * - action: "approve" (editorial reviewers ONLY, NEVER self-approval!)
+ * - action: "publish_own_catalogue_entry" (verified Founder only; external reference metadata)
  * - action: "add_edition" (Verified Scholar or Founder — adds another edition/translation; Scholar edits trigger pending_review)
  * - action: "update_metadata" (Verified Scholar or Founder — significant Scholar metadata edits require editorial re-approval)
  * - action: "hide" | "restore" (Sevadars & Founders ONLY, reversible + audit log)
@@ -225,8 +226,23 @@ export async function PATCH(
   }
 
   // 1. Editorial Approval (new entry OR pending revision on an already-approved work)
-  // All submitters require an independent verified reviewer.
-  if (action === "approve" || action === "approve_revision") {
+  // Independent review remains separate from explicit administrative publication.
+  const administrativePublication = action === "publish_own_catalogue_entry";
+  if (administrativePublication) {
+    if (!auth.isAdmin || work.submitted_by_uid !== auth.user.id) {
+      return NextResponse.json({ ok: false, error: "Only a verified Founder can publish their own catalogue reference." }, { status: 403 });
+    }
+    if (work.status !== "pending_review" || work.pending_revision) {
+      return NextResponse.json({ ok: false, error: "A new pending catalogue entry is required." }, { status: 409 });
+    }
+    if (body.confirm_external_reference_only !== true ||
+        work.licensing_status !== "external_reference_only" ||
+        !sanitizeSafeExternalUrl(work.source_url) ||
+        work.editions.some(edition => edition.licensing_status !== "external_reference_only")) {
+      return NextResponse.json({ ok: false, error: "Confirm the checked external reference. Scan permissions require independent rights review." }, { status: 400 });
+    }
+  }
+  if (action === "approve" || action === "approve_revision" || administrativePublication) {
     if (!auth.canReviewEditorial) {
       return NextResponse.json(
         { ok: false, error: "Forbidden: Editorial review privileges required." },
@@ -306,7 +322,7 @@ export async function PATCH(
     // Case B: Approving a brand-new pending_review submission
     const isSelfApproval =
       Boolean(work.submitted_by_uid) && work.submitted_by_uid === auth.user.id;
-    if (isSelfApproval) {
+    if (isSelfApproval && !administrativePublication) {
       return NextResponse.json(
         {
           ok: false,
@@ -317,8 +333,8 @@ export async function PATCH(
       );
     }
 
-    const reviewKind: LibraryReviewKind = "independent_scholarly_review";
-    const independentlyReviewed = reviewKind === "independent_scholarly_review";
+    const reviewKind: LibraryReviewKind = administrativePublication ? "administrative_publication" : "independent_scholarly_review";
+    const independentlyReviewed = !administrativePublication;
 
     const batch = db.batch();
     stageWorkUpdate(batch, {
@@ -336,7 +352,7 @@ export async function PATCH(
     const audit = db.collection("moderation_logs").doc();
 
     batch.create(audit, {
-        id: audit.id, action: "library_approve_work", target_type: "puratan_library",
+        id: audit.id, action: administrativePublication ? "library_publish_own_catalogue_entry" : "library_approve_work", target_type: "puratan_library",
         target_id: work.id, reason: `Approved library entry "${work.title_english}" (${reviewKind})`,
         moderator_uid: auth.user.id, moderator_name: actorName, moderator_role: auth.role,
         reversible: true, created_at: nowTs,
