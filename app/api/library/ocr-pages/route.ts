@@ -75,10 +75,13 @@ export async function POST(req: NextRequest) {
     if (!entry || entry.edition.source_url !== sourceUrl) return fail("Approved edition and current transcription permission required.", 403);
     if (entry.work.page_count && page > entry.work.page_count) return fail("Page exceeds catalogue page count.", 400);
     const ref = pageRef(db, workId, editionId, page);
-    const existing = await tx.get(ref);
+    const binding = db.collection("library_ocr_editions").doc(hash(JSON.stringify([workId, editionId])));
+    const [existing, bound] = await Promise.all([tx.get(ref), tx.get(binding)]);
+    if (bound.exists && (bound.data()?.source_sha256 !== sourceHash || bound.data()?.source_url !== sourceUrl)) return fail("A different source PDF is already bound to this edition.", 409);
     if (existing.exists && existing.data()?.status === "verified") return fail("Verified text cannot be overwritten by OCR.", 409);
     if (existing.exists && existing.data()?.source_sha256 !== sourceHash) return fail("This edition already has a different source file on record for this page.", 409);
     const candidateHash = hash(text);
+    if (!bound.exists) tx.create(binding, { work_id: workId, edition_id: editionId, source_url: sourceUrl, source_sha256: sourceHash, created_at: Timestamp.now() });
     tx.set(ref, {
       work_id: workId, edition_id: editionId, page, source_url: sourceUrl,
       source_sha256: sourceHash, candidate_sha256: candidateHash,
