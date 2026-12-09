@@ -1,0 +1,580 @@
+{
+  "baniId": 30,
+  "version": "damdami-taksal-v1",
+  "order": 24,
+  "slug": "salok-mahalla-9",
+  "slot": "extended",
+  "titleEn": "Salok Mahalla 9",
+  "titlePa": "ਸਲੋਕ ਮਹਲਾ ੯",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "431–440",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 431–440 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਸਲੋਕ ਮਹਲਾ ੯ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "salok-mahalla-9-1",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ਸਲੋਕ ਮਹਲਾ ੯"
+        },
+        {
+          "id": "salok-mahalla-9-2",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ॥"
+        },
+        {
+          "id": "salok-mahalla-9-3",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ਸਲੋਕ ਮਹਲਾ ੯॥"
+        },
+        {
+          "id": "salok-mahalla-9-4",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ਗੁਨ ਗੋਬਿੰਦ ਗਾਇਓ ਨਹੀ ਜਨਮੁ ਅਕਾਰਥ ਕੀਨ॥ ਕਹੁ ਨਾਨਕ ਹਰਿ ਭਜੁ"
+        },
+        {
+          "id": "salok-mahalla-9-5",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ਮਨਾ ਜਿਹ ਬਿਧਿ ਜਲ ਕੌ ਮੀਨ॥ ੧॥ ਬਿਖਿਅਨ ਸਿਉ ਕਾਹੇ ਰਚਿਓ ਨਿਮਖ"
+        },
+        {
+          "id": "salok-mahalla-9-6",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ਨ ਹੋਹਿ ਉਦਾਸ॥ ਕਹੁ ਨਾਨਕ ਭਜੁ ਹਰਿ ਮਨਾ ਪਰੈ ਨ ਜਮ ਕੀ ਫਾਸ॥ ੨॥"
+        },
+        {
+          "id": "salok-mahalla-9-7",
+          "ang": 431,
+          "sourcePage": 431,
+          "text": "ਤਰਨਾਪੋ ਇਉ ਹੀ ਗਇਓ ਲੀਓ ਜਰਾ ਤਨੁ ਜੀਤਿ॥ ਕਹੁ ਨਾਨਕ ਭਜ ਹਰਿ"
+        },
+        {
+          "id": "salok-mahalla-9-8",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਮਨਾ ਅਉਧ ਜਾਤੁ ਹੈ ਬੀਤਿ॥ ੩॥ ਬਿਰਧ ਭਇਓ ਸੂਝੈ ਨਹੀ ਕਾਲੁ ਪਹੂਚਿਓ"
+        },
+        {
+          "id": "salok-mahalla-9-9",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਆਨ॥ ਕਹੁ ਨਾਨਕ ਨਰ ਬਾਵਰੇ ਕਿਉ ਨ ਭਜੈ ਭਗਵਾਨ॥ ੪॥ ਧਨੁ ਦਾਰਾ"
+        },
+        {
+          "id": "salok-mahalla-9-10",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਸੰਪਤਿ ਸਗਲ ਜਿਨਿ ਅਪੁਨੀ ਕਰਿ ਮਾਨਿ॥ ਇਨ ਮੈ ਕਛੁ ਸੰਗੀ ਨਹੀ"
+        },
+        {
+          "id": "salok-mahalla-9-11",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਨਾਨਕ ਸਾਚੀ ਜਾਨਿ॥ ੫॥ ਪਤਿਤ ਉਧਾਰਨ ਭੈ ਹਰਨ ਹਰਿ ਅਨਾਥ ਕੇ"
+        },
+        {
+          "id": "salok-mahalla-9-12",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਨਾਥ॥ ਕਹੁ ਨਾਨਕ ਤਿਹ ਜਾਨੀਐ ਸਦਾ ਬਸਤੁ ਤੁਮ ਸਾਥ॥ ੬॥ ਤਨੁ ਧਨੁ"
+        },
+        {
+          "id": "salok-mahalla-9-13",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਜਿਹ ਤੋਕਉ ਦੀਓ ਤਾਂ ਸਿਉ ਨੇਹੁ ਨ ਕੀਨ॥ ਕਹੁ ਨਾਨਕ ਨਰ ਬਾਵਰੇ ਅਬ"
+        },
+        {
+          "id": "salok-mahalla-9-14",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਕਿਉ ਡੋਲਤ ਦੀਨ॥ ੭॥ ਤਨੁ ਧਨੁ ਸੰਪੈ ਸੁਖ ਦੀਓ ਅਰੁ ਜਿਹ ਨੀਕੇ ਧਾਮ॥"
+        },
+        {
+          "id": "salok-mahalla-9-15",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਕਹੁ ਨਾਨਕ ਸੁਨੁ ਰੇ ਮਨਾ ਸਿਮਰਤ ਕਾਹਿ ਨ ਰਾਮ॥ ੮॥ ਸਭ ਸੁਖ ਦਾਤਾ"
+        },
+        {
+          "id": "salok-mahalla-9-16",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਰਾਮੁ ਹੈ ਦੂਸਰ ਨਾਹਿਨ ਕੋਇ॥ ਕਹੁ ਨਾਨਕ ਸੁਨਿ ਰੇ ਮਨਾ ਤਿਹ ਸਿਮਰਤ"
+        },
+        {
+          "id": "salok-mahalla-9-17",
+          "ang": 432,
+          "sourcePage": 432,
+          "text": "ਗਤਿ ਹੋਇ॥ ੯॥ ਜਿਹ ਸਿਮਰਤ ਗਤਿ ਪਾਈਐ ਤਿਹਿ ਭਜੁ ਰੇ ਤੈ ਮੀਤ॥"
+        },
+        {
+          "id": "salok-mahalla-9-18",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਕਹੁ ਨਾਨਕ ਸੁਨੁ ਰੇ ਮਨਾ ਅਉਧ ਘਟਤ ਹੈ ਨੀਤ॥ ੧੦॥ ਪਾਂਚ ਤਤ ਕੋ ਤਨੁ"
+        },
+        {
+          "id": "salok-mahalla-9-19",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਰਚਿਓ ਜਾਨਹੁ ਚਤੁਰ ਸੁਜਾਨ॥ ਜਿਹ ਤੇ ਉਪਜਿਓ ਨਾਨਕਾ ਲੀਨ ਤਾਹਿ ਮੈ"
+        },
+        {
+          "id": "salok-mahalla-9-20",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਮਾਨ॥ ੧੧॥ ਘਟਿ ਘਟਿ ਮੈ ਹਰਿ ਜੂ ਬਸੈ ਸੰਤਨ ਕਹਿਓ ਪੁਕਾਰਿ॥ ਕਹੁ"
+        },
+        {
+          "id": "salok-mahalla-9-21",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਨਾਨਕ ਤਿਹ ਭਜੁ ਮਨਾ ਭਉ ਨਿਧਿ ਉਤਰਹਿ ਪਾਰਿ॥ ੧੨॥ ਸੁਖੁ ਦੁਖੁ ਜਿਹ"
+        },
+        {
+          "id": "salok-mahalla-9-22",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਪਰਸੈ ਨਹੀ ਲੋਭ ਮੋਹ ਅਭਿਮਾਨੁ॥ ਕਹੁ ਨਾਨਕ ਸੁਨ ਰੇ ਮਨਾ ਸੋ ਮੂਰਤ"
+        },
+        {
+          "id": "salok-mahalla-9-23",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਭਗਵਾਨ॥ ੧੩॥ ਉਸਤਤਿ ਨਿੰਦਿਆ ਨਾਹਿ ਜਿਹਿ ਕੰਚਨ ਲੋਹ ਸਮਾਨਿ॥"
+        },
+        {
+          "id": "salok-mahalla-9-24",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਕਹੁ ਨਾਨਕ ਸੁਨਿ ਰੇ ਮਨਾ ਮੁਕਤਿ ਤਾਹਿ ਤੈ ਜਾਨਿ॥ ੧੪॥ ਹਰਖ ਸੋਗ ਜਾ"
+        },
+        {
+          "id": "salok-mahalla-9-25",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਕੈ ਨਹੀ ਬੈਰੀ ਮੀਤ ਸਮਾਨ॥ ਕਹੁ ਨਾਨਕ ਸੁਨਿ ਰੇ ਮਨਾ ਮੁਕਤਿ ਤਾਹਿ ਤੈ"
+        },
+        {
+          "id": "salok-mahalla-9-26",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਜਾਨ॥ ੧੫॥ ਭੈ ਕਾਹੂ ਕਉ ਦੇਤ ਨਹਿ ਨਹਿ ਭੈ ਮਾਨਤ ਆਨਿ॥ ਕਹੁ ਨਾਨਕ"
+        },
+        {
+          "id": "salok-mahalla-9-27",
+          "ang": 433,
+          "sourcePage": 433,
+          "text": "ਸੁਨਿ ਰੇ ਮਨਾ ਗਿਆਨੀ ਤਾਹਿ ਬਖਾਨਿ॥ ੧੬॥ ਜਿਹਿ ਬਿਖਿਆ ਸਗਲੀ"
+        },
+        {
+          "id": "salok-mahalla-9-28",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਤਜੀ ਲੀਓ ਭੇਖ ਬੈਰਾਗ॥ ਕਹੁ ਨਾਨਕ ਸੁਨ ਰੇ ਮਨਾ ਤਿਹ ਨਰ ਮਾਥੈ"
+        },
+        {
+          "id": "salok-mahalla-9-29",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਭਾਗ॥ ੧੭॥ ਜਿਹਿ ਮਾਇਆ ਮਮਤਾ ਤਜੀ ਸਭ ਤੇ ਭਇਓ ਉਦਾਸ॥ ਕਹੁ"
+        },
+        {
+          "id": "salok-mahalla-9-30",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਨਾਨਕ ਸੁਨ ਰੇ ਮਨਾ ਤਿਹ ਘਟਿ ਬ੍ਰਹਮ ਨਿਵਾਸੁ॥ ੧੮॥ ਜਿਹਿ ਪ੍ਰਾਨੀ ਹਉਮੈ"
+        },
+        {
+          "id": "salok-mahalla-9-31",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਤਜੀ ਕਰਤਾ ਰਾਮ ਪਛਾਨ॥ ਕਹੁ ਨਾਨਕ ਵਹੁ ਮੁਕਤਿ ਨਰੁ ਇਹ ਮਨ ਸਾਚੀ"
+        },
+        {
+          "id": "salok-mahalla-9-32",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਮਾਨ॥ ੧੯॥ ਭੈ ਨਾਸਨ ਦੁਰਮਤਿ ਹਰਨ ਕਲਿ ਮੈ ਹਰਿ ਕੋ ਨਾਮ॥ ਨਿਸ"
+        },
+        {
+          "id": "salok-mahalla-9-33",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਦਿਨਿ ਜੋ ਨਾਨਕ ਭਜੈ ਸਫਲ ਹੋਹਿ ਤਿਹ ਕਾਮ॥ ੨੦॥ ਜਿਹਬਾ ਗੁਨ ਗੋਬਿੰਦ"
+        },
+        {
+          "id": "salok-mahalla-9-34",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਭਜਹੁ ਕਰਨ ਸੁਨਹੁ ਹਰਿ ਨਾਮ॥ ਕਹੁ ਨਾਨਕ ਸੁਨ ਰੇ ਮਨਾ ਪਰਹਿ ਨ ਜਮ ਕੈ"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਸਲੋਕ ਮਹਲਾ ੯ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "salok-mahalla-9-35",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਧਾਮ॥ ੨੧॥ ਜੋ ਪ੍ਰਾਨੀ ਮਮਤਾ ਤਜੈ ਲੋਭ ਮੋਹ ਅਹੰਕਾਰ॥ ਕਹੁ ਨਾਨਕ"
+        },
+        {
+          "id": "salok-mahalla-9-36",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਆਪਨ ਤਰੈ ਅਉਰਨ ਲੇਤ ਉਧਾਰ॥ ੨੨॥ ਜਿਉ ਸੁਪਨਾ ਅਰੁ ਪੇਖਨਾ ਐਸੇ"
+        },
+        {
+          "id": "salok-mahalla-9-37",
+          "ang": 434,
+          "sourcePage": 434,
+          "text": "ਜਗ ਕਉ ਜਾਨਿ॥ ਇਨ ਮੈ ਕਛੁ ਸਾਚੋ ਨਹੀ ਨਾਨਕ ਬਿਨੁ ਭਗਵਾਨ॥ ੨੩॥"
+        },
+        {
+          "id": "salok-mahalla-9-38",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਨਿਸਿ ਦਿਨਿ ਮਾਇਆ ਕਾਰਨੇ ਪ੍ਰਾਨੀ ਡੋਲਤ ਨੀਤ॥ ਕੋਟਨ ਮੈ ਨਾਨਕ ਕੋਊ"
+        },
+        {
+          "id": "salok-mahalla-9-39",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਨਾਰਾਇਨ ਜਿਹ ਚੀਤਿ॥ ੨੪॥ ਜੈਸੇ ਜਲ ਤੇ ਬੁਦਬੁਦਾ ਉਪਜੈ ਬਿਨਸੈ"
+        },
+        {
+          "id": "salok-mahalla-9-40",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਨੀਤ॥ ਜਗ ਰਚਨਾ ਤੈਸੇ ਰਚੀ ਕਹੁ ਨਾਨਕ ਸੁਨ ਮੀਤ॥ ੨੫॥ ਪ੍ਰਾਨੀ ਕਛੂ"
+        },
+        {
+          "id": "salok-mahalla-9-41",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਨ ਚੇਤਈ ਮਦਿ ਮਾਇਆ ਕੈ ਅੰਧ॥ ਕਹੁ ਨਾਨਕ ਬਿਨੁ ਹਰਿ ਭਜਨ ਪਰਤ"
+        },
+        {
+          "id": "salok-mahalla-9-42",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਤਾਹਿ ਜਮ ਫੰਧ॥ ੨੬॥ ਜਉ ਸੁਖ ਕਉ ਚਾਹੈ ਸਦਾ ਸਰਨਿ ਰਾਮ ਕੀ ਲੇਹ॥"
+        },
+        {
+          "id": "salok-mahalla-9-43",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਕਹੁ ਨਾਨਕ ਸੁਨ ਰੇ ਮਨਾ ਦੁਰਲਭ ਮਾਨੁਖ ਦੇਹ॥ ੨੭॥ ਮਾਇਆ ਕਾਰਨਿ"
+        },
+        {
+          "id": "salok-mahalla-9-44",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਧਾਵਹੀ ਮੂਰਖ ਲੋਗ ਅਜਾਨ॥ ਕਹੁ ਨਾਨਕ ਬਿਨੁ ਹਰਿ ਭਜਨਿ ਬਿਰਥਾ ਜਨਮੁ"
+        },
+        {
+          "id": "salok-mahalla-9-45",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਸਿਰਾਨ॥ ੨੮॥ ਜੋ ਪ੍ਰਾਨੀ ਨਿਸਿ ਦਿਨਿ ਭਜੇ ਰੂਪ ਰਾਮ ਤਿਹ ਜਾਨੁ॥ ਹਰਿਜਨ"
+        },
+        {
+          "id": "salok-mahalla-9-46",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਹਰਿ ਅੰਤਰੁ ਨਹੀ ਨਾਨਕ ਸਾਚੀ ਮਾਨੁ॥ ੨੯॥ ਮਨੁ ਮਾਇਆ ਮੈ ਫਧਿ ਰਹਿਓ"
+        },
+        {
+          "id": "salok-mahalla-9-47",
+          "ang": 435,
+          "sourcePage": 435,
+          "text": "ਬਿਸਰਿਓ ਗੋਬਿੰਦ ਨਾਮ॥ ਕਹੁ ਨਾਨਕ ਬਿਨੁ ਹਰਿ ਭਜਨ ਜੀਵਨ ਕਉਨੇ"
+        },
+        {
+          "id": "salok-mahalla-9-48",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਕਾਮ॥ ੩੦॥ ਪ੍ਰਾਨੀ ਰਾਮ ਨ ਚੇਤਈ ਮਦ ਮਾਇਆ ਕੈ ਅੰਧ॥ ਕਹੁ ਨਾਨਕ"
+        },
+        {
+          "id": "salok-mahalla-9-49",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਹਰਿ ਭਜਨ ਬਿਨੁ ਪਰਤ ਤਾਹਿ ਜਮ ਫੰਧ॥ ੩੧॥ ਸੁਖ ਮੈ ਬਹੁ ਸੰਗੀ ਭਏ ਦੁਖ"
+        },
+        {
+          "id": "salok-mahalla-9-50",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਮੈ ਸੰਗਿ ਨ ਕੋਇ॥ ਕਹੁ ਨਾਨਕ ਹਰਿ ਭਜੁ ਮਨਾ ਅੰਤਿ ਸਹਾਈ ਹੋਇ॥ ੩੨॥"
+        },
+        {
+          "id": "salok-mahalla-9-51",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਜਨਮ ਜਨਮ ਭਰਮਤ ਫਿਰਿਓ ਮਿਟਿਓ ਨ ਜਮ ਕੋ ਤ੍ਰਾਸੁ॥ ਕਹੁ ਨਾਨਕ ਹਰਿ"
+        },
+        {
+          "id": "salok-mahalla-9-52",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਭਜੁ ਮਨਾ ਨਿਰਭੈ ਪਾਵਹਿ ਬਾਸੁ॥ ੩੩॥ ਜਤਨ ਬਹੁਤੁ ਮੈ ਕਰਿ ਰਹਿਓ"
+        },
+        {
+          "id": "salok-mahalla-9-53",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਮਿਟਿਓ ਨ ਮਨ ਕੋ ਮਾਨੁ॥ ਦੁਰਮਤਿ ਸਿਉ ਨਾਨਕ ਫਧਿਓ ਰਾਖਿ ਲੇਹੁ"
+        },
+        {
+          "id": "salok-mahalla-9-54",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਭਗਵਾਨਿ॥ ੩੪॥ ਬਾਲ ਜੁਆਨੀ ਅਰੁ ਬਿਰਧ ਫੁਨਿ ਤੀਨਿ ਅਵਸਥਾ"
+        },
+        {
+          "id": "salok-mahalla-9-55",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਜਾਨਿ॥ ਕਹੁ ਨਾਨਕ ਹਰਿ ਭਜਨ ਬਿਨੁ ਬਿਰਥਾ ਸਭ ਹੀ ਮਾਨ॥ ੩੫॥ ਕਰਣੋ"
+        },
+        {
+          "id": "salok-mahalla-9-56",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਹੁਤੋ ਸੁ ਨਾ ਕੀਓ ਪਰਿਓ ਲੋਭ ਕੈ ਫੰਧ॥ ਨਾਨਕ ਸਮਿਓ ਰਮਿ ਗਇਓ ਅਬ"
+        },
+        {
+          "id": "salok-mahalla-9-57",
+          "ang": 436,
+          "sourcePage": 436,
+          "text": "ਕਿਉ ਰੋਵਤ ਅੰਧ॥ ੩੬॥ ਮਨੁ ਮਾਇਆ ਮੈ ਰਮਿ ਰਹਿਓ ਨਿਕਸਤ ਨਾਹਿਨਿ"
+        },
+        {
+          "id": "salok-mahalla-9-58",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਮੀਤ॥ ਨਾਨਕ ਮੂਰਤਿ ਚਿਤ੍ਰ ਜਿਉ ਛਾਡਿਤ ਨਾਹਨਿ ਭੀਤ॥ ੩੭॥ ਨਰ"
+        },
+        {
+          "id": "salok-mahalla-9-59",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਚਾਹਤ ਕਛੁ ਅਉਰ ਅਉਰੈ ਕੀ ਅਉਰੈ ਭਈ॥ ਚਿਤਵਤ ਰਹਿਓ ਠਗਉਰ"
+        },
+        {
+          "id": "salok-mahalla-9-60",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਨਾਨਕ ਫਾਸੀ ਗਲਿ ਪਰੀ॥ ੩੮॥ ਜਤਨ ਬਹੁਤ ਸੁਖ ਕੇ ਕੀਏ ਦੁਖ ਕੋ ਕੀਓ"
+        },
+        {
+          "id": "salok-mahalla-9-61",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਨ ਕੋਇ॥ ਕਹੁ ਨਾਨਕ ਸੁਨ ਰੇ ਮਨਾ ਹਰਿ ਭਾਵੈ ਸੋ ਹੋਇ॥ ੩੯॥ ਜਗਤੁ"
+        },
+        {
+          "id": "salok-mahalla-9-62",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਭਿਖਾਰੀ ਫਿਰਤੁ ਹੈ ਸਭ ਕੋ ਦਾਤਾ ਰਾਮ॥ ਕਹੁ ਨਾਨਕ ਮਨ ਸਿਮਰੁ ਤਿਹ"
+        },
+        {
+          "id": "salok-mahalla-9-63",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਪੂਰਨ ਹੋਵਹਿ ਕਾਮ॥ ੪੦॥ ਝੂਠੈ ਮਾਨੁ ਕਹਾ ਕਰੈ ਜਗੁ ਸੁਪਨੇ ਜਿਉ ਜਾਨ॥"
+        },
+        {
+          "id": "salok-mahalla-9-64",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਇਨ ਮੈ ਕਛੁ ਤੇਰੋ ਨਹੀ ਨਾਨਕ ਕਹਿਓ ਬਖਾਨ॥ ੪੧॥ ਗਰਬੁ ਕਰਤੁ ਹੈ ਦੇਹ"
+        },
+        {
+          "id": "salok-mahalla-9-65",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਕੋ ਬਿਨਸੈ ਛਿਨ ਮੈ ਮੀਤਿ॥ ਜਿਹਿ ਪ੍ਰਾਨੀ ਹਰਿ ਜਸੁ ਕਹਿਓ ਨਾਨਕ ਤਿਹਿ"
+        },
+        {
+          "id": "salok-mahalla-9-66",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਜਗੁ ਜੀਤਿ॥ ੪੨॥ ਜਿਹ ਘਟਿ ਸਿਮਰਨੁ ਰਾਮ ਕੋ ਸੋ ਨਰੁ ਮੁਕਤਾ ਜਾਨੁ॥"
+        },
+        {
+          "id": "salok-mahalla-9-67",
+          "ang": 437,
+          "sourcePage": 437,
+          "text": "ਤਿਹਿ ਨਰ ਹਰਿ ਅੰਤਰੁ ਨਹੀ ਨਾਨਕ ਸਾਚੀ ਮਾਨੁ॥ ੪੩॥ ਏਕ ਭਗਤਿ"
+        },
+        {
+          "id": "salok-mahalla-9-68",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਭਗਵਾਨ ਜਿਹ ਪ੍ਰਾਨੀ ਕੈ ਨਾਹਿ ਮਨ॥ ਜੈਸੇ ਸੂਕਰ ਸੁਆਨ ਨਾਨਕ ਮਾਨੋ"
+        }
+      ]
+    },
+    {
+      "title": "Section 3",
+      "gurmukhiTitle": "ਸਲੋਕ ਮਹਲਾ ੯ · ਭਾਗ 3",
+      "lines": [
+        {
+          "id": "salok-mahalla-9-69",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਤਾਹਿ ਤਨ॥ ੪੪॥ ਸੁਆਮੀ ਕੋ ਗ੍ਰਿਹੁ ਜਿਉ ਸਦਾ ਸੁਆਨ ਤਜਤ ਨਹੀ"
+        },
+        {
+          "id": "salok-mahalla-9-70",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਨਿਤ॥ ਨਾਨਕ ਇਹ ਬਿਧਿ ਹਰਿ ਭਜਉ ਇਕ ਮਨ ਹੁਇ ਇਕਿ ਚਿਤ॥ ੪੫॥"
+        },
+        {
+          "id": "salok-mahalla-9-71",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਤੀਰਥ ਬਰਤ ਅਰੁ ਦਾਨ ਕਰਿ ਮਨ ਮੈ ਧਰੈ ਗੁਮਾਨੁ॥ ਨਾਨਕ ਨਿਹਫਲ ਜਾਤ"
+        },
+        {
+          "id": "salok-mahalla-9-72",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਤਿਹਿ ਜਿਉ ਕੁੰਚਰ ਇਸਨਾਨੁ॥ ੪੬॥ ਸਿਰੁ ਕੰਪਿਓ ਪਗ ਡਗਮਗੈ ਨੈਨ"
+        },
+        {
+          "id": "salok-mahalla-9-73",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਜੋਤਿ ਤੇ ਹੀਨ॥ ਕਹੁ ਨਾਨਕ ਇਹ ਬਿਧਿ ਭਈ ਤਊ ਨ ਹਰਿ ਰਸ"
+        },
+        {
+          "id": "salok-mahalla-9-74",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਲੀਨ॥ ੪੭॥ ਨਿਜ ਕਰਿ ਦੇਖਿਓ ਜਗਤੁ ਮੈ ਕੋ ਕਾਹੂ ਕੋ ਨਾਹਿ॥ ਨਾਨਕ ਥਿਰੁ"
+        },
+        {
+          "id": "salok-mahalla-9-75",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਹਰਿ ਭਗਤਿ ਹੈ ਤਿਹ ਰਾਖੋ ਮਨ ਮਾਹਿ॥ ੪੮॥ ਜਗ ਰਚਨਾ ਸਭ ਝੂਠ ਹੈ"
+        },
+        {
+          "id": "salok-mahalla-9-76",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਜਾਨਿ ਲੇਹੁ ਰੇ ਮੀਤ॥ ਕਹਿ ਨਾਨਕ ਥਿਰੁ ਨਾ ਰਹੈ ਜਿਉ ਬਾਲੂ ਕੀ"
+        },
+        {
+          "id": "salok-mahalla-9-77",
+          "ang": 438,
+          "sourcePage": 438,
+          "text": "ਭੀਤ॥ ੪੯॥ ਰਾਮ ਗਇਓ ਰਾਵਨੁ ਗਇਓ ਜਾਕਉ ਬਹੁ ਪਰਵਾਰ॥ ਕਹੁ"
+        },
+        {
+          "id": "salok-mahalla-9-78",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਨਾਨਕ ਥਿਰੁ ਕਛੁ ਨਹੀ ਸੁਪਨੇ ਜਿਉ ਸੰਸਾਰਿ॥ ੫੦॥ ਚਿੰਤਾ ਤਾ ਕੀ"
+        },
+        {
+          "id": "salok-mahalla-9-79",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਕੀਜੀਐ ਜੋ ਅਨਹੋਨੀ ਹੋਇ॥ ਇਹ ਮਾਰਗੁ ਸੰਸਾਰ ਕੋ ਨਾਨਕ ਥਿਰੁ ਨਹੀ"
+        },
+        {
+          "id": "salok-mahalla-9-80",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਕੋਇ॥ ੫੧॥ ਜੋ ਉਪਜਿਓ ਸੋ ਬਿਨਸਿ ਹੈ ਪਰੋ ਆਜੁ ਕੇ ਕਾਲ॥ ਨਾਨਕ ਹਰਿ"
+        },
+        {
+          "id": "salok-mahalla-9-81",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਗੁਨ ਗਾਇ ਲੇ ਛਾਡਿ ਸਗਲ ਜੰਜਾਲ॥ ੫੨॥ ਦੋਹਰਾ॥ ਬਲੁ ਛੁਟਕਿਓ ਬੰਧਨ"
+        },
+        {
+          "id": "salok-mahalla-9-82",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਪਰੇ ਕਛੂ ਨ ਹੋਤ ਉਪਾਇ॥ ਕਹੁ ਨਾਨਕ ਅਬ ਓਟ ਹਰਿ ਗਜਿ ਜਿਉ ਹੋਹੁ"
+        },
+        {
+          "id": "salok-mahalla-9-83",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਸਹਾਇ॥ ੫੩॥ ਬਲੁ ਹੋਆ ਬੰਧਨ ਛੁਟੇ ਸਭ ਕਿਛੁ ਹੋਤ ਉਪਾਇ॥ ਨਾਨਕ"
+        },
+        {
+          "id": "salok-mahalla-9-84",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਸਭ ਕਿਛੁ ਤੁਮਰੈ ਹਾਥ ਮੈ ਤੁਮ ਹੀ ਹੋਤ ਸਹਾਇ॥ ੫੪॥ ਸੰਗ ਸਖਾ ਸਭ ਤਜਿ"
+        },
+        {
+          "id": "salok-mahalla-9-85",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਗਏ ਕੋਊ ਨ ਨਿਬਹਿਓ ਸਾਥ॥ ਕਹੁ ਨਾਨਕ ਇਹ ਬਿਪਤ ਮੈ ਟੇਕ ਏਕ"
+        },
+        {
+          "id": "salok-mahalla-9-86",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਰਘਨਾਥ॥ ੫੫॥ ਨਾਮੁ ਰਹਿਓ ਸਾਧੂ ਰਹਿਓ ਰਹਿਓ ਗੁਰ ਗੋਬਿੰਦ॥ ਕਹੁ"
+        },
+        {
+          "id": "salok-mahalla-9-87",
+          "ang": 439,
+          "sourcePage": 439,
+          "text": "ਨਾਨਕ ਇਹ ਜਗਤ ਮੈ ਕਿਨ ਜਪਿਓ ਗੁਰ ਮੰਤੁ॥ ੫੬॥ ਰਾਮ ਨਾਮੁ ਉਰਿ ਮੈ"
+        },
+        {
+          "id": "salok-mahalla-9-88",
+          "ang": 440,
+          "sourcePage": 440,
+          "text": "ਗਹਿਓ ਜਾ ਕੈ ਸਮ ਨਹੀ ਕੋਇ॥ ਜਿਹ ਸਿਮਰਤ ਸੰਕਟ ਮਿਟੈ ਦਰਸੁ ਤੁਹਾਰੋ"
+        },
+        {
+          "id": "salok-mahalla-9-89",
+          "ang": 440,
+          "sourcePage": 440,
+          "text": "ਹੋਇ॥ ੫੭॥ ੧॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 4",
+      "gurmukhiTitle": "ਸਲੋਕ ਮਹਲਾ ੯ · ਭਾਗ 4",
+      "lines": [
+        {
+          "id": "salok-mahalla-9-90",
+          "ang": 440,
+          "sourcePage": 440,
+          "text": "(੧੪੨੬-੨੯)"
+        }
+      ]
+    }
+  ]
+}

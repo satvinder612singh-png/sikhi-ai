@@ -15,6 +15,10 @@ env:
     secret: GOOGLE_DRIVE_API_KEY
     availability:
       - RUNTIME
+  - variable: KIRTAN_DRIVE_FOLDER_ID
+    secret: KIRTAN_DRIVE_FOLDER_ID
+    availability:
+      - RUNTIME
   - variable: NEXT_PUBLIC_FIREBASE_API_KEY
     value: AIzaSyA7I7ZYeUszxg-FAny72RIMHBP-CpHru7I
     availability:

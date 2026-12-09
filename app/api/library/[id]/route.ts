@@ -44,16 +44,20 @@ async function loadWorkById(
 }> {
   if (!id || id.length > 160 || id.includes("/")) return { work: null, fromFirestore: false };
   if (db) {
-    const collection = db.collection("puratan_library");
-    const byId = await collection.doc(id).get();
-    const snap = byId.exists ? byId : (await collection.where("slug", "==", id).limit(1).get()).docs[0];
-    if (snap?.exists) {
-      const data = (snap.data() || {}) as Record<string, unknown>;
-      return {
-        fromFirestore: true,
-        updateTime: snap.updateTime,
-        work: docToLibraryWork(snap.id, data),
-      };
+    try {
+      const collection = db.collection("puratan_library");
+      const byId = await collection.doc(id).get();
+      const snap = byId.exists ? byId : (await collection.where("slug", "==", id).limit(1).get()).docs[0];
+      if (snap?.exists) {
+        const data = (snap.data() || {}) as Record<string, unknown>;
+        return {
+          fromFirestore: true,
+          updateTime: snap.updateTime,
+          work: docToLibraryWork(snap.id, data),
+        };
+      }
+    } catch {
+      // Fall back to curated baseline works if Firestore is temporarily unreachable.
     }
   }
   const seeded = DEFAULT_PURATAN_WORKS.find((w) => w.id === id || w.slug === id);
@@ -104,7 +108,12 @@ export async function GET(
     (verified && Boolean(auth.user?.id) &&
       work.pending_revision?.submitted_by_uid === auth.user?.id);
 
-  const projected = await projectEditionRights(db, work);
+  let projected: PuratanLibraryWorkRecord;
+  try {
+    projected = await projectEditionRights(db, work);
+  } catch {
+    projected = { ...work, editions: synthesizeWorkEditions(work), transcription_permitted: false };
+  }
   return NextResponse.json(
     {
       ok: true,
@@ -212,7 +221,14 @@ export async function PATCH(
         if (!rights) return NextResponse.json({ ok: false, error: "Documented HTTPS source and evidence, reading permission, and a future review expiry are required." }, { status: 400 });
         transaction.set(ref, { ...rights, work_id: current.id, edition_id: edition.id, embed_url: edition.embed_url || null });
       } else {
-        transaction.delete(ref);
+        transaction.set(ref, {
+          revoked: true,
+          revoked_at: nowTs.toDate().toISOString(),
+          revoked_by_uid: actorUid,
+          work_id: current.id,
+          edition_id: edition.id,
+          source_url: edition.source_url,
+        });
       }
       const audit = db.collection("moderation_logs").doc();
       transaction.create(audit, {

@@ -1954,7 +1954,7 @@ export default function GranthsAndKirtanPage() {
                   </div>
                 </GodModeBox>
 
-                  <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 max-w-full" role="tablist" aria-label="Filter 31 Ragas by Pehar">
+                  <div className="flex flex-wrap gap-1.5 max-w-full" role="tablist" aria-label="Filter 31 Ragas by Pehar">
                     {(["All", "Amrit Vela", "Morning", "Afternoon", "Evening", "Night"] as const).map(
                       (pehar) => {
                         const active = raagFilterPehar === pehar;
@@ -2087,7 +2087,7 @@ export default function GranthsAndKirtanPage() {
               className="p-4 sm:p-6 rounded-2xl border shadow-sm space-y-4 min-w-0 max-w-full"
             >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-2 min-w-0 max-w-full" role="tablist" aria-label="Filter Granths by category">
+                <div className="flex flex-wrap gap-2 min-w-0 max-w-full" role="tablist" aria-label="Filter Granths by category">
                   {[
                     "All",
                     "Scriptural Teeka & Manuscript",

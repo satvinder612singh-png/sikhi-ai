@@ -1,0 +1,184 @@
+{
+  "baniId": 1001,
+  "version": "damdami-taksal-v1",
+  "order": 13,
+  "slug": "rakhiya-de-shabad",
+  "slot": "night",
+  "titleEn": "Rakhiya De Shabad",
+  "titlePa": "ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "169–171",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 169–171 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "rakhiya-de-shabad-1",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ"
+        },
+        {
+          "id": "rakhiya-de-shabad-2",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਸਿਰ ਮਸ੍ਤਕ ਰਖ੍ਯਾ ਪਾਰਬ੍ਰਹਮੰ ਹਸ੍ਤ ਕਾਯਾ ਰਖ੍ਯਾ ਪਰਮੇਸ੍ਵਰਹ॥ ਆਤਮ ਰਖ੍ਯਾ"
+        },
+        {
+          "id": "rakhiya-de-shabad-3",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਗੋਪਾਲ ਸੁਆਮੀ ਧਨ ਚਰਣ ਰਖ੍ਯਾ ਜਗਦੀਸ੍ਵਰਹ॥ ਸਰਬ ਰਖ੍ਯਾ ਗੁਰ ਦਯਾਲਹ"
+        },
+        {
+          "id": "rakhiya-de-shabad-4",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਭੈ ਦੂਖ ਬਿਨਾਸਨਹ॥ ਭਗਤਿ ਵਛਲ ਅਨਾਥ ਨਾਥੇ ਸਰਣਿ ਨਾਨਕ ਪੁਰਖ"
+        },
+        {
+          "id": "rakhiya-de-shabad-5",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਅਚੁਤਹ॥ ੫੨॥ (੧੩੫੮)"
+        },
+        {
+          "id": "rakhiya-de-shabad-6",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਘੋਰ ਦੁਖ੍ਯੰ ਅਨਿਕ ਹਤ੍ਯੰ ਜਨਮ ਦਾਰਿਦ੍ਰੰ ਮਹਾ ਬਿਖ੍ਯਾਦੰ॥ ਮਿਟੰਤ ਸਗਲ"
+        },
+        {
+          "id": "rakhiya-de-shabad-7",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "ਸਿਮਰੰਤ ਹਰਿ ਨਾਮ ਨਾਨਕ ਜੈਸੇ ਪਾਵਕ ਕਾਸਟ ਭਸਮੰ ਕਰੋਤਿ॥ ੧੮॥"
+        },
+        {
+          "id": "rakhiya-de-shabad-8",
+          "ang": 169,
+          "sourcePage": 169,
+          "text": "(੧੩੫੫)"
+        },
+        {
+          "id": "rakhiya-de-shabad-9",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਸੋਰਠਿ ਮਹਲਾ ੫॥"
+        },
+        {
+          "id": "rakhiya-de-shabad-10",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਗੁਰ ਕਾ ਸਬਦੁ ਰਖਵਾਰੇ॥ ਚਉਕੀ ਚਉਗਿਰਦ ਹਮਾਰੇ॥ ਰਾਮ ਨਾਮਿ ਮਨੁ"
+        },
+        {
+          "id": "rakhiya-de-shabad-11",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਲਾਗਾ॥ ਜਮੁ ਲਜਾਇ ਕਰਿ ਭਾਗਾ॥ ੧॥ ਪ੍ਰਭ ਜੀ ਤੂ ਮੇਰੋ ਸੁਖਦਾਤਾ॥ ਬੰਧਨ"
+        },
+        {
+          "id": "rakhiya-de-shabad-12",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਕਾਟਿ ਕਰੇ ਮਨੁ ਨਿਰਮਲੁ ਪੂਰਨ ਪੁਰਖੁ ਬਿਧਾਤਾ॥ ਰਹਾਉ॥ ਨਾਨਕ ਪ੍ਰਭੁ"
+        },
+        {
+          "id": "rakhiya-de-shabad-13",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਅਬਿਨਾਸੀ॥ ਤਾ ਕੀ ਸੇਵ ਨ ਬਿਰਥੀ ਜਾਸੀ॥ ਅਨਦ ਕਰਹਿ ਤੇਰੇ ਦਾਸਾ॥"
+        },
+        {
+          "id": "rakhiya-de-shabad-14",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਜਪਿ ਪੂਰਨ ਹੋਈ ਆਸਾ॥ ੨॥ ੪॥ ੬੮॥ (੬੨੬)"
+        },
+        {
+          "id": "rakhiya-de-shabad-15",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਬਿਲਾਵਲੁ ਮਹਲਾ ੫॥"
+        },
+        {
+          "id": "rakhiya-de-shabad-16",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਤਾਤੀ ਵਾਉ ਨ ਲਗਈ ਪਾਰਬ੍ਰਹਮ ਸਰਣਾਈ॥ ਚਉਗਿਰਦ ਹਮਾਰੈ ਰਾਮ ਕਾਰ"
+        },
+        {
+          "id": "rakhiya-de-shabad-17",
+          "ang": 170,
+          "sourcePage": 170,
+          "text": "ਦੁਖੁ ਲਗੈ ਨ ਭਾਈ॥ ੧॥ ਸਤਿਗੁਰੁ ਪੂਰਾ ਭੇਟਿਆ ਜਿਨਿ ਬਣਤ ਬਣਾਈ॥"
+        },
+        {
+          "id": "rakhiya-de-shabad-18",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਰਾਮ ਨਾਮੁ ਅਉਖਧੁ ਦੀਆ ਏਕਾ ਲਿਵ ਲਾਈ॥ ੧॥ ਰਹਾਉ॥ ਰਾਖਿ ਲੀਏ"
+        },
+        {
+          "id": "rakhiya-de-shabad-19",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਤਿਨਿ ਰਖਨਹਾਰਿ ਸਭ ਬਿਆਧਿ ਮਿਟਾਈ॥ ਕਹੁ ਨਾਨਕ ਕਿਰਪਾ ਭਈ ਪ੍ਰਭ"
+        },
+        {
+          "id": "rakhiya-de-shabad-20",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਭਏ ਸਹਾਈ॥ ੨॥ ੧੫॥ ੭੯॥ (੮੧੯)"
+        },
+        {
+          "id": "rakhiya-de-shabad-21",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਸਲੋਕੁ॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "rakhiya-de-shabad-22",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਜਹ ਸਾਧੂ ਗੋਬਿਦ ਭਜਨੁ ਕੀਰਤਨੁ ਨਾਨਕ ਨੀਤ॥ ਣਾ ਹਉ ਣਾ ਤੂੰ ਣਹ"
+        },
+        {
+          "id": "rakhiya-de-shabad-23",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਛੁਟਹਿ ਨਿਕਟਿ ਨ ਜਾਈਅਹੁ ਦੂਤ॥ ੧॥ (੨੫੬)"
+        },
+        {
+          "id": "rakhiya-de-shabad-24",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਸਲੋਕ ਮਃ ੫॥"
+        },
+        {
+          "id": "rakhiya-de-shabad-25",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਮਨ ਮਹਿ ਚਿਤਵਉ ਚਿਤਵਨੀ ਉਦਮੁ ਕਰਉ ਉਠਿ ਨੀਤ॥ ਹਰਿ ਕੀਰਤਨ"
+        },
+        {
+          "id": "rakhiya-de-shabad-26",
+          "ang": 171,
+          "sourcePage": 171,
+          "text": "ਕਾ ਆਹਰੋ ਹਰਿ ਦੇਹੁ ਨਾਨਕ ਕੇ ਮੀਤ॥ ੧॥ (੫੧੯)"
+        }
+      ]
+    }
+  ]
+}

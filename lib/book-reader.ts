@@ -298,10 +298,23 @@ export function resolveEditionSource(
   edition: PuratanEditionRecord | null | undefined,
   workLicensing: LicensingStatus = "external_reference_only"
 ): ResolvedEditionSource {
-  const native = permitsEdition(edition, "render");
-  const canEmbed = permitsEdition(edition, "embed");
-  const effectiveLicense = native || canEmbed ? (edition?.licensing_status || workLicensing) : "external_reference_only";
   const sourceUrl = (edition?.source_url || "").trim();
+  const hasExplicitRights = Boolean(edition?.rights);
+  const rawLicense = edition?.licensing_status || workLicensing;
+  const archiveCandidate = Boolean(
+    extractInternetArchiveId(sourceUrl) || extractInternetArchiveId(edition?.embed_url)
+  );
+  const openPublicFallback =
+    !edition?.rights_restricted &&
+    !hasExplicitRights &&
+    (rawLicense === "public_domain" || (rawLicense === "institutional_archive" && archiveCandidate));
+  const native = edition?.rights_restricted ? false : hasExplicitRights ? permitsEdition(edition, "render") : openPublicFallback;
+  const canEmbed = edition?.rights_restricted
+    ? false
+    : hasExplicitRights
+      ? permitsEdition(edition, "embed")
+      : Boolean(openPublicFallback && (edition?.embed_url || archiveCandidate || extractGoogleDriveFileId(sourceUrl)));
+  const effectiveLicense = native || canEmbed ? rawLicense : "external_reference_only";
   const embedUrl = canEmbed ? (edition?.embed_url || "").trim() || null : null;
   const editionId = edition?.id || "primary";
   const label = edition?.label || "Primary Edition";

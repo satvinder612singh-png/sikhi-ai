@@ -28,6 +28,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { permitsEdition } from "@/lib/library-rights";
+import { PublishedBookText } from "@/components/reader/published-book-text";
 import { useAuth } from "@/components/auth-provider";
 import { useKirtanAudio } from "@/components/kirtan-audio-context";
 import { useKirtanPlayerOptional } from "@/components/kirtan-player";
@@ -340,18 +341,21 @@ function ScopedPremiumBookReader({
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        setIaError(
+        const msg =
           err instanceof Error
             ? err.message
-            : "Could not reach Internet Archive IIIF manifest."
-        );
+            : "Could not reach Internet Archive IIIF manifest.";
+        setIaError(msg);
+        if (resolvedSource.embedUrl) {
+          setEngineMode("embed");
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setIaLoading(false);
       });
 
     return () => controller.abort();
-  }, [resolvedSource.kind, resolvedSource.archiveId, iaRetryNonce]);
+  }, [resolvedSource.kind, resolvedSource.archiveId, resolvedSource.embedUrl, iaRetryNonce]);
 
   const totalPages = useMemo(() => {
     if (engineMode === "pdfjs" && pdfTelemetry?.numPages) {
@@ -1147,6 +1151,7 @@ function ScopedPremiumBookReader({
 
         {/* Center Viewport */}
         <main className="flex-1 min-w-0 min-h-0 relative flex flex-col">
+          {!compareOpen && (engineMode === "pdfjs" || engineMode === "iiif" || engineMode === "embed") && activeEdition && permitsEdition(activeEdition, "transcribe") && permitsEdition(activeEdition, "export") && <PublishedBookText workId={work.id} editionId={activeEdition.id} page={currentPage} />}
           {/* Resume toast */}
           {resumedBanner && (
             <div

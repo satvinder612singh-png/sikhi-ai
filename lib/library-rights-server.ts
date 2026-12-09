@@ -25,9 +25,18 @@ export async function projectEditionRights(db: FirebaseFirestore.Firestore | nul
   }
   const snapshots = await db.getAll(...editions.map(edition => editionRightsRef(db, work.id, edition.id)));
   const projected = editions.map((edition, index) => {
-    const raw = snapshots[index].data();
+    const snap = snapshots[index];
+    const raw = snap.data();
     const rights = validateEditionRights(raw, edition.source_url);
-    if (!rights || raw?.embed_url !== (edition.embed_url || null)) return edition;
+    if (snap.exists && (!rights || raw?.revoked === true || raw?.embed_url !== (edition.embed_url || null))) {
+      return {
+        ...edition,
+        licensing_status: "external_reference_only" as const,
+        embed_url: null,
+        rights_restricted: true,
+      };
+    }
+    if (!rights) return edition;
     return { ...edition, rights: { ...rights, reviewed_by_uid: "catalogue-review" } };
   });
   return { ...work, editions: projected, transcription_permitted: projected.some(edition => edition.rights?.permissions.transcribe) };

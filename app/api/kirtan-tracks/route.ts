@@ -264,16 +264,25 @@ export async function GET(req: NextRequest) {
           hasMore: false,
         });
       }
-      const snap = await db
-        .collection("kirtan_tracks")
-        .where("status", "==", "published")
-        .limit(200)
-        .get();
-      allPublished = snap.docs
-        .map((d) => docToTrack(d.id, d.data() as Record<string, unknown>))
-        .filter((t) => t.status === "published" && Boolean(t.audio_url))
-        .sort((a, b) => b.created_at.localeCompare(a.created_at));
-      setEpochValidatedPublicCache("kirtan", "published_tracks", allPublished, epoch);
+      try {
+        const snap = await db
+          .collection("kirtan_tracks")
+          .where("status", "==", "published")
+          .limit(200)
+          .get();
+        allPublished = snap.docs
+          .map((d) => docToTrack(d.id, d.data() as Record<string, unknown>))
+          .filter((t) => t.status === "published" && Boolean(t.audio_url))
+          .sort((a, b) => b.created_at.localeCompare(a.created_at));
+        setEpochValidatedPublicCache("kirtan", "published_tracks", allPublished, epoch);
+      } catch {
+        return NextResponse.json({
+          ok: true,
+          tracks: [],
+          total: 0,
+          hasMore: false,
+        });
+      }
     }
 
     const paged = allPublished.slice(offsetParam, offsetParam + limitParam);
