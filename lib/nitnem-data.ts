@@ -91,7 +91,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Line-by-line Unicode Gurmukhi & teeka",
       },
     ],
-    keywords: ["japji sahib", "japujee saahib"],
+    keywords: ["japji sahib", "japujee saahib", "japji"],
   },
   {
     baniId: 4,
@@ -140,7 +140,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Full text & Punjabi commentary",
       },
     ],
-    keywords: ["tav prasad savaiye", "tvai prasadh savaiye"],
+    keywords: ["tav prasad savaiye", "tvai prasadh savaiye", "tav prasad"],
   },
   {
     baniId: 9,
@@ -162,7 +162,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Full verse display & meanings",
       },
     ],
-    keywords: ["chaupai sahib", "benti chaupai"],
+    keywords: ["chaupai sahib", "benti chaupai", "chaupai"],
   },
   {
     baniId: 10,
@@ -220,7 +220,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Verse-by-verse Gurmukhi & English",
       },
     ],
-    keywords: ["rehras sahib", "rehraas sahib"],
+    keywords: ["rehras sahib", "rehraas sahib", "rehras", "rehraas", "raharaas"],
   },
 
   // 3. Night Nitnem
@@ -249,7 +249,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Gurmukhi, transliteration & meaning",
       },
     ],
-    keywords: ["sohila sahib", "kirtan sohila"],
+    keywords: ["sohila sahib", "kirtan sohila", "sohila"],
   },
 
   // 4. Extended Daily Baanis
@@ -278,7 +278,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Bilingual Gurmukhi & English study",
       },
     ],
-    keywords: ["asa di vaar", "asa ki vaar", "aasaa dhee vaar"],
+    keywords: ["asa di vaar", "asa ki vaar", "aasaa dhee vaar", "asa di var", "asa ki var"],
   },
   {
     baniId: 3,
@@ -300,7 +300,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Annotated multi-translation view",
       },
     ],
-    keywords: ["shabad hazare", "shabad hazaare"],
+    keywords: ["shabad hazare", "shabad hazaare", "shabad hazarey"],
   },
   {
     baniId: 31,
@@ -327,7 +327,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Ashtpadi study reader",
       },
     ],
-    keywords: ["sukhmani sahib", "sukhamanee saahib"],
+    keywords: ["sukhmani sahib", "sukhamanee saahib", "sukhmani"],
   },
   {
     baniId: 36,
@@ -349,7 +349,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Gurmukhi & English study view",
       },
     ],
-    keywords: ["dukh bhanjani sahib"],
+    keywords: ["dukh bhanjani sahib", "dukh bhanjani"],
   },
   {
     baniId: 30,
@@ -371,7 +371,7 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
         note: "Original SGGS closing Salok Ang",
       },
     ],
-    keywords: ["salok mahalla 9", "salok mahalaa 9", "salok mehl 9"],
+    keywords: ["salok mahalla 9", "salok mahalaa 9", "salok mehl 9", "salok mahala 9"],
   },
 ];
 

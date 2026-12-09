@@ -120,12 +120,15 @@ export function BookOcrPublisher() {
               method: "POST", headers: { ...await getFreshAuthHeaders(), "Content-Type": "application/json" },
               body: JSON.stringify({ work_id: workId, edition_id: edition.id, source_url: edition.source_url, page, source_sha256: sourceHash, text, method }),
             });
-            if (response.status === 429 && retry === 0) {
+            if (response.status === 429 && retry < 3) {
               for (let i = 0; i < 60 && !cancel.current; i++) await pause(1000);
               if (cancel.current) break;
               continue;
             }
             const data = await response.json();
+            if (response.status === 409 && typeof data?.error === "string" && data.error.toLowerCase().includes("verified text cannot be overwritten")) {
+              break;
+            }
             if (!response.ok) throw new Error(data.error || "Could not store page " + page);
             saved++;
             break;
@@ -251,27 +254,67 @@ export function BookOcrVerificationPanel() {
     }
   }
 
+  async function publishAllUnverified() {
+    if (!confirmed || !workId.trim() || !editionId.trim()) return;
+    setBusy(true); setStatusMsg("Publishing verified OCR edition in batches…");
+    let totalPublished = 0;
+    try {
+      while (true) {
+        const res = await fetch("/api/library/ocr-pages", {
+          method: "PATCH",
+          headers: { ...await getFreshAuthHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "publish_edition",
+            work_id: workId.trim(),
+            edition_id: editionId.trim(),
+            confirm_source_and_publication_rights: true,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Batch verification failed.");
+        totalPublished += Number(data.verified_count || 0);
+        const remaining = Number(data.remaining_unverified || 0);
+        setStatusMsg(`Published ${totalPublished} page(s); ${remaining} remaining.`);
+        if (remaining <= 0 || Number(data.verified_count || 0) === 0) break;
+      }
+      if (totalPublished === 0) {
+        setStatusMsg("No unverified OCR pages remained for this edition.");
+      } else {
+        setStatusMsg(`Edition verification complete: ${totalPublished} page(s) published to the reader.`);
+      }
+    } catch (e) {
+      setStatusMsg(e instanceof Error ? e.message : "Batch verification failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <section className="space-y-3 rounded-xl border p-4" aria-label="Independent OCR page verification">
       <h3 className="font-semibold">Independent OCR Verification</h3>
-      <p className="text-xs opacity-80">Compare machine-extracted candidate text against the original PDF page before publishing it inside the Granth reader.</p>
+      <p className="text-xs opacity-80">Compare machine-extracted candidate text against the original PDF page, or batch-publish all unverified pages for an authorised edition.</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <input className="rounded border bg-transparent p-2 text-xs" placeholder="Work ID" value={workId} onChange={e => setWorkId(e.target.value)} />
         <input className="rounded border bg-transparent p-2 text-xs" placeholder="Edition ID" value={editionId} onChange={e => setEditionId(e.target.value)} />
         <input className="rounded border bg-transparent p-2 text-xs" type="number" min={1} placeholder="Page" value={page} onChange={e => setPage(e.target.value)} />
       </div>
-      <button type="button" className="rounded border px-3 py-1.5 text-xs" disabled={busy || !workId.trim() || !editionId.trim()} onClick={() => void loadCandidate()}>
-        Load candidate page
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="rounded border px-3 py-1.5 text-xs" disabled={busy || !workId.trim() || !editionId.trim()} onClick={() => void loadCandidate()}>
+          Load candidate page
+        </button>
+        <button type="button" className="rounded border px-3 py-1.5 text-xs disabled:opacity-40" disabled={busy || !confirmed || !workId.trim() || !editionId.trim()} onClick={() => void publishAllUnverified()}>
+          Verify &amp; Publish All Edition Pages
+        </button>
+      </div>
+      <label className="block text-xs">
+        <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I compared this edition against the original source and confirm publication rights apply.
+      </label>
       {candidateSha && (
         <div className="space-y-2">
           <p className="text-[11px] opacity-75">Status: {candidateStatus} • Source SHA-256: {sourceSha.slice(0, 12)}…</p>
           <textarea className="w-full min-h-[140px] rounded border bg-transparent p-2 text-xs" value={text} onChange={e => setText(e.target.value)} />
-          <label className="block text-xs">
-            <input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I compared this against the original edition and confirm publication rights apply.
-          </label>
           <button type="button" className="rounded border px-3 py-1.5 text-xs disabled:opacity-40" disabled={busy || !confirmed || candidateStatus !== "unverified_ocr"} onClick={() => void publishVerified()}>
-            Verify &amp; Publish Page Text
+            Verify &amp; Publish Single Page
           </button>
         </div>
       )}

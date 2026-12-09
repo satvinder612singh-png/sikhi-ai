@@ -297,18 +297,33 @@ function NitnemForAccount({
     recordBaniVisit(selectedBaniId, bounded, activeBaniMeta.titleEn);
   };
 
-  // Match authentic Kirtan recordings when available in Kirtan Sanctuary
+  // Match authentic Kirtan recordings when available in Kirtan Sanctuary or Google Drive
   const matchingAudioTracks = useMemo(() => {
     const list = drivePlayer?.tracks || [];
     if (list.length === 0) return [];
     const kws = activeBaniMeta.keywords;
     return list
       .filter((tr) => {
-        const title = [tr.title, tr.shabadTitle || ""].map(value => " " + value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ");
-        return kws.some(keyword => title.some(value => value.includes(" " + keyword + " ")));
+        const fields = [tr.title, tr.shabadTitle || "", tr.raagName || ""].map(
+          (value) =>
+            " " + value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " "
+        );
+        return kws.some((keyword) =>
+          fields.some((value) => value.includes(" " + keyword + " "))
+        );
       })
-      .slice(0, 4);
+      .slice(0, 6);
   }, [drivePlayer?.tracks, activeBaniMeta.keywords]);
+
+  const activeBaniIndex = NITNEM_BANIS.findIndex(
+    (b) => b.baniId === activeBaniMeta.baniId
+  );
+  const prevBaniMeta =
+    activeBaniIndex > 0 ? NITNEM_BANIS[activeBaniIndex - 1] : null;
+  const nextBaniMeta =
+    activeBaniIndex >= 0 && activeBaniIndex < NITNEM_BANIS.length - 1
+      ? NITNEM_BANIS[activeBaniIndex + 1]
+      : null;
 
   const primaryAudioTrack = matchingAudioTracks[0] || null;
   const isMatchedTrackPlaying = Boolean(
@@ -704,52 +719,68 @@ function NitnemForAccount({
             </div>
 
             {matchingAudioTracks.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {matchingAudioTracks.map((track) => {
-                  const playingThis =
-                    drivePlayer.activeTrack?.id === track.id &&
-                    drivePlayer.isPlaying;
-                  return (
-                    <button
-                      key={track.id}
-                      type="button"
-                      onClick={() =>
-                        playingThis
-                          ? drivePlayer.togglePlayPause()
-                          : drivePlayer.playTrack(track)
-                      }
-                      style={{
-                        backgroundColor: playingThis
-                          ? "var(--accent-primary)"
-                          : "var(--bg-surface)",
-                        color: playingThis
-                          ? "var(--cta-text)"
-                          : "var(--text-primary)",
-                        borderColor: "var(--border-subtle)",
-                      }}
-                      className="min-h-[38px] inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold"
-                    >
-                      {playingThis ? (
-                        <Pause className="h-3.5 w-3.5" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5 text-[#C59B27]" />
-                      )}
-                      <span className="truncate max-w-[220px]">
-                        {track.title}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  {matchingAudioTracks.map((track) => {
+                    const isThisActive = drivePlayer.activeTrack?.id === track.id;
+                    const playingThis = isThisActive && drivePlayer.isPlaying;
+                    const bufferingThis = isThisActive && drivePlayer.isBuffering;
+                    return (
+                      <button
+                        key={track.id}
+                        type="button"
+                        onClick={() =>
+                          playingThis
+                            ? drivePlayer.togglePlayPause()
+                            : drivePlayer.playTrack(track)
+                        }
+                        style={{
+                          backgroundColor: playingThis
+                            ? "var(--accent-primary)"
+                            : "var(--bg-surface)",
+                          color: playingThis
+                            ? "var(--cta-text)"
+                            : "var(--text-primary)",
+                          borderColor: isThisActive
+                            ? "var(--accent-primary)"
+                            : "var(--border-subtle)",
+                        }}
+                        className="min-h-[38px] inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold"
+                      >
+                        {playingThis ? (
+                          <Pause className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <Play className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                        )}
+                        <span className="truncate max-w-[240px]">
+                          {track.title}
+                          {track.ragi ? ` · ${track.ragi}` : ""}
+                          {bufferingThis ? " (Loading…)" : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {drivePlayer.playbackError &&
+                  matchingAudioTracks.some(
+                    (t) => t.id === drivePlayer.activeTrack?.id
+                  ) && (
+                    <p role="alert" className="text-xs text-rose-500">
+                      {drivePlayer.playbackError}
+                    </p>
+                  )}
               </div>
             ) : (
               <p
                 style={{ color: "var(--theme-text-muted)" }}
                 className="text-xs leading-relaxed"
               >
-                {drivePlayer.tracks.length > 0
-                  ? "No recording of this composition is listed. Browse the Kirtan Library for other recordings."
-                  : drivePlayer.tracksError ||
-                    "No Sanctuary Kirtan recordings are loaded in this session yet; visit Audio Sanctuary when live Kirtan tracks are published."}
+                {drivePlayer.loadingTracks
+                  ? "Loading Sanctuary Kirtan & Google Drive recordings…"
+                  : drivePlayer.tracks.length > 0
+                    ? "No recording of this composition is listed. Browse the Kirtan Library for other recordings."
+                    : drivePlayer.tracksError ||
+                      "No Sanctuary Kirtan recordings are loaded in this session yet; visit Audio Sanctuary when live Kirtan tracks are published."}
               </p>
             )}
           </div>
@@ -892,6 +923,50 @@ function NitnemForAccount({
             ) : null}
           </>
         )}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <button
+                type="button"
+                disabled={!prevBaniMeta}
+                onClick={() => prevBaniMeta && selectBani(prevBaniMeta, 1)}
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-40 hover:border-[#C59B27]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>
+                  {prevBaniMeta
+                    ? locale === "pa"
+                      ? prevBaniMeta.titlePa
+                      : prevBaniMeta.titleEn
+                    : locale === "pa"
+                      ? "ਪਹਿਲੀ ਬਾਣੀ"
+                      : "First Baani"}
+                </span>
+              </button>
+              <button
+                type="button"
+                disabled={!nextBaniMeta}
+                onClick={() => nextBaniMeta && selectBani(nextBaniMeta, 1)}
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--border-subtle)",
+                }}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold disabled:opacity-40 hover:border-[#C59B27]"
+              >
+                <span>
+                  {nextBaniMeta
+                    ? locale === "pa"
+                      ? nextBaniMeta.titlePa
+                      : nextBaniMeta.titleEn
+                    : locale === "pa"
+                      ? "ਅੰਤਿਮ ਬਾਣੀ"
+                      : "End of List"}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
       </div>
     </section>
   );

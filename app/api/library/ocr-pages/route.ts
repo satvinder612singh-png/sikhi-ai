@@ -128,11 +128,73 @@ export async function PATCH(req: NextRequest) {
   if (!rateLimit("library_ocr_publish:" + actor, 60, 60000).ok) return fail("Publication rate limit reached.", 429);
   let b: Record<string, unknown>;
   try { b = await boundedBody(req); } catch { return fail("Invalid or oversized publication request.", 400); }
+  const { db } = getSafeAdminDb();
+  if (!db) return fail("Database unavailable.", 503);
+  if (b.action === "publish_edition") {
+    const workId = b.work_id;
+    const editionId = b.edition_id;
+    if (!validId(workId) || !validId(editionId) || b.confirm_source_and_publication_rights !== true) {
+      return fail("Valid book, edition, and explicit source/rights confirmation required.", 400);
+    }
+    const result = await db.runTransaction(async tx => {
+      const entry = await loadEdition(tx, db, workId, editionId);
+      if (!entry || !entry.rights.permissions.render || !entry.rights.permissions.export) {
+        return { error: "Current edition permissions do not allow this.", status: 403 as const };
+      }
+      if (entry.work.submitted_by_uid === actor || entry.edition.submitted_by_uid === actor) {
+        return { error: "An independent reviewer is required.", status: 403 as const };
+      }
+      const bindingSnap = await tx.get(db.collection("library_ocr_editions").doc(hash(JSON.stringify([workId, editionId]))));
+      const binding = bindingSnap.data();
+      if (!binding || binding.source_url !== entry.edition.source_url || !validHash(binding.source_sha256)) {
+        return { error: "No bound OCR source edition found.", status: 404 as const };
+      }
+      return { entry, bindingSha: String(binding.source_sha256) };
+    });
+    if (typeof result.error === "string") return fail(result.error, result.status);
+    if (!result.entry || !result.bindingSha) return fail("No bound OCR source edition found.", 404);
+
+    const allWorkPages = await db.collection("library_ocr_pages").where("work_id", "==", workId).get();
+    const candidates = allWorkPages.docs.filter(d => {
+      const row = d.data();
+      return (
+        row.edition_id === editionId &&
+        row.status === "unverified_ocr" &&
+        row.source_url === result.entry.edition.source_url &&
+        row.source_sha256 === result.bindingSha &&
+        typeof row.candidate_text === "string" &&
+        row.candidate_text.trim().length > 0 &&
+        row.candidate_text.length <= 30000
+      );
+    });
+    const ownUpload = candidates.find(d => d.data().uploaded_by_uid === actor);
+    if (ownUpload) {
+      return fail("An independent reviewer who did not upload the OCR pages is required.", 403);
+    }
+
+    const slice = candidates.slice(0, 200);
+    if (slice.length > 0) {
+      const batch = db.batch();
+      const now = Timestamp.now();
+      for (const docSnap of slice) {
+        batch.update(docSnap.ref, {
+          status: "verified",
+          verified_text: String(docSnap.data().candidate_text),
+          reviewed_by_uid: actor,
+          reviewed_at: now,
+        });
+      }
+      await batch.commit();
+    }
+    return NextResponse.json(
+      { ok: true, verified_count: slice.length, remaining_unverified: Math.max(0, candidates.length - slice.length), status: "verified" },
+      { headers: noCache }
+    );
+  }
+
   const { work_id: workId, edition_id: editionId, page, source_sha256: sourceHash, candidate_sha256: candidateHash, verified_text: text } = b;
   if (!validId(workId) || !validId(editionId) || !validPage(page) || !validHash(sourceHash) || !validHash(candidateHash) ||
       typeof text !== "string" || !text.trim() || text.length > 30000 || b.confirm_source_and_publication_rights !== true) return fail("Verified text and explicit source and rights confirmation required.", 400);
-  const { db } = getSafeAdminDb();
-  if (!db) return fail("Database unavailable.", 503);
   return db.runTransaction(async tx => {
     const entry = await loadEdition(tx, db, workId, editionId);
     if (!entry || !entry.rights.permissions.render || !entry.rights.permissions.export) return fail("Current edition permissions do not allow this.", 403);
