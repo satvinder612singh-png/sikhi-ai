@@ -2814,7 +2814,7 @@ export default function AdminCommandCenterPage() {
                 <KirtanManagerPanel canCleanStaging={isFounder || myRole === "sevadar"} canPermanentlyDelete={isFounder} />
               )}
               {section === "library" && (isFounder || myRole === "sevadar" || myRole === "scholar") && (
-                <LibraryImporterPanel canApprove={isFounder || myRole === "sevadar"} />
+                <LibraryImporterPanel canApprove={isFounder || myRole === "sevadar"} isFounder={isFounder} actorUid={user?.id} />
               )}
               {section === "automation" && canUseAutomation && <AutomationCentre founder={isFounder} />}
 
@@ -3226,7 +3226,7 @@ export default function AdminCommandCenterPage() {
                       className="text-xs"
                     >
                       Approve pending scholar library submissions and editions.
-                      Submitters cannot approve their own entries.
+                      Independent approval requires another reviewer. Founders may publish their own new external-reference-only entries administratively.
                     </p>
                   </div>
                   <div className="space-y-2.5">
@@ -3297,11 +3297,12 @@ export default function AdminCommandCenterPage() {
                           </div>
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
                             {wk.status === "pending_review" &&
-                              (!isOwnSub || isFounder) && (
+                              (!isOwnSub || (isFounder && wk.licensing_status === "external_reference_only" && Boolean(wk.source_url) && wk.editions.every(edition => edition.licensing_status === "external_reference_only"))) && (
                                 <button
                                   type="button"
                                   disabled={busy}
                                   onClick={async () => {
+                                    if (isOwnSub && !window.confirm("Have you checked the metadata and external source? Publish the reference only, without independent review or scan permissions?")) return;
                                     setBusyKey(`lib-${wk.id}`);
                                     try {
                                       const res = await fetch(
@@ -3309,8 +3310,8 @@ export default function AdminCommandCenterPage() {
                                         {
                                           method: "PATCH",
                                           credentials: "include",
-                                          headers: { "Content-Type": "application/json" },
-                                          body: JSON.stringify({ action: "approve" }),
+                                          headers: { ...(await getFreshAuthHeaders()), "Content-Type": "application/json" },
+                                          body: JSON.stringify(isOwnSub ? { action: "publish_own_catalogue_entry", confirm_external_reference_only: true } : { action: "approve" }),
                                         }
                                       );
                                       const data = await res.json().catch(() => null);
@@ -3343,13 +3344,13 @@ export default function AdminCommandCenterPage() {
                                   className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
                                 >
                                   {isOwnSub
-                                    ? "Publish Administratively"
+                                    ? "Publish Reference Only"
                                     : "Approve (Independent Review)"}
                                 </button>
                               )}
                             {wk.status === "approved" && pendingRev && (
                               <>
-                                {(!isOwnRev || isFounder) && (
+                                {!isOwnRev && (
                                   <button
                                     type="button"
                                     disabled={busy}
