@@ -842,17 +842,29 @@ function NitnemForAccount({
           </div>
         ) : (
           <>
-            <p className="text-xs font-semibold text-emerald-500">
-              {locale === "pa"
-                ? "ਤਸਦੀਕਸ਼ੁਦਾ ਇਨ-ਐਪ ਪਾਠ · "
-                : "Verified In-App Reading · "}
-              <a href={edition.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                {edition.sourceLabel}
-              </a>
-              {controls.script_mode === "larivaar" && (locale === "pa"
-                ? " · ਇਸੇ ਪਾਠ ਨੂੰ ਸ਼ਬਦਾਂ ਵਿਚਕਾਰ ਖਾਲੀ ਥਾਂ ਤੋਂ ਬਿਨਾਂ ਵਿਖਾਇਆ ਗਿਆ ਹੈ।"
-                : " · The same text without spaces between words.")}
-            </p>
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-emerald-500">
+                {locale === "pa"
+                  ? "ਤਸਦੀਕਸ਼ੁਦਾ ਇਨ-ਐਪ ਪਾਠ · "
+                  : "Verified In-App Reading · "}
+                <a href={edition.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
+                  {edition.sourceLabel}
+                </a>
+                {controls.script_mode === "larivaar" && (locale === "pa"
+                  ? " · ਇਸੇ ਪਾਠ ਨੂੰ ਸ਼ਬਦਾਂ ਵਿਚਕਾਰ ਖਾਲੀ ਥਾਂ ਤੋਂ ਬਿਨਾਂ ਵਿਖਾਇਆ ਗਿਆ ਹੈ।"
+                  : " · The same text without spaces between words.")}
+              </p>
+              {edition.publisher && (
+                <p className="text-[11px]" style={{ color: "var(--theme-text-muted)" }}>
+                  Attribution: {edition.publisher} · Shared freely for Sangat Paath (Google Drive source PDF)
+                </p>
+              )}
+              {edition.verificationNote && (
+                <p className="text-[11px] text-amber-500">
+                  {edition.verificationNote}
+                </p>
+              )}
+            </div>
 
             {rawSections.length > 1 && (
               <div className="flex items-center justify-between gap-3">
@@ -923,7 +935,7 @@ function NitnemForAccount({
                           )}
                     </p>
                     <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
-                      Ang {line.ang}
+                      {line.sourcePage ? `Sundar Gutka p. ${line.sourcePage}` : `Ang ${line.ang}`}
                     </p>
                   </article>
                 ))}

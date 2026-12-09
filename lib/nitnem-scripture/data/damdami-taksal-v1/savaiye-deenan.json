@@ -1,0 +1,286 @@
+{
+  "baniId": 7,
+  "version": "damdami-taksal-v1",
+  "order": 9,
+  "slug": "savaiye-deenan",
+  "slot": "extended",
+  "titleEn": "Savaiye (Deenan Ki Pritpal)",
+  "titlePa": "ਸਵੱਯੇ ਦੀਨਨ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "120–123",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 120–123 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਸਵੱਯੇ ਦੀਨਨ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "savaiye-deenan-1",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਸ੍ਵਯੇ ਦੀਨਨ"
+        },
+        {
+          "id": "savaiye-deenan-2",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ॥"
+        },
+        {
+          "id": "savaiye-deenan-3",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਪਾਤਿਸਾਹੀ ੧੦॥"
+        },
+        {
+          "id": "savaiye-deenan-4",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਤ੍ਵਪ੍ਰਸਾਦਿ॥ ਸ੍ਵਯੇ॥"
+        },
+        {
+          "id": "savaiye-deenan-5",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਦੀਨਨ ਕੀ ਪ੍ਰਤਿਪਾਲ ਕਰੈ ਨਿਤ ਸੰਤ ਉਬਾਰ ਗਨੀਮਨ ਗਾਰੈ॥ ਪੱਛ ਪਸੂ"
+        },
+        {
+          "id": "savaiye-deenan-6",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਨਗ ਨਾਗ ਨਰਾਧਪ ਸਰਬ ਸਮੈ ਸਭ ਕੋ ਪ੍ਰਤਿਪਾਰੈ॥ ਪੋਖਤ ਹੈ ਜਲ ਮੈ ਥਲ ਮੈ"
+        },
+        {
+          "id": "savaiye-deenan-7",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਪਲ ਮੈ ਕਲ ਕੇ ਨਹੀ ਕਰਮ ਬਿਚਾਰੈ॥ ਦੀਨ ਦਇਆਲ ਦਇਆ ਨਿਧਿ ਦੋਖਨ"
+        },
+        {
+          "id": "savaiye-deenan-8",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਦੇਖਤ ਹੈ ਪਰ ਦੇਤ ਨ ਹਾਰੈ॥ ੧॥ ਦਾਹਤ ਹੈ ਦੁਖ ਦੋਖਨ ਕੌ ਦਲ ਦੁੱਜਨ ਕੇ"
+        },
+        {
+          "id": "savaiye-deenan-9",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਪਲ ਮੈ ਦਲ ਡਾਰੈ॥ ਖੰਡ ਅਖੰਡ ਪ੍ਰਚੰਡ ਪ੍ਰਹਾਰਨ ਪੂਰਨ ਪ੍ਰੇਮ ਕੀ ਪ੍ਰੀਤ ਸੰਭਾਰੈ॥"
+        },
+        {
+          "id": "savaiye-deenan-10",
+          "ang": 120,
+          "sourcePage": 120,
+          "text": "ਸ੍ਵਯੇ ਦੀਨਨ"
+        },
+        {
+          "id": "savaiye-deenan-11",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਪਾਰ ਨ ਪਾਇ ਸਕੈ ਪਦਮਾਪਤਿ ਬੇਦ ਕਤੇਬ ਅਭੇਦ ਉਚਾਰੈ॥ ਰੋਜੀ ਹੀ ਰਾਜ"
+        },
+        {
+          "id": "savaiye-deenan-12",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਬਿਲੋਕਤ ਰਾਜਕ ਰੋਖ ਰੂਹਾਨ ਕੀ ਰੋਜੀ ਨ ਟਾਰੈ॥ ੨॥ ਕੀਟ ਪਤੰਗ ਕੁਰੰਗ"
+        },
+        {
+          "id": "savaiye-deenan-13",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਭੁਜੰਗਮ ਭੂਤ ਭਵਿੱਖ ਭਵਾਨ ਬਨਾਏ॥ ਦੇਵ ਅਦੇਵ ਖਪੇ ਅਹੰਮੇਵ ਨ ਭੇਵ"
+        },
+        {
+          "id": "savaiye-deenan-14",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਲਖਿਓ ਭ੍ਰਮ ਸਿਉ ਭਰਮਾਏ॥ ਬੇਦ ਪੁਰਾਨ ਕਤੇਬ ਕੁਰਾਨ ਹਸੇਬ ਥਕੇ ਕਰ ਹਾਥ"
+        },
+        {
+          "id": "savaiye-deenan-15",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਨ ਆਏ॥ ਪੂਰਨ ਪ੍ਰੇਮ ਪ੍ਰਭਾਉ ਬਿਨਾ ਪਤਿ ਸਿਉ ਕਿਨ ਸ੍ਰੀ ਪਦਮਾਪਤਿ"
+        },
+        {
+          "id": "savaiye-deenan-16",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਪਾਏ॥ ੩॥ ਆਦਿ ਅਨੰਤ ਅਗਾਧ ਅਦ੍ਵੈਖ ਸੁ ਭੂਤ ਭਵਿੱਖ ਭਵਾਨ ਅਭੈ ਹੈ॥"
+        },
+        {
+          "id": "savaiye-deenan-17",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਅੰਤਿ ਬਿਹੀਨ ਅਨਾਤਮ ਆਪ ਅਦਾਗ ਅਦੋਖ ਅਛਿੱਦ੍ਰ ਅਛੈ ਹੈ॥ ਲੋਗਨ ਕੇ"
+        },
+        {
+          "id": "savaiye-deenan-18",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਕਰਤਾ ਹਰਤਾ ਜਲ ਮੈ ਥਲ ਮੈ ਭਰਤਾ ਪ੍ਰਭ ਵੈ ਹੈ॥ ਦੀਨ ਦਇਆਲ ਦਇਆ"
+        },
+        {
+          "id": "savaiye-deenan-19",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਕਰ ਸ੍ਰੀ ਪਤਿ ਸੁੰਦਰ ਸ੍ਰੀ ਪਦਮਾਪਤਿ ਏ ਹੈ॥ ੪॥ ਕਾਮ ਨ ਕ੍ਰੋਧ ਨ ਲੋਭ ਨ ਮੋਹ"
+        },
+        {
+          "id": "savaiye-deenan-20",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਨ ਰੋਗ ਨ ਸੋਗ ਨ ਭੋਗ ਨ ਭੈ ਹੈ॥ ਦੇਹ ਬਿਹੀਨ ਸਨੇਹ ਸਭੋ ਤਨ ਨੇਹ ਬਿਰਕਤ"
+        },
+        {
+          "id": "savaiye-deenan-21",
+          "ang": 121,
+          "sourcePage": 121,
+          "text": "ਸ੍ਵਯੇ ਦੀਨਨ"
+        },
+        {
+          "id": "savaiye-deenan-22",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਅਗੇਹ ਅਛੈ ਹੈ॥ ਜਾਨ ਕੋ ਦੇਤ ਅਜਾਨ ਕੋ ਦੇਤ ਜਮੀਨ ਕੋ ਦੇਤ ਜਮਾਨ ਕੋ ਦੈ"
+        },
+        {
+          "id": "savaiye-deenan-23",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਹੈ॥ ਕਾਹੇ ਕੋ ਡੋਲਤ ਹੈ ਤੁਮਰੀ ਸੁਧ ਸੁੰਦਰ ਸ੍ਰੀ ਪਦਮਾਪਤਿ ਲੈ ਹੈ॥ ੫॥ ਰੋਗਨ"
+        },
+        {
+          "id": "savaiye-deenan-24",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਤੇ ਅਰ ਸੋਗਨ ਤੇ ਜਲ ਜੋਗਨ ਤੇ ਬਹੁ ਭਾਂਤਿ ਬਚਾਵੈ॥ ਸੱਤ੍ਰ ਅਨੇਕ ਚਲਾਵਤ"
+        },
+        {
+          "id": "savaiye-deenan-25",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਘਾਵ ਤਊ ਤਨ ਏਕ ਨ ਲਾਗਨ ਪਾਵੈ॥ ਰਾਖਤ ਹੈ ਅਪਨੋ ਕਰ ਦੈ ਕਰ ਪਾਪ"
+        },
+        {
+          "id": "savaiye-deenan-26",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਸਬੂਹ ਨ ਭੇਟਨ ਪਾਵੈ॥ ਔਰ ਕੀ ਬਾਤ ਕਹਾ ਕਹ ਤੋ ਸੌ ਸੁ ਪੇਟ ਹੀ ਕੇ ਪਟ"
+        },
+        {
+          "id": "savaiye-deenan-27",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਬੀਚ ਬਚਾਵੈ॥ ੬॥ ਜੱਛ ਭੁਜੰਗ ਸੁ ਦਾਨਵ ਦੇਵ ਅਭੇਵ ਤੁਮੈ ਸਭ ਹੀ ਕਰ"
+        },
+        {
+          "id": "savaiye-deenan-28",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਧਿਆਵੈ॥ ਭੂਮ ਅਕਾਸ ਪਤਾਲ ਰਸਾਤਲ ਜੱਛ ਭੁਜੰਗ ਸਭੈ ਸਿਰ ਨਿਆਵੈ॥"
+        },
+        {
+          "id": "savaiye-deenan-29",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਪਾਇ ਸਕੈ ਨਹੀ ਪਾਰ ਪ੍ਰਭਾ ਹੂ ਕੋ ਨੇਤ ਹੀ ਨੇਤਹ ਬੇਦ ਬਤਾਵੈ॥ ਖੋਜ ਥਕੇ ਸਭ"
+        },
+        {
+          "id": "savaiye-deenan-30",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਹੀ ਖੁਜੀਆ ਸੁਰ ਹਾਰ ਪਰੇ ਹਰਿ ਹਾਥ ਨ ਆਵੈ॥ ੭॥ ਨਾਰਦ ਸੇ ਚਤੁਰਾਨਨ ਸੇ"
+        },
+        {
+          "id": "savaiye-deenan-31",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਰੁਮਨਾਰਿਖ ਸੇ ਸਭਹੂੰ ਮਿਲਿ ਗਾਇਓ॥ ਬੇਦ ਕਤੇਬ ਨ ਭੇਦ ਲਖਿਓ ਸਭ ਹਾਰ"
+        },
+        {
+          "id": "savaiye-deenan-32",
+          "ang": 122,
+          "sourcePage": 122,
+          "text": "ਸ੍ਵਯੇ ਦੀਨਨ"
+        },
+        {
+          "id": "savaiye-deenan-33",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਪਰੇ ਹਰਿ ਹਾਥ ਨ ਆਇਓ॥ ਪਾਇ ਸਕੈ ਨਹੀ ਪਾਰ ਉਮਾਪਤਿ ਸਿੱਧ ਸਨਾਥ"
+        },
+        {
+          "id": "savaiye-deenan-34",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਸਨੰਤਨ ਧਿਆਇਓ॥ ਧਿਆਨ ਧਰੋ ਤਿਹ ਕੋ ਮਨ ਮੈ ਜਿਹ ਕੋ ਅਮਿਤੋਜੁ ਸਭੈ"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਸਵੱਯੇ ਦੀਨਨ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "savaiye-deenan-35",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਜਗੁ ਛਾਇਓ॥ ੮॥ ਬੇਦ ਪੁਰਾਨ ਕਤੇਬ ਕੁਰਾਨ ਅਭੇਦ ਨ੍ਰਿਪਾਨ ਸਭੈ ਪਚ"
+        },
+        {
+          "id": "savaiye-deenan-36",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਹਾਰੇ॥ ਭੇਦ ਨ ਪਾਇ ਸਕਿਓ ਅਨਭੇਦ ਕੋ ਖੇਦਤ ਹੈ ਅਨਛੇਦ ਪੁਕਾਰੇ॥ ਰਾਗ"
+        },
+        {
+          "id": "savaiye-deenan-37",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਨ ਰੂਪ ਨ ਰੇਖ ਨ ਰੰਗ ਨ ਸਾਕ ਨ ਸੋਗ ਨ ਸੰਗਿ ਤਿਹਾਰੇ॥ ਆਦਿ ਅਨਾਦਿ"
+        },
+        {
+          "id": "savaiye-deenan-38",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਅਗਾਧ ਅਭੇਖ ਅਦ੍ਵੈਖ ਜਪਿਓ ਤਿਨ ਹੀ ਕੁਲ ਤਾਰੇ॥ ੯॥ ਤੀਰਥ ਕੋਟਿ ਕੀਏ"
+        },
+        {
+          "id": "savaiye-deenan-39",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਇਸਨਾਨ ਦੀਏ ਬਹੁ ਦਾਨ ਮਹਾ ਬ੍ਰਤ ਧਾਰੇ॥ ਦੇਸ ਫਿਰਿਓ ਕਰਿ ਭੇਸ ਤਪੋ ਧਨ"
+        },
+        {
+          "id": "savaiye-deenan-40",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਕੇ ਸਧਰੇ ਨ ਮਿਲੇ ਹਰਿ ਪਿਆਰੇ॥ ਆਸਨ ਕੋਟਿ ਕਰੇ ਅਸਟਾਂਗ ਧਰੇ ਬਹੁ"
+        },
+        {
+          "id": "savaiye-deenan-41",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਨਿਆਸ ਕਰੇ ਮੁਖ ਕਾਰੇ॥ ਦੀਨ ਦਇਆਲ ਅਕਾਲ ਭਜੇ ਬਿਨੁ ਅੰਤ ਕੋ ਅੰਤਕੇ"
+        },
+        {
+          "id": "savaiye-deenan-42",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਧਾਮ ਸਿਧਾਰੇ॥ ੧੦॥ ੨੫੨॥ (ਦਸਮ ੩੪-੩੫)"
+        },
+        {
+          "id": "savaiye-deenan-43",
+          "ang": 123,
+          "sourcePage": 123,
+          "text": "ਸ੍ਵਯੇ ਦੀਨਨ"
+        }
+      ]
+    }
+  ]
+}

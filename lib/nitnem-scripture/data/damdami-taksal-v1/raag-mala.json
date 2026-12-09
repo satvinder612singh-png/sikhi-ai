@@ -1,0 +1,220 @@
+{
+  "baniId": 38,
+  "version": "damdami-taksal-v1",
+  "order": 26,
+  "slug": "raag-mala",
+  "slot": "extended",
+  "titleEn": "Raag Mala",
+  "titlePa": "ਰਾਗ ਮਾਲਾ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "471–474",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 471–474 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਰਾਗ ਮਾਲਾ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "raag-mala-1",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਰਾਗ ਮਾਲਾ"
+        },
+        {
+          "id": "raag-mala-2",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ॥"
+        },
+        {
+          "id": "raag-mala-3",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਰਾਗ ਮਾਲਾ॥"
+        },
+        {
+          "id": "raag-mala-4",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਰਾਗ ਏਕ ਸੰਗਿ ਪੰਚ ਬਰੰਗਨ॥ ਸੰਗਿ ਅਲਾਪਹਿ ਆਠਉ ਨੰਦਨ॥ ਪ੍ਰਥਮ"
+        },
+        {
+          "id": "raag-mala-5",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਰਾਗ ਭੈਰਉ ਵੈ ਕਰਹੀ॥ ਪੰਚ ਰਾਗਨੀ ਸੰਗਿ ਉਚਰਹੀ॥ ਪ੍ਰਥਮ ਭੈਰਵੀ"
+        },
+        {
+          "id": "raag-mala-6",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਬਿਲਾਵਲੀ॥ ਪੁੰਨਿਆਕੀ ਗਾਵਹਿ ਬੰਗਲੀ॥ ਪੁਨਿ ਅਸਲੇਖੀ ਕੀ ਭਈ ਬਾਰੀ॥"
+        },
+        {
+          "id": "raag-mala-7",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਏ ਭੈਰਉ ਕੀ ਪਾਚਉ ਨਾਰੀ॥ ਪੰਚਮ ਹਰਖ ਦਿਸਾਖ ਸੁਨਾਵਹਿ॥ ਬੰਗਾਲਮ ਮਧੁ"
+        },
+        {
+          "id": "raag-mala-8",
+          "ang": 471,
+          "sourcePage": 471,
+          "text": "ਮਾਧਵ ਗਾਵਹਿ॥ ੧॥ ਲਲਤ ਬਿਲਾਵਲ ਗਾਵਹੀ ਅਪੁਨੀ ਅਪੁਨੀ ਭਾਂਤਿ॥"
+        },
+        {
+          "id": "raag-mala-9",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਅਸਟ ਪੁਤ੍ਰ ਭੈਰਵ ਕੇ ਗਾਵਹਿ ਗਾਇਨ ਪਾਤ੍ਰ॥ ੧॥ ਦੁਤੀਆ ਮਾਲਕਉਸਕ"
+        },
+        {
+          "id": "raag-mala-10",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਆਲਾਪਹਿ॥ ਸੰਗਿ ਰਾਗਨੀ ਪਾਂਚਉ ਥਾਪਹਿ॥ ਗੋਡਕਰੀ ਅਰੁ ਦੇਵਗੰਧਾਰੀ॥"
+        },
+        {
+          "id": "raag-mala-11",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਗੰਧਾਰੀ ਸੀਹੁਤੀ ਉਚਾਰੀ॥ ਧਨਾਸਰੀ ਏ ਪਾਚਉ ਗਾਈ॥ ਮਾਲ ਰਾਗ ਕਉਸਕ"
+        },
+        {
+          "id": "raag-mala-12",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਸੰਗਿ ਲਾਈ॥ ਮਾਰੂ ਮਸਤਅੰਗ ਮੇਵਾਰਾ॥ ਪ੍ਰਬਲਚੰਡ ਕਉਸਕ ਉਭਾਰਾ॥"
+        },
+        {
+          "id": "raag-mala-13",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਖਉਖਟ ਔ ਭਉਰਾਨਦ ਗਾਏ॥ ਅਸਟ ਮਾਲਕਉਸਕ ਸੰਗਿ ਲਾਏ॥ ੧॥ ਪੁਨਿ"
+        },
+        {
+          "id": "raag-mala-14",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਆਇਔ ਹਿੰਡੋਲੁ ਪੰਚ ਨਾਰਿ ਸੰਗਿ ਅਸਟ ਸੁਤ॥ ਉਠਹਿ ਤਾਨ ਕਲੋਲ"
+        },
+        {
+          "id": "raag-mala-15",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਗਾਇਨ ਤਾਰ ਮਿਲਾਵਹੀ॥ ੧॥ ਤੇਲੰੰਗੀ ਦੇਵਕਰੀ ਆਈ॥ ਬਸੰਤੀ ਸੰਦੂਰ"
+        },
+        {
+          "id": "raag-mala-16",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਸੁਹਾਈ॥ ਸਰਸ ਅਹੀਰੀ ਲੈ ਭਾਰਜਾ॥ ਸੰਗਿ ਲਾਈ ਪਾਂਚਉ ਆਰਜਾ॥"
+        },
+        {
+          "id": "raag-mala-17",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਸੁਰਮਾਨੰਦ ਭਾਸਕਰ ਆਏ॥ ਚੰਦ੍ਰਬਿੰਬ ਮੰਗਲਨ ਸੁਹਾਏ॥ ਸਰਸਬਾਨ ਔ"
+        },
+        {
+          "id": "raag-mala-18",
+          "ang": 472,
+          "sourcePage": 472,
+          "text": "ਆਹਿ ਬਿਨੋਦਾ॥ ਗਾਵਹਿ ਸਰਸ ਬਸੰਤ ਕਮੋਦਾ॥ ਅਸਟ ਪੁਤ੍ਰ ਮੈ ਕਹੇ ਸਵਾਰੀ॥"
+        },
+        {
+          "id": "raag-mala-19",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਪੁਨਿ ਆਈ ਦੀਪਕ ਕੀ ਬਾਰੀ॥ ੧॥ ਕਛੇਲੀ ਪਟਮੰਜਰੀ ਟੋਡੀ ਕਹੀ ਅਲਾਪਿ॥"
+        },
+        {
+          "id": "raag-mala-20",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਕਾਮੋਦੀ ਔ ਗੂਜਰੀ ਸੰਗਿ ਦੀਪਕ ਕੇ ਥਾਪਿ॥ ੧॥ ਕਾਲੰਕਾ ਕੁੰਤਲ ਔ"
+        },
+        {
+          "id": "raag-mala-21",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਰਾਮਾ॥ ਕਮਲਕੁਸਮ ਚੰਪਕ ਕੇ ਨਾਮਾ॥ ਗਉਰਾ ਔ ਕਾਨਰਾ ਕਲ੍ਯਾਨਾ॥ ਅਸਟ"
+        },
+        {
+          "id": "raag-mala-22",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਪੁਤ੍ਰ ਦੀਪਕ ਕੇ ਜਾਨਾ॥ ੧॥ ਸਭ ਮਿਲਿ ਸਿਰੀਰਾਗ ਵੈ ਗਾਵਹਿ॥ ਪਾਂਚਉ ਸੰਗਿ"
+        },
+        {
+          "id": "raag-mala-23",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਬਰੰਗਨ ਲਾਵਹਿ॥ ਬੈਰਾਰੀ ਕਰਨਾਟੀ ਧਰੀ॥ ਗਵਰੀ ਗਾਵਹਿ ਆਸਾਵਰੀ॥"
+        },
+        {
+          "id": "raag-mala-24",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਤਿਹ ਪਾਛੈ ਸਿੰਧਵੀ ਅਲਾਪੀ॥ ਸਿਰੀਰਾਗ ਸਿਉ ਪਾਂਚਉ ਥਾਪੀ॥ ੧॥ ਸਾਲੂ"
+        },
+        {
+          "id": "raag-mala-25",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਸਾਰਗ ਸਾਗਰਾ ਔਰ ਗੋਡ ਗੰਭੀਰ॥ ਅਸਟ ਪੁਤ੍ਰ ਸ੍ਰੀਰਾਗ ਕੇ ਗੁੰਡ ਕੁੰਭ"
+        },
+        {
+          "id": "raag-mala-26",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਹਮੀਰ॥ ੧॥ ਖਸਟਮ ਮੇਘ ਰਾਗ ਵੈ ਗਾਵਹਿ॥ ਪਾਂਚਉ ਸੰਗਿ ਬਰੰਗਨ"
+        },
+        {
+          "id": "raag-mala-27",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਲਾਵਹਿ॥ ਸੋਰਠਿ ਗੋਡ ਮਲਾਰੀ ਧੁਨੀ॥ ਪੁਨਿ ਗਾਵਹਿ ਆਸਾ ਗੁਨ ਗੁਨੀ॥"
+        },
+        {
+          "id": "raag-mala-28",
+          "ang": 473,
+          "sourcePage": 473,
+          "text": "ਊਚੈ ਸੁਰਿ ਸੂਹਉ ਪੁਨਿ ਕੀਨੀ॥ ਮੇਘ ਰਾਗ ਸਿਉ ਪਾਂਚਉ ਚੀਨੀ॥ ੧॥ ਬੈਰਾਧਰ"
+        },
+        {
+          "id": "raag-mala-29",
+          "ang": 474,
+          "sourcePage": 474,
+          "text": "ਗਜਧਰ ਕੇਦਾਰਾ॥ ਜਬਲੀਧਰ ਨਟ ਔ ਜਲਧਾਰਾ॥ ਪੁਨਿ ਗਾਵਹਿ ਸੰਕਰ"
+        },
+        {
+          "id": "raag-mala-30",
+          "ang": 474,
+          "sourcePage": 474,
+          "text": "ਔ ਸਿਆਮਾ॥ ਮੇਘ ਰਾਗ ਪੁਤ੍ਰਨ ਕੇ ਨਾਮਾ॥ ੧॥ ਖਸਟ ਰਾਗ ਉਨਿ ਗਾਏ"
+        },
+        {
+          "id": "raag-mala-31",
+          "ang": 474,
+          "sourcePage": 474,
+          "text": "ਸੰਗਿ ਰਾਗਨੀ ਤੀਸ॥ ਸਭੈ ਪੁਤ੍ਰ ਰਾਗੰਨ ਕੇ ਅਠਾਰਹ ਦਸ ਬੀਸ॥ ੧॥ ੬॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਰਾਗ ਮਾਲਾ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "raag-mala-32",
+          "ang": 474,
+          "sourcePage": 474,
+          "text": "(੧੪੨੯-੩੦)"
+        }
+      ]
+    }
+  ]
+}

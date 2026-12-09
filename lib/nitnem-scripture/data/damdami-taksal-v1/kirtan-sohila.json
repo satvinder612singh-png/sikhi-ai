@@ -1,0 +1,310 @@
+{
+  "baniId": 23,
+  "version": "damdami-taksal-v1",
+  "order": 14,
+  "slug": "kirtan-sohila",
+  "slot": "night",
+  "titleEn": "Kirtan Sohila Sahib",
+  "titlePa": "ਕੀਰਤਨ ਸੋਹਿਲਾ ਸਾਹਿਬ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "172–176",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 172–176 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਕੀਰਤਨ ਸੋਹਿਲਾ ਸਾਹਿਬ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "kirtan-sohila-1",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਕੀਰਤਨ ਸੋਹਿਲਾ"
+        },
+        {
+          "id": "kirtan-sohila-2",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਸੋਹਿਲਾ"
+        },
+        {
+          "id": "kirtan-sohila-3",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਰਾਗੁ ਗਉੜੀ ਦੀਪਕੀ ਮਹਲਾ ੧"
+        },
+        {
+          "id": "kirtan-sohila-4",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ॥"
+        },
+        {
+          "id": "kirtan-sohila-5",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਜੈ ਘਰਿ ਕੀਰਤਿ ਆਖੀਐ ਕਰਤੇ ਕਾ ਹੋਇ ਬੀਚਾਰੋ॥ ਤਿਤੁ ਘਰਿ ਗਾਵਹੁ"
+        },
+        {
+          "id": "kirtan-sohila-6",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਸੋਹਿਲਾ ਸਿਵਰਿਹੁ ਸਿਰਜਣਹਾਰੋ॥ ੧॥ ਤੁਮ ਗਾਵਹੁ ਮੇਰੇ ਨਿਰਭਉ ਕਾ"
+        },
+        {
+          "id": "kirtan-sohila-7",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਸੋਹਿਲਾ॥ ਹਉ ਵਾਰੀ ਜਿਤੁ ਸੋਹਿਲੈ ਸਦਾ ਸੁਖੁ ਹੋਇ॥ ੧॥ ਰਹਾਉ॥ ਨਿਤ"
+        },
+        {
+          "id": "kirtan-sohila-8",
+          "ang": 172,
+          "sourcePage": 172,
+          "text": "ਨਿਤ ਜੀਅੜੇ ਸਮਾਲੀਅਨਿ ਦੇਖੈਗਾ ਦੇਵਣਹਾਰੁ॥ ਤੇਰੇ ਦਾਨੈ ਕੀਮਤਿ ਨਾ"
+        },
+        {
+          "id": "kirtan-sohila-9",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਪਵੈ ਤਿਸੁ ਦਾਤੇ ਕਵਣੁ ਸੁਮਾਰੁ॥ ੨॥ ਸੰਬਤਿ ਸਾਹਾ ਲਿਖਿਆ ਮਿਲਿ ਕਰਿ"
+        },
+        {
+          "id": "kirtan-sohila-10",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਪਾਵਹੁ ਤੇਲੁ॥ ਦੇਹੁ ਸਜਣ ਅਸੀਸੜੀਆ ਜਿਉ ਹੋਵੈ ਸਾਹਿਬ ਸਿਉ ਮੇਲੁ॥ ੩॥"
+        },
+        {
+          "id": "kirtan-sohila-11",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਘਰਿ ਘਰਿ ਏਹੋ ਪਾਹੁਚਾ ਸਦੜੇ ਨਿਤ ਪਵੰਨਿ॥ ਸਦਣਹਾਰਾ ਸਿਮਰੀਐ"
+        },
+        {
+          "id": "kirtan-sohila-12",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਨਾਨਕ ਸੇ ਦਿਹ ਆਵੰਨਿ॥ ੪॥ ੧॥"
+        },
+        {
+          "id": "kirtan-sohila-13",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਰਾਗੁ ਆਸਾ ਮਹਲਾ ੧॥"
+        },
+        {
+          "id": "kirtan-sohila-14",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਛਿਅ ਘਰ ਛਿਅ ਗੁਰ ਛਿਅ ਉਪਦੇਸ॥ ਗੁਰੁ ਗੁਰੁ ਏਕੋ ਵੇਸ ਅਨੇਕ॥ ੧॥"
+        },
+        {
+          "id": "kirtan-sohila-15",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਬਾਬਾ ਜੈ ਘਰਿ ਕਰਤੇ ਕੀਰਤਿ ਹੋਇ॥ ਸੋ ਘਰੁ ਰਾਖੁ ਵਡਾਈ ਤੋਇ॥ ੧॥"
+        },
+        {
+          "id": "kirtan-sohila-16",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਰਹਾਉ॥ ਵਿਸੁਏ ਚਸਿਆ ਘੜੀਆ ਪਹਰਾ ਥਿਤੀ ਵਾਰੀ ਮਾਹੁ ਹੋਆ॥ ਸੂਰਜੁ"
+        },
+        {
+          "id": "kirtan-sohila-17",
+          "ang": 173,
+          "sourcePage": 173,
+          "text": "ਏਕੋ ਰੁਤਿ ਅਨੇਕ॥ ਨਾਨਕ ਕਰਤੇ ਕੇ ਕੇਤੇ ਵੇਸ॥ ੨॥ ੨॥"
+        },
+        {
+          "id": "kirtan-sohila-18",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਰਾਗੁ ਧਨਾਸਰੀ ਮਹਲਾ ੧॥"
+        },
+        {
+          "id": "kirtan-sohila-19",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਗਗਨ ਮੈ ਥਾਲੁ ਰਵਿ ਚੰਦੁ ਦੀਪਕ ਬਨੇ ਤਾਰਿਕਾ ਮੰਡਲ ਜਨਕ ਮੋਤੀ॥ ਧੂਪੁ"
+        },
+        {
+          "id": "kirtan-sohila-20",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਮਲਆਨ ਲੋ ਪਵਣੁ ਚਵਰੋ ਕਰੇ ਸਗਲ ਬਨਰਾਇ ਫੂਲੰਤ ਜੋਤੀ॥ ੧॥ ਕੈਸੀ"
+        },
+        {
+          "id": "kirtan-sohila-21",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਆਰਤੀ ਹੋਇ॥ ਭਵ ਖੰਡਨਾ ਤੇਰੀ ਆਰਤੀ॥ ਅਨਹਤਾ ਸਬਦ ਵਾਜੰਤ ਭੇਰੀ॥"
+        },
+        {
+          "id": "kirtan-sohila-22",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "੧॥ ਰਹਾਉ॥ ਸਹਸ ਤਵ ਨੈਨ ਨਨ ਨੈਨ ਹਹਿ ਤੋਹਿ ਕਉ ਸਹਸ ਮੂਰਤਿ ਨਨਾ"
+        },
+        {
+          "id": "kirtan-sohila-23",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਏਕ ਤੁੋਹੀ॥ ਸਹਸ ਪਦ ਬਿਮਲ ਨਨ ਏਕ ਪਦ ਗੰਧ ਬਿਨੁ ਸਹਸ ਤਵ ਗੰਧ"
+        },
+        {
+          "id": "kirtan-sohila-24",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਇਵ ਚਲਤ ਮੋਹੀ॥ ੨॥ ਸਭ ਮਹਿ ਜੋਤਿ ਜੋਤਿ ਹੈ ਸੋਇ॥ ਤਿਸ ਦੈ ਚਾਨਣਿ"
+        },
+        {
+          "id": "kirtan-sohila-25",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਸਭ ਮਹਿ ਚਾਨਣੁ ਹੋਇ॥ ਗੁਰ ਸਾਖੀ ਜੋਤਿ ਪਰਗਟੁ ਹੋਇ॥ ਜੋ ਤਿਸੁ ਭਾਵੈ ਸੁ"
+        },
+        {
+          "id": "kirtan-sohila-26",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਆਰਤੀ ਹੋਇ॥ ੩॥ ਹਰਿ ਚਰਣ ਕਵਲ ਮਕਰੰਦ ਲੋਭਿਤ ਮਨੋ ਅਨਦਿਨੁੋ ਮੋਹਿ"
+        },
+        {
+          "id": "kirtan-sohila-27",
+          "ang": 174,
+          "sourcePage": 174,
+          "text": "ਆਹੀ ਪਿਆਸਾ॥ ਕ੍ਰਿਪਾ ਜਲੁ ਦੇਹਿ ਨਾਨਕ ਸਾਰਿੰਗ ਕਉ ਹੋਇ ਜਾ ਤੇ ਤੇਰੈ"
+        },
+        {
+          "id": "kirtan-sohila-28",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਨਾਇ ਵਾਸਾ॥ ੪॥ ੩॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਕੀਰਤਨ ਸੋਹਿਲਾ ਸਾਹਿਬ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "kirtan-sohila-29",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਰਾਗੁ ਗਉੜੀ ਪੂਰਬੀ ਮਹਲਾ ੪॥"
+        },
+        {
+          "id": "kirtan-sohila-30",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਕਾਮਿ ਕਰੋਧਿ ਨਗਰੁ ਬਹੁ ਭਰਿਆ ਮਿਲਿ ਸਾਧੂ ਖੰਡਲ ਖੰਡਾ ਹੇ॥ ਪੂਰਬਿ"
+        },
+        {
+          "id": "kirtan-sohila-31",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਲਿਖਤ ਲਿਖੇ ਗੁਰੁ ਪਾਇਆ ਮਨਿ ਹਰਿ ਲਿਵ ਮੰਡਲ ਮੰਡਾ ਹੇ॥ ੧॥ ਕਰਿ"
+        },
+        {
+          "id": "kirtan-sohila-32",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਸਾਧੂ ਅੰਜੁਲੀ ਪੁਨੁ ਵਡਾ ਹੇ॥ ਕਰਿ ਡੰਡਉਤ ਪੁਨੁ ਵਡਾ ਹੇ॥ ੧॥ ਰਹਾਉ॥"
+        },
+        {
+          "id": "kirtan-sohila-33",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਸਾਕਤ ਹਰਿ ਰਸ ਸਾਦੁ ਨ ਜਾਣਿਆ ਤਿਨ ਅੰਤਰਿ ਹਉਮੈ ਕੰਡਾ ਹੇ॥ ਜਿਉ"
+        },
+        {
+          "id": "kirtan-sohila-34",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਜਿਉ ਚਲਹਿ ਚੁਭੈ ਦੁਖੁ ਪਾਵਹਿ ਜਮਕਾਲੁ ਸਹਹਿ ਸਿਰਿ ਡੰਡਾ ਹੇ॥ ੨॥ ਹਰਿ"
+        },
+        {
+          "id": "kirtan-sohila-35",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਜਨ ਹਰਿ ਹਰਿ ਨਾਮਿ ਸਮਾਣੇ ਦੁਖੁ ਜਨਮ ਮਰਣ ਭਵ ਖੰਡਾ ਹੇ॥ ਅਬਿਨਾਸੀ"
+        },
+        {
+          "id": "kirtan-sohila-36",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਪੁਰਖੁ ਪਾਇਆ ਪਰਮੇਸਰੁ ਬਹੁ ਸੋਭ ਖੰਡ ਬ੍ਰਹਮੰਡਾ ਹੇ॥ ੩॥ ਹਮ ਗਰੀਬ"
+        },
+        {
+          "id": "kirtan-sohila-37",
+          "ang": 175,
+          "sourcePage": 175,
+          "text": "ਮਸਕੀਨ ਪ੍ਰਭ ਤੇਰੇ ਹਰਿ ਰਾਖੁ ਰਾਖੁ ਵਡ ਵਡਾ ਹੇ॥ ਜਨ ਨਾਨਕ ਨਾਮੁ ਅਧਾਰੁ"
+        },
+        {
+          "id": "kirtan-sohila-38",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਟੇਕ ਹੈ ਹਰਿ ਨਾਮੇ ਹੀ ਸੁਖੁ ਮੰਡਾ ਹੇ॥ ੪॥ ੪॥"
+        },
+        {
+          "id": "kirtan-sohila-39",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਰਾਗੁ ਗਉੜੀ ਪੂਰਬੀ ਮਹਲਾ ੫॥"
+        },
+        {
+          "id": "kirtan-sohila-40",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਕਰਉ ਬੇਨੰਤੀ ਸੁਣਹੁ ਮੇਰੇ ਮੀਤਾ ਸੰਤ ਟਹਲ ਕੀ ਬੇਲਾ॥ ਈਹਾ ਖਾਟਿ ਚਲਹੁ"
+        },
+        {
+          "id": "kirtan-sohila-41",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਹਰਿ ਲਾਹਾ ਆਗੈ ਬਸਨੁ ਸੁਹੇਲਾ॥ ੧॥ ਅਉਧ ਘਟੈ ਦਿਨਸੁ ਰੈਣਾਰੇ॥ ਮਨ ਗੁਰ"
+        },
+        {
+          "id": "kirtan-sohila-42",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਮਿਲਿ ਕਾਜ ਸਵਾਰੇ॥ ੧॥ ਰਹਾਉ॥ ਇਹੁ ਸੰਸਾਰੁ ਬਿਕਾਰੁ ਸੰਸੇ ਮਹਿ ਤਰਿਓ"
+        },
+        {
+          "id": "kirtan-sohila-43",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਬ੍ਰਹਮ ਗਿਆਨੀ॥ ਜਿਸਹਿ ਜਗਾਇ ਪੀਆਵੈ ਇਹੁ ਰਸੁ ਅਕਥ ਕਥਾ ਤਿਨਿ"
+        },
+        {
+          "id": "kirtan-sohila-44",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਜਾਨੀ॥ ੨॥ ਜਾ ਕਉ ਆਏ ਸੋਈ ਬਿਹਾਝਹੁ ਹਰਿ ਗੁਰ ਤੇ ਮਨਹਿ ਬਸੇਰਾ॥"
+        },
+        {
+          "id": "kirtan-sohila-45",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਨਿਜ ਘਰਿ ਮਹਲੁ ਪਾਵਹੁ ਸੁਖ ਸਹਜੇ ਬਹੁਰਿ ਨ ਹੋਇਗੋ ਫੇਰਾ॥ ੩॥"
+        },
+        {
+          "id": "kirtan-sohila-46",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਅੰਤਰਜਾਮੀ ਪੁਰਖ ਬਿਧਾਤੇ ਸਰਧਾ ਮਨ ਕੀ ਪੂਰੇ॥ ਨਾਨਕ ਦਾਸੁ ਇਹੈ ਸੁਖੁ"
+        },
+        {
+          "id": "kirtan-sohila-47",
+          "ang": 176,
+          "sourcePage": 176,
+          "text": "ਮਾਗੈ ਮੋਕਉ ਕਰਿ ਸੰਤਨ ਕੀ ਧੂਰੇ॥ ੪॥ ੫॥ (੧੨-੧੩)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,412 @@
+{
+  "baniId": 101,
+  "version": "damdami-taksal-v1",
+  "order": 20,
+  "slug": "ramkali-ki-vaar",
+  "slot": "extended",
+  "titleEn": "Ramkali Ki Vaar (Rai Balwand & Satta)",
+  "titlePa": "ਰਾਮਕਲੀ ਕੀ ਵਾਰ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "410–416",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 410–416 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਰਾਮਕਲੀ ਕੀ ਵਾਰ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "ramkali-ki-vaar-1",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਰਾਮਕਲੀ ਕੀ ਵਾਰ"
+        },
+        {
+          "id": "ramkali-ki-vaar-2",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਰਾਮਕਲੀ ਕੀ ਵਾਰ ਰਾਇ ਬਲਵੰਡਿ ਤਥਾ ਸਤੈ ਡੂਮਿ ਆਖੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-3",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ॥"
+        },
+        {
+          "id": "ramkali-ki-vaar-4",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਨਾਉ ਕਰਤਾ ਕਾਦਰੁ ਕਰੇ ਕਿਉ ਬੋਲੁ ਹੋਵੈ ਜੋਖੀਵਦੈ॥ ਦੇ ਗੁਨਾ ਸਤਿ ਭੈਣ"
+        },
+        {
+          "id": "ramkali-ki-vaar-5",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਭਰਾਵ ਹੈ ਪਾਰੰਗਤਿ ਦਾਨੁ ਪੜੀਵਦੈ॥ ਨਾਨਕਿ ਰਾਜੁ ਚਲਾਇਆ ਸਚੁ ਕੋਟੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-6",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਸਤਾਣੀ ਨੀਵ ਦੈ॥ ਲਹਣੇ ਧਰਿਓਨੁ ਛਤੁ ਸਿਰਿ ਕਰਿ ਸਿਫਤੀ ਅੰਮ੍ਰਿਤੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-7",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਪੀਵਦੈ॥ ਮਤਿ ਗੁਰ ਆਤਮਦੇਵ ਦੀ ਖੜਗਿ ਜੋਰਿ ਪਰਾਕੁਇ ਜੀਅ ਦੈ॥ ਗੁਰਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-8",
+          "ang": 410,
+          "sourcePage": 410,
+          "text": "ਚੇਲੇ ਰਹਰਾਸਿ ਕੀਈ ਨਾਨਕਿ ਸਲਾਮਤਿ ਥੀਵਦੈ॥ ਸਹਿ ਟਿਕਾ ਦਿਤੋਸੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-9",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਜੀਵਦੈ॥ ੧॥ ਲਹਣੇ ਦੀ ਫੇਰਾਈਐ ਨਾਨਕਾ ਦੋਹੀ ਖਟੀਐ॥ ਜੋਤਿ ਓਹਾ"
+        },
+        {
+          "id": "ramkali-ki-vaar-10",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਜੁਗਤਿ ਸਾਇ ਸਹਿ ਕਾਇਆ ਫੇਰਿ ਪਲਟੀਐ॥ ਝੁਲੈ ਸੁ ਛਤੁ ਨਿਰੰਜਨੀ ਮਲਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-11",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਤਖਤੁ ਬੈਠਾ ਗੁਰ ਹਟੀਐ॥ ਕਰਹਿ ਜਿ ਗੁਰ ਫੁਰਮਾਇਆ ਸਿਲ ਜੋਗੁ ਅਲੂਣੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-12",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਚਟੀਐ॥ ਲੰਗਰੁ ਚਲੈ ਗੁਰ ਸਬਦਿ ਹਰਿ ਤੋਟਿ ਨ ਆਵੀ ਖਟੀਐ॥ ਖਰਚੇ"
+        },
+        {
+          "id": "ramkali-ki-vaar-13",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਦਿਤਿ ਖਸੰਮ ਦੀ ਆਪ ਖਹਦੀ ਖੈਰਿ ਦਬਟੀਐ॥ ਹੋਵੈ ਸਿਫਤਿ ਖਸੰਮ ਦੀ ਨੂਰੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-14",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਅਰਸਹੁ ਕੁਰਸਹੁ ਝਟੀਐ॥ ਤੁਧੁ ਡਿਠੇ ਸਚੇ ਪਾਤਿਸਾਹ ਮਲੁ ਜਨਮ ਜਨਮ ਦੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-15",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਕਟੀਐ॥ ਸਚੁ ਜਿ ਗੁਰਿ ਫੁਰਮਾਇਆ ਕਿਉ ਏਦੂ ਬੋਲਹੁ ਹਟੀਐ॥ ਪੁਤ੍ਰੀ ਕਉਲੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-16",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਨ ਪਾਲਿਓ ਕਰਿ ਪੀਰਹੁ ਕੰਨ੍ਹ ਮੁਰਟੀਐ॥ ਦਿਲਿ ਖੋਟੈ ਆਕੀ ਫਿਰਨ੍ਹਿ ਬੰਨ੍ਹਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-17",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਭਾਰੁ ਉਚਾਇਨ੍ਹਿ ਛਟੀਐ॥ ਜਿਨਿ ਆਖੀ ਸੋਈ ਕਰੇ ਜਿਨਿ ਕੀਤੀ ਤਿਨੈ"
+        },
+        {
+          "id": "ramkali-ki-vaar-18",
+          "ang": 411,
+          "sourcePage": 411,
+          "text": "ਥਟੀਐ॥ ਕਉਣੁ ਹਾਰੇ ਕਿਨਿ ਉਵਟੀਐ॥ ੨॥ ਜਿਨਿ ਕੀਤੀ ਸੋ ਮੰਨਣਾ"
+        },
+        {
+          "id": "ramkali-ki-vaar-19",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਕੋਸਾਲੁ ਜਿਵਾਹੇ ਸਾਲੀ॥ ਧਰਮਰਾਇ ਹੈ ਦੇਵਤਾ ਲੈ ਗਲਾ ਕਰੇ ਦਲਾਲੀ॥"
+        },
+        {
+          "id": "ramkali-ki-vaar-20",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਸਤਿਗੁਰੁ ਆਖੈ ਸਚਾ ਕਰੇ ਸਾ ਬਾਤ ਹੋਵੈ ਦਰਹਾਲੀ॥ ਗੁਰ ਅੰਗਦ ਦੀ ਦੋਹੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-21",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਫਿਰੀ ਸਚੁ ਕਰਤੈ ਬੰਧਿ ਬਹਾਲੀ॥ ਨਾਨਕੁ ਕਾਇਆ ਪਲਟੁ ਕਰਿ ਮਲਿ ਤਖਤੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-22",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਬੈਠਾ ਸੈ ਡਾਲੀ॥ ਦਰੁ ਸੇਵੇ ਉਮਤਿ ਖੜੀ ਮਸਕਲੈ ਹੋਇ ਜੰਗਾਲੀ॥ ਦਰਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-23",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਦਰਵੇਸੁ ਖਸੰਮ ਦੈ ਨਾਇ ਸਚੈ ਬਾਣੀ ਲਾਲੀ॥ ਬਲਵੰਡ ਖੀਵੀ ਨੇਕ ਜਨ ਜਿਸੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-24",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਬਹੁਤੀ ਛਾਉ ਪਤ੍ਰਾਲੀ॥ ਲੰਗਰਿ ਦਉਲਤਿ ਵੰਡੀਐ ਰਸੁ ਅੰਮ੍ਰਿਤੁ ਖੀਰਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-25",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਘਿਆਲੀ॥ ਗੁਰਸਿਖਾ ਕੇ ਮੁਖ ਉਜਲੇ ਮਨਮੁਖ ਥੀਏ ਪਰਾਲੀ॥ ਪਏ ਕਬੂਲੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-26",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਖਸੰਮ ਨਾਲਿ ਜਾਂ ਘਾਲ ਮਰਦੀ ਘਾਲੀ॥ ਮਾਤਾ ਖੀਵੀ ਸਹੁ ਸੋਇ ਜਿਨਿ ਗੋਇ"
+        },
+        {
+          "id": "ramkali-ki-vaar-27",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਉਠਾਲੀ॥ ੩॥ ਹੋਰਿਂਓ ਗੰਗ ਵਹਾਈਐ ਦੁਨਿਆਈ ਆਖੈ ਕਿ ਕਿਓਨੁ॥"
+        },
+        {
+          "id": "ramkali-ki-vaar-28",
+          "ang": 412,
+          "sourcePage": 412,
+          "text": "ਨਾਨਕ ਈਸਰਿ ਜਗਨਾਥਿ ਉਚ ਹਦੀ ਵੈਣੁ ਵਿਰਿਕਿਓਨੁ॥ ਮਾਧਾਣਾ ਪਰਬਤੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-29",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਕਰਿ ਨੇਤ੍ਰਿ ਬਾਸਕੁ ਸਬਦਿ ਰਿੜਕਿਓਨੁ॥ ਚਉਦਹ ਰਤਨ ਨਿਕਾਲਿਅਨੁ ਕਰਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-30",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਆਵਾ ਗਉਣੁ ਚਿਲਕਿਓਨੁ॥ ਕੁਦਰਤਿ ਅਹਿ ਵੇਖਾਲੀਅਨੁ ਜਿਣਿ ਐਵਡ"
+        },
+        {
+          "id": "ramkali-ki-vaar-31",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਪਿਡ ਠਿਣਕਿਓਨੁ॥ ਲਹਣੇ ਧਰਿਓਨੁ ਛਤ੍ਰੁ ਸਿਰਿ ਅਸਮਾਨਿ ਕਿਆੜਾ"
+        },
+        {
+          "id": "ramkali-ki-vaar-32",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਛਿਕਿਓਨੁ॥ ਜੋਤਿ ਸਮਾਣੀ ਜੋਤਿ ਮਾਹਿ ਆਪੁ ਆਪੈ ਸੇਤੀ ਮਿਕਿਓਨੁ॥ ਸਿਖਾਂ"
+        },
+        {
+          "id": "ramkali-ki-vaar-33",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਪੁਤ੍ਰਾਂ ਘੋਖਿ ਕੈ ਸਭ ਉਮਤਿ ਵੇਖਹੁ ਜਿ ਕਿਓਨੁ॥ ਜਾਂ ਸੁਧੋਸੁ ਤਾਂ ਲਹਣਾ"
+        },
+        {
+          "id": "ramkali-ki-vaar-34",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਟਿਕਿਓਨੁ॥ ੪॥ ਫੇਰਿ ਵਸਾਇਆ ਫੇਰੁਆਣਿ ਸਤਿਗੁਰਿ ਖਾਡੂਰੁ॥ ਜਪੁ ਤਪੁ"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਰਾਮਕਲੀ ਕੀ ਵਾਰ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "ramkali-ki-vaar-35",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਸੰਜਮੁ ਨਾਲਿ ਤੁਧੁ ਹੋਰੁ ਮੁਚੁ ਗਰੂਰੁ॥ ਲਬੁ ਵਿਣਾਹੇ ਮਾਣਸਾ ਜਿਉ ਪਾਣੀ ਬੂਰੁ॥"
+        },
+        {
+          "id": "ramkali-ki-vaar-36",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਵਰ੍ਹਿਐ ਦਰਗਹ ਗੁਰੂ ਕੀ ਕੁਦਰਤੀ ਨੂਰੁ॥ ਜਿਤੁ ਸੁ ਹਾਥ ਨ ਲਭਈ ਤੂੰ ਓਹੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-37",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਠਰੂਰੁ॥ ਨਉ ਨਿਧਿ ਨਾਮੁ ਨਿਧਾਨੁ ਹੈ ਤੁਧੁ ਵਿਚਿ ਭਰਪੂਰੁ॥ ਨਿੰਦਾ ਤੇਰੀ ਜੋ"
+        },
+        {
+          "id": "ramkali-ki-vaar-38",
+          "ang": 413,
+          "sourcePage": 413,
+          "text": "ਕਰੇ ਸੋ ਵੰਞੈ ਚੂਰੁ॥ ਨੇੜੈ ਦਿਸੈ ਮਾਤ ਲੋਕ ਤੁਧੁ ਸੁਝੈ ਦੂਰੁ॥ ਫੇਰਿ ਵਸਾਇਆ"
+        },
+        {
+          "id": "ramkali-ki-vaar-39",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਫੇਰੁਆਣਿ ਸਤਿਗੁਰਿ ਖਾਡੂਰੁ॥ ੫॥ ਸੋ ਟਿਕਾ ਸੋ ਬੈਹਣਾ ਸੋਈ ਦੀਬਾਣੁ॥ ਪਿਯੂ"
+        },
+        {
+          "id": "ramkali-ki-vaar-40",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਦਾਦੇ ਜੇਵਿਹਾ ਪੋਤਾ ਪਰਵਾਣੁ॥ ਜਿਨਿ ਬਾਸਕੁ ਨੇਤ੍ਰੈ ਘਤਿਆ ਕਰਿ ਨੇਹੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-41",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਤਾਣੁ॥ ਜਿਨਿ ਸਮੁੰਦੁ ਵਿਰੋਲਿਆ ਕਰਿ ਮੇਰੁ ਮਧਾਣੁ॥ ਚਉਦਹ ਰਤਨ"
+        },
+        {
+          "id": "ramkali-ki-vaar-42",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਨਿਕਾਲਿਅਨੁ ਕੀਤੋਨੁ ਚਾਨਾਣੁ॥ ਘੋੜਾ ਕੀਤੋ ਸਹਜ ਦਾ ਜਤੁ ਕੀਓ ਪਲਾਣੁ॥"
+        },
+        {
+          "id": "ramkali-ki-vaar-43",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਧਣਖੁ ਚੜਾਇਓ ਸਤ ਦਾ ਜਸ ਹੰਦਾ ਬਾਣੁ॥ ਕਲਿ ਵਿਚਿ ਧੂ ਅੰਧਾਰੁ ਸਾ"
+        },
+        {
+          "id": "ramkali-ki-vaar-44",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਚੜਿਆ ਰੈ ਭਾਣੁ॥ ਸਤਹੁ ਖੇਤੁ ਜਮਾਇਓ ਸਤਹੁ ਛਾਵਾਣੁ॥ ਨਿਤ ਰਸੋਈ"
+        },
+        {
+          "id": "ramkali-ki-vaar-45",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਤੇਰੀਐ ਘਿਉ ਮੈਦਾ ਖਾਣੁ॥ ਚਾਰੇ ਕੁੰਡਾਂ ਸੁਝੀਓਸੁ ਮਨ ਮਹਿ ਸਬਦੁ ਪਰਵਾਣੁ॥"
+        },
+        {
+          "id": "ramkali-ki-vaar-46",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਆਵਾ ਗਉਣੁ ਨਿਵਾਰਿਓ ਕਰਿ ਨਦਰਿ ਨੀਸਾਣੁ॥ ਅਉਤਰਿਆ ਅਉਤਾਰੁ ਲੈ"
+        },
+        {
+          "id": "ramkali-ki-vaar-47",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਸੋ ਪੁਰਖੁ ਸੁਜਾਣੁ॥ ਝਖੜਿ ਵਾਉ ਨ ਡੋਲਈ ਪਰਬਤੁ ਮੇਰਾਣੁ॥ ਜਾਣੈ ਬਿਰਥਾ"
+        },
+        {
+          "id": "ramkali-ki-vaar-48",
+          "ang": 414,
+          "sourcePage": 414,
+          "text": "ਜੀਅ ਕੀ ਜਾਣੀ ਹੂ ਜਾਣੁ॥ ਕਿਆ ਸਾਲਾਹੀ ਸਚੇ ਪਾਤਿਸਾਹ ਜਾਂ ਤੂ ਸੁਘੜੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-49",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਸੁਜਾਣੁ॥ ਦਾਨੁ ਜਿ ਸਤਿਗੁਰ ਭਾਵਸੀ ਸੋ ਸਤੇ ਦਾਣੁ॥ ਨਾਨਕ ਹੰਦਾ ਛਤ੍ਰੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-50",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਸਿਰਿ ਉਮਤਿ ਹੈਰਾਣੁ॥ ਸੋ ਟਿਕਾ ਸੋ ਬੈਹਣਾ ਸੋਈ ਦੀਬਾਣੁ॥ ਪਿਯੂ ਦਾਦੇ"
+        },
+        {
+          "id": "ramkali-ki-vaar-51",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਜੇਵਿਹਾ ਪੋਤ੍ਰਾ ਪਰਵਾਣੁ॥ ੬॥ ਧੰਨੁ ਧੰਨੁ ਰਾਮਦਾਸ ਗੁਰੁ ਜਿਨਿ ਸਿਰਿਆ ਤਿਨੈ"
+        },
+        {
+          "id": "ramkali-ki-vaar-52",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਸਵਾਰਿਆ॥ ਪੂਰੀ ਹੋਈ ਕਰਾਮਾਤਿ ਆਪਿ ਸਿਰਜਣਹਾਰੈ ਧਾਰਿਆ॥ ਸਿਖੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-53",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਅਤੈ ਸੰਗਤੀ ਪਾਰਬ੍ਰਹਮੁ ਕਰਿ ਨਮਸਕਾਰਿਆ॥ ਅਟਲੁ ਅਥਾਹੁ ਅਤੋਲੁ ਤੂ"
+        },
+        {
+          "id": "ramkali-ki-vaar-54",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਤੇਰਾ ਅੰਤੁ ਨ ਪਾਰਾਵਾਰਿਆ॥ ਜਿਨ੍ਹੀ ਤੂੰ ਸੇਵਿਆ ਭਾਉ ਕਰਿ ਸੇ ਤੁਧੁ ਪਾਰਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-55",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਉਤਾਰਿਆ॥ ਲਬੁ ਲੋਭੁ ਕਾਮੁ ਕ੍ਰੋਧੁ ਮੋਹੁ ਮਾਰਿ ਕਢੇ ਤੁਧੁ ਸਪਰਵਾਰਿਆ॥ ਧੰਨੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-56",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਸੁ ਤੇਰਾ ਥਾਨੁ ਹੈ ਸਚੁ ਤੇਰਾ ਪੈਸਕਾਰਿਆ॥ ਨਾਨਕੁ ਤੂ ਲਹਣਾ ਤੂਹੈ ਗੁਰੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-57",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਅਮਰੁ ਤੂ ਵੀਚਾਰਿਆ॥ ਗੁਰੁ ਡਿਠਾ ਤਾਂ ਮਨੁ ਸਾਧਾਰਿਆ॥ ੭॥ ਚਾਰੇ ਜਾਗੇ"
+        },
+        {
+          "id": "ramkali-ki-vaar-58",
+          "ang": 415,
+          "sourcePage": 415,
+          "text": "ਚਹੁ ਜੁਗੀ ਪੰਚਾਇਣੁ ਆਪੇ ਹੋਆ॥ ਆਪੀਨ੍ਹੈ ਆਪੁ ਸਾਜਿਓਨੁ ਆਪੇ ਹੀ ਥੰਮ੍ਹਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-59",
+          "ang": 416,
+          "sourcePage": 416,
+          "text": "ਖਲੋਆ॥ ਆਪੇ ਪਟੀ ਕਲਮ ਆਪਿ ਆਪਿ ਲਿਖਣਹਾਰਾ ਹੋਆ॥ ਸਭ ਉਮਤਿ"
+        },
+        {
+          "id": "ramkali-ki-vaar-60",
+          "ang": 416,
+          "sourcePage": 416,
+          "text": "ਆਵਣ ਜਾਵਣੀ ਆਪੇ ਹੀ ਨਵਾ ਨਿਰੋਆ॥ ਤਖਤਿ ਬੈਠਾ ਅਰਜਨ ਗੁਰੂ"
+        },
+        {
+          "id": "ramkali-ki-vaar-61",
+          "ang": 416,
+          "sourcePage": 416,
+          "text": "ਸਤਿਗੁਰ ਕਾ ਖਿਵੈ ਚੰਦੋਆ॥ ਉਗਵਣਹੁ ਤੈ ਆਥਵਣਹੁ ਚਹੁ ਚਕੀ ਕੀਅਨੁ"
+        },
+        {
+          "id": "ramkali-ki-vaar-62",
+          "ang": 416,
+          "sourcePage": 416,
+          "text": "ਲੋਆ॥ ਜਿਨ੍ਹੀ ਗੁਰੂ ਨ ਸੇਵਿਓ ਮਨਮੁਖਾ ਪਇਆ ਮੋਆ॥ ਦੂਣੀ ਚਉਣੀ"
+        },
+        {
+          "id": "ramkali-ki-vaar-63",
+          "ang": 416,
+          "sourcePage": 416,
+          "text": "ਕਰਾਮਾਤਿ ਸਚੇ ਕਾ ਸਚਾ ਢੋਆ॥ ਚਾਰੇ ਜਾਗੇ ਚਹੁ ਜੁਗੀ ਪੰਚਾਇਣੁ ਆਪੇ"
+        },
+        {
+          "id": "ramkali-ki-vaar-64",
+          "ang": 416,
+          "sourcePage": 416,
+          "text": "ਹੋਆ॥ ੮॥ ੧॥ (੯੬੬-੬੮)"
+        }
+      ]
+    }
+  ]
+}

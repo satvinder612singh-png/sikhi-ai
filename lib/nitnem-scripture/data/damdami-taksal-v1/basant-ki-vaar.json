@@ -1,0 +1,106 @@
+{
+  "baniId": 104,
+  "version": "damdami-taksal-v1",
+  "order": 21,
+  "slug": "basant-ki-vaar",
+  "slot": "extended",
+  "titleEn": "Basant Ki Vaar",
+  "titlePa": "ਬਸੰਤ ਕੀ ਵਾਰ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "417–418",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 417–418 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਬਸੰਤ ਕੀ ਵਾਰ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "basant-ki-vaar-1",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਬਸੰਤ ਕੀ ਵਾਰ"
+        },
+        {
+          "id": "basant-ki-vaar-2",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਬਸੰਤ ਕੀ ਵਾਰ ਮਹਲੁ ੫"
+        },
+        {
+          "id": "basant-ki-vaar-3",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ॥"
+        },
+        {
+          "id": "basant-ki-vaar-4",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਹਰਿ ਕਾ ਨਾਮੁ ਧਿਆਇ ਕੈ ਹੋਹੁ ਹਰਿਆ ਭਾਈ॥ ਕਰਮਿ ਲਿਖੰਤੈ ਪਾਈਐ"
+        },
+        {
+          "id": "basant-ki-vaar-5",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਇਹ ਰੁਤਿ ਸੁਹਾਈ॥ ਵਣੁ ਤ੍ਰਿਣੁ ਤ੍ਰਿਭਵਣੁ ਮਉਲਿਆ ਅੰਮ੍ਰਿਤ ਫਲੁ ਪਾਈ॥"
+        },
+        {
+          "id": "basant-ki-vaar-6",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਮਿਲਿ ਸਾਧੂ ਸੁਖੁ ਊਪਜੈ ਲਥੀ ਸਭ ਛਾਈ॥ ਨਾਨਕੁ ਸਿਮਰੈ ਏਕੁ ਨਾਮੁ ਫਿਰਿ"
+        },
+        {
+          "id": "basant-ki-vaar-7",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਬਹੁੜਿ ਨ ਧਾਈ॥ ੧॥ ਪੰਜੇ ਬਧੇ ਮਹਾਬਲੀ ਕਰਿ ਸਚਾ ਢੋਆ॥ ਆਪਣੇ ਚਰਣ"
+        },
+        {
+          "id": "basant-ki-vaar-8",
+          "ang": 417,
+          "sourcePage": 417,
+          "text": "ਜਪਾਇਅਨੁ ਵਿਚਿ ਦਯੁ ਖੜੋਆ॥ ਰੋਗ ਸੋਗ ਸਭਿ ਮਿਟਿ ਗਏ ਨਿਤ ਨਵਾ"
+        },
+        {
+          "id": "basant-ki-vaar-9",
+          "ang": 418,
+          "sourcePage": 418,
+          "text": "ਨਿਰੋਆ॥ ਦਿਨੁ ਰੈਣਿ ਨਾਮੁ ਧਿਆਇਦਾ ਫਿਰਿ ਪਾਇ ਨ ਮੋਆ॥ ਜਿਸ ਤੇ"
+        },
+        {
+          "id": "basant-ki-vaar-10",
+          "ang": 418,
+          "sourcePage": 418,
+          "text": "ਉਪਜਿਆ ਨਾਨਕਾ ਸੋਈ ਫਿਰਿ ਹੋਆ॥ ੨॥ ਕਿਥਹੁ ਉਪਜੈ ਕਹ ਰਹੈ ਕਹ"
+        },
+        {
+          "id": "basant-ki-vaar-11",
+          "ang": 418,
+          "sourcePage": 418,
+          "text": "ਮਾਹਿ ਸਮਾਵੈ॥ ਜੀਅ ਜੰਤ ਸਭਿ ਖਸਮ ਕੇ ਕਉਣੁ ਕੀਮਤਿ ਪਾਵੈ॥ ਕਹਨਿ"
+        },
+        {
+          "id": "basant-ki-vaar-12",
+          "ang": 418,
+          "sourcePage": 418,
+          "text": "ਧਿਆਇਨਿ ਸੁਣਨਿ ਨਿਤ ਸੇ ਭਗਤ ਸੁਹਾਵੈ॥ ਅਗਮੁ ਅਗੋਚਰੁ ਸਾਹਿਬੋ ਦੂਸਰੁ"
+        },
+        {
+          "id": "basant-ki-vaar-13",
+          "ang": 418,
+          "sourcePage": 418,
+          "text": "ਲਵੈ ਨ ਲਾਵੈ॥ ਸਚੁ ਪੂਰੈ ਗੁਰਿ ਉਪਦੇਸਿਆ ਨਾਨਕੁ ਸੁਣਾਵੈ॥ ੩॥ ੧॥"
+        },
+        {
+          "id": "basant-ki-vaar-14",
+          "ang": 418,
+          "sourcePage": 418,
+          "text": "(੧੧੯੩)"
+        }
+      ]
+    }
+  ]
+}

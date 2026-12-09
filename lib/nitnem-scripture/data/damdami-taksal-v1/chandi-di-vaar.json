@@ -1,0 +1,1702 @@
+{
+  "baniId": 13,
+  "version": "damdami-taksal-v1",
+  "order": 25,
+  "slug": "chandi-di-vaar",
+  "slot": "extended",
+  "titleEn": "Chandi Di Vaar",
+  "titlePa": "ਚੰਡੀ ਦੀ ਵਾਰ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "441–470",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 441–470 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-1",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਚੰਡੀ ਦੀ ਵਾਰ"
+        },
+        {
+          "id": "chandi-di-vaar-2",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ੴ ਸ੍ਰੀ ਵਾਹਿਗੁਰੂ ਜੀ ਕੀ ਫਤਹ॥"
+        },
+        {
+          "id": "chandi-di-vaar-3",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਸ੍ਰੀ ਭਗਉਤੀ ਜੀ ਸਹਾਇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-4",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਵਾਰ ਸ੍ਰੀ ਭਗਉਤੀ ਜੀ ਕੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-5",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਪਾਤਿਸਾਹੀ ੧੦॥"
+        },
+        {
+          "id": "chandi-di-vaar-6",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਪ੍ਰਿਥਮ ਭਗੌਤੀ ਸਿਮਰਿ ਕੈ ਗੁਰ ਨਾਨਕ ਲਈਂ ਧਿਆਇ॥ ਫਿਰ ਅੰਗਦ ਗੁਰ ਤੇ"
+        },
+        {
+          "id": "chandi-di-vaar-7",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਅਮਰਦਾਸੁ ਰਾਮਦਾਸੈ ਹੋਈਂ ਸਹਾਇ॥ ਅਰਜਨ ਹਰਿਗੋਬਿੰਦ ਨੋ ਸਿਮਰੌ ਸ੍ਰੀ"
+        },
+        {
+          "id": "chandi-di-vaar-8",
+          "ang": 441,
+          "sourcePage": 441,
+          "text": "ਹਰਿਰਾਇ॥ ਸ੍ਰੀ ਹਰਿਕ੍ਰਿਸਨ ਧਿਆਈਐ ਜਿਸੁ ਡਿਠੈ ਸਭਿ ਦੁਖਿ ਜਾਇ॥ ਤੇਗ"
+        },
+        {
+          "id": "chandi-di-vaar-9",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਬਹਾਦਰ ਸਿਮਰਿਐ ਘਰ ਨਉ ਨਿਧਿ ਆਵੈ ਧਾਇ॥ ਸਭ ਥਾਈਂ ਹੋਇ"
+        },
+        {
+          "id": "chandi-di-vaar-10",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਸਹਾਇ॥ ੧॥"
+        },
+        {
+          "id": "chandi-di-vaar-11",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-12",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਖੰਡਾ ਪ੍ਰਿਥਮੈ ਸਾਜਿ ਕੈ ਜਿਨ ਸਭ ਸੈਸਾਰੁ ਉਪਾਇਆ॥ ਬ੍ਰਹਮਾ ਬਿਸਨ ਮਹੇਸ"
+        },
+        {
+          "id": "chandi-di-vaar-13",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਸਾਜਿ ਕੁਦਰਤੀ ਦਾ ਖੇਲੁ ਰਚਾਇ ਬਣਾਇਆ॥ ਸਿੰਧ ਪਰਬਤ ਮੇਦਨੀ ਬਿਨੁ"
+        },
+        {
+          "id": "chandi-di-vaar-14",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਥੰਮਾ ਗਗਨ ਰਹਾਇਆ॥ ਸਿਰਜੇ ਦਾਨੋ ਦੇਵਤੇ ਤਿਨ ਅੰਦਰਿ ਬਾਦੁ"
+        },
+        {
+          "id": "chandi-di-vaar-15",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਰਚਾਇਆ॥ ਤੈ ਹੀ ਦੁਰਗਾ ਸਾਜਿ ਕੈ ਦੈਤਾ ਦਾ ਨਾਸੁ ਕਰਾਇਆ॥ ਤੈਥੋ ਹੀ"
+        },
+        {
+          "id": "chandi-di-vaar-16",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਬਲੁ ਰਾਮੁ ਲੈ ਨਾਲ ਬਾਣਾ ਦਹਸਿਰੁ ਘਾਇਆ॥ ਤੈਥੋ ਹੀ ਬਲੁ ਕ੍ਰਿਸਨ ਲੈ ਕੰਸੁ"
+        },
+        {
+          "id": "chandi-di-vaar-17",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਕੇਸੀ ਪਕੜਿ ਗਿਰਾਇਆ॥ ਬਡੇ ਬਡੇ ਮੁਨਿ ਦੇਵਤੇ ਕਈ ਜੁਗ ਤਿਨੀ ਤਨੁ"
+        },
+        {
+          "id": "chandi-di-vaar-18",
+          "ang": 442,
+          "sourcePage": 442,
+          "text": "ਤਾਇਆ॥ ਕਿਨੀ ਤੇਰਾ ਅੰਤੁ ਨ ਪਾਇਆ॥ ੨॥ ਸਾਧੂ ਸਤਿਜੁਗੁ ਬੀਤਿਆ"
+        },
+        {
+          "id": "chandi-di-vaar-19",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਅਧ ਸੀਲੀ ਤ੍ਰੇਤਾ ਆਇਆ॥ ਨੱਚੀ ਕਲ ਸਰੋ ਸਰੀ ਕਲ ਨਾਰਦ ਡਉਰੂ"
+        },
+        {
+          "id": "chandi-di-vaar-20",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਵਾਇਆ॥ ਅਭਿਮਾਨੁ ਉਤਾਰਨ ਦੇਵਤਿਆ ਮਹਿਖਾਸੁਰ ਸੁੰਡ ਉਪਾਇਆ॥"
+        },
+        {
+          "id": "chandi-di-vaar-21",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਜੀਤਿ ਲਏ ਤਿਨ ਦੇਵਤੇ ਤਿਹ ਲੋਕੀ ਰਾਜੁ ਕਮਾਇਆ॥ ਵੱਡਾ ਬੀਰੁ ਅਖਾਇ"
+        },
+        {
+          "id": "chandi-di-vaar-22",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਕੈ ਸਿਰ ਉੱਪਰ ਛਤ੍ਰੁ ਫਿਰਾਇਆ॥ ਦਿੱਤਾ ਇੰਦ੍ਰੁ ਨਿਕਾਲ ਕੈ ਤਿਨ ਗਿਰ"
+        },
+        {
+          "id": "chandi-di-vaar-23",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਕੈਲਾਸੁ ਤਕਾਇਆ॥ ਡਰਿ ਕੈ ਹੱਥੋ ਦਾਨਵੀ ਦਿਲ ਅੰਦਰਿ ਤ੍ਰਾਸੁ ਵਧਾਇਆ॥"
+        },
+        {
+          "id": "chandi-di-vaar-24",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਪਾਸ ਦੁਰਗਾ ਦੇ ਇੰਦਰੁ ਆਇਆ॥ ੩॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 2",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 2",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-25",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-26",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਇਕ ਦਿਹਾੜੇ ਨ੍ਹਾਵਣ ਆਈ ਦੁਰਗਸਾਹ॥ ਇੰਦ੍ਰ ਬਿਰਥਾ ਸੁਣਾਈ ਅਪਣੇ"
+        },
+        {
+          "id": "chandi-di-vaar-27",
+          "ang": 443,
+          "sourcePage": 443,
+          "text": "ਹਾਲ ਦੀ॥ ਛੀਨ ਲਈ ਠਕੁਰਾਈ ਸਾਤੇ ਦਾਨਵੀ॥ ਲੋਕੀ ਤਿਹੀ ਫਿਰਾਈ ਦੋਹੀ"
+        },
+        {
+          "id": "chandi-di-vaar-28",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਆਪਣੀ॥ ਬੈਠੇ ਵਾਇ ਵਧਾਈ ਤੇ ਅਮਰਾਵਤੀ॥ ਦਿੱਤੇ ਦੇਵ ਭਜਾਈ ਸਭਨਾ"
+        },
+        {
+          "id": "chandi-di-vaar-29",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਰਾਕਸਾਂ॥ ਕਿਨੈ ਨ ਜਿੱਤਾ ਜਾਈ ਮਹਖੇ ਦੈਤ ਨੂੰ॥ ਤੇਰੀ ਸਾਮ ਤਕਾਈ ਦੇਵੀ"
+        },
+        {
+          "id": "chandi-di-vaar-30",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਦੁਰਗ ਸਾਹ॥ ੪॥"
+        },
+        {
+          "id": "chandi-di-vaar-31",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-32",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਦੁਰਗਾ ਬੈਣ ਸੁਣੰਦੀ ਹੱਸੀ ਹੜਹੜਾਇ॥ ਓਹੀ ਸੀਹੁ ਮੰਗਾਇਆ ਰਾਕਸ"
+        },
+        {
+          "id": "chandi-di-vaar-33",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਭੱਖਣਾ॥ ਚਿੰਤਾ ਕਰਹੁ ਨ ਕਾਈ ਦੇਵਾਂ ਨੂੰ ਆਖਿਆ॥ ਰੋਹ ਹੋਈ ਮਹਾ ਮਾਈ"
+        },
+        {
+          "id": "chandi-di-vaar-34",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਰਾਕਸਿ ਮਾਰਣੇ॥ ੫॥"
+        },
+        {
+          "id": "chandi-di-vaar-35",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਦੋਹਰਾ॥"
+        },
+        {
+          "id": "chandi-di-vaar-36",
+          "ang": 444,
+          "sourcePage": 444,
+          "text": "ਰਾਕਸਿ ਆਏ ਰੋਹਲੇ ਖੇਤ ਭਿੜਨ ਕੇ ਚਾਇ॥ ਲਸਕਨ ਤੇਗਾਂ ਬਰਛੀਅਾਂ ਸੂਰਜੁ"
+        },
+        {
+          "id": "chandi-di-vaar-37",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਨਦਰਿ ਨ ਪਾਇ॥ ੬॥"
+        },
+        {
+          "id": "chandi-di-vaar-38",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-39",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਦੁਹਾਂ ਕੰਧਾਰਾਂ ਮੁਹਿ ਜੁੜੇ ਢੋਲ ਸੰਖ ਨਗਾਰੇ ਬੱਜੇ॥ ਰਾਕਸਿ ਆਏ ਰੋਹਲੇ"
+        },
+        {
+          "id": "chandi-di-vaar-40",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਤਰਵਾਰੀ ਬਖਤਰ ਸੱਜੇ॥ ਜੁੱਟੇ ਸਉਹੇ ਜੁੱਧ ਨੂੰ ਇਕ ਜਾਤ ਨ ਜਾਣਨ ਭੱਜੇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-41",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਖੇਤ ਅੰਦਰਿ ਜੋਧੇ ਗੱਜੇ॥ ੭॥"
+        },
+        {
+          "id": "chandi-di-vaar-42",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-43",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਜੰਗ ਮੁਸਾਫਾ ਬੱਜਿਆ ਰਣਿ ਘੁਰੇ ਨਗਾਰੇ ਚਾਵਲੇ॥ ਝੂਲਨਿ ਨੇਜੇ ਬੈਰਕਾ"
+        },
+        {
+          "id": "chandi-di-vaar-44",
+          "ang": 445,
+          "sourcePage": 445,
+          "text": "ਨੀਸਾਣ ਲਸਨਿ ਲਸਾਵਲੇ॥ ਢੋਲ ਨਗਾਰੇ ਪਉਣ ਦੇ ਊਂਘਨ ਜਾਣ"
+        },
+        {
+          "id": "chandi-di-vaar-45",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਜਟਾਵਲੇ॥ ਦੁਰਗਾ ਦਾਨੋ ਡਹੇ ਰਣਿ ਨਾਦ ਵੱਜਨ ਖੇਤ ਭੀਹਾਵਲੇ॥ ਬੀਰ"
+        },
+        {
+          "id": "chandi-di-vaar-46",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਪਰੋਤੇ ਬਰਛੀਏ ਜਣ ਡਾਲ ਚਮੁੱਟੇ ਆਵਲੇ॥ ਇਕ ਵੱਢੇ ਤੇਗੀ ਤੜਫੀਅਨ"
+        },
+        {
+          "id": "chandi-di-vaar-47",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਮਦ ਪੀਤੇ ਲੋਟਨਿ ਬਾਵਲੇ॥ ਇਕ ਚੁਣ ਚੁਣ ਝਾੜਉ ਕਢੀਅਨ ਰੇਤ ਵਿਚੌ"
+        },
+        {
+          "id": "chandi-di-vaar-48",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਸੁਇਨਾ ਡਾਵਲੇ॥ ਗਦਾ ਤ੍ਰਿਸੂਲਾਂ ਬਰਛੀਅਾਂ ਤੀਰ ਵੱਗਨ ਖਰੇ ਉਤਾਵਲੇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-49",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਜਣ ਡਸੇ ਭੁਜੰਗਮ ਸਾਵਲੇ॥ ਮਰ ਜਾਵਨ ਬੀਰ ਰੁਹਾਵਲੇ॥ ੮॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 3",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 3",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-50",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-51",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਦੇਖਣ ਚੰਡ ਪ੍ਰਚੰਡ ਨੂੰ ਰਣ ਘੁਰੇ ਨਗਾਰੇ॥ ਧਾਏ ਰਾਕਸਿ ਰੋਹਲੇ ਚਉਗਿਰਦੋ"
+        },
+        {
+          "id": "chandi-di-vaar-52",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਭਾਰੇ॥ ਹੱਥੀ ਤੇਗਾਂ ਪਕੜਿ ਕੈ ਰਣ ਭਿੜੇ ਕਰਾਰੇ॥ ਕਦੇ ਨ ਨੱਠੇ ਜੱੁਧ ਤੇ ਜੋਧੇ"
+        },
+        {
+          "id": "chandi-di-vaar-53",
+          "ang": 446,
+          "sourcePage": 446,
+          "text": "ਜੁੱਝਾਰੇ॥ ਦਿਲ ਵਿਚ ਰੋਹ ਬਢਾਇ ਕੈ ਮਾਰਿ ਮਾਰਿ ਪੁਕਾਰੇ॥ ਮਾਰੇ ਚੰਡ ਪ੍ਰਚੰਡ"
+        },
+        {
+          "id": "chandi-di-vaar-54",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਨੈ ਬੀਰ ਖੇਤ ਉਤਾਰੇ॥ ਮਾਰੇ ਜਾਪਨ ਬਿੱਜੁਲੀ ਸਿਰ ਭਾਰ ਮੁਨਾਰੇ॥ ੯॥"
+        },
+        {
+          "id": "chandi-di-vaar-55",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-56",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਚੋਟ ਪਈ ਦਮਾਮੇ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਦੇਵੀ ਦਸਤ ਨਚਾਈ ਸੀਹਣਿ ਸਾਰ ਦੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-57",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਪੇਟ ਮਲੰਦੇ ਲਾਈ ਮਹਖੇ ਦੈਤ ਨੂੰ॥ ਗੁਰਦੇ ਅਾਂਦਾਂ ਖਾਈ ਨਾਲੇ ਰੁੱਕੜੇ॥ ਜੇਹੀ"
+        },
+        {
+          "id": "chandi-di-vaar-58",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਦਿਲ ਵਿਚ ਆਈ ਕਹੀ ਸੁਣਾਇ ਕੈ॥ ਚੋਟੀ ਜਾਣ ਦਿਖਾਈ ਤਾਰੇ"
+        },
+        {
+          "id": "chandi-di-vaar-59",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਧੂਮਕੇਤ॥ ੧੦॥"
+        },
+        {
+          "id": "chandi-di-vaar-60",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-61",
+          "ang": 447,
+          "sourcePage": 447,
+          "text": "ਚੋਟਾਂ ਪਵਨ ਨਗਾਰੇ ਅਣੀਅਾਂ ਜੁੱਟੀਅਾਂ॥ ਧੂਹ ਲਈਅਾਂ ਤਰਵਾਰੀ ਦੇਵਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-62",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਦਾਨਵੀ॥ ਵਾਹਨ ਵਾਰੋ ਵਾਰੀ ਸੂਰੇ ਸੰਘਰੇ॥ ਵਗੈ ਰੱਤੁ ਝੁਲਾਰੀ ਜਿਉ ਗੇਰੂ"
+        },
+        {
+          "id": "chandi-di-vaar-63",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਬਾਬਤ੍ਰਾ॥ ਦੇਖਨ ਬੈਠ ਅਟਾਰੀ ਨਾਰੀ ਰਾਕਸਾਂ॥ ਪਾਈ ਧੂਮ ਸਵਾਰੀ ਦੁਰਗਾ"
+        },
+        {
+          "id": "chandi-di-vaar-64",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਦਾਨਵੀ॥ ੧੧॥"
+        },
+        {
+          "id": "chandi-di-vaar-65",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-66",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਲੱਖ ਨਗਾਰੇ ਵੱਜਣ ਆਮ੍ਹੋ ਸਾਮ੍ਹਣੇ॥ ਰਾਕਸ ਰਣੋ ਨ ਭੱਜਨ ਰੋਹੇ ਰੋਹਲੇ॥ ਸੀਹਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-67",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਵਾਂਗੂ ਗੱਜਨ ਸਭੇ ਸੂਰਮੇ॥ ਤਣਿ ਤਣਿ ਕੈਬਰ ਛੱਡਨ ਦੁਰਗਾ ਸਾਮ੍ਹਣੇ॥ ੧੨॥"
+        },
+        {
+          "id": "chandi-di-vaar-68",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-69",
+          "ang": 448,
+          "sourcePage": 448,
+          "text": "ਘੁਰੇ ਨਗਾਰੇ ਦੋਹਰੇ ਰਣ ਸੰਗਲੀਆਲੇ॥ ਧੂੜਿ ਲਪੇਟੇ ਧੂਹਰੇ ਸਿਰਦਾਰ ਜਟਾਲੇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-70",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਉੱਖਲੀਅਾਂ ਨਾਸਾਂ ਜਿਨਾਂ ਮੁਹਿ ਜਾਪਨ ਆਲੇ॥ ਧਾਏ ਦੇਵੀ ਸਾਹਮਣੇ ਬੀਰ"
+        },
+        {
+          "id": "chandi-di-vaar-71",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਮੱੁਛਲੀਆਲੇ॥ ਸੁਰਪਤ ਜੇਹੇ ਲੜ ਹਟੇ ਬੀਰ ਟਲੇ ਨ ਟਾਲੇ॥ ਗੱਜੇ ਦੁਰਗਾ ਘੇਰਿ"
+        },
+        {
+          "id": "chandi-di-vaar-72",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਕੈ ਜਣੁ ਘਣੀਅਰ ਕਾਲੇ॥ ੧੩॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 4",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 4",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-73",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-74",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਚੋਟ ਪਈ ਖਰਚਾਮੀ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਘੇਰ ਲਈ ਵਰਿਆਮੀ ਦੁਰਗਾ ਆਇ"
+        },
+        {
+          "id": "chandi-di-vaar-75",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਕੈ॥ ਰਾਕਸ ਵਡੇ ਅਲਾਮੀ ਭੱਜ ਨ ਜਾਣਦੇ॥ ਅੰਤ ਹੋਏ ਸੁਰਗਾਮੀ ਮਾਰੇ"
+        },
+        {
+          "id": "chandi-di-vaar-76",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਦੇਵਤਾ॥ ੧੪॥"
+        },
+        {
+          "id": "chandi-di-vaar-77",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-78",
+          "ang": 449,
+          "sourcePage": 449,
+          "text": "ਅਗਣਤ ਘੁਰੇ ਨਗਾਰੇ ਦਲਾਂ ਭਿੜੰਦਿਅਾਂ॥ ਪਾਏ ਮਹਖਲ ਭਾਰੇ ਦੇਵਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-79",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਦਾਨਵਾਂ॥ ਵਾਹਨ ਫੱਟ ਕਰਾਰੇ ਰਾਕਸਿ ਰੋਹਲੇ॥ ਜਾਪਨ ਤੇਗੀ ਆਰੇ ਮਿਆਨੋ"
+        },
+        {
+          "id": "chandi-di-vaar-80",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਧੂਹੀਅਾਂ॥ ਜੋਧੇ ਵਡੇ ਮੁਨਾਰੇ ਜਾਪਨ ਖੇਤ ਵਿਚਿ॥ ਦੇਵੀ ਆਪ ਸਵਾਰੇ ਪੱਬਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-81",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਜਵੇਹਣੇ॥ ਕਦੇ ਨ ਆਖਣ ਹਾਰੇ ਧਾਵਨ ਸਾਮ੍ਹਣੇ॥ ਦੁਰਗਾ ਸਭ ਸੰਘਾਰੇ"
+        },
+        {
+          "id": "chandi-di-vaar-82",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਰਾਕਸਿ ਖੜਗ ਲੈ॥ ੧੫॥"
+        },
+        {
+          "id": "chandi-di-vaar-83",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-84",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਉੱਮਲ ਲੱਥੇ ਜੋਧੇ ਮਾਰੂ ਬੱਜਿਆ॥ ਬੱਦਲ ਜਿਉ ਮਹਿਖਾਸੁਰ ਰਣ ਵਿਚਿ"
+        },
+        {
+          "id": "chandi-di-vaar-85",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਗੱਜਿਆ॥ ਇੰਦਰ ਜੇਹਾ ਜੋਧਾ ਮੈਥਉ ਭੱਜਿਆ॥ ਕਉਣੁ ਵਿਚਾਰੀ ਦੁਰਗਾ"
+        },
+        {
+          "id": "chandi-di-vaar-86",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਜਿਨ ਰਣੁ ਸੱਜਿਆ॥ ੧੬॥ ਵੱਜੇ ਢੋਲ ਨਗਾਰੇ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਤੀਰ ਫਿਰੈ"
+        },
+        {
+          "id": "chandi-di-vaar-87",
+          "ang": 450,
+          "sourcePage": 450,
+          "text": "ਰੈਬਾਰੇ ਆਮ੍ਹੋ ਸਾਮ੍ਹਣੇ॥ ਅਗਣਤ ਬੀਰ ਸੰਘਾਰੇ ਲਗਦੀ ਕੈਬਰੀ॥ ਡਿੱਗੇ ਜਾਣਿ"
+        },
+        {
+          "id": "chandi-di-vaar-88",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਮੁਨਾਰੇ ਮਾਰੇ ਬਿੱਜੁ ਦੇ॥ ਖੁੱਲੀ ਵਾਲੀ ਦੈਤ ਅਹਾੜੇ ਸਭੇ ਸੂਰਮੇ॥ ਸੁੱਤੇ ਜਾਨ"
+        },
+        {
+          "id": "chandi-di-vaar-89",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਜਟਾਲੇ ਭੰਗਾਂ ਖਾਇ ਕੈ॥ ੧੭॥"
+        },
+        {
+          "id": "chandi-di-vaar-90",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-91",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਦੁਹਾਂ ਕੰਧਾਰਾਂ ਮੁਹਿ ਜੁੜੇ ਨਾਲਿ ਧਉਸਾ ਭਾਰੀ॥ ਕੜਕ ਉਠਿਆ ਫਉਜ ਤੇ"
+        },
+        {
+          "id": "chandi-di-vaar-92",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਵਡਾ ਅਹੰਕਾਰੀ॥ ਲੈ ਕੈ ਚਲਿਆ ਸੂਰਮੇ ਨਾਲਿ ਵਡੇ ਹਜਾਰੀ॥ ਮਿਆਨੋ ਖੰਡਾ"
+        },
+        {
+          "id": "chandi-di-vaar-93",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਧੂਹਿਆ ਮਹਖਾਸੁਰ ਭਾਰੀ॥ ਉੱਮਲ ਲੱਥੇ ਸੂਰਮੇ ਮਾਰ ਮਚੀ ਕਰਾਰੀ॥ ਜਾਪੇ"
+        },
+        {
+          "id": "chandi-di-vaar-94",
+          "ang": 451,
+          "sourcePage": 451,
+          "text": "ਚੱਲੇ ਰਤ ਦੇ ਸਲਲੇ ਜਟਧਾਰੀ॥ ੧੮॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 5",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 5",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-95",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-96",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਸੱਟ ਪਈ ਜਮਧਾਣੀ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਧੂਹਿ ਲਈ ਕ੍ਰਿਪਾਣੀ ਦੁਰਗਾ ਮਿਆਨ"
+        },
+        {
+          "id": "chandi-di-vaar-97",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਤੇ॥ ਚੰਡੀ ਰਾਕਸਿ ਖਾਣੀ ਵਾਹੀ ਦੈਤ ਨੂੰ॥ ਕੋਪਰ ਚੂਰ ਚਵਾਣੀ ਲਥੀ ਕਰਗ"
+        },
+        {
+          "id": "chandi-di-vaar-98",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਲੈ॥ ਪਾਖਰ ਤੁਰਾ ਪਲਾਣੀ ਰੜਕੀ ਧਰਤ ਜਾਇ॥ ਲੈਦੀ ਅਘਾ ਸਿਧਾਣੀ"
+        },
+        {
+          "id": "chandi-di-vaar-99",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਸਿੰਗਾਂ ਧਉਲ ਦਿਅਾਂ॥ ਕੂਰਮ ਸਿਰ ਲਹਿਲਾਣੀ ਦੁਸਮਨ ਮਾਰ ਕੈ॥ ਵੱਢੇ ਗਨ"
+        },
+        {
+          "id": "chandi-di-vaar-100",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਤਿਖਾਣੀ ਮੂਏ ਖੇਤ ਵਿਚ॥ ਰਣ ਵਿਚ ਘੱਤੀ ਘਾਣੀ ਲੋਹੂ ਮਿੱਝ ਦੀ॥ ਚਾਰੇ"
+        },
+        {
+          "id": "chandi-di-vaar-101",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਜੁਗ ਕਹਾਣੀ ਚੱਲਗ ਤੇਗ ਦੀ॥ ਬਿੱਧਣ ਖੇਤ ਵਿਹਾਣੀ ਮਹਖੇ ਦੈਤ ਨੂੰ॥ ੧੯॥"
+        },
+        {
+          "id": "chandi-di-vaar-102",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਇਤੀ ਮਹਖਾਸੁਰ ਦੈਤ ਮਾਰੇ ਦੁਰਗਾ ਆਇਆ॥ ਚਉਦਹ ਲੋਕਾ ਰਾਣੀ ਸਿੰਘੁ"
+        },
+        {
+          "id": "chandi-di-vaar-103",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਨਚਾਇਆ॥ ਮਾਰੇ ਵੀਰ ਜਟਾਣੀ ਦਲ ਵਿਚਿ ਅਗਲੇ॥ ਮੰਗਣ ਨਾਹੀ ਪਾਣੀ"
+        },
+        {
+          "id": "chandi-di-vaar-104",
+          "ang": 452,
+          "sourcePage": 452,
+          "text": "ਦਲੀ ਹੰਕਾਰ ਕੈ॥ ਜਣ ਕਰੀ ਸਮਾਇ ਪਠਾਣੀ ਸੁਣਿ ਕੈ ਰਾਗ ਨੂੰ॥ ਰੱਤੂ ਦੇ"
+        },
+        {
+          "id": "chandi-di-vaar-105",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਹੜਵਾਣੀ ਚਲੇ ਬੀਰ ਖੇਤ॥ ਪੀਤਾ ਫੁੱਲੁ ਇਆਣੀ ਘੂਮਨ ਸੂਰਮੇ॥ ੨੦॥ ਹੋਈ"
+        },
+        {
+          "id": "chandi-di-vaar-106",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਅਲੋਪੁ ਭਵਾਨੀ ਦੇਵਾਂ ਨੂੰ ਰਾਜੁ ਦੇ॥ ਈਸਰ ਦੀ ਬਰਦਾਨੀ ਹੋਈ ਜਿੱਤ ਦਿਨ॥"
+        },
+        {
+          "id": "chandi-di-vaar-107",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਸੰੁਭ ਨਿਸੰੁਭ ਗੁਮਾਨੀ ਜਨਮੇ ਸੂਰਮੇ॥ ਇੰਦਰ ਦੀ ਰਜਧਾਨੀ ਤੱਕੀ"
+        },
+        {
+          "id": "chandi-di-vaar-108",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਜਿੱਤਣੀ॥ ੨੧॥ ਇੰਦ੍ਰਪੁਰੀ ਤੇ ਧਾਵਣਾ ਵਡ ਜੋਧੀ ਮਤਾ ਪਕਾਇਆ॥ ਸੰਜ"
+        },
+        {
+          "id": "chandi-di-vaar-109",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਪਟੇਲਾ ਪਾਖਰਾ ਭੇੜ ਸੰਦਾ ਸਾਜ ਬਣਾਇਆ॥ ਜੰਮੇ ਕਟਕ ਅਛੂਹਣੀ"
+        },
+        {
+          "id": "chandi-di-vaar-110",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਅਸਮਾਨੁ ਗਰਦੀ ਛਾਇਆ॥ ਰੋਹ ਸੰੁਭ ਨਿਸੰੁਭ ਸਿਧਾਇਆ॥ ੨੨॥"
+        },
+        {
+          "id": "chandi-di-vaar-111",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-112",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਸੰੁਭ ਨਿਸੰੁਭ ਅਲਾਇਆ ਵਡ ਜੋਧੀ ਸੰਘਰ ਵਾਏ॥ ਰੋਹ ਦਿਖਾਲੀ ਦਿੱਤੀਆ"
+        },
+        {
+          "id": "chandi-di-vaar-113",
+          "ang": 453,
+          "sourcePage": 453,
+          "text": "ਵਰਿਆਮੀ ਤੁਰੇ ਨਚਾਏ॥ ਘੁਰੇ ਦਮਾਮੇ ਦੋਹਰੇ ਜਮ ਬਾਹਣ ਜਿਉ ਅਰੜਾਏ॥"
+        },
+        {
+          "id": "chandi-di-vaar-114",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਦੇਉ ਦਾਨੋ ਲੁੱਝਣ ਆਏ॥ ੨੩॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 6",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 6",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-115",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-116",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਦਾਨੋ ਦੇਉ ਅਨਾਗੀ ਸੰਘਰੁ ਰੱਚਿਆ॥ ਫੁੱਲ ਖਿੜੇ ਜਣ ਬਾਗੀ ਬਾਣੇ ਜੋਧਿਆ॥"
+        },
+        {
+          "id": "chandi-di-vaar-117",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਭੂਤਾਂ ਇੱਲਾਂ ਕਾਗੀ ਗੋਸਤ ਭੱਖਿਆ॥ ਹੱੁਮੜ ਧੁੁੱਮੜ ਜਾਗੀ ਘੱਤੀ"
+        },
+        {
+          "id": "chandi-di-vaar-118",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਸੂਰਿਆ॥ ੨੪॥ ਸੱਟ ਪਈ ਨਗਾਰੇ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਦਿੱਤੇ ਦੇਉ ਭਜਾਈ"
+        },
+        {
+          "id": "chandi-di-vaar-119",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਮਿਲਿ ਕੈ ਰਾਕਸੀ॥ ਲੋਕੀ ਤਿਹੀ ਫਿਰਾਈ ਦੋਹੀ ਆਪਣੀ॥ ਦੁਰਗਾ ਦੀ ਸਾਮ"
+        },
+        {
+          "id": "chandi-di-vaar-120",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਤਕਾਈ ਦੇਵਾਂ ਡਰਦਿਅਾਂ॥ ਅਾਂਦੀ ਚੰਡਿ ਚੜ੍ਹਾਈ ਉਤੇ ਰਾਕਸਾਂ॥ ੨੫॥"
+        },
+        {
+          "id": "chandi-di-vaar-121",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-122",
+          "ang": 454,
+          "sourcePage": 454,
+          "text": "ਆਈ ਫੇਰਿ ਭਵਾਨੀ ਖਬਰੀ ਪਾਈਅਾਂ॥ ਦੈਤ ਵਡੇ ਅਭਿਮਾਨੀ ਹੋਏ ਏਕਠੇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-123",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਲੋਚਨ ਧੂਮ ਗੁਮਾਨੀ ਰਾਇ ਬੁਲਾਇਆ॥ ਜਗ ਵਿਚ ਵੱਡਾ ਦਾਨੋ ਆਪ"
+        },
+        {
+          "id": "chandi-di-vaar-124",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਕਹਾਇਆ॥ ਸੱਟ ਪਈ ਖਰਚਾਮੀ ਦੁਰਗਾ ਲਿਆਵਣੀ॥ ੨੬॥"
+        },
+        {
+          "id": "chandi-di-vaar-125",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-126",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਕੜਕ ਉਠੀ ਰਣ ਚੰਡੀ ਫਉਜਾਂ ਦੇਖਿ ਕੈ॥ ਧੂਹਿ ਮਿਆਨੋ ਖੰਡਾ ਹੋਈ"
+        },
+        {
+          "id": "chandi-di-vaar-127",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਸਾਹਮਣੇ॥ ਸੱਭੇ ਬੀਰ ਸੰਘਾਰੇ ਧੂਮਰਨੈਣ ਦੇ॥ ਜਣਿ ਲੈ ਕੱਟੇ ਆਰੇ ਦਰਖਤ"
+        },
+        {
+          "id": "chandi-di-vaar-128",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਬਾਢੀਅਾਂ॥ ੨੭॥"
+        },
+        {
+          "id": "chandi-di-vaar-129",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-130",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਚੋਬੀ ਧਉਸ ਬਜਾਈ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਰੋਹ ਭਵਾਨੀ ਆਈ ਉੱਤੈ ਰਾਕਸਾਂ॥"
+        },
+        {
+          "id": "chandi-di-vaar-131",
+          "ang": 455,
+          "sourcePage": 455,
+          "text": "ਖੱਬੈ ਦਸਤ ਨਚਾਈ ਸੀਹਣ ਸਾਰ ਦੀ॥ ਬਹੁਤਿਅਾਂ ਦੇ ਤਨ ਲਾਈ ਕੀਤੀ"
+        },
+        {
+          "id": "chandi-di-vaar-132",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਰੰਗੁਲੀ॥ ਭਾਈਅਾਂ ਮਾਰਨ ਭਾਈ ਦੁਰਗਾ ਜਾਣਿ ਕੈ॥ ਰੋਹ ਹੋਇ ਚਲਾਈ"
+        },
+        {
+          "id": "chandi-di-vaar-133",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਰਾਕਸਿ ਰਾਇ ਨੂੰ॥ ਜਮ ਪੁਰ ਦੀਆ ਪਠਾਈ ਲੋਚਨ ਧੂਮ ਨੂੰ॥ ਜਾਪੇ ਦਿੱਤੀ"
+        },
+        {
+          "id": "chandi-di-vaar-134",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਸਾਈ ਮਾਰਨ ਸੰੁਭ ਦੀ॥ ੨੮॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 7",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 7",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-135",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-136",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਭੰਨੇ ਦੈਤ ਪੁਕਾਰੇ ਰਾਜੇ ਸੰੁਭ ਥੈ॥ ਲੋਚਨ ਧੂਮ ਸੰਘਾਰੇ ਸਣੈ ਸਿਪਾਹੀਅਾਂ॥ ਚੁਣਿ"
+        },
+        {
+          "id": "chandi-di-vaar-137",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਚੁਣਿ ਜੋਧੇ ਮਾਰੇ ਅੰਦਰ ਖੇਤ ਦੈ॥ ਜਾਪਨ ਅੰਬਰਿ ਤਾਰੇ ਡਿੱਗਨਿ ਸੂਰਮੇ॥ ਗਿਰੇ"
+        },
+        {
+          "id": "chandi-di-vaar-138",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਪੱਰਬਤ ਭਾਰੇ ਮਾਰੇ ਬਿੱਜੁ ਦੇ॥ ਦੈਤਾਂ ਦੇ ਦਲ ਹਾਰੇ ਦਹਸਤ ਖਾਇ ਕੈ॥ ਬਚੇ ਸੁ"
+        },
+        {
+          "id": "chandi-di-vaar-139",
+          "ang": 456,
+          "sourcePage": 456,
+          "text": "ਮਾਰੇ ਮਾਰੇ ਰਹਦੇ ਰਾਇ ਥੈ॥ ੨੯॥"
+        },
+        {
+          "id": "chandi-di-vaar-140",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-141",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਰੋਹ ਹੋਇ ਬੁਲਾਏ ਰਾਕਸਿ ਰਾਇ ਨੇ॥ ਬੈਠੇ ਮਤਾ ਪਕਾਈ ਦੁਰਗਾ ਲਿਆਵਣੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-142",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਚੰਡ ਅਰ ਮੁੰਡ ਪਠਾਏ ਬਹੁਤਾ ਕਟਕੁ ਦੈ॥ ਜਾਪੇ ਛੱਪਰ ਛਾਏ ਬਣੀਆ"
+        },
+        {
+          "id": "chandi-di-vaar-143",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਕੇਜਮਾ॥ ਜੇਤੇ ਰਾਇ ਬੁਲਾਏ ਚੱਲੇ ਜੁੱਧ ਨੋ॥ ਜਣ ਜਮ ਪੁਰ ਪਕੜ ਚਲਾਏ ਸਭੇ"
+        },
+        {
+          "id": "chandi-di-vaar-144",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਮਾਰਨੇ॥ ੩੦॥"
+        },
+        {
+          "id": "chandi-di-vaar-145",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-146",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਢੋਲ ਨਗਾਰੇ ਵਾਏ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਰੋਹ ਰੁਹੇਲੇ ਆਏ ਉਤੇ ਰਾਕਸਾਂ॥ ਸਭਨੀ"
+        },
+        {
+          "id": "chandi-di-vaar-147",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਤੁਰੇ ਨਚਾਏ ਬਰਛੇ ਪਕੜਿ ਕੈ॥ ਬਹੁਤੇ ਮਾਰ ਗਿਰਾਏ ਅੰਦਰ ਖੇਤ ਦੈ॥ ਤੀਰੀ"
+        },
+        {
+          "id": "chandi-di-vaar-148",
+          "ang": 457,
+          "sourcePage": 457,
+          "text": "ਛਹਬਰ ਲਾਈ ਬੁੱਠੀ ਦੇਵਤਾ॥ ੩੧॥ ਭੇਰੀ ਸੰਖ ਵਜਾਏ ਸੰਘਰਿ ਰਚਿਆ॥"
+        },
+        {
+          "id": "chandi-di-vaar-149",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਤਣਿ ਤਣਿ ਤੀਰ ਚਲਾਏ ਦੁਰਗਾ ਧਨਖ ਲੈ॥ ਜਿਨੀ ਦਸਤ ਉਠਾਏ ਰਹੇ ਨ"
+        },
+        {
+          "id": "chandi-di-vaar-150",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਜੀਵਦੇ॥ ਚੰਡ ਅਰੁ ਮੰੁਡ ਖਪਾਏ ਦੋਨੋ ਦੇਵਤਾ॥ ੩੨॥ ਸੰੁਭਿ ਨਿਸੰੁਭ ਰਿਸਾਏ"
+        },
+        {
+          "id": "chandi-di-vaar-151",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਮਾਰੇ ਦੈਤ ਸੁਣ॥ ਜੋਧੇ ਸਭ ਬੁਲਾਏ ਅਪਣੇ ਮਜਲਸੀ॥ ਜਿਨੀ ਦੇਉ ਭਜਾਏ"
+        },
+        {
+          "id": "chandi-di-vaar-152",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਇੰਦਰ ਜੇਹਵੇ॥ ਤੇਈ ਮਾਰ ਗਿਰਾਏ ਪਲ ਵਿਚ ਦੇਵਤਾ॥ ਓਨੀ ਦਸਤੀ"
+        },
+        {
+          "id": "chandi-di-vaar-153",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਦਸਤਿ ਵਜਾਏ ਤਿੰਨਾ ਚਿਤ ਕਰਿ॥ ਫਿਰ ਸ੍ਰਣਵਤਬੀਜ ਚਲਾਏ ਬੀੜੇ ਰਾਇ"
+        },
+        {
+          "id": "chandi-di-vaar-154",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਦੇ॥ ਸੰਜ ਪਟੇਲਾ ਪਾਏ ਚਿਲਕਤ ਟੋਪੀਅਾਂ॥ ਲੁੱਝਣ ਨੋ ਅਰੜਾਏ ਰਾਕਸ"
+        },
+        {
+          "id": "chandi-di-vaar-155",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਰੋਹਲੇ॥ ਕਦੇ ਨ ਕਿਨੈ ਹਟਾਏ ਜੁੱਧ ਮਚਾਇ ਕੈ॥ ਮਿਲ ਤੇਈ ਦਾਨੋ ਆਏ ਹੁਣ"
+        },
+        {
+          "id": "chandi-di-vaar-156",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਸੰਘਰਿ ਦੇਖਣਾ॥ ੩੩॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 8",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 8",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-157",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-158",
+          "ang": 458,
+          "sourcePage": 458,
+          "text": "ਦੈਤੀ ਡੰਡ ਉਭਾਰੀ ਨੇੜੈ ਆਇ ਕੈ॥ ਸਿੰਘ ਕਰੀ ਅਸਵਾਰੀ ਦੁਰਗਾ ਸੋਰ ਸੁਣ॥"
+        },
+        {
+          "id": "chandi-di-vaar-159",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਖੱਬੈ ਦਸਤ ਉਭਾਰੀ ਗਦਾ ਫਿਰਾਇ ਕੈ॥ ਸੈਨਾ ਸਭ ਸੰਘਾਰੀ ਸ੍ਰਣਵਤਬੀਜ"
+        },
+        {
+          "id": "chandi-di-vaar-160",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਦੀ॥ ਜਣ ਮਦ ਖਾਇ ਮਦਾਰੀ ਘੂਮਨ ਸੂਰਮੇ॥ ਅਗਣਤ ਪਾਉ ਪਸਾਰੀ ਰੁਲੇ"
+        },
+        {
+          "id": "chandi-di-vaar-161",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਅਹਾੜ ਵਿਚਿ॥ ਜਾਪੈ ਖੇਡ ਖਿਡਾਰੀ ਸੁੱਤੇ ਫਾਗ ਨੂੰ॥ ੩੪॥ ਸ੍ਰਣਵਤਬੀਜ"
+        },
+        {
+          "id": "chandi-di-vaar-162",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਹਕਾਰੇ ਰਹਦੇ ਸੂਰਮੇ॥ ਜੋਧੇ ਜੇਡੁ ਮੁਨਾਰੇ ਦਿੱਸਣ ਖੇਤ ਵਿਚ॥ ਸਭਨੀ ਦਸਤ"
+        },
+        {
+          "id": "chandi-di-vaar-163",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਉਭਾਰੇ ਤੇਗਾਂ ਧੂਹਿ ਕੈ॥ ਮਾਰੋ ਮਾਰ ਪੁਕਾਰੇ ਆਏ ਸਾਮ੍ਹਣੇ॥ ਸੰਜਾਂ ਤੇ ਠਣਿਕਾਰੇ"
+        },
+        {
+          "id": "chandi-di-vaar-164",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਤੇਗੀ ਉੱਭਰੇ॥ ਘਾਟ ਘੜਨਿ ਠਠਿਆਰੇ ਜਾਣਿ ਬਣਾਇ ਕੈ॥ ੩੫॥ ਸੱਟ ਪਈ"
+        },
+        {
+          "id": "chandi-di-vaar-165",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਜਮਧਾਣੀ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਘੂਮਰ ਬਰਗਸਤਾਣੀ ਦਲ ਵਿਚਿ ਘੱਤੀਓ॥"
+        },
+        {
+          "id": "chandi-di-vaar-166",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਸਣੇ ਤੁਰਾ ਪਲਾਣੀ ਡਿੱਗਣ ਸੂਰਮੇ॥ ਉਠਿ ਉਠਿ ਮੰਗਨਿ ਪਾਣੀ ਘਾਇਲ"
+        },
+        {
+          "id": "chandi-di-vaar-167",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਘੂਮਦੇ॥ ਏਵਡੁ ਮਾਰ ਵਿਹਾਣੀ ਉੱਪਰ ਰਾਕਸਾਂ॥ ਬਿੱਜਲ ਜਿਉ ਝਰਲਾਣੀ"
+        },
+        {
+          "id": "chandi-di-vaar-168",
+          "ang": 459,
+          "sourcePage": 459,
+          "text": "ਉੱਠੀ ਦੇਵਤਾ॥ ੩੬॥"
+        },
+        {
+          "id": "chandi-di-vaar-169",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-170",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਚੋਬੀ ਧਉਸ ਉਭਾਰੀ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਸਭੋ ਸੈਨਾ ਮਾਰੀ ਪਲ ਵਿਚਿ"
+        },
+        {
+          "id": "chandi-di-vaar-171",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਦਾਨਵੀ॥ ਦੁਰਗਾ ਦਾਨੋ ਮਾਰੇ ਰੋਹ ਬਢਾਇ ਕੈ॥ ਸਿਰਿ ਵਿਚਿ ਤੇਗ ਵਗਾਈ"
+        },
+        {
+          "id": "chandi-di-vaar-172",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਸ੍ਰਣਵਤਬੀਜ ਦੇ॥ ੩੭॥ ਅਗਣਤ ਦਾਨੋ ਭਾਰੇ ਹੋਏ ਲੋਹੂਆ॥ ਜੋਧੇ ਜੇਡ"
+        },
+        {
+          "id": "chandi-di-vaar-173",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਮੁਨਾਰੇ ਅੰਦਰਿ ਖੇਤ ਦੈ॥ ਦੁਰਗਾ ਨੋ ਲਲਕਾਰੇ ਆਵਣ ਸਾਮਣੇ॥ ਦੁਰਗਾ ਸਭ"
+        },
+        {
+          "id": "chandi-di-vaar-174",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਸੰਘਾਰੇ ਰਾਕਸ ਅਾਂਵਦੇ॥ ਰਤੂ ਦੇ ਪਰਨਾਲੇ ਤਿਨ ਤੇ ਭੁਇ ਪਏ॥ ਉਠੇ"
+        },
+        {
+          "id": "chandi-di-vaar-175",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਕਾਰਣਿਆਰੇ ਰਾਕਸ ਹੜਹੜਾਇ॥ ੩੮॥ ਧੱਗਾ ਸੰਗਲੀਆਲੀ ਸੰਘਰ"
+        },
+        {
+          "id": "chandi-di-vaar-176",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਵਾਇਆ॥ ਬਰਛੀ ਬੰਬਲੀਆਲੀ ਸੂਰੇ ਸੰਘਰੇ॥ ਭੇੜਿ ਮਚਿਆ ਬੀਰਾਲੀ"
+        },
+        {
+          "id": "chandi-di-vaar-177",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਦੁਰਗਾ ਦਾਨਵੀਂ॥ ਮਾਰ ਮਚੀ ਮੁਹਰਾਲੀ ਅੰਦਰਿ ਖੇਤ ਦੈ॥ ਜਣ ਨਟ ਲੱਥੇ"
+        },
+        {
+          "id": "chandi-di-vaar-178",
+          "ang": 460,
+          "sourcePage": 460,
+          "text": "ਛਾਲੀ ਢੋਲਿ ਬਜਾਇ ਕੈ॥ ਲੋਹੂ ਫਾਥੀ ਜਾਲੀ ਲੋਥੀ ਜਮਧੜੀ॥ ਘਣ ਵਿਚਿ"
+        },
+        {
+          "id": "chandi-di-vaar-179",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਜਿਉ ਛੰਛਾਲੀ ਤੇਗਾਂ ਹਸੀਅਾਂ॥ ਘੁੰਮਰਆਰਿ ਸਿਆਲੀ ਬਣੀਅਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-180",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਕੇਜਮਾਂ॥ ੩੯॥ ਧੱਗਾ ਸੂਲਿ ਬਜਾਈਅਾਂ ਦਲਾਂ ਮੁਕਾਬਲਾ॥ ਧੂਹਿ ਮਿਆਨੋ"
+        },
+        {
+          "id": "chandi-di-vaar-181",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਲਈਅਾਂ ਜੁਆਨੀ ਸੂਰਮੀ॥ ਸ੍ਰਣਵਤਬੀਜ ਬਧਾਈਅਾਂ ਅਗਣਤ ਸੂਰਤਾਂ॥"
+        },
+        {
+          "id": "chandi-di-vaar-182",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਦੁਰਗਾ ਸਉਹੇ ਆਈਅਾਂ ਰੋਹ ਬਢਾਇ ਕੈ॥ ਸਭਨੀ ਆਣ ਵਗਾਈਅਾਂ ਤੇਗਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-183",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਧੂਹਿ ਕੈ॥ ਦੁਰਗਾ ਸਭ ਬਚਾਈਅਾਂ ਢਾਲ ਸੰਭਾਲ ਕੈ॥ ਦੇਵੀ ਆਪ ਚਲਾਈਅਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-184",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਤਕਿ ਤਕਿ ਦਾਨਵੀ॥ ਲੋਹੂ ਨਾਲਿ ਡੁਬਾਈਅਾਂ ਤੇਗਾਂ ਨੰਗੀਅਾਂ॥ ਸਾਰਸੁਤੀ"
+        },
+        {
+          "id": "chandi-di-vaar-185",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਜਣ ਨ੍ਹਾਈਅਾਂ ਮਿਲ ਕੈ ਦੇਵੀਅਾਂ॥ ਸਭੇ ਮਾਰ ਗਿਰਾਈਅਾਂ ਅੰਦਰਿ ਖੇਤਿ ਦੈ॥"
+        },
+        {
+          "id": "chandi-di-vaar-186",
+          "ang": 461,
+          "sourcePage": 461,
+          "text": "ਤਿਦੰੂ ਫੇਰਿ ਸਵਾਈਅਾਂ ਹੋਈਅਾਂ ਸੂਰਤਾਂ॥ ੪੦॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 9",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 9",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-187",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-188",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਸੂਰੀਂ ਸੰਘਰਿ ਰਚਿਆ ਢੋਲ ਸੰਖ ਨਗਾਰੇ ਵਾਇ ਕੈ॥ ਚੰਡ ਚਿਤਾਰੀ ਕਾਲਕਾ"
+        },
+        {
+          "id": "chandi-di-vaar-189",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਮਨ ਬਹਲਾ ਰੋਸ ਬਢਾਇ ਕੈ॥ ਨਿਕਲੀ ਮੱਥਾ ਫੋੜਿ ਕੈ ਜਣ ਫਤੇ ਨੀਸਾਣ"
+        },
+        {
+          "id": "chandi-di-vaar-190",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਬਜਾਇ ਕੈ॥ ਜਾਗ ਸੁ ਜੰਮੀ ਜੁੱਧ ਨੂੰ ਜਰਵਾਣਾ ਜਣ ਮਰੜਾਇ ਕੈ॥ ਦਲ"
+        },
+        {
+          "id": "chandi-di-vaar-191",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਵਿਚਿ ਘੇਰਾ ਘੱਤਿਆ ਜਣ ਸੀਹ ਤੁਰਿਆ ਗਣਿਣਾਇ ਕੈ॥ ਆਪ ਵਿਸੂਲਾ"
+        },
+        {
+          "id": "chandi-di-vaar-192",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਹੋਇਆ ਤਿਹੁ ਲੋਕਾਂ ਤੇ ਖੁਨਸਾਇ ਕੈ॥ ਰੋਹ ਸਿਧਾਈਅਾਂ ਚਕ੍ਰਪਾਣ ਕਰ ਨਿੰਦਾ"
+        },
+        {
+          "id": "chandi-di-vaar-193",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਖੜਗ ਉਠਾਇ ਕੈ॥ ਅਗੈ ਰਾਕਸ ਬੈਠੇ ਰੋਹਲੇ ਤੀਰੀ ਤੇਗੀ ਛਹਬਰ ਲਾਇ ਕੈ॥"
+        },
+        {
+          "id": "chandi-di-vaar-194",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਪਕੜ ਪਛਾੜੇ ਰਾਕਸਾਂ ਦਲ ਦੈਤਾ ਅੰਦਰਿ ਜਾਇ ਕੈ॥ ਬਹੁ ਕੇਸੀ ਪਕੜਿ"
+        },
+        {
+          "id": "chandi-di-vaar-195",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਪਛਾੜਿਅਨਿ ਤਿਨ ਅੰਦਰਿ ਧੂਮ ਰਚਾਇ ਕੈ॥ ਬਡੇ ਬਡੇ ਚੁਣ ਸੂਰਮੇ ਗਹਿ"
+        },
+        {
+          "id": "chandi-di-vaar-196",
+          "ang": 462,
+          "sourcePage": 462,
+          "text": "ਕੋਟੀ ਦਏ ਚਲਾਇ ਕੈ॥ ਰਣ ਕਾਲੀ ਗੁੱਸਾ ਖਾਇ ਕੈ॥ ੪੧॥"
+        },
+        {
+          "id": "chandi-di-vaar-197",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-198",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਦੁਹਾ ਕੰਧਾਰਾਂ ਮੁਹਿ ਜੁੜੇ ਅਣੀਆ ਰਾਚੋਈਅਾਂ॥ ਧੂਹਿ ਕਿਰਪਾਣਾ ਤਿੱਖੀਅਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-199",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਨਾਲ ਲੋਹੂ ਧੋਈਅਾਂ॥ ਹੂਰਾਂ ਸ੍ਰਣਵਤਬੀਜ ਨੂੰ ਘਤਿ ਘੇਰਿ ਖਲੋਈਅਾਂ॥ ਲਾੜਾ"
+        },
+        {
+          "id": "chandi-di-vaar-200",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਦੇਖਨ ਲਾੜੀਅਾਂ ਚਉਗਿਰਦੈ ਹੋਈਅਾਂ॥ ੪੨॥ ਚੋਬੀ ਧਉਸਾ ਪਾਈਅਾਂ ਦਲਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-201",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਮੁਕਾਬਲਾ॥ ਦਸਤੀ ਧੂਹ ਨਚਾਈਅਾਂ ਤੇਗਾਂ ਨੰਗੀਅਾਂ॥ ਸੂਰਿਅਾਂ ਦੇ ਤਨ"
+        },
+        {
+          "id": "chandi-di-vaar-202",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਲਾਈਅਾਂ ਗੋਸਤ ਗਿੱਧੀਅਾਂ॥ ਬਿੱਧਣਰਾਤੀ ਆਈਅਾਂ ਮਰਦਾਂ ਘੋੜਿਅਾਂ॥"
+        },
+        {
+          "id": "chandi-di-vaar-203",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਜੋਗਣੀਅਾਂ ਮਿਲਿ ਧਾਈਅਾਂ ਲੋਹੂ ਭੱਖਣਾ॥ ਫਉਜਾਂ ਮਾਰ ਹਟਾਈਅਾਂ ਦੇਵਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-204",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਦਾਨਵਾਂ॥ ਭਜਦੀ ਕਥਾ ਸੁਣਾਈਅਾਂ ਰਾਜੇ ਸੰੁਭ ਥੈ॥ ਭੁਈਂ ਨ ਪਉਣੈ ਪਾਈਅਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-205",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਬੰੂਦਾਂ ਰਕਤ ਦੀਅਾਂ॥ ਕਾਲੀ ਖੇਤ ਖਪਾਈਅਾਂ ਸੱਭੇ ਸੂਰਤਾਂ॥ ਬਹੁਤੀ ਸਿਰੀ"
+        },
+        {
+          "id": "chandi-di-vaar-206",
+          "ang": 463,
+          "sourcePage": 463,
+          "text": "ਬਿਹਾਈਅਾਂ ਘੜੀਅਾਂ ਕਾਲ ਕੀਅਾਂ॥ ਜਾਣਿ ਨ ਜਾਏ ਮਾਈਅਾਂ ਜੂਝੇ ਸੂਰਮੇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-207",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "੪੩॥ ਸੰੁਭ ਸੁਣੀ ਕਰਹਾਲੀ ਸ੍ਰਣਵਤਬੀਜ ਦੀ॥ ਰਣ ਵਿਚਿ ਕਿਨੈ ਨ ਝਾਲੀ"
+        },
+        {
+          "id": "chandi-di-vaar-208",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਦੁਰਗਾ ਅਾਂਵਦੀ॥ ਬਹੁਤੇ ਬੀਰ ਜਟਾਲੀ ਉੱਠੇ ਆਖ ਕੈ॥ ਚੋਟਾਂ ਪਾਨ ਤਬਾਲੀ"
+        },
+        {
+          "id": "chandi-di-vaar-209",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਜਾਸਨ ਜੁੱਧ ਨੂੰ॥ ਥਰਿ ਥਰਿ ਪ੍ਰਿਥਮੀ ਚਾਲੀ ਦਲਾਂ ਚੜੰਦਿਅਾਂ॥ ਨਾਉ ਜਿਵੇਹੈ"
+        },
+        {
+          "id": "chandi-di-vaar-210",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਹਾਲੀ ਸਹੁ ਦਰੀਆਉ ਵਿਚਿ॥ ਧੂੜਿ ਉਤਾਹਾਂ ਘਾਲੀ ਛੜੀ ਤੁਰੰਗਮਾਂ॥"
+        },
+        {
+          "id": "chandi-di-vaar-211",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਜਾਣਿ ਪੁਕਾਰੂ ਚਾਲੀ ਧਰਤੀ ਇੰਦ੍ਰ ਥੈ॥ ੪੪॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 10",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 10",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-212",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-213",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਆਹਰਿ ਮਿਲਿਆ ਆਹਰੀਅਾਂ ਸੈਣ ਸੂਰਿਅਾਂ ਸਾਜੀ॥ ਚੱਲੇ ਸਉਹੇ ਦੁਰਗਸਾਹ"
+        },
+        {
+          "id": "chandi-di-vaar-214",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਜਣ ਕਾਬੈ ਹਾਜੀ॥ ਤੀਰੀ ਤੇਗੀ ਜਮਧੜੀ ਰਣ ਵੰਡੀ ਭਾਜੀ॥ ਇਕ ਘਾਇਲ"
+        },
+        {
+          "id": "chandi-di-vaar-215",
+          "ang": 464,
+          "sourcePage": 464,
+          "text": "ਘੂਮਨ ਸੂਰਮੇ ਜਣ ਮਕਤਬ ਕਾਜੀ॥ ਇਕ ਬੀਰ ਪਰੋਤੇ ਬਰਛੀਏ ਜਿਉ ਝੁਕ"
+        },
+        {
+          "id": "chandi-di-vaar-216",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਪਉਨ ਨਿਵਾਜੀ॥ ਇਕ ਦੁਰਗਾ ਸਉਹੇ ਖੁਨਸ ਕੈ ਖੁਨਸਾਇਨ ਤਾਜੀ॥ ਇਕ"
+        },
+        {
+          "id": "chandi-di-vaar-217",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਧਾਵਨ ਦੁਰਗਾ ਸਾਮਣੇ ਜਿਉ ਭੁਖਿਆਏ ਪਾਜੀ॥ ਕਦੇ ਨ ਰੱਜੇ ਜੁੱਧ ਤੇ ਰੱਜ"
+        },
+        {
+          "id": "chandi-di-vaar-218",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਹੋਏ ਰਾਜੀ॥ ੪੫॥ ਬੱਜੇ ਸੰਗਲੀਆਲੇ ਸੰਘਰ ਡੋਹਰੇ॥ ਡਹੇ ਜੁ ਖੇਤ ਜਟਾਲੇ"
+        },
+        {
+          "id": "chandi-di-vaar-219",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਹਾਠਾਂ ਜੋੜਿ ਕੈ॥ ਨੇਜੇ ਬੰਬਲੀਆਲੇ ਦਿੱਸਨ ਓਰੜੇ॥ ਚੱਲੇ ਜਾਣ ਜਟਾਲੇ"
+        },
+        {
+          "id": "chandi-di-vaar-220",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਨਾਵਣ ਗੰਗ ਨੂੰ॥ ੪੬॥"
+        },
+        {
+          "id": "chandi-di-vaar-221",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-222",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਦੁਰਗਾ ਅਤੈ ਦਾਨਵੀ ਸੂਲ ਹੋਈਅਾਂ ਕੰਗਾਂ॥ ਵਾਛੜ ਘੱਤੀ ਸੂਰਿਅਾਂ ਵਿਚ"
+        },
+        {
+          "id": "chandi-di-vaar-223",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਖੇਤ ਖਤੰਗਾਂ॥ ਧੂਹਿ ਕ੍ਰਿਪਾਣਾ ਤਿੱਖੀਅਾਂ ਬਢ ਲਾਹਨਿ ਅੰਗਾਂ॥ ਪਹਿਲਾ ਦਲਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-224",
+          "ang": 465,
+          "sourcePage": 465,
+          "text": "ਮਿਲੰਦਿਅਾਂ ਭੇੜ ਪਇਆ ਨਿਹੰਗਾਂ॥ ੪੭॥"
+        },
+        {
+          "id": "chandi-di-vaar-225",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-226",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਓਰੜ ਫਉਜਾਂ ਆਈਅਾਂ ਬੀਰ ਚੜੇ ਕੰਧਾਰੀ॥ ਸੜਕ ਮਿਆਨੋ ਕਢੀਅਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-227",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਤਿਖੀਅਾਂ ਤਰਵਾਰੀ॥ ਕੜਕ ਉਠੇ ਰਣ ਮੱਚਿਆ ਵੱਡੇ ਹੰਕਾਰੀ॥ ਸਿਰ ਧੜ"
+        },
+        {
+          "id": "chandi-di-vaar-228",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਬਾਹਾਂ ਗਨਲੇ ਫੁਲ ਜੇਹੈ ਬਾੜੀ॥ ਜਾਪੇ ਕਟੇ ਬਾਢੀਅਾਂ ਰੁਖ ਚੰਦਨਿ"
+        },
+        {
+          "id": "chandi-di-vaar-229",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਆਰੀ॥ ੪੮॥ ਦੁਹਾਂ ਕੰਧਾਰਾਂ ਮੁਹਿ ਜੁੜੇ ਜਾ ਸੱਟ ਪਈ ਖਰਵਾਰ ਕੱਉ॥ ਤਕ"
+        },
+        {
+          "id": "chandi-di-vaar-230",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਤਕ ਕੈਬਰਿ ਦੁਰਗਸਾਹ ਤਕ ਮਾਰੇ ਭਲੇ ਜੁਝਾਰ ਕੱਉ॥ ਪੈਦਲ ਮਾਰੇ ਹਾਥੀਅਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-231",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਸੰਗ ਰਥ ਗਿਰੇ ਅਸਵਾਰ ਕੱਉ॥ ਸੋਹਨ ਸੰਜਾ ਬਾਗੜਾ ਜਣੁ ਲੱਗੇ ਫੁੱਲ ਅਨਾਰ"
+        },
+        {
+          "id": "chandi-di-vaar-232",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਕੱਉ॥ ਗੁੱਸੇ ਆਈ ਕਾਲਕਾ ਹਥਿ ਸੱਜੇ ਲੈ ਤਰਵਾਰ ਕੱਉ॥ ਏਦੂੰ ਪਾਰਉ ਓਤ"
+        },
+        {
+          "id": "chandi-di-vaar-233",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਪਾਰ ਹਰਿਨਾਕਸਿ ਕਈ ਹਜਾਰ ਕੱਉ॥ ਜਿਣ ਇੱਕਾ ਰਹੀ ਕੰਧਾਰ ਕੱਉ॥ ਸਦ"
+        },
+        {
+          "id": "chandi-di-vaar-234",
+          "ang": 466,
+          "sourcePage": 466,
+          "text": "ਰਹਮਤ ਤੇਰੇ ਵਾਰ ਕੱਉ॥ ੪੯॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 11",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 11",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-235",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-236",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਦੁਹਾਂ ਕੰਧਾਰਾਂ ਮੁਹਿ ਜੁੜੇ ਸੱਟ ਪਈ ਜਮਧਾਣ ਕੱਉ॥ ਤਦ ਖਿੰਗ ਨਸੰੁਭ"
+        },
+        {
+          "id": "chandi-di-vaar-237",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਨਚਾਇਆ ਡਾਲ ਉਪਰਿ ਬਰਗਸਤਾਣ ਕੱਉ॥ ਫੜੀ ਬਿਲੰਦ ਮੰਗਾਇਉਸ"
+        },
+        {
+          "id": "chandi-di-vaar-238",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਫੁਰਮਾਇਸ ਕਰਿ ਮੁਲਤਾਨ ਕੱਉ॥ ਗੁੱਸੇ ਆਈ ਸਾਮ੍ਹਣੇ ਰਣ ਅੰਦਰਿ ਘੱਤਣ"
+        },
+        {
+          "id": "chandi-di-vaar-239",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਘਾਣ ਕੱਉ॥ ਅਗੈ ਤੇਗ ਵਗਾਈ ਦੁਰਗਸਾਹ ਬੱਢ ਸੰੁਭਨ ਬਹੀ ਪਲਾਣ ਕੱਉ॥"
+        },
+        {
+          "id": "chandi-di-vaar-240",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਰੜਕੀ ਜਾਇ ਕੈ ਧਰਤ ਕੱਉ ਬੱਢ ਪਾਖਰ ਬੱਢ ਕਿਕਾਣ ਕੱਉ॥ ਬੀਰ ਪਲਾਣੋ"
+        },
+        {
+          "id": "chandi-di-vaar-241",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਡਿੱਗਿਆ ਕਰਿ ਸਿਜਦਾ ਸੰੁਭ ਸੁਜਾਣ ਕੱਉ॥ ਸਾਬਾਸ ਸਲੋਣੇ ਖਾਣ ਕੱਉ॥"
+        },
+        {
+          "id": "chandi-di-vaar-242",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਸਦਾ ਸਾਬਾਸ ਤੇਰੇ ਤਾਣ ਕੱਉ॥ ਤਾਰੀਫਾਂ ਪਾਨ ਚਬਾਣ ਕੱਉ॥ ਸਦ ਰਹਮਤ"
+        },
+        {
+          "id": "chandi-di-vaar-243",
+          "ang": 467,
+          "sourcePage": 467,
+          "text": "ਕੈਫਾਂ ਖਾਣ ਕੱਉ॥ ਸਦ ਰਹਮਤ ਤੁਰੇ ਨਚਾਣ ਕੱਉ॥ ੫੦॥"
+        },
+        {
+          "id": "chandi-di-vaar-244",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-245",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਦੁਰਗਾ ਅਤੈ ਦਾਨਵੀ ਗਹ ਸੰਘਰਿ ਕੱਥੇ॥ ਓਰੜ ਉੱਠੇ ਸੂਰਮੇ ਆ ਡਾਹੇ ਮੱਥੇ॥"
+        },
+        {
+          "id": "chandi-di-vaar-246",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਕੱਟ ਤੁਫੰਗੀ ਕੈਬਰੀ ਦਲ ਗਾਹਿ ਨਿਕੱਥੇ॥ ਦੇਖਨਿ ਜੰਗ ਫਰੇਸਤੇ ਅਸਮਾਨੋ"
+        },
+        {
+          "id": "chandi-di-vaar-247",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਲੱਥੇ॥ ੫੧॥"
+        },
+        {
+          "id": "chandi-di-vaar-248",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-249",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਦੁਹਾਂ ਕੰਧਾਰਾਂ ਮੁਹ ਜੁੜੇ ਦਲ ਘੁਰੇ ਨਗਾਰੇ॥ ਓਰੜ ਆਏ ਸੂਰਮੇ ਸਿਰਦਾਰ"
+        },
+        {
+          "id": "chandi-di-vaar-250",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਰਣਿਆਰੇ॥ ਲੈ ਕੈ ਤੇਗਾਂ ਬਰਛੀਅਾਂ ਹਥਿਆਰ ਉਭਾਰੇ॥ ਟੋਪ ਪਟੇਲਾ ਪਾਖਰਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-251",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਗਲਿ ਸੰਜ ਸਵਾਰੇ॥ ਲੈ ਕੇ ਬਰਛੀ ਦੁਰਗਸਾਹ ਬਹੁ ਦਾਨਵ ਮਾਰੇ॥ ਚੜੇ ਰਥੀ"
+        },
+        {
+          "id": "chandi-di-vaar-252",
+          "ang": 468,
+          "sourcePage": 468,
+          "text": "ਗਜ ਘੋੜਿਈ ਮਾਰ ਭੁਇ ਤੇ ਡਾਰੇ॥ ਜਾਣ ਹਲਵਾਈ ਸੀਖ ਨਾਲ ਵਿੰਨ੍ਹ ਵੜੇ"
+        },
+        {
+          "id": "chandi-di-vaar-253",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਉਤਾਰੇ॥ ੫੨॥"
+        },
+        {
+          "id": "chandi-di-vaar-254",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਪਉੜੀ॥"
+        }
+      ]
+    },
+    {
+      "title": "Section 12",
+      "gurmukhiTitle": "ਚੰਡੀ ਦੀ ਵਾਰ · ਭਾਗ 12",
+      "lines": [
+        {
+          "id": "chandi-di-vaar-255",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਦੁਹਾਂ ਕੰਧਾਰਾਂ ਮੁਹਿ ਜੁੜੇ ਨਾਲ ਧਉਸਾ ਭਾਰੀ॥ ਲਈ ਭਗਉਤੀ ਦੁਰਗਸਾਹ"
+        },
+        {
+          "id": "chandi-di-vaar-256",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਵਰ ਜਾਗਨ ਭਾਰੀ॥ ਲਾਈ ਰਾਜੇ ਸੰੁਭ ਨੋ ਰਤੁ ਪੀਐ ਪਿਆਰੀ॥ ਸੰੁਭ ਪਲਾਣੋ"
+        },
+        {
+          "id": "chandi-di-vaar-257",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਡਿੱਗਿਆ ਉਪਮਾ ਬੀਚਾਰੀ॥ ਡੁਬ ਰਤੂ ਨਾਲਹੁ ਨਿਕਲੀ ਬਰਛੀ ਦੁਧਾਰੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-258",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਜਾਣ ਰਜਾਦੀ ਉਤਰੀ ਪੈਨ੍ਹ ਸੂਹੀ ਸਾਰੀ॥ ੫੩॥"
+        },
+        {
+          "id": "chandi-di-vaar-259",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-260",
+          "ang": 469,
+          "sourcePage": 469,
+          "text": "ਦੁਰਗਾ ਅਤੈ ਦਾਨਵੀ ਭੇੜ ਪਇਆ ਸਬਾਹੀ॥ ਸਸਤ੍ਰ ਪਜੂਤੇ ਦੁਰਗਸਾਹ ਗਹ"
+        },
+        {
+          "id": "chandi-di-vaar-261",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਸਭਨੀ ਬਾਹੀ॥ ਸੰੁਭ ਨਿਸੰੁਭ ਸੰਘਾਰਿਆ ਵਥ ਜੇਹੇ ਸਾਹੀ॥ ਫਉਜਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-262",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਰਾਕਸਿਆਰੀਅਾਂ ਦੇਖਿ ਰੋਵਨਿ ਧਾਹੀ॥ ਮੋਹਿ ਕੁੜੂਚੇ ਘਾਹ ਦੇ ਛਡ ਘੋੜੇ"
+        },
+        {
+          "id": "chandi-di-vaar-263",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਰਾਹੀ॥ ਭਜਦੇ ਹੋਏ ਮਾਰੀਅਨਿ ਮੁੜ ਝਾਕਨ ਨਾਹੀ॥ ੫੪॥"
+        },
+        {
+          "id": "chandi-di-vaar-264",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਪਉੜੀ॥"
+        },
+        {
+          "id": "chandi-di-vaar-265",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਸੰੁਭ ਨਿਸੰੁਭ ਪਠਾਇਆ ਜਮ ਦੇ ਧਾਮ ਨੋ॥ ਇੰਦ੍ਰ ਸੱਦ ਬੁਲਾਇਆ ਰਾਜ"
+        },
+        {
+          "id": "chandi-di-vaar-266",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਅਭਖੇਖ ਨੋ॥ ਸਿਰ ਪਰ ਛਤ੍ਰ ਫਿਰਾਇਆ ਰਾਜੇ ਇੰਦ੍ਰ ਦੈ॥ ਚਉਦਹ ਲੋਕਾਂ"
+        },
+        {
+          "id": "chandi-di-vaar-267",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਛਾਇਆ ਜਸੁ ਜਗ ਮਾਤ ਦਾ॥ ਦੁਰਗਾ ਪਾਠ ਬਣਾਇਆ ਸਭੇ ਪਉੜੀਅਾਂ॥"
+        },
+        {
+          "id": "chandi-di-vaar-268",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "ਫੇਰ ਨ ਜੂਨੀ ਆਇਆ ਜਿਨ ਇਹ ਗਾਇਆ॥ ੫੫॥"
+        },
+        {
+          "id": "chandi-di-vaar-269",
+          "ang": 470,
+          "sourcePage": 470,
+          "text": "(ਦਸਮ ੧੧੯-੨੭)"
+        }
+      ]
+    }
+  ]
+}

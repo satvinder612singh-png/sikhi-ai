@@ -373,6 +373,324 @@ export const NITNEM_BANIS: NitnemBaniEntry[] = [
     ],
     keywords: ["salok mahalla 9", "salok mahalaa 9", "salok mehl 9", "salok mahala 9"],
   },
+  {
+    baniId: 24,
+    slot: "evening",
+    titleEn: "Ardas",
+    titlePa: "ਅਰਦਾਸਿ",
+    authorEn: "Guru Gobind Singh Ji & Sikh Panthic Tradition",
+    authorPa: "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ ਅਤੇ ਪੰਥਕ ਪਰੰਪਰਾ",
+    sourceRef: "Damdami Taksal Sundar Gutka · pp. 156–162",
+    sourceRefPa: "ਦਮਦਮੀ ਟਕਸਾਲ ਸੁੰਦਰ ਗੁਟਕਾ · ਪੰਨਾ ੧੫੬–੧੬੨",
+    historicalVariationsEn:
+      "Opens with 'Tu Thakur Tum Peh Ardas' and Guru Gobind Singh Ji's Chandi Di Vaar invocation, followed by remembrance of Sikh Gurus, martyrs, and closing Dohra. Sundar Gutka editions mark situational invocation points (*).",
+    historicalVariationsPa:
+      "'ਤੂ ਠਾਕੁਰੁ ਤੁਮ ਪਹਿ ਅਰਦਾਸਿ', 'ਪ੍ਰਿਥਮ ਭਗੌਤੀ' ਅਤੇ ਸਿੱਖ ਇਤਿਹਾਸਕ ਅਰਦਾਸ, ਦਮਦਮੀ ਟਕਸਾਲ ਸੁੰਦਰ ਗੁਟਕਾ (ਪੰਨੇ ੧੫੬–੧੬੨) ਅਨੁਸਾਰ।",
+    permittedSources: [
+      {
+        label: "SearchGurbani Ardas",
+        url: "https://www.searchgurbani.com/baanis/ardas",
+        note: "Bilingual Panthic prayer view",
+      },
+    ],
+    keywords: ["ardas", "ardas sahib", "bhagauti"],
+  },
+  {
+    baniId: 22,
+    slot: "evening",
+    titleEn: "Aarti (Dhanasari SGGS)",
+    titlePa: "ਆਰਤੀ",
+    authorEn: "Guru Nanak Dev Ji, Bhagat Ravidas Ji, Bhagat Sain Ji, Bhagat Kabir Ji & Bhagat Dhanna Ji",
+    authorPa: "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਅਤੇ ਭਗਤ ਸਾਹਿਬਾਨ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Dhanasari (Sundar Gutka pp. 163–168)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਧਨਾਸਰੀ (ਪੰਨੇ ੧੬੩–੧੬੮)",
+    historicalVariationsEn:
+      "Canonical Sri Guru Granth Sahib Ji Aarti compilation opening with 'Gagan Mein Thaal Rav Chand Deepak Banai'. Some Hazur Sahib & Nihang gutkas append Dasam/Sarbloh Aarta verses alongside these Shabads.",
+    historicalVariationsPa:
+      "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ ਦੇ 'ਗਗਨ ਮੈ ਥਾਲੁ' ਅਤੇ ਭਗਤ ਬਾਣੀ ਸ਼ਬਦਾਂ ਸਮੇਤ ਆਰਤੀ ਸੰਗ੍ਰਹਿ।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 13 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=13",
+        note: "Canonical Sohila / Aarti Ang 13",
+      },
+    ],
+    keywords: ["aarti", "gagan mein thaal"],
+  },
+  {
+    baniId: 1001,
+    slot: "night",
+    titleEn: "Rakhiya De Shabad",
+    titlePa: "ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ",
+    authorEn: "Guru Arjan Dev Ji",
+    authorPa: "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Sundar Gutka pp. 169–171",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਪੰਨੇ ੧੬੯–੧੭੧",
+    historicalVariationsEn:
+      "Protective Shabads compiled in Damdami Taksal & classical Sundar Gutkas prior to Kirtan Sohila at night rest.",
+    historicalVariationsPa:
+      "ਰਾਤ ਦੇ ਨਿਤਨੇਮ (ਕੀਰਤਨ ਸੋਹਿਲਾ) ਤੋਂ ਪਹਿਲਾਂ ਪੜ੍ਹੇ ਜਾਣ ਵਾਲੇ ਰੱਖਿਆ ਦੇ ਸ਼ਬਦ।",
+    permittedSources: [],
+    keywords: ["rakhiya de shabad", "rakhya de shabad"],
+  },
+  {
+    baniId: 27,
+    slot: "extended",
+    titleEn: "Barah Maha Majh",
+    titlePa: "ਬਾਰਹ ਮਾਹਾ ਮਾਂਝ",
+    authorEn: "Guru Arjan Dev Ji",
+    authorPa: "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Majh, Ang 133–136 (Sundar Gutka pp. 101–110)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਮਾਝ, ਅੰਗ ੧੩੩–੧੩੬",
+    historicalVariationsEn:
+      "Twelve months (Chet through Phagun) devotional composition in Raag Majh read traditionally on Sangrand (the start of each Nanakshahi/solar month).",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਰਚਿਤ ਬਾਰਹ ਮਾਹਾ ਮਾਂਝ (ਅੰਗ ੧੩੩–੧੩੬), ਸੰਗਰਾਂਦ ਅਤੇ ਨਿਤ-ਅਧਿਐਨ ਲਈ।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 133 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=133",
+        note: "Canonical Raag Majh Ang 133",
+      },
+    ],
+    keywords: ["barah maha", "barah maha majh", "sangrand"],
+  },
+  {
+    baniId: 5,
+    slot: "extended",
+    titleEn: "Shabad Hazare Patshahi 10",
+    titlePa: "ਸ਼ਬਦ ਹਜ਼ਾਰੇ ਪਾਤਸ਼ਾਹੀ ੧੦",
+    authorEn: "Guru Gobind Singh Ji",
+    authorPa: "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ",
+    sourceRef: "Sri Dasam Granth Sahib · Sundar Gutka pp. 111–119",
+    sourceRefPa: "ਸ੍ਰੀ ਦਸਮ ਗ੍ਰੰਥ ਸਾਹਿਬ · ਪੰਨੇ ੧੧੧–੧੧੯",
+    historicalVariationsEn:
+      "Collection of hymns in Ramkali, Sorath, Kalyan, Tilang, Bilawal, Devgandhari & Khayal (including 'Mittar Pyare Nu Haal Muridan Da Kehna').",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ ਦੇ ਵੱਖ-ਵੱਖ ਰਾਗਾਂ ਵਿੱਚ ਸ਼ਬਦ ('ਮਿਤ੍ਰ ਪਿਆਰੇ ਨੂੰ ਹਾਲੁ ਮੁਰੀਦਾਂ ਦਾ ਕਹਿਣਾ' ਸਮੇਤ)।",
+    permittedSources: [
+      {
+        label: "SearchGurbani Shabad Hazare 10",
+        url: "https://www.searchgurbani.com/baanis/shabad-hazare-paatishahi-10",
+        note: "Annotated Dasam Bani text",
+      },
+    ],
+    keywords: ["shabad hazare 10", "mittar pyare nu", "mitr pyare"],
+  },
+  {
+    baniId: 7,
+    slot: "extended",
+    titleEn: "Savaiye (Deenan Ki Pritpal)",
+    titlePa: "ਸਵੱਯੇ ਦੀਨਨ",
+    authorEn: "Guru Gobind Singh Ji",
+    authorPa: "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ",
+    sourceRef: "Akal Ustat · Sri Dasam Granth (Sundar Gutka pp. 120–123)",
+    sourceRefPa: "ਅਕਾਲ ਉਸਤਤਿ · ਸ੍ਰੀ ਦਸਮ ਗ੍ਰੰਥ (ਪੰਨੇ ੧੨੦–੧੨੩)",
+    historicalVariationsEn:
+      "Deenan Ki Pritpal Kare Nita Pratpan Praanpal Karega — read in Damdami Taksal and Nihang Singh morning/extended Nitnem compilations.",
+    historicalVariationsPa:
+      "'ਦੀਨਨ ਕੀ ਪ੍ਰਿਤਪਾਲ ਕਰੇ' ਸਵੱਯੇ, ਸੁੰਦਰ ਗੁਟਕਾ (ਪੰਨੇ ੧੨੦–੧੨੩)।",
+    permittedSources: [],
+    keywords: ["savaiye deenan", "deenan ki pritpal"],
+  },
+  {
+    baniId: 33,
+    slot: "extended",
+    titleEn: "Bavan Akhri",
+    titlePa: "ਬਾਵਨ ਅਖਰੀ",
+    authorEn: "Guru Arjan Dev Ji",
+    authorPa: "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Gauri, Ang 250–262 (pp. 177–211)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਗਉੜੀ, ਅੰਗ ੨੫੦–੨੬੨",
+    historicalVariationsEn:
+      "55 Pauris with opening Saloks structured as an acrostic on the Gurmukhi/Devanagari syllabary, preceding Sukhmani Sahib in Raag Gauri.",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਰਚਿਤ ੫੫ ਪਉੜੀਆਂ ਅਤੇ ਸਲੋਕ (ਅੰਗ ੨੫੦–੨੬੨)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 250 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=250",
+        note: "Canonical Raag Gauri Ang 250",
+      },
+    ],
+    keywords: ["bavan akhri", "bawan akhri"],
+  },
+  {
+    baniId: 35,
+    slot: "extended",
+    titleEn: "Dakhni Oankar",
+    titlePa: "ਦਖਣੀ ਓਅੰਕਾਰੁ",
+    authorEn: "Guru Nanak Dev Ji",
+    authorPa: "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Ramkali, Ang 929–938 (pp. 362–384)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਰਾਮਕਲੀ, ਅੰਗ ੯੨੯–੯੩੮",
+    historicalVariationsEn:
+      "54 stanzas in Raag Ramkali Mahalla 1 Dakhni Oankar, preceding Sidh Gosht.",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਰਚਿਤ ਦਖਣੀ ਓਅੰਕਾਰੁ (੫੪ ਪਦੇ, ਅੰਗ ੯੨੯–੯੩੮)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 929 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=929",
+        note: "Canonical Raag Ramkali Ang 929",
+      },
+    ],
+    keywords: ["dakhni oankar", "oankar"],
+  },
+  {
+    baniId: 34,
+    slot: "extended",
+    titleEn: "Sidh Gosht",
+    titlePa: "ਸਿਧ ਗੋਸਟਿ",
+    authorEn: "Guru Nanak Dev Ji",
+    authorPa: "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Ramkali, Ang 938–946 (pp. 385–409)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਰਾਮਕਲੀ, ਅੰਗ ੯੩੮–੯੪੬",
+    historicalVariationsEn:
+      "73 stanzas recording Guru Nanak Dev Ji's spiritual dialogue with Siddha yogis on Grihasth, Shabad Guru, and inner detachment.",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਅਤੇ ਸਿੱਧਾਂ ਦਰਮਿਆਨ ਅਧਿਆਤਮਿਕ ਸੰਵਾਦ (੭੩ ਪਦੇ, ਅੰਗ ੯੩੮–੯੪੬)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 938 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=938",
+        note: "Canonical Raag Ramkali Ang 938",
+      },
+    ],
+    keywords: ["sidh gosht", "sidh gost"],
+  },
+  {
+    baniId: 101,
+    slot: "extended",
+    titleEn: "Ramkali Ki Vaar (Rai Balwand & Satta)",
+    titlePa: "ਰਾਮਕਲੀ ਕੀ ਵਾਰ",
+    authorEn: "Bhai Satta Ji & Bhai Balwand Ji",
+    authorPa: "ਭਾਈ ਸੱਤਾ ਜੀ ਅਤੇ ਭਾਈ ਬਲਵੰਡ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Ang 966–968 (Sundar Gutka pp. 410–416)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਅੰਗ ੯੬੬–੯੬੮",
+    historicalVariationsEn:
+      "8 Pauris celebrating the unbroken Light of Guruship from Guru Nanak Dev Ji through Guru Arjan Dev Ji.",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਤੋਂ ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਤੱਕ ਗੁਰ-ਜੋਤਿ ਦੀ ਮਹਿਮਾ (ਅੰਗ ੯੬੬–੯੬੮)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 966 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=966",
+        note: "Canonical Ramkali Ki Vaar Ang 966",
+      },
+    ],
+    keywords: ["ramkali ki vaar", "balwand", "satta"],
+  },
+  {
+    baniId: 104,
+    slot: "extended",
+    titleEn: "Basant Ki Vaar",
+    titlePa: "ਬਸੰਤ ਕੀ ਵਾਰ",
+    authorEn: "Guru Arjan Dev Ji",
+    authorPa: "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Basant, Ang 1193 (pp. 417–418)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਬਸੰਤ, ਅੰਗ ੧੧੯੩",
+    historicalVariationsEn:
+      "3 concise Pauris in Raag Basant Mahalla 5 ('Har Ka Naam Dhyaye Kai Hohu Harial Bhai').",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਦੀ ਬਸੰਤ ਕੀ ਵਾਰ (੩ ਪਉੜੀਆਂ, ਅੰਗ ੧੧੯੩)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 1193 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=1193",
+        note: "Canonical Raag Basant Ang 1193",
+      },
+    ],
+    keywords: ["basant ki vaar"],
+  },
+  {
+    baniId: 1002,
+    slot: "extended",
+    titleEn: "Barah Maha Tukhari",
+    titlePa: "ਬਾਰਹ ਮਾਹਾ ਤੁਖਾਰੀ",
+    authorEn: "Guru Nanak Dev Ji",
+    authorPa: "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Tukhari, Ang 1107–1110 (pp. 419–427)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਤੁਖਾਰੀ, ਅੰਗ ੧੧੦੭–੧੧੧੦",
+    historicalVariationsEn:
+      "Guru Nanak Dev Ji's classical seasonal composition in Raag Tukhari Chhant (17 stanzas).",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਰਚਿਤ ਤੁਖਾਰੀ ਬਾਰਹ ਮਾਹਾ (ਅੰਗ ੧੧੦੭–੧੧੧੦)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 1107 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=1107",
+        note: "Canonical Raag Tukhari Ang 1107",
+      },
+    ],
+    keywords: ["barah maha tukhari", "tukhari"],
+  },
+  {
+    baniId: 11,
+    slot: "extended",
+    titleEn: "Laavan (Anand Karaj)",
+    titlePa: "ਲਾਵਾਂ",
+    authorEn: "Guru Ram Das Ji",
+    authorPa: "ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Raag Suhi, Ang 773–774 (pp. 428–430)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਰਾਗੁ ਸੂਹੀ, ਅੰਗ ੭੭੩–੭੭੪",
+    historicalVariationsEn:
+      "Four hymns in Raag Suhi Chhant Mahalla 4 describing the four stages of the soul's union with Waheguru.",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਰਾਮਦਾਸ ਜੀ ਰਚਿਤ ਰਾਗ ਸੂਹੀ ਵਿੱਚ ਚਾਰ ਲਾਵਾਂ (ਅੰਗ ੭੭੩–੭੭੪)।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 773 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=773",
+        note: "Canonical Raag Suhi Ang 773",
+      },
+    ],
+    keywords: ["laavan", "lavan"],
+  },
+  {
+    baniId: 13,
+    slot: "extended",
+    titleEn: "Chandi Di Vaar",
+    titlePa: "ਚੰਡੀ ਦੀ ਵਾਰ",
+    authorEn: "Guru Gobind Singh Ji",
+    authorPa: "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ",
+    sourceRef: "Sri Dasam Granth Sahib · Sundar Gutka pp. 441–470",
+    sourceRefPa: "ਸ੍ਰੀ ਦਸਮ ਗ੍ਰੰਥ ਸਾਹਿਬ · ਪੰਨੇ ੪੪੧–੪੭੦",
+    historicalVariationsEn:
+      "55 Pauris in Punjabi martial Vaar meter ('Pritham Bhagauti Simar Kai Gur Nanak Layi Dhyaye').",
+    historicalVariationsPa:
+      "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ ਰਚਿਤ ੫੫ ਪਉੜੀਆਂ ਦੀ ਬੀਰ-ਰਸੀ ਵਾਰ (ਪੰਨੇ ੪੪੧–੪੭੦)।",
+    permittedSources: [
+      {
+        label: "SearchGurbani Chandi Di Vaar",
+        url: "https://www.searchgurbani.com/baanis/chandi-di-vaar",
+        note: "Complete 55-Pauri text",
+      },
+    ],
+    keywords: ["chandi di vaar", "var sri bhagauti"],
+  },
+  {
+    baniId: 38,
+    slot: "extended",
+    titleEn: "Raag Mala",
+    titlePa: "ਰਾਗ ਮਾਲਾ",
+    authorEn: "Sri Guru Granth Sahib Ji Closing Index",
+    authorPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ",
+    sourceRef: "Sri Guru Granth Sahib Ji · Ang 1429–1430 (Sundar Gutka pp. 471–474)",
+    sourceRefPa: "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ · ਅੰਗ ੧੪੨੯–੧੪੩੦",
+    historicalVariationsEn:
+      "Traditional classical Raag classification index closing the Damdama Sahib recension of Sri Guru Granth Sahib Ji on Ang 1429–1430.",
+    historicalVariationsPa:
+      "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ ਦੇ ਅੰਤ (ਅੰਗ ੧੪੨੯–੧੪੩੦) ਉੱਤੇ ਦਰਜ ਰਾਗ ਮਾਲਾ; ਇਸ ਬਾਰੇ ਇਤਿਹਾਸਕ ਵਿਦਵਾਨਾਂ ਵਿੱਚ ਚਰਚਾ ਦਰਜ ਹੈ।",
+    permittedSources: [
+      {
+        label: "SriGranth Ang 1429 (SGGS)",
+        url: "https://www.srigranth.org/servlet/gurbani.gurbani?Action=Page&Param=1429",
+        note: "Canonical Ang 1429–1430 view",
+      },
+    ],
+    keywords: ["raag mala", "ragmala"],
+  },
 ];
 
 export const NITNEM_TIME_SLOTS: {

@@ -1,0 +1,172 @@
+{
+  "baniId": 11,
+  "version": "damdami-taksal-v1",
+  "order": 23,
+  "slug": "laavan",
+  "slot": "extended",
+  "titleEn": "Laavan (Anand Karaj)",
+  "titlePa": "ਲਾਵਾਂ",
+  "publisher": "Khalis Foundation (in association with Damdami Taksal)",
+  "tradition": "Damdami Taksal",
+  "sourcePages": "428–430",
+  "sourceLabel": "Damdami Taksal Sundar Gutka · pp. 428–430 (Khalis Foundation)",
+  "sourceUrl": "https://drive.google.com/file/d/1E-QS5I88_wAkIXbu7KOXdekAH5H7nML3/view",
+  "sections": [
+    {
+      "title": "Section 1",
+      "gurmukhiTitle": "ਲਾਵਾਂ · ਭਾਗ 1",
+      "lines": [
+        {
+          "id": "laavan-1",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਲਾਵਾਂ"
+        },
+        {
+          "id": "laavan-2",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਸੂਹੀ ਮਹਲਾ ੪॥"
+        },
+        {
+          "id": "laavan-3",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਹਰਿ ਪਹਿਲੜੀ ਲਾਵ ਪਰਵਿਰਤੀ ਕਰਮ ਦ੍ਰਿੜਾਇਆ ਬਲਿ ਰਾਮ ਜੀਉ॥"
+        },
+        {
+          "id": "laavan-4",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਬਾਣੀ ਬ੍ਰਹਮਾ ਵੇਦੁ ਧਰਮੁ ਦ੍ਰਿੜਹੁ ਪਾਪ ਤਜਾਇਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਧਰਮੁ"
+        },
+        {
+          "id": "laavan-5",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਦ੍ਰਿੜਹੁ ਹਰਿ ਨਾਮੁ ਧਿਆਵਹੁ ਸਿਮ੍ਰਿਤਿ ਨਾਮੁ ਦ੍ਰਿੜਾਇਆ॥ ਸਤਿਗੁਰੁ ਗੁਰੁ"
+        },
+        {
+          "id": "laavan-6",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਪੂਰਾ ਆਰਾਧਹੁ ਸਭਿ ਕਿਲਵਿਖ ਪਾਪ ਗਵਾਇਆ॥ ਸਹਜ ਅਨੰਦੁ ਹੋਆ"
+        },
+        {
+          "id": "laavan-7",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਵਡਭਾਗੀ ਮਨਿ ਹਰਿ ਹਰਿ ਮੀਠਾ ਲਾਇਆ॥ ਜਨੁ ਕਹੈ ਨਾਨਕੁ ਲਾਵ"
+        },
+        {
+          "id": "laavan-8",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਪਹਿਲੀ ਆਰੰਭੁ ਕਾਜੁ ਰਚਾਇਆ॥ ੧॥ ਹਰਿ ਦੂਜੜੀ ਲਾਵ ਸਤਿਗੁਰੁ ਪੁਰਖੁ"
+        },
+        {
+          "id": "laavan-9",
+          "ang": 428,
+          "sourcePage": 428,
+          "text": "ਮਿਲਾਇਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਨਿਰਭਉ ਭੈ ਮਨੁ ਹੋਇ ਹਉਮੈ ਮੈਲੁ"
+        },
+        {
+          "id": "laavan-10",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਗਵਾਇਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਨਿਰਮਲੁ ਭਉ ਪਾਇਆ ਹਰਿ ਗੁਣ ਗਾਇਆ"
+        },
+        {
+          "id": "laavan-11",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਹਰਿ ਵੇਖੈ ਰਾਮੁ ਹਦੂਰੇ॥ ਹਰਿ ਆਤਮ ਰਾਮੁ ਪਸਾਰਿਆ ਸੁਆਮੀ ਸਰਬ ਰਹਿਆ"
+        },
+        {
+          "id": "laavan-12",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਭਰਪੂਰੇ॥ ਅੰਤਰਿ ਬਾਹਰਿ ਹਰਿ ਪ੍ਰਭੁ ਏਕੋ ਮਿਲਿ ਹਰਿਜਨ ਮੰਗਲ ਗਾਏ॥ ਜਨ"
+        },
+        {
+          "id": "laavan-13",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਨਾਨਕ ਦੂਜੀ ਲਾਵ ਚਲਾਈ ਅਨਹਦ ਸਬਦ ਵਜਾਏ॥ ੨॥ ਹਰਿ ਤੀਜੜੀ"
+        },
+        {
+          "id": "laavan-14",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਲਾਵ ਮਨਿ ਚਾਉ ਭਇਆ ਬੈਰਾਗੀਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਸੰਤ ਜਨਾ ਹਰਿ"
+        },
+        {
+          "id": "laavan-15",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਮੇਲੁ ਹਰਿ ਪਾਇਆ ਵਡਭਾਗੀਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਨਿਰਮਲੁ ਹਰਿ"
+        },
+        {
+          "id": "laavan-16",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਪਾਇਆ ਹਰਿ ਗੁਣ ਗਾਇਆ ਮੁਖਿ ਬੋਲੀ ਹਰਿ ਬਾਣੀ॥ ਸੰਤ ਜਨਾ"
+        },
+        {
+          "id": "laavan-17",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਵਡਭਾਗੀ ਪਾਇਆ ਹਰਿ ਕਥੀਐ ਅਕਥ ਕਹਾਣੀ॥ ਹਿਰਦੈ ਹਰਿ ਹਰਿ ਹਰਿ"
+        },
+        {
+          "id": "laavan-18",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਧੁਨਿ ਉਪਜੀ ਹਰਿ ਜਪੀਐ ਮਸਤਕਿ ਭਾਗੁ ਜੀਉ॥ ਜਨੁ ਨਾਨਕੁ ਬੋਲੇ ਤੀਜੀ"
+        },
+        {
+          "id": "laavan-19",
+          "ang": 429,
+          "sourcePage": 429,
+          "text": "ਲਾਵੈ ਹਰਿ ਉਪਜੈ ਮਨਿ ਬੈਰਾਗੁ ਜੀਉ॥ ੩॥ ਹਰਿ ਚਉਥੜੀ ਲਾਵ ਮਨਿ ਸਹਜੁ"
+        },
+        {
+          "id": "laavan-20",
+          "ang": 430,
+          "sourcePage": 430,
+          "text": "ਭਇਆ ਹਰਿ ਪਾਇਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਗੁਰਮੁਖਿ ਮਿਲਿਆ ਸੁਭਾਇ ਹਰਿ"
+        },
+        {
+          "id": "laavan-21",
+          "ang": 430,
+          "sourcePage": 430,
+          "text": "ਮਨਿ ਤਨਿ ਮੀਠਾ ਲਾਇਆ ਬਲਿ ਰਾਮ ਜੀਉ॥ ਹਰਿ ਮੀਠਾ ਲਾਇਆ ਮੇਰੇ"
+        },
+        {
+          "id": "laavan-22",
+          "ang": 430,
+          "sourcePage": 430,
+          "text": "ਪ੍ਰਭ ਭਾਇਆ ਅਨਦਿਨੁ ਹਰਿ ਲਿਵ ਲਾਈ॥ ਮਨ ਚਿੰਦਿਆ ਫਲੁ ਪਾਇਆ"
+        },
+        {
+          "id": "laavan-23",
+          "ang": 430,
+          "sourcePage": 430,
+          "text": "ਸੁਆਮੀ ਹਰਿ ਨਾਮਿ ਵਜੀ ਵਾਧਾਈ॥ ਹਰਿ ਪ੍ਰਭਿ ਠਾਕੁਰਿ ਕਾਜੁ ਰਚਾਇਆ"
+        },
+        {
+          "id": "laavan-24",
+          "ang": 430,
+          "sourcePage": 430,
+          "text": "ਧਨ ਹਿਰਦੈ ਨਾਮਿ ਵਿਗਾਸੀ॥ ਜਨੁ ਨਾਨਕੁ ਬੋਲੇ ਚਉਥੀ ਲਾਵੈ ਹਰਿ ਪਾਇਆ"
+        },
+        {
+          "id": "laavan-25",
+          "ang": 430,
+          "sourcePage": 430,
+          "text": "ਪ੍ਰਭੁ ਅਵਿਨਾਸੀ॥ ੪॥ ੨॥ (੭੭੩-੭੪)"
+        }
+      ]
+    }
+  ]
+}
