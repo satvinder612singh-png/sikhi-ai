@@ -42,8 +42,48 @@ jobs:
 
       - name: Static security regression audit
         run: |
-          if grep -rnE "verified_founder_1313|Sikhstudent@13|learnsikhi-dev-admin-secret-change-me" app/ components/ lib/; then
-            echo "ERROR: Hardcoded legacy admin bypass or fallback secret detected!"
+          # The shared-password Founder login and its HMAC "admin token" were retired.
+          # Fail the build if any server code tries to bring them back.
+          if grep -rnE "verifyFounderAdminHeader|verifyFounderAdminPassword|signAdminToken|verifyAdminToken|getFounderAdminPassword" app/ lib/; then
+            echo "ERROR: retired password/HMAC admin authentication referenced in server code!"
             exit 1
           fi
-          echo "PASS: Zero legacy admin bypasses or fallback secrets found."
+          # Storage deletion must go through lib/storage-safety.ts (managed prefixes + ownership).
+          if grep -rnE "\.file\([^)]*\)\.delete\(|bucket\.file\([^)]*\)\.delete" app/ | grep -v "kirtan"; then
+            echo "ERROR: direct Storage object deletion outside lib/storage-safety.ts / Kirtan lifecycle!"
+            exit 1
+          fi
+          # Browser code must not send or read the retired admin header/token.
+          if grep -rnE "x-admin-token" app/ components/ lib/; then
+            echo "ERROR: client or server code references the retired admin header!"
+            exit 1
+          fi
+          echo "PASS: no retired admin auth and no unmanaged Storage deletion in app/ or lib/."
+
+      - name: Security regression tests (mocked Firebase, synthetic data)
+        run: npm test
+
+  firestore-rules:
+    name: Firestore rules regression (emulator)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Java (Firebase emulators)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Firestore rules tests
+        run: npm run test:rules

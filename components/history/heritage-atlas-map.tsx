@@ -132,7 +132,7 @@ export function HeritageAtlasMap({
                       ? "var(--accent-primary)"
                       : "var(--border-subtle)",
                   }}
-                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27] ${
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-gold ${
                     locale === "pa" ? "font-gurmukhi" : ""
                   }`}
                 >
@@ -186,7 +186,7 @@ export function HeritageAtlasMap({
           <button
             type="button"
             onClick={() => setShowProviderEval((v) => !v)}
-            className="inline-flex items-center gap-1 font-semibold text-[#C59B27] hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-gold hover:underline"
           >
             <Info className="h-3.5 w-3.5" />
             {showProviderEval ? "Hide Map Licensing Note" : "Map Engine & Attribution Note"}
@@ -230,7 +230,7 @@ export function HeritageAtlasMap({
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[36px] rounded-lg border px-2.5 py-1 font-semibold hover:border-[#C59B27]"
+                className="min-h-[36px] rounded-lg border px-2.5 py-1 font-semibold hover:border-gold"
               >
                 Focus Greater Punjab
               </button>
@@ -241,7 +241,7 @@ export function HeritageAtlasMap({
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold hover:border-[#C59B27]"
+                className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold hover:border-gold"
               >
                 <RotateCcw className="h-3 w-3" /> All South Asia
               </button>
@@ -253,7 +253,7 @@ export function HeritageAtlasMap({
                 aria-label="Pan left"
                 onClick={() => nudgePan(-45, 0)}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-gold"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
               </button>
@@ -262,7 +262,7 @@ export function HeritageAtlasMap({
                 aria-label="Pan up"
                 onClick={() => nudgePan(0, -45)}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-gold"
               >
                 <ArrowUp className="h-3.5 w-3.5" />
               </button>
@@ -271,7 +271,7 @@ export function HeritageAtlasMap({
                 aria-label="Pan down"
                 onClick={() => nudgePan(0, 45)}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-gold"
               >
                 <ArrowDown className="h-3.5 w-3.5" />
               </button>
@@ -280,7 +280,7 @@ export function HeritageAtlasMap({
                 aria-label="Pan right"
                 onClick={() => nudgePan(45, 0)}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-gold"
               >
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -289,7 +289,7 @@ export function HeritageAtlasMap({
                 aria-label="Zoom out"
                 onClick={() => setZoom((z) => Math.max(1, Number((z - 0.3).toFixed(2))))}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-[#C59B27] ml-1"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-gold ml-1"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -298,7 +298,7 @@ export function HeritageAtlasMap({
                 aria-label="Zoom in"
                 onClick={() => setZoom((z) => Math.min(2.8, Number((z + 0.3).toFixed(2))))}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-lg border hover:border-gold"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -475,7 +475,7 @@ export function HeritageAtlasMap({
 
           {/* Accessible Keyboard Site Buttons */}
           <div className="space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gold">
               Select Historical Place ({filteredLocations.length})
             </p>
             <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
@@ -496,7 +496,7 @@ export function HeritageAtlasMap({
                         ? "var(--accent-primary)"
                         : "var(--border-subtle)",
                     }}
-                    className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold hover:border-[#C59B27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                    className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   >
                     <MapPin className="h-3 w-3 shrink-0" />
                     <span>{loc.nameEn.split(" (")[0]}</span>
@@ -521,7 +521,7 @@ export function HeritageAtlasMap({
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="rounded-full border px-3 py-1 font-bold text-[#C59B27]"
+              className="rounded-full border px-3 py-1 font-bold text-gold"
             >
               {selectedLocation.yearLabel}
             </span>
@@ -542,7 +542,7 @@ export function HeritageAtlasMap({
             <h3 className="font-serif text-2xl font-bold leading-snug">
               {selectedLocation.nameEn}
             </h3>
-            <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27]">
+            <p lang="pa" className="font-gurmukhi text-sm font-semibold text-gold">
               {selectedLocation.namePa} · {selectedLocation.modernRegion}
             </p>
             <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px] font-mono">
@@ -571,7 +571,7 @@ export function HeritageAtlasMap({
           )}
 
           <div className="space-y-2 text-xs">
-            <p className="font-bold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5">
+            <p className="font-bold uppercase tracking-wider text-gold inline-flex items-center gap-1.5">
               <Compass className="h-3.5 w-3.5" />
               Key Figures
             </p>
@@ -592,7 +592,7 @@ export function HeritageAtlasMap({
           </div>
 
           <div className="space-y-2 text-xs">
-            <p className="font-bold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5">
+            <p className="font-bold uppercase tracking-wider text-gold inline-flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5" />
               Linked Manuscripts &amp; Chronicles
             </p>
@@ -613,7 +613,7 @@ export function HeritageAtlasMap({
           </div>
 
           <div className="space-y-1.5 text-xs">
-            <p className="font-bold uppercase tracking-wider text-[#C59B27]">
+            <p className="font-bold uppercase tracking-wider text-gold">
               Primary &amp; Secondary References
             </p>
             {selectedLocation.citations.map((c, idx) => (
@@ -628,7 +628,7 @@ export function HeritageAtlasMap({
                     {c.author}
                   </span>
                 </div>
-                <span className="uppercase text-[10px] font-bold text-[#C59B27] shrink-0">
+                <span className="uppercase text-[10px] font-bold text-gold shrink-0">
                   {c.classification}
                 </span>
               </div>
@@ -642,7 +642,7 @@ export function HeritageAtlasMap({
                 onClick={() =>
                   onSelectTimelineEvent(selectedLocation.timelineEventId!)
                 }
-                className="font-bold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+                className="font-bold text-gold hover:underline inline-flex items-center gap-1"
               >
                 View Event in Timeline <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
@@ -651,7 +651,7 @@ export function HeritageAtlasMap({
             )}
             <Link
               href="/exhibitions"
-              className="font-semibold hover:text-[#C59B27] inline-flex items-center gap-1"
+              className="font-semibold hover:text-gold inline-flex items-center gap-1"
             >
               Related Exhibitions <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>

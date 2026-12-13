@@ -37,7 +37,7 @@ import {
   orderBy,
   query,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
@@ -119,11 +119,11 @@ function SamagamArtFallback({
       />
       <span
         lang="pa"
-        className="relative font-gurmukhi text-3xl text-[#E5C158] drop-shadow-sm mb-1.5"
+        className="relative font-gurmukhi text-3xl text-[#F3C465] drop-shadow-sm mb-1.5"
       >
         ੴ
       </span>
-      <p className="relative text-[10px] font-bold uppercase tracking-[0.2em] text-[#E5C158]/85 mb-1">
+      <p className="relative text-[10px] font-bold uppercase tracking-[0.2em] text-[#F3C465] mb-1">
         {category} {city ? `• ${city}` : ""}
       </p>
       <p className="relative font-serif text-sm sm:text-base font-bold text-[#FAF6EE] line-clamp-2 max-w-[92%]">
@@ -192,7 +192,7 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
         backgroundColor: "var(--card-bg)",
         borderColor: editActive ? "#C59B27" : "var(--card-border)",
       }}
-      className={`theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] ${
+      className={`theme-card theme-card-hover min-w-0 max-w-full group cursor-pointer rounded-2xl border overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
         isHidden ? "opacity-55 ring-2 ring-amber-400/75" : ""
       }`}
     >
@@ -280,8 +280,8 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
 
         {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-          <span className="rounded-full border border-amber-300/45 bg-black/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200">
-            {flyer.category}
+          <span className="dark-surface rounded-full border border-amber-300/45 bg-black/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
+            <span className="text-amber-200">{flyer.category}</span>
           </span>
           <span className="rounded-full border border-white/25 bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white">
             {flyer.country}
@@ -310,7 +310,7 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
       {/* Flyer Metadata Body */}
       <div className="p-4 sm:p-5 flex-1 min-w-0 flex flex-col justify-between gap-3">
         <div className="space-y-2 min-w-0">
-          <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-[#C59B27] transition-colors line-clamp-2 break-words [overflow-wrap:anywhere]">
+          <h3 className="font-serif text-lg sm:text-xl font-bold leading-snug group-hover:text-gold transition-colors line-clamp-2 break-words [overflow-wrap:anywhere]">
             {flyer.title}
           </h3>
 
@@ -319,13 +319,13 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
             className="space-y-1 text-xs"
           >
             <p className="flex items-start gap-1.5">
-              <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-[#C59B27]" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-gold" />
               <span className="line-clamp-1">
                 {flyer.venue} · {flyer.city}
               </span>
             </p>
             <p className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5 shrink-0 text-[#C59B27]" />
+              <Clock className="h-3.5 w-3.5 shrink-0 text-gold" />
               <span className="truncate">
                 {formatEventDateLabel(flyer.event_date)} • {flyer.event_time}
               </span>
@@ -362,7 +362,7 @@ const SamagamFlyerCard = React.memo(function SamagamFlyerCard({
               By {flyer.organizer_name}
               {flyer.edited_at ? " · Edited" : ""}
             </span>
-            <span className="font-bold text-[#C59B27] shrink-0">
+            <span className="font-bold text-gold shrink-0">
               Open Flyer →
             </span>
           </div>
@@ -1042,7 +1042,7 @@ export function SamagamFlyerBoard() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
               <Globe2 className="h-3.5 w-3.5" />
               Global Samagam &amp; Programs Board
             </span>
@@ -1094,9 +1094,9 @@ export function SamagamFlyerBoard() {
                 borderColor: "var(--card-border)",
                 color: "var(--theme-text-primary)",
               }}
-              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:border-[#C59B27] transition"
+              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:border-gold transition"
             >
-              <ShieldCheck className="h-4 w-4 text-[#C59B27]" />
+              <ShieldCheck className="h-4 w-4 text-gold" />
               Apply / Request Organizer Access
             </button>
           ) : (
@@ -1108,9 +1108,9 @@ export function SamagamFlyerBoard() {
                 borderColor: "var(--card-border)",
                 color: "var(--theme-text-primary)",
               }}
-              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:border-[#C59B27] transition"
+              className="inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold hover:border-gold transition"
             >
-              <ShieldCheck className="h-4 w-4 text-[#C59B27]" />
+              <ShieldCheck className="h-4 w-4 text-gold" />
               Organizer Sign In to Post
             </button>
           )}
@@ -1122,7 +1122,7 @@ export function SamagamFlyerBoard() {
               }}
               className="max-w-xs rounded-2xl border p-3.5 text-xs space-y-2 shadow-lg"
             >
-              <p className="font-bold text-[#C59B27]">
+              <p className="font-bold text-gold">
                 Trusted Flyer Contributors Only
               </p>
               <p
@@ -1136,8 +1136,8 @@ export function SamagamFlyerBoard() {
                 access.
               </p>
               <Link
-                href="/?tab=lounge&channel=diaspora-talk"
-                className="inline-flex items-center gap-1 font-bold text-[#C59B27] hover:underline"
+                href="/sangat?tab=lounge&channel=diaspora-talk"
+                className="inline-flex items-center gap-1 font-bold text-gold hover:underline"
               >
                 Request Access in Sangat Lounge →
               </Link>
@@ -1154,7 +1154,7 @@ export function SamagamFlyerBoard() {
               <span>Organizers sign in to upload flyers:</span>
               <Link
                 href="/login?next=%2Fnews"
-                className="font-bold text-[#C59B27] hover:underline"
+                className="font-bold text-gold hover:underline"
               >
                 Sign In →
               </Link>
@@ -1201,14 +1201,14 @@ export function SamagamFlyerBoard() {
                   className={`relative shrink-0 min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 sm:px-3 sm:py-1.5 text-xs font-bold transition-colors ${
                     active
                       ? "border-transparent text-[#18181B]"
-                      : "hover:border-[#C59B27]"
+                      : "hover:border-gold"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="flyer-country-pill"
                       transition={FUTURISTIC_SPRING}
-                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-gold to-saffron shadow-sm"
                     />
                   )}
                   <span className="relative z-10">
@@ -1242,7 +1242,7 @@ export function SamagamFlyerBoard() {
                 borderColor: "var(--border-subtle)",
                 color: "var(--text-primary)",
               }}
-              className="w-full rounded-xl border py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-[#C59B27] focus:outline-none"
+              className="w-full rounded-xl border py-2 pl-9 pr-3 text-xs sm:text-sm focus:border-gold focus:outline-none"
             />
           </div>
         </div>
@@ -1286,7 +1286,7 @@ export function SamagamFlyerBoard() {
               style={{ color: "var(--theme-text-muted)" }}
               className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mr-1"
             >
-              <Tag className="h-3 w-3 text-[#C59B27]" />
+              <Tag className="h-3 w-3 text-gold" />
               Tags:
             </span>
             {popularTags.map((tag) => {
@@ -1303,8 +1303,8 @@ export function SamagamFlyerBoard() {
                   }
                   className={`shrink-0 rounded-full border px-2.5 py-1 sm:py-0.5 text-[11px] font-medium transition ${
                     active
-                      ? "border-[#C59B27] bg-[#C59B27]/20 text-[#C59B27] font-bold"
-                      : "border-transparent bg-black/5 dark:bg-white/5 hover:border-[#C59B27]/50"
+                      ? "border-gold bg-gold/20 text-gold font-bold"
+                      : "border-transparent bg-black/5 dark:bg-white/5 hover:border-gold/50"
                   }`}
                 >
                   #{tag}
@@ -1323,7 +1323,7 @@ export function SamagamFlyerBoard() {
                   setSelectedTag(null);
                   setSearchQuery("");
                 }}
-                className="ml-auto text-[11px] font-bold text-[#C59B27] hover:underline"
+                className="ml-auto text-[11px] font-bold text-gold hover:underline"
               >
                 Reset filters
               </button>
@@ -1356,8 +1356,8 @@ export function SamagamFlyerBoard() {
             <button
               type="button"
               onClick={handleOpenUpload}
-              style={{ color: "#14120F" }}
-              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3 py-1 text-[11px] font-semibold shadow-sm hover:brightness-105"
+              style={{ color: "var(--on-gold)" }}
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-gold to-saffron px-3 py-1 text-[11px] font-semibold shadow-sm hover:brightness-105"
             >
               <Plus className="h-3.5 w-3.5" />
               + Add Flyer
@@ -1406,7 +1406,7 @@ export function SamagamFlyerBoard() {
               setSelectedTag(null);
               setSearchQuery("");
             }}
-            className="rounded-xl border border-[#C59B27]/50 px-4 py-2 text-xs font-bold text-[#C59B27] hover:bg-[#C59B27]/10"
+            className="rounded-xl border border-gold/50 px-4 py-2 text-xs font-bold text-gold hover:bg-gold/10"
           >
             Show All Worldwide Flyers
           </button>
@@ -1547,7 +1547,7 @@ export function SamagamFlyerBoard() {
                 >
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full border border-[#C59B27]/40 bg-[#C59B27]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                      <span className="rounded-full border border-gold/40 bg-gold/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
                         {lightboxFlyer.category}
                       </span>
                       {lightboxFlyer.is_verified_organizer && (
@@ -1583,7 +1583,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27]"
+                    className="inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border hover:border-gold"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1599,7 +1599,7 @@ export function SamagamFlyerBoard() {
                     className="rounded-2xl border p-4 space-y-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-gold">
                         Edit Samagam Flyer Details
                       </span>
                       <button
@@ -1629,7 +1629,7 @@ export function SamagamFlyerBoard() {
                           borderColor: "var(--border-subtle)",
                           color: "var(--text-primary)",
                         }}
-                        className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                       />
                     </div>
 
@@ -1652,7 +1652,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -1672,7 +1672,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         >
                           {FLYER_CATEGORIES.map((cat) => (
                             <option key={cat} value={cat}>
@@ -1701,7 +1701,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -1722,7 +1722,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1746,7 +1746,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -1766,7 +1766,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1789,7 +1789,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
@@ -1809,7 +1809,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
                       </div>
                     </div>
@@ -1832,9 +1832,9 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="flex-1 min-w-[180px] rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="flex-1 min-w-[180px] rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                         />
-                        <label className="cursor-pointer inline-flex items-center gap-1 rounded-xl border border-[#C59B27]/50 px-3 py-2 text-[11px] font-bold text-[#C59B27] hover:bg-[#C59B27]/10">
+                        <label className="cursor-pointer inline-flex items-center gap-1 rounded-xl border border-gold/50 px-3 py-2 text-[11px] font-bold text-gold hover:bg-gold/10">
                           <Upload className="h-3.5 w-3.5" />
                           <span>
                             {uploadingReplacementPoster
@@ -1858,7 +1858,7 @@ export function SamagamFlyerBoard() {
                           type="checkbox"
                           checked={editVerified}
                           onChange={(e) => setEditVerified(e.target.checked)}
-                          className="h-4 w-4 rounded accent-[#C59B27]"
+                          className="h-4 w-4 rounded accent-gold"
                         />
                         <span>Show Verified Organizer badge on card</span>
                       </label>
@@ -1881,7 +1881,7 @@ export function SamagamFlyerBoard() {
                           borderColor: "var(--border-subtle)",
                           color: "var(--text-primary)",
                         }}
-                        className="w-full rounded-xl border px-3 py-2 text-xs focus:border-[#C59B27] focus:outline-none"
+                        className="w-full rounded-xl border px-3 py-2 text-xs focus:border-gold focus:outline-none"
                       />
                     </div>
 
@@ -1932,7 +1932,7 @@ export function SamagamFlyerBoard() {
                   className="rounded-2xl border p-4 space-y-2.5 text-xs sm:text-sm"
                 >
                   <p className="flex items-start gap-2">
-                    <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-[#C59B27]" />
+                    <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-gold" />
                     <span>
                       <strong>{lightboxFlyer.venue}</strong>
                       <br />
@@ -1942,7 +1942,7 @@ export function SamagamFlyerBoard() {
                     </span>
                   </p>
                   <p className="flex items-start gap-2">
-                    <Clock className="h-4 w-4 shrink-0 mt-0.5 text-[#C59B27]" />
+                    <Clock className="h-4 w-4 shrink-0 mt-0.5 text-gold" />
                     <span>
                       <strong>{formatEventDateLabel(lightboxFlyer.event_date)}</strong>
                       <br />
@@ -1952,7 +1952,7 @@ export function SamagamFlyerBoard() {
                     </span>
                   </p>
                   <p className="flex items-start gap-2">
-                    <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#C59B27]" />
+                    <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-gold" />
                     <span>
                       Organized by <strong>{lightboxFlyer.organizer_name}</strong>
                     </span>
@@ -2008,7 +2008,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold hover:border-[#C59B27]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-bold hover:border-gold"
                   >
                     {shareCopied ? (
                       <>
@@ -2017,7 +2017,7 @@ export function SamagamFlyerBoard() {
                       </>
                     ) : (
                       <>
-                        <Share2 className="h-4 w-4 text-[#C59B27]" />
+                        <Share2 className="h-4 w-4 text-gold" />
                         Share Link
                       </>
                     )}
@@ -2051,7 +2051,7 @@ export function SamagamFlyerBoard() {
                             borderColor: "var(--brand-pill-border, var(--border-subtle))",
                             color: "var(--accent-text, var(--accent-primary))",
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27] disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-gold disabled:opacity-50"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Edit Flyer
@@ -2140,7 +2140,7 @@ export function SamagamFlyerBoard() {
                 className="sticky top-0 z-20 px-4 py-2 sm:static sm:px-0 sm:py-0 flex items-start justify-between gap-3 border-b sm:border-b-0 border-white/10"
               >
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
                     Global Samagam Board • Firebase Storage Upload
                   </span>
                   <h3 className="font-serif text-2xl font-bold mt-0.5">
@@ -2164,7 +2164,7 @@ export function SamagamFlyerBoard() {
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27]"
+                  className="inline-flex h-11 w-11 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl border hover:border-gold"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -2188,7 +2188,7 @@ export function SamagamFlyerBoard() {
                       ? "var(--accent-primary)"
                       : "var(--border-subtle)",
                   }}
-                  className="w-full rounded-2xl border-2 border-dashed p-4 text-center hover:border-[#C59B27] transition"
+                  className="w-full rounded-2xl border-2 border-dashed p-4 text-center hover:border-gold transition"
                 >
                   {previewUrl ? (
                     <div className="flex flex-col sm:flex-row items-center gap-4 text-left">
@@ -2198,10 +2198,10 @@ export function SamagamFlyerBoard() {
                         alt="Flyer preview"
                         loading="lazy"
                         decoding="async"
-                        className="h-28 w-24 rounded-xl object-cover border border-[#C59B27]/50 shrink-0"
+                        className="h-28 w-24 rounded-xl object-cover border border-gold/50 shrink-0"
                       />
                       <div className="space-y-1">
-                        <p className="text-xs font-bold text-[#C59B27]">
+                        <p className="text-xs font-bold text-gold">
                           Flyer Selected: {file?.name}
                         </p>
                         <p
@@ -2214,7 +2214,7 @@ export function SamagamFlyerBoard() {
                     </div>
                   ) : (
                     <div className="py-4 space-y-1.5">
-                      <ImagePlus className="mx-auto h-7 w-7 text-[#C59B27]" />
+                      <ImagePlus className="mx-auto h-7 w-7 text-gold" />
                       <p className="text-xs font-bold">
                         Click to upload event flyer / poster
                       </p>
@@ -2245,7 +2245,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                 </div>
 
@@ -2264,7 +2264,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                 </div>
 
@@ -2279,7 +2279,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                 </div>
 
@@ -2296,7 +2296,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                 </div>
 
@@ -2309,7 +2309,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   >
                     {FLYER_COUNTRIES.map((c) => (
                       <option key={c} value={c}>
@@ -2336,7 +2336,7 @@ export function SamagamFlyerBoard() {
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
                       }}
-                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                     />
                   </div>
                 ) : (
@@ -2353,7 +2353,7 @@ export function SamagamFlyerBoard() {
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
                       }}
-                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                     />
                   </div>
                 )}
@@ -2372,7 +2372,7 @@ export function SamagamFlyerBoard() {
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
                       }}
-                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                      className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                     />
                   </div>
                 )}
@@ -2388,7 +2388,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   >
                     {FLYER_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -2413,7 +2413,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                 </div>
 
@@ -2430,7 +2430,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                   <div className="flex flex-wrap gap-1.5">
                     {SUGGESTED_FLYER_TAGS.map((tag) => (
@@ -2442,7 +2442,7 @@ export function SamagamFlyerBoard() {
                           backgroundColor: "var(--bg-tertiary)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium hover:border-[#C59B27]"
+                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-medium hover:border-gold"
                       >
                         + {tag}
                       </button>
@@ -2464,7 +2464,7 @@ export function SamagamFlyerBoard() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-[#C59B27] focus:outline-none"
+                    className="w-full rounded-xl border px-3.5 py-2 text-sm focus:border-gold focus:outline-none"
                   />
                 </div>
               </div>

@@ -295,7 +295,7 @@ export function GurmukhiLetterMatch({
               type="button"
               onClick={handleShuffleSameRound}
               style={{ borderColor: "var(--border-subtle)" }}
-              className="sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+              className="sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-gold"
             >
               Shuffle Set
             </button>
@@ -306,7 +306,7 @@ export function GurmukhiLetterMatch({
                 backgroundColor: "var(--theme-card-darker)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="sanctuary-interactive inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+              className="sanctuary-interactive inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-gold"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Refresh Set
@@ -329,7 +329,7 @@ export function GurmukhiLetterMatch({
             animate={{ scaleX: Math.max(0.03, progressRatio) }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: "left center" }}
-            className="h-full w-full rounded-full bg-gradient-to-r from-[#C59B27] via-[#D97706] to-[#10B981]"
+            className="h-full w-full rounded-full bg-gradient-to-r from-gold via-saffron to-[#10B981]"
           />
         </div>
       </div>
@@ -386,7 +386,7 @@ export function GurmukhiLetterMatch({
           <button
             type="button"
             onClick={() => setRoundSeed((s) => s + 1)}
-            className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-6 py-2.5 text-sm sm:text-base font-extrabold text-[#18181B]"
+            className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-2.5 text-sm sm:text-base font-extrabold text-on-gold"
           >
             Continue to Next Round →
           </button>

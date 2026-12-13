@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
-import { SamagamFlyerBoard } from "@/components/news/samagam-flyer-board";
 import { CURATED_SIKHI_NEWS_ITEMS } from "@/lib/samagam-flyers";
 import { getNanakshahiDate } from "@/lib/sikhi-foundations-data";
 import { FUTURISTIC_EASE } from "@/lib/motion-presets";
@@ -37,6 +36,19 @@ const SikhNewsBriefingDeck = dynamic(
         }}
         className="h-80 rounded-3xl border animate-pulse"
       />
+    ),
+  }
+);
+
+// The flyer board is large (gallery, editor, uploads), so it loads after the
+// rest of the page instead of delaying the first view.
+const SamagamFlyerBoard = dynamic(
+  () => import("@/components/news/samagam-flyer-board").then((m) => m.SamagamFlyerBoard),
+  {
+    loading: () => (
+      <p className="py-10 text-center text-sm" style={{ color: "var(--theme-text-muted)" }}>
+        Loading events…
+      </p>
     ),
   }
 );
@@ -162,8 +174,8 @@ export default function ExploreNewsPage() {
                       }}
                       className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold"
                     >
-                      <CalendarDays className="h-3 w-3 text-[#C59B27]" />
-                      <span lang="pa" className="font-gurmukhi text-[#C59B27]">
+                      <CalendarDays className="h-3 w-3 text-gold" />
+                      <span lang="pa" className="font-gurmukhi text-gold">
                         {nsToday.month.gurmukhi}
                       </span>
                       <span>
@@ -214,9 +226,9 @@ export default function ExploreNewsPage() {
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--card-border)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-gold transition"
                 >
-                  <Newspaper className="h-4 w-4 text-[#C59B27]" />
+                  <Newspaper className="h-4 w-4 text-gold" />
                   <CmsText
                     slotKey="news.cta.global"
                     label="News Global CTA"
@@ -230,9 +242,9 @@ export default function ExploreNewsPage() {
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--card-border)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition"
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-semibold hover:border-gold transition"
                 >
-                  <BookOpen className="h-4 w-4 text-[#C59B27]" />
+                  <BookOpen className="h-4 w-4 text-gold" />
                   <CmsText
                     slotKey="news.cta.foundations"
                     label="News Foundations CTA"
@@ -271,7 +283,7 @@ export default function ExploreNewsPage() {
           ================================================================ */}
           <section id="global-news" className="scroll-mt-24 space-y-5">
             <div className="space-y-1">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-gold">
                 <Sparkles className="h-3.5 w-3.5" />
                 Curated Panthic Briefing
               </span>

@@ -1,5 +1,14 @@
 "use client";
 
+import {
+  DEFAULT_GURBANI_READING_PREFS,
+  GURMUKHI_SIZE_CLASS,
+  READING_SURFACES,
+  effectiveLayers,
+  loadReadingPrefs,
+  saveReadingPrefs,
+  type GurbaniReadingPrefs,
+} from "@/lib/reader-prefs";
 import React, { useCallback, useEffect, useState } from "react";
 import { Bookmark, ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
@@ -14,7 +23,9 @@ export interface LiveAngVerse {
   larivaarUnicode: string;
   transliteration: string;
   punjabiViakhia: string;
+  punjabiViakhiaSource?: string;
   englishTranslation: string;
+  englishTranslationSource?: string;
 }
 
 interface LiveAngPanelProps {
@@ -49,6 +60,29 @@ export function LiveAngPanel({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [larivaar, setLarivaar] = useState(initialLarivaar);
   const [selectedChapterIdx, setSelectedChapterIdx] = useState(0);
+  const [prefs, setPrefs] = useState<GurbaniReadingPrefs>(DEFAULT_GURBANI_READING_PREFS);
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  useEffect(() => {
+    setPrefs(loadReadingPrefs());
+  }, []);
+  const updatePrefs = useCallback((patch: Partial<GurbaniReadingPrefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveReadingPrefs(next);
+      return next;
+    });
+  }, []);
+  const layers = effectiveLayers(prefs);
+  const surface = prefs.surface === "theme" ? null : READING_SURFACES[prefs.surface];
+  // Escape leaves distraction-free mode.
+  useEffect(() => {
+    if (!prefs.focus) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") updatePrefs({ focus: false });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [prefs.focus, updatePrefs]);
 
   const angRequestRef = React.useRef<AbortController | null>(null);
 
@@ -110,12 +144,30 @@ export function LiveAngPanel({
       <div className="max-w-3xl mx-auto space-y-6">
         {supportsLiveAng && mode === "ang" && (
           <section
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-              color: "var(--text-primary)",
-            }}
-            className="rounded-2xl border p-4 sm:p-6 space-y-4 shadow-sm"
+            aria-label={`Ang ${activeAng} reading view`}
+            data-reading-surface={prefs.surface}
+            data-reading-focus={prefs.focus ? "on" : "off"}
+            style={
+              (surface
+                ? {
+                    backgroundColor: surface.bg,
+                    borderColor: surface.border,
+                    color: surface.text,
+                    "--bg-surface": surface.bg,
+                    "--bg-tertiary": "transparent",
+                    "--border-subtle": surface.border,
+                    "--accent-text": surface.accent,
+                    "--accent-primary": surface.accent,
+                    "--theme-text-muted": surface.muted,
+                    "--text-primary": surface.text,
+                  }
+                : {
+                    backgroundColor: "var(--bg-surface)",
+                    borderColor: "var(--border-subtle)",
+                    color: "var(--text-primary)",
+                  }) as React.CSSProperties
+            }
+            className="rounded-2xl border p-4 sm:p-6 space-y-4 shadow-sm transition-colors duration-300 motion-reduce:transition-none"
           >
             <div
               style={{ borderColor: "var(--border-subtle)" }}
@@ -211,6 +263,16 @@ export function LiveAngPanel({
                 >
                   {larivaar ? "Larivaar" : "Padchhed"}
                 </button>
+                <button
+                  type="button"
+                  aria-expanded={prefsOpen}
+                  aria-controls="reading-comfort-panel"
+                  onClick={() => setPrefsOpen((v) => !v)}
+                  style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "var(--border-subtle)" }}
+                  className="rounded-lg border px-2.5 py-1.5 text-xs font-bold"
+                >
+                  Reading comfort
+                </button>
               </div>
             </div>
 
@@ -270,6 +332,84 @@ export function LiveAngPanel({
               </div>
             )}
 
+            {prefsOpen && (
+              <div
+                id="reading-comfort-panel"
+                role="group"
+                aria-label="Reading comfort"
+                style={{ borderColor: "var(--border-subtle)" }}
+                className="grid gap-3 rounded-xl border p-3 text-xs sm:grid-cols-2"
+              >
+                <label className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">Text size</span>
+                  <select
+                    value={prefs.textSize}
+                    onChange={(e) => updatePrefs({ textSize: e.target.value as GurbaniReadingPrefs["textSize"] })}
+                    style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)", color: "inherit" }}
+                    className="rounded-lg border px-2 py-1"
+                  >
+                    <option value="md">Medium</option>
+                    <option value="lg">Large</option>
+                    <option value="xl">Extra large</option>
+                    <option value="2xl">Largest</option>
+                  </select>
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">Reading surface</span>
+                  <select
+                    value={prefs.surface}
+                    onChange={(e) => updatePrefs({ surface: e.target.value as GurbaniReadingPrefs["surface"] })}
+                    style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)", color: "inherit" }}
+                    className="rounded-lg border px-2 py-1"
+                  >
+                    <option value="theme">Match site theme</option>
+                    <option value="light">Light</option>
+                    <option value="sepia">Sepia</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">Line spacing</span>
+                  <select
+                    value={prefs.lineSpacing}
+                    onChange={(e) => updatePrefs({ lineSpacing: e.target.value as GurbaniReadingPrefs["lineSpacing"] })}
+                    style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)", color: "inherit" }}
+                    className="rounded-lg border px-2 py-1"
+                  >
+                    <option value="standard">Standard</option>
+                    <option value="relaxed">Relaxed</option>
+                  </select>
+                </label>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <label className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" checked={prefs.showTransliteration} onChange={(e) => updatePrefs({ showTransliteration: e.target.checked })} />
+                    Transliteration
+                  </label>
+                  <label className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" checked={prefs.showTeeka} onChange={(e) => updatePrefs({ showTeeka: e.target.checked })} />
+                    Punjabi Teeka
+                  </label>
+                  <label className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" checked={prefs.showEnglish} onChange={(e) => updatePrefs({ showEnglish: e.target.checked })} />
+                    English
+                  </label>
+                </div>
+                <label className="inline-flex items-center gap-1.5 sm:col-span-2">
+                  <input type="checkbox" checked={prefs.focus} onChange={(e) => updatePrefs({ focus: e.target.checked })} />
+                  <span>
+                    <span className="font-semibold">Distraction-free</span> — Gurmukhi with one translation only (press Esc to leave)
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => updatePrefs({ ...DEFAULT_GURBANI_READING_PREFS })}
+                  className="justify-self-start text-xs font-semibold underline sm:col-span-2"
+                >
+                  Reset reading settings
+                </button>
+              </div>
+            )}
+
             {loading ? (
               <div
                 style={{ color: "var(--theme-text-muted)" }}
@@ -305,12 +445,12 @@ export function LiveAngPanel({
                   >
                     <p
                       lang="pa"
-                      style={{ color: "var(--accent-text)" }}
-                      className="font-gurmukhi text-xl sm:text-2xl leading-relaxed"
+                      style={{ color: "var(--text-primary)" }}
+                      className={`font-gurmukhi ${GURMUKHI_SIZE_CLASS[prefs.textSize]} ${prefs.lineSpacing === "relaxed" ? "leading-[1.9]" : "leading-snug"}`}
                     >
                       {larivaar ? v.larivaarUnicode : v.gurmukhiUnicode}
                     </p>
-                    {v.transliteration && (
+                    {layers.transliteration && v.transliteration && (
                       <p
                         style={{ color: "var(--theme-text-muted)" }}
                         className="text-xs italic"
@@ -318,21 +458,26 @@ export function LiveAngPanel({
                         {v.transliteration}
                       </p>
                     )}
-                    {v.punjabiViakhia && (
+                    {layers.teeka && v.punjabiViakhia && (
                       <p
                         lang="pa"
                         style={{ borderColor: "var(--border-subtle)" }}
                         className="font-gurmukhi text-sm sm:text-base leading-relaxed pt-2 border-t"
                       >
                         <strong style={{ color: "var(--accent-text)" }}>
-                          ਦਰਪਣ ਟੀਕਾ:
+                          {v.punjabiViakhiaSource || "ਟੀਕਾ"}:
                         </strong>{" "}
                         {v.punjabiViakhia}
                       </p>
                     )}
-                    {v.englishTranslation && (
-                      <p className="text-sm leading-relaxed">
+                    {layers.english && v.englishTranslation && (
+                      <p className="text-sm sm:text-base leading-relaxed">
                         {v.englishTranslation}
+                        {v.englishTranslationSource && (
+                          <span className="ml-2 text-xs" style={{ color: "var(--theme-text-muted)" }}>
+                            Translation: {v.englishTranslationSource}
+                          </span>
+                        )}
                       </p>
                     )}
                   </article>
@@ -384,7 +529,7 @@ export function LiveAngPanel({
               >
                 <VoiceReaderBar
                   title={chapters[selectedChapterIdx].title}
-                  text={`${chapters[selectedChapterIdx].title}. ${chapters[selectedChapterIdx].englishTranslation} ${chapters[selectedChapterIdx].scholarlyNote}`}
+                  text={[chapters[selectedChapterIdx].title, chapters[selectedChapterIdx].englishTranslation, chapters[selectedChapterIdx].scholarlyNote].filter(Boolean).join(". ")}
                   punjabiText={chapters[selectedChapterIdx].punjabiTeeka}
                   sourceKey={`reader-ch-${workId}-${selectedChapterIdx}`}
                   label="Listen to Exegesis"
@@ -395,29 +540,41 @@ export function LiveAngPanel({
                 >
                   {chapters[selectedChapterIdx].reference}
                 </span>
-                <p
-                  lang="pa"
-                  style={{ color: "var(--accent-text)" }}
-                  className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed"
-                >
-                  {chapters[selectedChapterIdx].gurmukhi}
-                </p>
-                <p
-                  style={{ color: "var(--theme-text-muted)" }}
-                  className="text-sm italic"
-                >
-                  {chapters[selectedChapterIdx].transliteration}
-                </p>
-                <p
-                  lang="pa"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                  className="font-gurmukhi text-base leading-relaxed pt-3 border-t"
-                >
-                  {chapters[selectedChapterIdx].punjabiTeeka}
-                </p>
-                <p className="text-base leading-relaxed font-medium">
-                  {chapters[selectedChapterIdx].englishTranslation}
-                </p>
+                {chapters[selectedChapterIdx].gurmukhi ? (
+                  <>
+                    <p
+                      lang="pa"
+                      style={{ color: "var(--accent-text)" }}
+                      className="font-gurmukhi text-2xl sm:text-3xl leading-relaxed"
+                    >
+                      {chapters[selectedChapterIdx].gurmukhi}
+                    </p>
+                    {chapters[selectedChapterIdx].transliteration && (
+                      <p style={{ color: "var(--theme-text-muted)" }} className="text-sm italic">
+                        {chapters[selectedChapterIdx].transliteration}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  // Excerpts are shown only once their wording has been checked against a printed edition.
+                  <p className="text-sm" style={{ color: "var(--theme-text-muted)" }}>
+                    The quoted passage is not shown yet: its wording is still being checked against a printed edition.
+                  </p>
+                )}
+                {chapters[selectedChapterIdx].punjabiTeeka && (
+                  <p
+                    lang="pa"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="font-gurmukhi text-base leading-relaxed pt-3 border-t"
+                  >
+                    {chapters[selectedChapterIdx].punjabiTeeka}
+                  </p>
+                )}
+                {chapters[selectedChapterIdx].englishTranslation && (
+                  <p className="text-base leading-relaxed font-medium">
+                    {chapters[selectedChapterIdx].englishTranslation}
+                  </p>
+                )}
                 <div
                   style={{
                     backgroundColor: "var(--bg-tertiary)",

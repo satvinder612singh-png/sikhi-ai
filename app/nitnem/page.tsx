@@ -3,7 +3,7 @@ import { NitnemSanctuary } from "@/components/nitnem/nitnem-sanctuary";
 import { getApprovedNitnemScripture } from "@/lib/nitnem-scripture/approved";
 
 export const metadata: Metadata = {
-  title: "Personal Nitnem Sanctuary | Learn Sikhi",
+  title: "Nitnem | LearnSikhi",
   description:
     "Calm, independent daily Nitnem sanctuary organized across Morning, Evening, Night, Extended, and Personal Baanis with verified source links, historical recension context, and Kirtan audio.",
 };

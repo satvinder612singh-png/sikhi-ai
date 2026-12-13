@@ -137,7 +137,7 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         punjabiTeeka:
           "ਅਕਾਲ ਪੁਰਖ ਇੱਕ ਹੈ, ਜਿਸ ਦਾ ਨਾਮ 'ਹੋਂਦ ਵਾਲਾ' ਹੈ ਜੋ ਸ੍ਰਿਸ਼ਟੀ ਦਾ ਰਚਨਹਾਰ ਹੈ, ਜੋ ਸਭ ਵਿਚ ਵਿਆਪਕ ਹੈ, ਭੈ ਤੋਂ ਰਹਿਤ ਹੈ, ਵੈਰ-ਰਹਿਤ ਹੈ, ਜਿਸ ਦਾ ਸਰੂਪ ਕਾਲ ਤੋਂ ਪਰੇ ਹੈ, ਜੋ ਜੂਨਾਂ ਵਿਚ ਨਹੀਂ ਆਉਂਦਾ, ਜਿਸ ਦਾ ਪ੍ਰਕਾਸ਼ ਆਪਣੇ ਆਪ ਤੋਂ ਹੋਇਆ ਹੈ ਅਤੇ ਜੋ ਸਤਿਗੁਰੂ ਦੀ ਕਿਰਪਾ ਨਾਲ ਮਿਲਦਾ ਹੈ।",
         englishTranslation:
-          "There is One Universal Creator whose Eternal Name is Truth, All-Pervading Doer, Without Fear, Without Enmity, Timeless Form, Unborn, Self-Illuminated, realized through the Guru's Grace.",
+          "",
         scholarlyNote:
           "Prof. Sahib Singh demonstrates that the Aunkar (ੁ) beneath 'ਨਾਮੁ' and 'ਪੁਰਖੁ' marks the singular nominative subject, while the Sihari (ਿ) on 'ਪ੍ਰਸਾਦਿ' marks the instrumental case ('by means of Grace').",
       },
@@ -149,9 +149,9 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         transliteration:
           "Bhandi jammeeai bhandi nimmeeai bhandi manganu veeaahu || ... So kiu mandaa aakheeai jitu jammeh raajaan ||",
         punjabiTeeka:
-          "ਇਸਤ੍ਰੀ ਤੋਂ ਜਨਮ ਲਈਦਾ ਹੈ, ਇਸਤ੍ਰੀ ਦੇ ਪੇਟ ਵਿਚ ਹੀ ਪ੍ਰਾਣੀ ਦਾ ਸਰੀਰ ਬਣਦਾ ਹੈ... ਜਿਸ ਇਸਤ੍ਰੀ ਜਾਤੀ ਤੋਂ ਰਾਜੇ (ਅਤੇ ਮਹਾਂਪੁਰਖ) ਜੰਮਦੇ ਹਨ, ਉਸ ਨੂੰ ਮੰਦਾ ਕਿਉਂ ਆਖਿਆ ਜਾਵੇ?",
+          "",
         englishTranslation:
-          "From woman, man is born; within woman, man is conceived... Why call her inferior, from whom sovereigns and great souls are born?",
+          "",
         scholarlyNote:
           "In Gurbani grammar, 'ਭੰਡਿ' (Bhandi) carries a locative/instrumental Sihari ('through/in woman'), while 'ਭੰਡਹੁ' (Bhandahu) carries the ablative suffix ('from woman').",
       },
@@ -190,13 +190,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
       {
         title: "Episode 15: The Sovereign Patshahi of the Khalsa",
         reference: "Sri Gur Panth Prakash • Dohra & Chaupai",
-        gurmukhi: "ਸਿੰਘਨ ਕੀ ਪਾਤਸ਼ਾਹੀ ਸਾਚੀ । ਸਤਿਗੁਰਿ ਆਪੁ ਸਿੰਘਨ ਕਉ ਦੀਨੀ ॥",
+        gurmukhi: "",
         transliteration:
-          "Singhan kee Paatshaahee saachee. Satigur aapu Singhan kau deenee ||",
+          "",
         punjabiTeeka:
-          "ਸਿੰਘਾਂ ਦੀ ਪਾਤਸ਼ਾਹੀ ਸੱਚੀ ਅਤੇ ਸਦੀਵੀ ਹੈ, ਕਿਉਂਕਿ ਸਤਿਗੁਰੂ ਜੀ ਨੇ ਆਪ ਇਹ ਪਾਤਸ਼ਾਹੀ ਖ਼ਾਲਸਾ ਪੰਥ ਨੂੰ ਬਖ਼ਸ਼ੀ ਹੈ।",
+          "",
         englishTranslation:
-          "True and eternal is the sovereignty of the Singhs; the True Guru Himself bestowed this sovereignty upon the Khalsa.",
+          "",
         scholarlyNote:
           "Written in response to British East India Company Captain Murray's inquiry into by what right the Sikhs claimed sovereignty over Punjab.",
       },
@@ -204,13 +204,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         title: "Episode 78: Bhai Bota Singh & Bhai Garja Singh's Sovereign Toll",
         reference: "Sri Gur Panth Prakash • Episode 78 (1739 CE)",
         gurmukhi:
-          "ਚਿੱਠੀ ਲਿਖੀ ਸਿੰਘ ਬੋਤੇ ਹੱਥ । ਭਾਬੀ ਖਾਲਸਾ ਜੀਹਾਂ ਹੈ ਨੱਥ ॥ ਆਨਾ ਲਾਯਾ ਗੱਡੇ ਨੂੰ ਪੈਸਾ ਲਾਯਾ ਖੋਤੇ ॥",
+          "",
         transliteration:
-          "Chitthee likhee Singh Bote hatth. Bhaabee Khaalsaa jeehaan hai natth || Aanaa laayaa gadde noo paisaa laayaa khote ||",
+          "",
         punjabiTeeka:
-          "ਭਾਈ ਬੋਤਾ ਸਿੰਘ ਨੇ ਸਰਾਏ ਨੂਰਦੀਨ ਵਿਖੇ ਖੜ੍ਹੋ ਕੇ ਲਾਹੌਰ ਦੇ ਸੂਬੇਦਾਰ ਜ਼ਕਰੀਆ ਖ਼ਾਨ ਨੂੰ ਖ਼ਤ ਲਿਖਿਆ ਕਿ ਖ਼ਾਲਸਾ ਕਦੇ ਖ਼ਤਮ ਨਹੀਂ ਹੋਇਆ—ਅਸੀਂ ਸ਼ਾਹੀ ਸੜਕ ਉੱਤੇ ਗੱਡੇ ਉੱਤੇ ਆਨਾ ਅਤੇ ਖੋਤੇ ਉੱਤੇ ਪੈਸਾ ਜਜ਼ੀਆ ਲਾ ਕੇ ਪਾਤਸ਼ਾਹੀ ਪ੍ਰਗਟ ਕੀਤੀ ਹੈ।",
+          "",
         englishTranslation:
-          "Bhai Bota Singh wrote directly to the Mughal Governor of Lahore: 'The Khalsa stands sovereign on the Grand Trunk Road, levying one anna per cart and one paisa per donkey.'",
+          "",
         scholarlyNote:
           "When Mughal officials claimed the Khalsa had been wiped out, Bhai Bota Singh and Bhai Garja Singh stood openly on the royal highway at Tarn Taran to proclaim Khalsa sovereignty unto martyrdom.",
       },
@@ -252,13 +252,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         title: "Manglacharan • Invocation to the Ten Sovereign Lights",
         reference: "Sri Gur Pratap Suraj Granth • Manglacharan",
         gurmukhi:
-          "ਏਕੰਕਾਰਾ ਸਤਿਗੁਰੂ ਤਿਹ ਪ੍ਰਸਾਦਿ ਸਚੁ ਹੋਇ । ਵਾਹਿਗੁਰੂ ਜੀ ਕੀ ਫਤਹਿ ਵਿਘਨ ਵਿਨਾਸਨ ਸੋਇ ॥",
+          "",
         transliteration:
-          "Ekankaaraa Satiguroo tih prasaadi sachu hoi. Vaahiguroo jee kee fatehi vighan vinaasan soi ||",
+          "",
         punjabiTeeka:
-          "ਇੱਕ ਅਕਾਲ ਪੁਰਖ ਸਤਿਗੁਰੂ ਦੀ ਕਿਰਪਾ ਨਾਲ ਸੱਚ ਦਾ ਪ੍ਰਕਾਸ਼ ਹੁੰਦਾ ਹੈ; ਵਾਹਿਗੁਰੂ ਜੀ ਕੀ ਫਤਹਿ ਸਾਰੇ ਵਿਘਨਾਂ ਦਾ ਨਾਸ਼ ਕਰਨ ਵਾਲੀ ਹੈ।",
+          "",
         englishTranslation:
-          "By the Grace of the One Universal True Guru, Truth is realized; Victory belongs to Waheguru Ji, the Destroyer of all obstacles.",
+          "",
         scholarlyNote:
           "Annotated across 14 volumes by Bhai Vir Singh Ji between 1927 and 1935 with extensive historical footnotes.",
       },
@@ -266,13 +266,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         title: "Raas 1 • Installation of the Adi Granth at Sri Harmandir Sahib (1604)",
         reference: "Sri Gur Pratap Suraj Granth • Raas 1 (Guru Arjan Dev Ji)",
         gurmukhi:
-          "ਸ੍ਰੀ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜਬ ਭਯੋ ਤਿਆਰ । ਧਰਯੋ ਹਰਿਮੰਦਰ ਮਧਿ ਉਦਾਰ ॥ ਬਾਬਾ ਬੁੱਢਾ ਜੀ ਗ੍ਰੰਥੀ ਥਾਪੇ । ਪ੍ਰਥਮ ਪ੍ਰਕਾਸ਼ ਕੀਨੋ ਗੁਰ ਆਪੇ ॥",
+          "",
         transliteration:
-          "Sri Granth Sahib jab bhayo tiaar. Dharyo Harimandar madhi udaar || Baabaa Buddhaa Jee Granthee thaape. Pratham prakaash keeno Gur aape ||",
+          "",
         punjabiTeeka:
-          "ਜਦੋਂ ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ ਦੀ ਪਾਵਨ ਬੀੜ ਸੰਪੂਰਨ ਹੋਈ, ਗੁਰੂ ਅਰਜਨ ਦੇਵ ਜੀ ਨੇ ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ ਵਿਖੇ ਪ੍ਰਕਾਸ਼ ਕੀਤਾ ਅਤੇ ਬਾਬਾ ਬੁੱਢਾ ਜੀ ਨੂੰ ਪਹਿਲੇ ਮੁੱਖ ਗ੍ਰੰਥੀ ਥਾਪਿਆ।",
+          "",
         englishTranslation:
-          "When the sacred volume of Sri Guru Granth Sahib Ji was completed, Guru Arjan Dev Ji installed it inside Sri Harmandir Sahib and appointed Baba Buddha Ji as the first Head Granthi.",
+          "",
         scholarlyNote:
           "Guru Arjan Dev Ji slept on the floor below the throne of the Granth to establish forever that the Sabad-Guru is supreme above all human forms.",
       },
@@ -308,13 +308,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         title: "Opening Folio (Ang 1) • Larivaar Scribal Tradition",
         reference: "Puratan Bir • Opening Illuminated Folio (Nishan & Mool Mantar)",
         gurmukhi:
-          "ੴਸਤਿਨਾਮੁਕਰਤਾਪੁਰਖੁਨਿਰਭਉਨਿਰਵੈਰੁਅਕਾਲਮੂਰਤਿਅਜੂਨੀਸੈਭੰਗੁਰਪ੍ਰਸਾਦਿ॥॥ਜਪੁ॥ਆਦਿਸਚੁਜੁਗਾਦਿਸਚੁ॥ਹੈਭੀਸਚੁਨਾਨਕਹੋਸੀਭੀਸਚੁ॥੧॥",
+          "",
         transliteration:
-          "IkOankaarSatNaamuKartaaPurakhuNirbhauNirvairuAkaalMooratiAjooneeSaibhangGurPrasaadi || ||Japu|| AadiSachuJugaadiSachu || HaiBheeSachuNanakHoseeBheeSachu ||1||",
+          "",
         punjabiTeeka:
-          "ਪੁਰਾਤਨ ਹੱਥ-ਲਿਖਤ ਬੀੜਾਂ ਵਿੱਚ ਸਾਰੀ ਬਾਣੀ ਲੜੀਵਾਰ (ਬਿਨਾਂ ਪਦ-ਛੇਦ ਦੇ) ਲਿਖੀ ਜਾਂਦੀ ਸੀ ਤਾਂ ਜੋ ਬਾਣੀ ਦੀ ਅਖੰਡਤਾ ਅਤੇ ਵਿਆਕਰਣਕ ਸ਼ੁੱਧਤਾ ਕਾਇਮ ਰਹੇ।",
+          "",
         englishTranslation:
-          "In historical Sikh manuscripts, the entire scripture was inscribed in unbroken Larivaar calligraphy, requiring Santhiya (oral grammatical training) to recite accurately.",
+          "",
         scholarlyNote:
           "Use the Live Ang Reader below and toggle 'Larivaar Script' to inspect any Ang (1–1430) in unbroken Puratan format.",
       },
@@ -349,13 +349,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         title: "Raag Sri Raag & Raag Asa — Puratan Guldasta Notation",
         reference: "Gurbani Sangeet Pracheen Reet Ratnavli • Part 1",
         gurmukhi:
-          "ਰਾਗੁ ਸਿਰੀਰਾਗੁ ਮਹਲਾ ੧ ਘਰੁ ੧ ॥ ਮੋਤੀ ਤ ਮੰਦਰ ਊਸਰਹਿ ਰਤਨੀ ਤ ਹੋਹਿ ਜੜਾਉ ॥",
+          "",
         transliteration:
-          "Raagu Sireeraagu Mahalaa 1 Gharu 1 || Motee ta mandar oosarahi ratanee ta hohi jarhaau ||",
+          "",
         punjabiTeeka:
-          "ਇਸ ਗ੍ਰੰਥ ਵਿੱਚ ਹਰੇਕ ਸ਼ਬਦ ਦੇ ਘਰੁ, ਤਾਲ (ਪੜਤਾਲ, ਚਾਰਤਾਲ, ਧਮਾਰ) ਅਤੇ ਸੁਰ-ਲਿਪੀ ਨੂੰ ਗੁਰੂ-ਘਰ ਦੀ ਪੁਰਾਤਨ ਰਬਾਬੀ ਅਤੇ ਕੀਰਤਨੀ ਪਰੰਪਰਾ ਅਨੁਸਾਰ ਦਰਜ ਕੀਤਾ ਗਿਆ ਹੈ।",
+          "",
         englishTranslation:
-          "Even if palaces were built of pearls and inlaid with jewels—yet let me never forget You, O Beloved, nor let Your Name depart from my mind.",
+          "",
         scholarlyNote:
           "Passed down from Baba Jwala Singh Ji and Bhai Desa Singh Ji across eleven generations of court Ragis.",
       },
@@ -389,13 +389,13 @@ const HISTORICAL_GRANTHS: GranthVolume[] = [
         title: "Chapter I: Praises of Akal Purakh & Khalsa Rehit",
         reference: "Khalsa Dharam Shastar • Opening Invocation & Rehit",
         gurmukhi:
-          "ਰਹਿਣੀ ਰਹੈ ਸੋਈ ਸਿਖ ਮੇਰਾ । ਉਹ ਸਾਹਿਬ ਮੈਂ ਉਸ ਕਾ ਚੇਰਾ ॥ ਰਹਿਤ ਬਿਨਾ ਨਹਿ ਸਿਖ ਕਹਾਵੈ । ਰਹਿਤ ਬਿਨਾ ਦਰ ਚੋਟਾਂ ਖਾਵੈ ॥",
+          "",
         transliteration:
-          "Rahinee rahai soee Sikh meraa. Uh Saahib main us kaa cheraa || Rahit binaa nahi Sikh kahaavai ||",
+          "",
         punjabiTeeka:
-          "ਗੁਰੂ ਗੋਬਿੰਦ ਸਿੰਘ ਜੀ ਦਾ ਬਚਨ ਹੈ ਕਿ ਜੋ ਸਿੱਖ ਗੁਰਮਤਿ ਰਹਿਣੀ ਵਿੱਚ ਰਹਿੰਦਾ ਹੈ, ਉਹੀ ਮੇਰਾ ਸਾਹਿਬ ਹੈ ਅਤੇ ਮੈਂ ਉਸ ਦਾ ਸੇਵਕ ਹਾਂ।",
+          "",
         englishTranslation:
-          "One who lives by the Guru's discipline (Rehit) is truly my Sikh; he is my Master, and I am his disciple.",
+          "",
         scholarlyNote:
           "Synthesizes injunctions from Bhai Nand Lal Ji's Tankahnama, Bhai Prahlad Singh Ji, and Bhai Chaupa Singh Ji's Rehitnamas.",
       },
@@ -686,7 +686,7 @@ export default function GranthsAndKirtanPage() {
   }, []);
 
   useEffect(() => {
-    void fetch(`/api/site-frames?t=${Date.now()}`, { cache: "no-store" })
+    void fetch("/api/site-frames", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data || typeof data !== "object") return;
@@ -935,13 +935,8 @@ export default function GranthsAndKirtanPage() {
     setUploadingKirtan(true);
     try {
       const token = await getVerifiedAdminToken();
-      const xToken =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("learnsikhi_admin_token_v1") || ""
-          : "";
       const headers: Record<string, string> = {};
       if (token) headers.Authorization = `Bearer ${token}`;
-      if (xToken) headers["x-admin-token"] = xToken;
 
       const fd = new FormData();
       if (uploadFile) fd.append("file", uploadFile);
@@ -1241,7 +1236,7 @@ export default function GranthsAndKirtanPage() {
         <InlineSectionBanner
           sectionId="granths-kirtan-hub"
           pageKey="granths"
-          defaultTitle="Puratan Raag Darbar & Interactive Granths"
+          defaultTitle="Read the Granths and listen to Kirtan"
         />
 
         <CmsSection sectionKey="granths.hero" label="Granths & Kirtan Hero" defaultOrder={0}>
@@ -1262,7 +1257,7 @@ export default function GranthsAndKirtanPage() {
             : "";
           const heroBodyCls = heroOv?.fontScale
             ? resolveCmsBodyClass(heroOv.fontScale)
-            : "text-sm sm:text-base";
+            : "text-lg";
           const alignCls =
             hubSec.titleAlign === "center"
               ? "text-center items-center"
@@ -1279,13 +1274,11 @@ export default function GranthsAndKirtanPage() {
             <GodModeBox id="granths-hero-box" pageKey="granths" label="Hero Section">
             <section
               style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
                 fontFamily: heroOv?.fontFamily
                   ? resolveCmsFontFamily(heroOv.fontFamily)
                   : undefined,
               }}
-              className={`rounded-2xl border p-5 sm:p-8 min-w-0 max-w-full ${widthCls}`}
+              className={`min-w-0 max-w-full ${widthCls}`}
             >
               <div className="flex justify-end mb-2">
                 <InlineTopicEditor
@@ -1294,10 +1287,10 @@ export default function GranthsAndKirtanPage() {
                   defaults={{
                     title:
                       hubSec.customTitle ||
-                      "Puratan Raag Darbar & Interactive Granths",
+                      "Read the Granths and listen to Kirtan",
                     gurmukhi: "ਗੁਰਮਤਿ ਸੰਗੀਤ ਅਤੇ ਇਤਿਹਾਸਕ ਗ੍ਰੰਥ",
                     badge:
-                      "SANCTUARY ARCHIVE • PURATAN KIRTAN & GRANTH BOOKREADER",
+                      "GURBANI • READ AND LISTEN",
                     subtitle:
                       hubSec.customSubtitle ||
                       "Stream authentic Puratan Gurbani Kirtan recordings by Bhai Avtar Singh Ji Ragi (proxied directly from Archive.org or our 5TB Drive Vault) or open our Dual-Mode Interactive BookReader & Live Ang 1–1430 Darpan Viewer.",
@@ -1312,11 +1305,9 @@ export default function GranthsAndKirtanPage() {
                       slotKey="granths.hero.eyebrow"
                       label="Granths & Kirtan Eyebrow"
                       as="span"
-                      defaultText={
-                        heroOv?.badge ||
-                        "SANCTUARY ARCHIVE • PURATAN KIRTAN & GRANTH BOOKREADER"
-                      }
-                      className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C158] px-3 py-1 rounded-full border border-[#C59B27]/45 bg-[#121C15] max-w-full"
+                      defaultText={heroOv?.badge || "Gurbani"}
+                      className="text-xs font-semibold uppercase tracking-[0.22em] max-w-full"
+                      style={{ color: "var(--accent-text)" }}
                     />
                     <CmsText
                       slotKey="granths.hero.gurmukhi"
@@ -1324,7 +1315,8 @@ export default function GranthsAndKirtanPage() {
                       as="span"
                       lang="pa"
                       defaultText={heroOv?.gurmukhi || "ਗੁਰਮਤਿ ਸੰਗੀਤ ਅਤੇ ਇਤਿਹਾਸਕ ਗ੍ਰੰਥ"}
-                      className="font-gurmukhi text-sm text-[#E5C158]"
+                      className="font-gurmukhi text-sm"
+                      style={{ color: "var(--theme-text-muted)" }}
                     />
                   </div>
                   <CmsText
@@ -1334,12 +1326,12 @@ export default function GranthsAndKirtanPage() {
                     defaultText={
                       heroOv?.title ||
                       hubSec.customTitle ||
-                      "Puratan Raag Darbar & Interactive Granths"
+                      "Read the Granths and listen to Kirtan"
                     }
                     style={{
                       color: "var(--text-primary)",
                     }}
-                    className={`text-2xl sm:text-4xl lg:text-5xl ${heroHeadingCls} font-serif font-bold tracking-tight leading-tight`}
+                    className={`mt-1 text-5xl sm:text-6xl ${heroHeadingCls} font-serif font-semibold tracking-tight leading-[1.05]`}
                   />
                   <CmsText
                     slotKey="granths.hero.subtitle"
@@ -1349,10 +1341,10 @@ export default function GranthsAndKirtanPage() {
                       heroOv?.subtitle ||
                       heroOv?.description ||
                       hubSec.customSubtitle ||
-                      "Stream curated Puratan Kirtan tracks from our Kirtan Sanctuary or open the Dual-Mode Interactive Granth BookReader & Live Ang 1–1430 Darpan Viewer."
+                      "Read Sri Guru Granth Sahib Ji and other Granths in a calm reader, or listen to Puratan Kirtan."
                     }
                     style={{ color: "var(--theme-text-muted)" }}
-                    className={`${heroBodyCls} leading-relaxed`}
+                    className={`mt-2 max-w-2xl ${heroBodyCls} leading-relaxed`}
                   />
                 </div>
 
@@ -1380,7 +1372,7 @@ export default function GranthsAndKirtanPage() {
                     >
                       {activeTab === "kirtan" && (
                         <span
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm transition-opacity duration-150"
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-gold to-saffron shadow-sm transition-opacity duration-150"
                         />
                       )}
                       <span className="relative z-10">
@@ -1388,7 +1380,7 @@ export default function GranthsAndKirtanPage() {
                           slotKey="granths.tab.kirtan"
                           label="Kirtan Library Tab Label"
                           as="span"
-                          defaultText="੧ · Kirtan Playlist & Raags"
+                          defaultText="Kirtan"
                         />
                       </span>
                     </button>
@@ -1405,7 +1397,7 @@ export default function GranthsAndKirtanPage() {
                     >
                       {activeTab === "granths" && (
                         <span
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm transition-opacity duration-150"
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-gold to-saffron shadow-sm transition-opacity duration-150"
                         />
                       )}
                       <span className="relative z-10">
@@ -1413,7 +1405,7 @@ export default function GranthsAndKirtanPage() {
                           slotKey="granths.tab.bookreader"
                           label="Granth Library Tab Label"
                           as="span"
-                          defaultText="੨ · Granth BookReader"
+                          defaultText="Read the Granths"
                         />
                       </span>
                     </button>
@@ -1423,9 +1415,10 @@ export default function GranthsAndKirtanPage() {
                     <button
                       type="button"
                       onClick={handleRandomShabadOrRaag}
-                      className="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
+                      className="px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition hover:border-[var(--accent-primary)]"
+                      style={{ borderColor: "var(--card-border)", color: "var(--text-primary)" }}
                     >
-                      🎲 Random Shabad / Raag
+                      A random raag
                     </button>
                     <button
                       type="button"
@@ -1439,9 +1432,10 @@ export default function GranthsAndKirtanPage() {
                             ?.scrollIntoView({ behavior: "smooth", block: "start" });
                         }, 80);
                       }}
-                      className="px-3.5 py-2.5 rounded-xl border border-[#C59B27]/50 bg-[#121C15] text-[#E5C158] text-xs font-bold hover:border-[#C59B27] transition"
+                      className="px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition hover:border-[var(--accent-primary)]"
+                      style={{ borderColor: "var(--card-border)", color: "var(--text-primary)" }}
                     >
-                      🎼 {livePehar.icon} View {livePehar.pehar} Raags
+                      Raags for the {livePehar.pehar.toLowerCase()}
                     </button>
                   </div>
                 </div>
@@ -1498,7 +1492,9 @@ export default function GranthsAndKirtanPage() {
         })()}
         </CmsSection>
 
-        <CmsSection sectionKey="granths.workspace" label="Kirtan & BookReader Workspace" defaultOrder={1}>
+        <CmsSection sectionKey="granths.workspace"
+          protectedReason="This holds the verified Granth reader and Kirtan player. Its scripture text comes from verified sources and cannot be edited or removed here. You can still move it and change its spacing."
+          locked={["hide", "remove"]} label="Kirtan & BookReader Workspace" defaultOrder={1}>
         {/* ================================================================
             TAB A & TAB B WITH SMOOTH GPU TRANSITION
         ================================================================ */}
@@ -1538,10 +1534,10 @@ export default function GranthsAndKirtanPage() {
                     style={{ color: "var(--accent-text)" }}
                     className="text-[10px] font-bold uppercase tracking-[0.2em]"
                   >
-                    PURATAN GURMAT SANGEET • 31 CLASSICAL RAAGS
+                    KIRTAN
                   </span>
                   <h2 className="text-base sm:text-lg font-serif font-bold">
-                    Listening Controls &amp; Sangat Suggestions
+                    Listening and suggestions
                   </h2>
                 </div>
 
@@ -1562,7 +1558,7 @@ export default function GranthsAndKirtanPage() {
                     }
                     className={`px-3 py-2 rounded-xl border text-xs font-bold transition ${
                       isReadingModeActive
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-[#C59B27] font-extrabold shadow-sm"
+                        ? "bg-gradient-to-r from-gold to-saffron text-on-gold border-gold font-extrabold shadow-sm"
                         : "hover:border-[var(--accent-primary)]"
                     }`}
                   >
@@ -1604,7 +1600,7 @@ export default function GranthsAndKirtanPage() {
                   {isVerifiedLiveEdit && (
                     <Link
                       href="/admin?tab=kirtan"
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-extrabold shadow-sm hover:brightness-105 transition"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-extrabold shadow-sm hover:brightness-105 transition"
                     >
                       Manage Kirtan in Admin →
                     </Link>
@@ -1633,10 +1629,10 @@ export default function GranthsAndKirtanPage() {
                     }}
                     className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.2em]"
                   >
-                    ✦ Puratan Raag Kirtan • Sacred Sound &amp; Contemplation
+                    Puratan Raag Kirtan
                   </span>
                   <h2 className="text-2xl sm:text-3xl font-serif font-bold leading-tight">
-                    What is Puratan Raag Kirtan?
+                    About Puratan Raag Kirtan
                   </h2>
                   <p
                     style={{ color: "var(--theme-text-muted)" }}
@@ -2449,14 +2445,13 @@ export default function GranthsAndKirtanPage() {
                       Community submissions are temporarily paused by the Admin.
                     </div>
                   ) : needsSignInForSub ? (
-                    <div className="space-y-3 rounded-xl border border-[#C59B27]/40 bg-[#C59B27]/10 p-4 text-xs">
+                    <div className="space-y-3 rounded-xl border border-gold/40 bg-gold/10 p-4 text-xs">
                       <p className="font-semibold">
                         The Admin requires account sign-in before submitting a Shabad or PDF resource.
                       </p>
                       <Link
                         href="/auth?next=/granths"
-                        style={{ color: "#14120F" }}
-                        className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold"
+                        className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-semibold"
                       >
                         Sign In / Sign Up →
                       </Link>
@@ -2513,7 +2508,7 @@ export default function GranthsAndKirtanPage() {
                   className="space-y-3 text-sm"
                 >
                   {hideIdentity && (
-                    <div className="rounded-xl border border-[#C59B27]/35 bg-[#C59B27]/10 px-3 py-2 text-[11px] font-semibold">
+                    <div className="rounded-xl border border-gold/35 bg-gold/10 px-3 py-2 text-[11px] font-semibold">
                       Privacy Shield Active: Submitter identity is hidden publicly (&ldquo;Sangat Contributor&rdquo;).
                     </div>
                   )}
@@ -2523,7 +2518,7 @@ export default function GranthsAndKirtanPage() {
                       <select
                         value={subType}
                         onChange={(e) => setSubType(e.target.value as "kirtan" | "pdf" | "post")}
-                        className="w-full rounded-xl border border-[#C59B27]/35 bg-transparent px-3 py-2 text-xs"
+                        className="w-full rounded-xl border border-gold/35 bg-transparent px-3 py-2 text-xs"
                       >
                         <option value="kirtan">Kirtan Shabad Audio</option>
                         <option value="pdf">Granth / Pothi PDF</option>
@@ -2538,7 +2533,7 @@ export default function GranthsAndKirtanPage() {
                           value={subBy}
                           onChange={(e) => setSubBy(e.target.value)}
                           placeholder="Sangat Member"
-                          className="w-full rounded-xl border border-[#C59B27]/35 bg-transparent px-3 py-2 text-xs"
+                          className="w-full rounded-xl border border-gold/35 bg-transparent px-3 py-2 text-xs"
                         />
                       </div>
                     )}
@@ -2552,7 +2547,7 @@ export default function GranthsAndKirtanPage() {
                       value={subTitle}
                       onChange={(e) => setSubTitle(e.target.value)}
                       placeholder="e.g. Asa Di Vaar — Bhai Avtar Singh Ji"
-                      className="w-full rounded-xl border border-[#C59B27]/35 bg-transparent px-3 py-2 text-xs"
+                      className="w-full rounded-xl border border-gold/35 bg-transparent px-3 py-2 text-xs"
                     />
                   </div>
 
@@ -2563,7 +2558,7 @@ export default function GranthsAndKirtanPage() {
                       value={subSubtitle}
                       onChange={(e) => setSubSubtitle(e.target.value)}
                       placeholder="e.g. Bhai Avtar Singh Ji"
-                      className="w-full rounded-xl border border-[#C59B27]/35 bg-transparent px-3 py-2 text-xs"
+                      className="w-full rounded-xl border border-gold/35 bg-transparent px-3 py-2 text-xs"
                     />
                   </div>
 
@@ -2577,7 +2572,7 @@ export default function GranthsAndKirtanPage() {
                       value={subUrl}
                       onChange={(e) => setSubUrl(e.target.value)}
                       placeholder="https://drive.google.com/file/d/.../view"
-                      className="w-full rounded-xl border border-[#C59B27]/35 bg-transparent px-3 py-2 text-xs"
+                      className="w-full rounded-xl border border-gold/35 bg-transparent px-3 py-2 text-xs"
                     />
                   </div>
 
@@ -2599,8 +2594,7 @@ export default function GranthsAndKirtanPage() {
                     </button>
                     <button
                       type="submit"
-                      style={{ color: "#14120F" }}
-                      className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold"
+                      className="px-5 py-2 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-semibold"
                     >
                       {secCfg.requireAdminApproval === false
                         ? "Publish Now"

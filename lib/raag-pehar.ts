@@ -571,3 +571,26 @@ export function getRecommendedTracksForPehar<T>(
     nearestPehar: null,
   };
 }
+
+function hexToRgbTriplet(hex: string): [number, number, number] {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [180, 83, 9];
+}
+
+/**
+ * The Pehar palettes are written for a dark "listening room". On a light site
+ * theme (Ivory, Parchment...) this returns the same Pehar colours on a light
+ * surface, with badge text darkened to stay readable (>= 4.5:1).
+ */
+export function adaptPeharThemeForLightSurface(t: PeharTheme): PeharTheme {
+  const [r, g, b] = hexToRgbTriplet(t.accentHex);
+  const dark = `rgb(${Math.round(r * 0.38)}, ${Math.round(g * 0.38)}, ${Math.round(b * 0.38)})`;
+  return {
+    ...t,
+    surfaceGradient: `linear-gradient(135deg, rgba(${r}, ${g}, ${b}, 0.10) 0%, rgba(255, 252, 245, 0.96) 48%, rgba(250, 246, 238, 0.98) 100%)`,
+    badgeBg: `rgba(${r}, ${g}, ${b}, 0.14)`,
+    badgeBorder: `rgba(${r}, ${g}, ${b}, 0.5)`,
+    badgeText: dark,
+    glowRgba: `rgba(${r}, ${g}, ${b}, 0.16)`,
+  };
+}

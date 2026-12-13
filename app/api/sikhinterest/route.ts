@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sanitizeImageUrl } from "@/lib/storage-safety";
 import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
@@ -172,8 +173,15 @@ export async function POST(req: NextRequest) {
     const gurmukhiCalligraphy = body.gurmukhi_calligraphy
       ? String(body.gurmukhi_calligraphy).trim().slice(0, 300)
       : null;
-    const imageUrl =
+    const rawImageUrl =
       typeof body.image_url === "string" ? body.image_url.trim() : "";
+    const imageUrl = rawImageUrl ? sanitizeImageUrl(rawImageUrl) || "" : "";
+    if (rawImageUrl && !imageUrl) {
+      return NextResponse.json(
+        { ok: false, error: "Image must be a valid http(s) image URL." },
+        { status: 400 }
+      );
+    }
 
     if (!title || !description) {
       return NextResponse.json(

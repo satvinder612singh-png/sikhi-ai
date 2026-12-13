@@ -4,7 +4,6 @@ import {
   ErrorCode,
   FRIENDLY,
   generateAnswer,
-  getApiLogs,
   SIKHI_SOURCES,
 } from "@/lib/deepseek";
 import { listApprovedSources } from "@/lib/articles-store";
@@ -12,6 +11,7 @@ import { MAX_PROMPT, MIN_PROMPT } from "@/lib/answer";
 import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { lookupGurbani, parseGurbaniRequest } from "@/lib/gurbani-question";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,13 +28,12 @@ function fail(code: ErrorCode, detail?: string) {
       error: detail || entry.message,
       message: detail || entry.message,
       code: String(code),
-      logs: getApiLogs(),
     },
     { status: entry.status }
   );
 }
 
-// GET /api/ask returns live logs and independent sources for the Front Page & Logs Drawer
+// GET /api/ask returns independent sources only. Request logs are server-internal (they contain other users' questions) and are never returned.
 export async function GET() {
   let approvedSources = [] as Array<{
     name: string;
@@ -60,7 +59,6 @@ export async function GET() {
 
   return Response.json({
     ok: true,
-    logs: getApiLogs(),
     sources: SIKHI_SOURCES,
     approvedSources,
   });
@@ -80,7 +78,6 @@ export async function POST(req: NextRequest) {
           : "Guest question limit reached. Sign in for higher limits or wait a moment.",
         message: "Rate limit reached. Please wait a few seconds.",
         code: "RATE_LIMITED",
-        logs: getApiLogs(),
       },
       {
         status: 429,
@@ -117,7 +114,8 @@ export async function POST(req: NextRequest) {
     "";
 
   if (!apiKey) {
-    return fail("NO_API_KEY", "Add GEMINI_API_KEY to your .env.local file.");
+    console.error("[/api/ask] AI provider key is not configured.");
+    return fail("NO_API_KEY", "The assistant is temporarily unavailable. Please try again later.");
   }
 
   const clientIp = getClientIp(req);
@@ -150,8 +148,13 @@ export async function POST(req: NextRequest) {
       // non-fatal
     }
 
+    // A question about a specific Ang or quoted line gets the exact text from BaniDB first.
+    const gurbaniRequest = parseGurbaniRequest(trimmedQuestion);
+    const gurbani = gurbaniRequest ? await lookupGurbani(gurbaniRequest) : null;
+
     // AI-generated religious & historical answers are NOT cached until Phase 3 citation verification.
     const result = await generateAnswer(apiKey, trimmedQuestion, {
+      gurbani,
       forceLocalFallback: !quota.allowed,
       fallbackReason: !quota.allowed ? "daily quota reached" : undefined,
       preferredApprovedSources,
@@ -170,7 +173,14 @@ export async function POST(req: NextRequest) {
     });
   } catch (err) {
     const e = classify(err);
-    return fail(e.code, e.message);
+    // Upstream/internal error text can contain provider details; log it
+    // server-side and return only a generic message to the browser.
+    console.error("[/api/ask] request failed:", e.code, e.message);
+    const publicMessage =
+      e.code === "RATE_LIMITED"
+        ? "Rate limit reached. Please wait a few seconds."
+        : "The assistant could not answer right now. Please try again shortly.";
+    return fail(e.code, publicMessage);
   }
 }
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Abstract river valley at dawn">
+<defs><linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ee"/><stop offset="1" stop-color="#f6e3c3"/></linearGradient></defs>
+<rect width="1200" height="675" fill="url(#k)"/><circle cx="880" cy="170" r="60" fill="#fff4cf"/>
+<path d="M0 330 L220 190 L400 300 L610 140 L850 310 L1030 220 L1200 320 V675 H0Z" fill="#7d9fb0"/>
+<path d="M0 400 L180 300 L360 380 L560 270 L780 390 L960 320 L1200 410 V675 H0Z" fill="#56798a"/>
+<path d="M0 470 C300 450 500 520 700 560 S1000 640 1200 620 V675 H0Z" fill="#3a5a68"/>
+<path d="M520 675 C560 560 640 500 760 430 C700 520 700 600 740 675Z" fill="#a8d0dc" opacity=".9"/></svg>

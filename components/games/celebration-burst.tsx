@@ -25,7 +25,7 @@ export function CelebrationBurst({ active }: { active: boolean }) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none mx-auto h-1.5 w-28 rounded-full bg-gradient-to-r from-[#C59B27] via-[#10B981] to-[#D97706] opacity-90"
+        className="pointer-events-none mx-auto h-1.5 w-28 rounded-full bg-gradient-to-r from-gold via-[#10B981] to-saffron opacity-90"
       />
     );
   }
@@ -40,7 +40,7 @@ export function CelebrationBurst({ active }: { active: boolean }) {
         initial={{ opacity: 0, scale: 0.5 }}
         animate={{ opacity: [0, 0.55, 0], scale: [0.5, 1.45, 1.7] }}
         transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute h-20 w-44 rounded-full bg-gradient-to-r from-[#C59B27]/35 via-[#10B981]/30 to-[#D97706]/35 blur-xl"
+        className="absolute h-20 w-44 rounded-full bg-gradient-to-r from-gold/35 via-[#10B981]/30 to-saffron/35 blur-xl"
       />
 
       {/* Delicate GPU-composited confetti particles */}

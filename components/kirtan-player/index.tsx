@@ -1,6 +1,9 @@
 "use client";
 
 import { getFirebaseAuth } from "@/lib/firebase/client";
+import { usePathname } from "next/navigation";
+import { routeNeedsKirtanData } from "@/lib/kirtan-routes";
+import { useLightSiteTheme } from "@/components/use-light-site-theme";
 
 import React, {
   createContext,
@@ -29,6 +32,7 @@ import {
 } from "lucide-react";
 import {
   detectRaagFromTrackName,
+  adaptPeharThemeForLightSurface,
   getPeharById,
   getPeharForHour,
   getRecommendedTracksForPehar,
@@ -258,8 +262,14 @@ export function KirtanPlayerProvider({
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  // Catalogue fetched only once a page that uses Kirtan has been opened (then it stays loaded).
+  const [tracksWanted, setTracksWanted] = useState(() => routeNeedsKirtanData(pathname));
+  useEffect(() => {
+    if (routeNeedsKirtanData(pathname)) setTracksWanted(true);
+  }, [pathname]);
   const [tracks, setTracks] = useState<DriveKirtanTrack[]>([]);
-  const [loadingTracks, setLoadingTracks] = useState(true);
+  const [loadingTracks, setLoadingTracks] = useState(() => routeNeedsKirtanData(pathname));
   const [missingConfig, setMissingConfig] = useState(false);
   const [missingVars, setMissingVars] = useState<string[]>([]);
   const [tracksError, setTracksError] = useState<string | null>(null);
@@ -444,20 +454,29 @@ export function KirtanPlayerProvider({
   }, []);
 
   useEffect(() => {
+    if (!tracksWanted) return;
     void refreshTracks(false);
-    const onUpdated = () => void refreshTracks(true);
+    let lastRefresh = Date.now();
+    const onUpdated = () => {
+      lastRefresh = Date.now();
+      void refreshTracks(true);
+    };
+    // Window focus refreshes at most every 10 minutes (it used to refetch on every focus).
+    const onFocus = () => {
+      if (Date.now() - lastRefresh > 10 * 60_000) onUpdated();
+    };
     if (typeof window !== "undefined") {
       window.addEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
-      window.addEventListener("focus", onUpdated);
+      window.addEventListener("focus", onFocus);
     }
     return () => {
       refreshControllerRef.current?.abort();
       if (typeof window !== "undefined") {
         window.removeEventListener(KIRTAN_CATALOG_UPDATED_EVENT, onUpdated);
-        window.removeEventListener("focus", onUpdated);
+        window.removeEventListener("focus", onFocus);
       }
     };
-  }, [refreshTracks]);
+  }, [refreshTracks, tracksWanted]);
 
   const startTrackInternal = useCallback((track: DriveKirtanTrack) => {
     const audio = audioRef.current;
@@ -1290,7 +1309,9 @@ const KirtanTrackRow = React.memo(function KirtanTrackRow({
 }: KirtanTrackRowProps) {
   const displayTitle = cleanDisplayTitle(track.title);
   const trackPehar = track.peharId ? getPeharById(track.peharId) : null;
-  const rowTheme = trackPehar?.theme || fallbackTheme;
+  const lightSite = useLightSiteTheme();
+  const baseRowTheme = trackPehar?.theme || fallbackTheme;
+  const rowTheme = lightSite ? adaptPeharThemeForLightSurface(baseRowTheme) : baseRowTheme;
 
   return (
     <div
@@ -1519,7 +1540,9 @@ export function GoogleDriveKirtanTracklist() {
     return livePehar;
   }, [selectedPehar, activeTrack?.peharId, livePehar]);
 
-  const theme = atmospherePehar.theme;
+  const lightSite = useLightSiteTheme();
+  const theme = lightSite ? adaptPeharThemeForLightSurface(atmospherePehar.theme) : atmospherePehar.theme;
+  const liveTheme = lightSite ? adaptPeharThemeForLightSurface(livePehar.theme) : livePehar.theme;
 
   // Live "Recommended For This Pehar" matching
   const recommendation = useMemo(
@@ -1630,7 +1653,7 @@ export function GoogleDriveKirtanTracklist() {
         borderColor: theme.badgeBorder,
         boxShadow: `0 22px 50px -18px ${theme.glowRgba}, inset 0 1px 0 rgba(255, 255, 255, 0.08)`,
       }}
-      className="w-full min-w-0 max-w-full rounded-3xl border text-[#F5F3EE] overflow-hidden transition-colors duration-200"
+      className="kirtan-sanctuary w-full min-w-0 max-w-full rounded-3xl border text-[#F5F3EE] overflow-hidden transition-colors duration-200"
     >
       {/* Top Pehar Gradient Header & Live Suggestion Banner */}
       <div
@@ -1654,7 +1677,7 @@ export function GoogleDriveKirtanTracklist() {
                   accentHex={theme.accentHex}
                   secondaryHex={theme.secondaryHex}
                 />
-                <span>8-Pehar Gurmat Sangeet Radio</span>
+                <span>Kirtan for this time of day</span>
               </span>
               {liveClock && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-[#E6E4DF]">
@@ -1670,7 +1693,7 @@ export function GoogleDriveKirtanTracklist() {
             </div>
 
             <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#F5F3EE]">
-              Sacred Kirtan Stream — {atmospherePehar.atmosphere}
+              Kirtan · {livePehar.shortLabel}
             </h2>
             <p className="text-xs sm:text-sm text-[#AEABA3]">
               {loadingTracks && tracks.length === 0
@@ -1687,7 +1710,7 @@ export function GoogleDriveKirtanTracklist() {
             type="button"
             onClick={() => void refreshTracks(true)}
             disabled={loadingTracks}
-            aria-label="Refresh Kirtan library"
+            aria-label={loadingTracks ? "Syncing…: refreshing Kirtan library" : "Sync Library: refresh Kirtan library"}
             style={{
               borderColor: theme.badgeBorder,
               color: theme.badgeText,
@@ -1705,8 +1728,8 @@ export function GoogleDriveKirtanTracklist() {
         <div
           style={{
             backgroundColor: "rgba(0, 0, 0, 0.34)",
-            borderColor: livePehar.theme.badgeBorder,
-            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.07), 0 8px 24px -12px ${livePehar.theme.glowRgba}`,
+            borderColor: liveTheme.badgeBorder,
+            boxShadow: `inset 0 1px 0 rgba(255,255,255,0.07), 0 8px 24px -12px ${liveTheme.glowRgba}`,
           }}
           className="rounded-2xl border p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0 max-w-full"
         >
@@ -1714,9 +1737,9 @@ export function GoogleDriveKirtanTracklist() {
             <div className="flex flex-wrap items-center gap-2">
               <span
                 style={{
-                  backgroundColor: livePehar.theme.badgeBg,
-                  borderColor: livePehar.theme.badgeBorder,
-                  color: livePehar.theme.badgeText,
+                  backgroundColor: liveTheme.badgeBg,
+                  borderColor: liveTheme.badgeBorder,
+                  color: liveTheme.badgeText,
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
               >
@@ -1736,8 +1759,8 @@ export function GoogleDriveKirtanTracklist() {
                 <span
                   key={raag}
                   style={{
-                    borderColor: livePehar.theme.badgeBorder,
-                    color: livePehar.theme.badgeText,
+                    borderColor: liveTheme.badgeBorder,
+                    color: liveTheme.badgeText,
                   }}
                   className="rounded-md border bg-white/5 px-2 py-0.5 text-[11px] font-bold"
                 >
@@ -1765,8 +1788,8 @@ export function GoogleDriveKirtanTracklist() {
                 type="button"
                 onClick={() => playQueue(recommendedQueue, 0)}
                 style={{
-                  background: `linear-gradient(135deg, ${livePehar.theme.secondaryHex}, ${livePehar.theme.accentHex})`,
-                  boxShadow: `0 8px 22px -6px ${livePehar.theme.glowRgba}`,
+                  background: `linear-gradient(135deg, ${liveTheme.secondaryHex}, ${liveTheme.accentHex})`,
+                  boxShadow: `0 8px 22px -6px ${liveTheme.glowRgba}`,
                 }}
                 className="sanctuary-interactive inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-extrabold text-[#0F1115] hover:brightness-105"
               >
@@ -1836,8 +1859,8 @@ export function GoogleDriveKirtanTracklist() {
                             borderColor: pehar.theme.badgeBorder,
                           }
                         : {
-                            backgroundColor: "rgba(0,0,0,0.32)",
-                            borderColor: "rgba(255,255,255,0.12)",
+                            backgroundColor: lightSite ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.32)",
+                            borderColor: lightSite ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.12)",
                           }
                   }
                   className="group shrink-0 w-[144px] sm:w-[156px] md:w-auto snap-start min-w-0 rounded-xl border p-2.5 text-left transition-colors hover:border-white/40 flex flex-col justify-between gap-1.5"
@@ -1848,7 +1871,7 @@ export function GoogleDriveKirtanTracklist() {
                         color:
                           isSelected || isNow
                             ? pehar.theme.badgeText
-                            : "#E6E4DF",
+                            : lightSite ? "#2a2723" : "#E6E4DF",
                       }}
                       className="text-[11px] font-extrabold truncate"
                     >
@@ -1913,9 +1936,9 @@ export function GoogleDriveKirtanTracklist() {
                         borderColor: "transparent",
                       }
                     : {
-                        backgroundColor: "rgba(0,0,0,0.35)",
-                        borderColor: "rgba(255,255,255,0.16)",
-                        color: "#E6E4DF",
+                        backgroundColor: lightSite ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.35)",
+                        borderColor: lightSite ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.16)",
+                        color: lightSite ? "#2a2723" : "#E6E4DF",
                       }
                 }
                 className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold"

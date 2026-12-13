@@ -41,7 +41,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Nanak Dev Ji",
     gurmukhi: "ਸੋਚੈ ਸੋਚਿ ਨ ਹੋਵਈ ਜੇ ਸੋਚੀ ਲਖ ਵਾਰ ॥",
     translation:
-      "By outer ritual cleansing alone, inner purity is not attained—not even if one washes hundreds of thousands of times.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 1 (Japji Sahib, Pauri 1)",
   },
   {
@@ -51,7 +51,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Arjan Dev Ji",
     gurmukhi: "ਭਈ ਪਰਾਪਤਿ ਮਾਨੁਖ ਦੇਹੁਰੀਆ ॥ ਗੋਬਿੰਦ ਮਿਲਣ ਕੀ ਇਹ ਤੇਰੀ ਬਰੀਆ ॥",
     translation:
-      "This human life has been bestowed upon you; this is your opportunity to meet the Creator of the Universe.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 12 (Raag Aasaa, Mahalla 5)",
   },
   {
@@ -61,7 +61,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Arjan Dev Ji",
     gurmukhi: "ਸੁਖਮਨੀ ਸੁਖ ਅੰਮ੍ਰਿਤ ਪ੍ਰਭ ਨਾਮੁ ॥ ਭਗਤ ਜਨਾ ਕੈ ਮਨਿ ਬਿਸ੍ਰਾਮ ॥",
     translation:
-      "Sukhmani—the Jewel of Peace—is the Ambrosial Name of the Divine, abiding serenely within the hearts of devotees.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 262 (Raag Gauri, Sukhmani Sahib)",
   },
   {
@@ -71,7 +71,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Nanak Dev Ji",
     gurmukhi: "ਸਚੁ ਤਾ ਪਰੁ ਜਾਣੀਐ ਜਾ ਰਿਦੈ ਸਚਾ ਹੋਇ ॥",
     translation:
-      "Truth is truly known only when the One True Divine dwells within the heart.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 468 (Raag Aasaa, Asa Di Vaar)",
   },
   {
@@ -81,7 +81,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Nanak Dev Ji",
     gurmukhi: "ਜੈਸੀ ਮੈ ਆਵੈ ਖਸਮ ਕੀ ਬਾਣੀ ਤੈਸੜਾ ਕਰੀ ਗਿਆਨੁ ਵੇ ਲਾਲੋ ॥",
     translation:
-      "As the Word of the Forgiving Lord comes to me, so do I express it, O Lalo.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 722 (Raag Tilang, Mahalla 1)",
   },
   {
@@ -91,7 +91,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Arjan Dev Ji",
     gurmukhi: "ਤਾਤੀ ਵਾਉ ਨ ਲਗਈ ਪਾਰਬ੍ਰਹਮ ਸਰਣਾਈ ॥",
     translation:
-      "Not even a scorching wind touches one who rests in the Sanctuary of the Transcendent Lord.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 819 (Raag Bilawal)",
   },
   {
@@ -101,7 +101,7 @@ export const CURATED_DAILY_GURBANI: DailyGurbaniEntry[] = [
     author: "Sri Guru Amar Das Ji",
     gurmukhi: "ਅਨੰਦੁ ਭਇਆ ਮੇਰੀ ਮਾਏ ਸਤਿਗੁਰੂ ਮੈ ਪਾਇਆ ॥",
     translation:
-      "Bliss has arisen, O my mother, for I have found the True Guru.",
+      "",
     context: "Sri Guru Granth Sahib Ji • Ang 917 (Raag Ramkali, Anand Sahib)",
   },
 ];

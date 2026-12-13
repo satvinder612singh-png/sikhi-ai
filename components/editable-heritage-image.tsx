@@ -7,6 +7,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { SlidePresentationCanvas } from "@/components/inline-cms-editor";
 import { getFreshAuthHeaders, useCurrentUserRole } from "@/lib/admin-command";
+import { isVisitorPreviewFrame } from "@/lib/visitor-preview";
 
 export const APPROVED_HERITAGE_IMAGES: {
   label: string;
@@ -357,7 +358,7 @@ export function useAdminEditMode(): [boolean, (next: boolean) => void] {
     const sync = () => {
       try {
         const nextVal =
-          window.localStorage.getItem(LIVE_EDIT_MODE_KEY) === "true";
+          !isVisitorPreviewFrame() && window.localStorage.getItem(LIVE_EDIT_MODE_KEY) === "true";
         setLiveEditModeState((prev) => (prev === nextVal ? prev : nextVal));
       } catch {
         setLiveEditModeState((prev) => (prev ? false : prev));
@@ -454,13 +455,10 @@ export async function pushAdminCmsPatch(
         token = null;
       }
     }
-    const xToken =
-      window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (xToken) headers["x-admin-token"] = xToken;
 
     const res = await fetch("/api/site-frames", {
       method: "POST",
@@ -696,7 +694,7 @@ function clearStaleAdminKeysSilently(): boolean {
 }
 
 export async function getVerifiedAdminToken(): Promise<string | null> {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || isVisitorPreviewFrame()) return null;
   try {
     const auth = getFirebaseAuth();
     const fbUser = auth?.currentUser;
@@ -726,7 +724,7 @@ export async function getVerifiedAdminToken(): Promise<string | null> {
 }
 
 export async function checkVerifiedAdminStatus(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || isVisitorPreviewFrame()) return false;
   const auth = getFirebaseAuth();
   const fbUser = auth?.currentUser;
   const uid = fbUser?.uid || "signed-out";
@@ -987,7 +985,7 @@ function syncRemoteFramesOnce(force = false): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   if (remoteSyncPromise && !force) return remoteSyncPromise;
 
-  remoteSyncPromise = fetch(`/api/site-frames?t=${Date.now()}`, {
+  remoteSyncPromise = fetch("/api/site-frames", {
     cache: "no-store",
   })
     .then((res) => (res.ok ? res.json() : null))
@@ -1042,17 +1040,12 @@ async function pushFrameToServerNow(
   try {
     const freshHeaders = await getFreshAuthHeaders();
     const token = await getVerifiedAdminToken();
-    const storedAdminToken =
-      window.localStorage.getItem(ADMIN_VERIFIED_TOKEN_KEY) || "";
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...freshHeaders,
     };
     if (!headers.Authorization && token) {
       headers.Authorization = `Bearer ${token}`;
-    }
-    if (storedAdminToken) {
-      headers["x-admin-token"] = storedAdminToken;
     }
     const res = await fetch("/api/site-frames", {
       method: "POST",
@@ -1267,7 +1260,11 @@ export function EditableHeritageImage({
 
     syncFrame();
     void syncRemoteFramesOnce();
+    // Re-sync on focus at most every 5 minutes (it used to hit the API on every focus).
+    let lastFocusSync = Date.now();
     const onFocusSync = () => {
+      if (Date.now() - lastFocusSync < 5 * 60_000) return;
+      lastFocusSync = Date.now();
       void syncRemoteFramesOnce(true);
     };
     const onFrameUpdated = (e: Event) => {
@@ -1382,7 +1379,6 @@ export function EditableHeritageImage({
       const headers: Record<string, string> = { ...freshHeaders };
       if (!headers.Authorization && token) {
         headers.Authorization = `Bearer ${token}`;
-        headers["x-admin-token"] = token;
       }
 
       const uploadRes = await fetch("/api/upload-image", {
@@ -1638,7 +1634,7 @@ export function EditableHeritageImage({
                   e.stopPropagation();
                   setIsEditing((v) => !v);
                 }}
-                className="px-2.5 py-1 rounded-full bg-black/80 text-[#E5C158] border border-[#C59B27]/60 text-[11px] font-bold shadow-md hover:bg-black transition"
+                className="px-2.5 py-1 rounded-full bg-black/80 text-gold-light border border-gold/60 text-[11px] font-bold shadow-md hover:bg-black transition"
               >
                 {hasVisibleImage ? "⚙️ Frame / Reposition" : "⚙️ Upload / Frame Painting"}
               </button>
@@ -1653,10 +1649,10 @@ export function EditableHeritageImage({
           onClick={(e) => {
             e.stopPropagation();
           }}
-          className="absolute top-11 right-2 z-30 w-72 sm:w-80 max-h-[75vh] overflow-y-auto rounded-2xl border border-[#C59B27]/50 bg-[#111318] text-[#FAF7F0] p-4 shadow-2xl space-y-3.5 text-xs"
+          className="absolute top-11 right-2 z-30 w-72 sm:w-80 max-h-[75vh] overflow-y-auto rounded-2xl border border-gold/50 bg-[#111318] text-[#FAF7F0] p-4 shadow-2xl space-y-3.5 text-xs"
         >
           <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-            <span className="font-extrabold text-[#E5C158]">Frame &amp; Painting Editor</span>
+            <span className="font-extrabold text-gold-light">Frame &amp; Painting Editor</span>
             <button
               type="button"
               onClick={(e) => {
@@ -1664,7 +1660,7 @@ export function EditableHeritageImage({
                 e.stopPropagation();
                 setIsEditing(false);
               }}
-              className="px-2 py-0.5 rounded-md border border-white/20 text-[11px] hover:border-[#C59B27]"
+              className="px-2 py-0.5 rounded-md border border-white/20 text-[11px] hover:border-gold"
             >
               Done ✕
             </button>
@@ -1677,7 +1673,7 @@ export function EditableHeritageImage({
                   ? "bg-red-500/20 text-red-300 border border-red-500/40"
                   : syncStatus === "synced"
                     ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                    : "bg-[#C59B27]/20 text-[#E5C158] border border-[#C59B27]/40"
+                    : "bg-gold/20 text-gold-light border border-gold/40"
               }`}
             >
               {syncMessage}
@@ -1711,7 +1707,7 @@ export function EditableHeritageImage({
                   }}
                   className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
                     settings.orientation === opt.id
-                      ? "border-[#C59B27] bg-[#C59B27]/20 text-[#E5C158]"
+                      ? "border-gold bg-gold/20 text-gold-light"
                       : "border-white/15 opacity-80 hover:opacity-100"
                   }`}
                 >
@@ -1737,7 +1733,7 @@ export function EditableHeritageImage({
                   }}
                   className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
                     settings.fitMode === "contain-museum"
-                      ? "border-[#C59B27] bg-[#C59B27]/20 text-[#E5C158]"
+                      ? "border-gold bg-gold/20 text-gold-light"
                       : "border-white/15 opacity-80 hover:opacity-100"
                   }`}
                 >
@@ -1752,7 +1748,7 @@ export function EditableHeritageImage({
                   }}
                   className={`px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
                     settings.fitMode === "cover"
-                      ? "border-[#C59B27] bg-[#C59B27]/20 text-[#E5C158]"
+                      ? "border-gold bg-gold/20 text-gold-light"
                       : "border-white/15 opacity-80 hover:opacity-100"
                   }`}
                 >
@@ -1774,7 +1770,7 @@ export function EditableHeritageImage({
                     e.stopPropagation();
                     updateSettings({ posX: Math.max(0, settings.posX - 5) });
                   }}
-                  className="px-2 py-0.5 rounded border border-white/20 hover:border-[#C59B27]"
+                  className="px-2 py-0.5 rounded border border-white/20 hover:border-gold"
                 >
                   ⬅
                 </button>
@@ -1785,7 +1781,7 @@ export function EditableHeritageImage({
                     e.stopPropagation();
                     updateSettings({ posY: Math.max(0, settings.posY - 5) });
                   }}
-                  className="px-2 py-0.5 rounded border border-white/20 hover:border-[#C59B27]"
+                  className="px-2 py-0.5 rounded border border-white/20 hover:border-gold"
                 >
                   ⬆
                 </button>
@@ -1796,7 +1792,7 @@ export function EditableHeritageImage({
                     e.stopPropagation();
                     updateSettings({ posY: Math.min(100, settings.posY + 5) });
                   }}
-                  className="px-2 py-0.5 rounded border border-white/20 hover:border-[#C59B27]"
+                  className="px-2 py-0.5 rounded border border-white/20 hover:border-gold"
                 >
                   ⬇
                 </button>
@@ -1807,7 +1803,7 @@ export function EditableHeritageImage({
                     e.stopPropagation();
                     updateSettings({ posX: Math.min(100, settings.posX + 5) });
                   }}
-                  className="px-2 py-0.5 rounded border border-white/20 hover:border-[#C59B27]"
+                  className="px-2 py-0.5 rounded border border-white/20 hover:border-gold"
                 >
                   ➡
                 </button>
@@ -1825,7 +1821,7 @@ export function EditableHeritageImage({
                 max={100}
                 value={settings.posX}
                 onChange={(e) => updateSettings({ posX: Number(e.target.value) })}
-                className="w-full accent-[#C59B27]"
+                className="w-full accent-gold"
               />
             </label>
 
@@ -1840,7 +1836,7 @@ export function EditableHeritageImage({
                 max={100}
                 value={settings.posY}
                 onChange={(e) => updateSettings({ posY: Number(e.target.value) })}
-                className="w-full accent-[#C59B27]"
+                className="w-full accent-gold"
               />
             </label>
 
@@ -1855,7 +1851,7 @@ export function EditableHeritageImage({
                       e.stopPropagation();
                       updateSettings({ zoom: Math.max(100, settings.zoom - 5) });
                     }}
-                    className="px-1.5 py-0 rounded border border-white/20 hover:border-[#C59B27]"
+                    className="px-1.5 py-0 rounded border border-white/20 hover:border-gold"
                   >
                     -
                   </button>
@@ -1866,7 +1862,7 @@ export function EditableHeritageImage({
                       e.stopPropagation();
                       updateSettings({ zoom: Math.min(150, settings.zoom + 5) });
                     }}
-                    className="px-1.5 py-0 rounded border border-white/20 hover:border-[#C59B27]"
+                    className="px-1.5 py-0 rounded border border-white/20 hover:border-gold"
                   >
                     +
                   </button>
@@ -1878,7 +1874,7 @@ export function EditableHeritageImage({
                 max={150}
                 value={settings.zoom}
                 onChange={(e) => updateSettings({ zoom: Number(e.target.value) })}
-                className="w-full accent-[#C59B27]"
+                className="w-full accent-gold"
               />
             </div>
           </div>
@@ -1888,7 +1884,7 @@ export function EditableHeritageImage({
             <span className="block text-[11px] font-bold uppercase tracking-wider opacity-75">
               Replace Image
             </span>
-            <label className="block cursor-pointer text-center px-2.5 py-1.5 rounded-lg border border-[#C59B27]/50 bg-[#C59B27]/10 text-[#E5C158] font-semibold hover:border-[#C59B27]">
+            <label className="block cursor-pointer text-center px-2.5 py-1.5 rounded-lg border border-gold/50 bg-gold/10 text-gold-light font-semibold hover:border-gold">
               <span>Upload Image File</span>
               <input
                 type="file"
@@ -1908,7 +1904,7 @@ export function EditableHeritageImage({
                 value={urlDraft}
                 onChange={(e) => setUrlDraft(e.target.value)}
                 placeholder="Or paste image URL (https://...)"
-                className="flex-1 min-w-0 rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-[#C59B27]"
+                className="flex-1 min-w-0 rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-gold"
               />
               <button
                 type="button"
@@ -1923,7 +1919,7 @@ export function EditableHeritageImage({
                     hidden: false,
                   });
                 }}
-                className="shrink-0 rounded-lg border border-[#C59B27]/50 bg-[#C59B27]/20 px-2.5 py-1.5 text-[11px] font-bold text-[#E5C158] hover:bg-[#C59B27]/30"
+                className="shrink-0 rounded-lg border border-gold/50 bg-gold/20 px-2.5 py-1.5 text-[11px] font-bold text-gold-light hover:bg-gold/30"
               >
                 Apply
               </button>
@@ -1962,14 +1958,14 @@ export function EditableHeritageImage({
               value={settings.altText || ""}
               onChange={(e) => updateSettings({ altText: e.target.value })}
               placeholder={`Alt text (default: ${alt.slice(0, 42)})`}
-              className="w-full rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-[#C59B27]"
+              className="w-full rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-gold"
             />
             <input
               type="text"
               value={settings.attribution || ""}
               onChange={(e) => updateSettings({ attribution: e.target.value })}
               placeholder="Attribution & licensing (e.g. Public Domain / Museum Ref)"
-              className="w-full rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-[#C59B27]"
+              className="w-full rounded-lg border border-white/20 bg-black/40 px-2.5 py-1.5 text-[11px] text-[#FAF7F0] focus:outline-none focus:border-gold"
             />
 
             {settings.previousSrc && settings.previousSrc !== effectiveSrc && (
@@ -2006,7 +2002,7 @@ export function EditableHeritageImage({
             <button
               type="button"
               onClick={handleReset}
-              className="flex-1 px-2.5 py-1.5 rounded-lg border border-white/20 font-semibold hover:border-[#C59B27]"
+              className="flex-1 px-2.5 py-1.5 rounded-lg border border-white/20 font-semibold hover:border-gold"
             >
               Reset Default
             </button>

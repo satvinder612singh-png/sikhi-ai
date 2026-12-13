@@ -7,8 +7,6 @@ env:
     secret: GEMINI_API_KEY
   - variable: ADMIN_SIGNING_SECRET
     secret: ADMIN_SIGNING_SECRET
-  - variable: FOUNDER_ADMIN_PASSWORD
-    secret: FOUNDER_ADMIN_PASSWORD
   - variable: GOOGLE_DRIVE_API_KEY
     secret: GOOGLE_DRIVE_API_KEY
   - variable: KIRTAN_DRIVE_API_KEY

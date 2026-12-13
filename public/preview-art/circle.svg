@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Abstract circle of people sitting together">
+<rect width="1200" height="675" fill="#1b4a44"/><ellipse cx="600" cy="400" rx="430" ry="150" fill="#e9d9b0" opacity=".9"/>
+<g>
+<g fill="#d98a3a"><circle cx="300" cy="360" r="26"/><circle cx="440" cy="300" r="26"/><circle cx="600" cy="280" r="26"/><circle cx="760" cy="300" r="26"/><circle cx="900" cy="360" r="26"/></g>
+<g fill="#b4572e"><path d="M268 440 a32 70 0 0 1 64 0Z"/><path d="M408 380 a32 70 0 0 1 64 0Z"/><path d="M568 360 a32 70 0 0 1 64 0Z"/><path d="M728 380 a32 70 0 0 1 64 0Z"/><path d="M868 440 a32 70 0 0 1 64 0Z"/></g>
+<g fill="#7a3b73"><circle cx="360" cy="470" r="24"/><circle cx="520" cy="430" r="24"/><circle cx="690" cy="430" r="24"/><circle cx="840" cy="470" r="24"/></g></g>
+<path d="M0 560 C300 520 900 520 1200 560 V675 H0Z" fill="#103530"/></svg>

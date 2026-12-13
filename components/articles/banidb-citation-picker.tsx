@@ -102,7 +102,7 @@ export function BaniDbCitationPicker({ onSelectCitation }: Props) {
       className="rounded-xl border p-3.5 space-y-3"
     >
       <div className="flex items-center gap-2 text-xs font-bold">
-        <BookOpen className="w-3.5 h-3.5 text-[#C59B27]" />
+        <BookOpen className="w-3.5 h-3.5 text-gold" />
         <span>Gurbani Citation Picker (Direct BaniDB Lookup)</span>
       </div>
 
@@ -194,7 +194,7 @@ export function BaniDbCitationPicker({ onSelectCitation }: Props) {
               <button
                 type="button"
                 onClick={() => pickVerse(v)}
-                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-[#C59B27] hover:bg-amber-400/25"
+                className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-gold hover:bg-amber-400/25"
               >
                 <Plus className="w-3 h-3" />
                 Insert

@@ -102,7 +102,6 @@ export function SubstackPublishingStudio() {
     const headers: Record<string, string> = {};
     if (token) {
       headers.Authorization = `Bearer ${token}`;
-      headers["x-admin-token"] = token;
     }
 
     const [srcRes, artRes] = await Promise.all([
@@ -259,8 +258,7 @@ export function SubstackPublishingStudio() {
       const headers: Record<string, string> = { ...freshHeaders };
       if (!headers.Authorization && token) {
         headers.Authorization = `Bearer ${token}`;
-        headers["x-admin-token"] = token;
-      }
+        }
 
       const res = await fetch("/api/upload-image", {
         method: "POST",
@@ -313,8 +311,7 @@ export function SubstackPublishingStudio() {
       };
       if (token) {
         headers.Authorization = `Bearer ${token}`;
-        headers["x-admin-token"] = token;
-      }
+        }
 
       const res = await fetch("/api/articles", {
         method: "POST",
@@ -431,7 +428,7 @@ export function SubstackPublishingStudio() {
                 type="button"
                 onClick={() => setFocusMode((f) => !f)}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className={`sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] ${focusMode ? "bg-[#C59B27] text-[#14120F]" : ""}`}
+                className={`sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-gold ${focusMode ? "bg-gold text-on-gold" : ""}`}
               >
                 {focusMode ? "Exit Focus Mode (Esc)" : "Focus Mode"}
               </button>
@@ -441,7 +438,7 @@ export function SubstackPublishingStudio() {
                   backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold"
               >
                 Research Studio
               </Link>
@@ -451,7 +448,7 @@ export function SubstackPublishingStudio() {
                   backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold"
               >
                 ← Back to SikhStacks
               </Link>
@@ -459,7 +456,7 @@ export function SubstackPublishingStudio() {
                 type="button"
                 onClick={resetForNewEssay}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+                className="sanctuary-interactive rounded-[var(--radius-control)] border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold"
               >
                 + New Blank Essay
               </button>
@@ -480,7 +477,7 @@ export function SubstackPublishingStudio() {
               {statusMessage.slug && (
                 <Link
                   href={`/articles/${encodeURIComponent(statusMessage.slug)}`}
-                  className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 text-xs font-extrabold text-[#18181B]"
+                  className="rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 text-xs font-extrabold text-on-gold"
                 >
                   Open In-Page Reader →
                 </Link>
@@ -509,8 +506,8 @@ export function SubstackPublishingStudio() {
                       onClick={() => setViewMode("write")}
                       className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                         viewMode === "write"
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                          : "border hover:border-[#C59B27]"
+                          ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
+                          : "border hover:border-gold"
                       }`}
                     >
                       ✎ Editor
@@ -520,8 +517,8 @@ export function SubstackPublishingStudio() {
                       onClick={() => setViewMode("preview")}
                       className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
                         viewMode === "preview"
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                          : "border hover:border-[#C59B27]"
+                          ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
+                          : "border hover:border-gold"
                       }`}
                     >
                       👁 Live Reader Preview
@@ -550,7 +547,7 @@ export function SubstackPublishingStudio() {
                         <span className="text-xs font-extrabold uppercase tracking-wider">
                           Cover Artwork / Photograph
                         </span>
-                        <label className="sanctuary-interactive cursor-pointer rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3.5 py-1.5 text-xs font-extrabold text-[#18181B]">
+                        <label className="sanctuary-interactive cursor-pointer rounded-xl bg-gradient-to-r from-gold to-saffron px-3.5 py-1.5 text-xs font-extrabold text-on-gold">
                           {uploadingCover
                             ? "Uploading to Storage…"
                             : "⬆ Upload Cover Image"}
@@ -626,7 +623,7 @@ export function SubstackPublishingStudio() {
                           backgroundColor: "var(--theme-card-darker)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="w-full rounded-xl border px-4 py-3 text-sm sm:text-base leading-relaxed focus:outline-none focus:border-[#C59B27]"
+                        className="w-full rounded-xl border px-4 py-3 text-sm sm:text-base leading-relaxed focus:outline-none focus:border-gold"
                       />
                     </div>
 
@@ -637,7 +634,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("\n## Section Heading\n")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           H2 Heading
                         </button>
@@ -645,7 +642,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("\n### Subheading\n")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           H3
                         </button>
@@ -657,7 +654,7 @@ export function SubstackPublishingStudio() {
                             )
                           }
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           ✦ Gurbani Pankti Quote
                         </button>
@@ -665,7 +662,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("**bold emphasis**")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           Bold
                         </button>
@@ -673,7 +670,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("\n- Key point\n")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           • List
                         </button>
@@ -681,7 +678,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("\n\n| Source | Date | Folio / Reference |\n| --- | --- | --- |\n| Text | Year | Ang / p. |\n")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           Table
                         </button>
@@ -689,7 +686,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("[^1]\n\n[^1]: Primary source citation & archival note.")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           Footnote
                         </button>
@@ -697,7 +694,7 @@ export function SubstackPublishingStudio() {
                           type="button"
                           onClick={() => insertSnippet("\n[Archival Document / PDF Reference](https://...)\n")}
                           style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                         >
                           PDF Link
                         </button>
@@ -708,7 +705,7 @@ export function SubstackPublishingStudio() {
                             lang="pa"
                             onClick={() => insertSnippet(glyph)}
                             style={{ borderColor: "var(--border-subtle)" }}
-                            className="font-gurmukhi rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-[#C59B27]"
+                            className="font-gurmukhi rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
                           >
                             {glyph}
                           </button>
@@ -727,7 +724,7 @@ export function SubstackPublishingStudio() {
                           backgroundColor: "var(--theme-card-darker)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="w-full rounded-2xl border px-4 py-4 text-base leading-relaxed font-sans focus:outline-none focus:border-[#C59B27]"
+                        className="w-full rounded-2xl border px-4 py-4 text-base leading-relaxed font-sans focus:outline-none focus:border-gold"
                       />
                     </div>
                   </div>
@@ -779,7 +776,7 @@ export function SubstackPublishingStudio() {
                     disabled={savingStatus !== null}
                     onClick={() => void handleSave("draft")}
                     style={{ borderColor: "var(--border-subtle)" }}
-                    className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-bold hover:border-[#C59B27] disabled:opacity-50"
+                    className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-bold hover:border-gold disabled:opacity-50"
                   >
                     {savingStatus === "draft" ? "Saving…" : "Save as Draft"}
                   </button>
@@ -789,7 +786,7 @@ export function SubstackPublishingStudio() {
                     onClick={() => void handleSave("pending_review")}
                     style={{
                       backgroundColor: "var(--theme-card-darker)",
-                      borderColor: "#C59B27",
+                      borderColor: "var(--brand-gold)",
                     }}
                     className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-bold disabled:opacity-50"
                   >
@@ -801,7 +798,7 @@ export function SubstackPublishingStudio() {
                     type="button"
                     disabled={savingStatus !== null}
                     onClick={() => void handleSave("published")}
-                    className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-6 py-2.5 text-sm font-extrabold text-[#18181B] shadow-md hover:brightness-105 disabled:opacity-50"
+                    className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-2.5 text-sm font-extrabold text-on-gold shadow-md hover:brightness-105 disabled:opacity-50"
                   >
                     {savingStatus === "published"
                       ? "Publishing…"
@@ -1005,7 +1002,7 @@ export function SubstackPublishingStudio() {
                               ? "#C59B27"
                               : "var(--border-subtle)",
                         }}
-                        className="w-full rounded-xl border p-3 text-left space-y-1 hover:border-[#C59B27] transition"
+                        className="w-full rounded-xl border p-3 text-left space-y-1 hover:border-gold transition"
                       >
                         <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase">
                           <span

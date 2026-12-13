@@ -265,7 +265,7 @@ export function SangatQnaHub() {
                 className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold"
               >
                 <Bookmark
-                  className={`w-3.5 h-3.5 ${bookmarked ? "fill-current text-[#C59B27]" : ""}`}
+                  className={`w-3.5 h-3.5 ${bookmarked ? "fill-current text-gold" : ""}`}
                 />
                 {bookmarked ? "Saved" : "Bookmark"}
               </button>
@@ -302,7 +302,7 @@ export function SangatQnaHub() {
           className="rounded-2xl border p-6 space-y-4"
         >
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border px-2.5 py-0.5 font-bold text-[#C59B27] border-amber-400/40 bg-amber-400/10">
+            <span className="rounded-full border px-2.5 py-0.5 font-bold text-gold border-amber-400/40 bg-amber-400/10">
               {selectedQuestion.category}
             </span>
             <span style={{ color: "var(--theme-text-muted)" }}>
@@ -572,7 +572,7 @@ export function SangatQnaHub() {
                       setShowAnsBaniPicker((v) => !v);
                       setShowAnsLibPicker(false);
                     }}
-                    className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-[#C59B27]"
+                    className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-gold"
                   >
                     + Insert Gurbani (BaniDB)
                   </button>
@@ -639,7 +639,7 @@ export function SangatQnaHub() {
             </form>
           ) : (
             <p className="text-xs">
-              <Link href="/auth?next=/qna" className="font-bold text-[#C59B27] underline">
+              <Link href="/auth?next=/qna" className="font-bold text-gold underline">
                 Sign in
               </Link>{" "}
               to answer questions or bookmark discussions.
@@ -713,7 +713,7 @@ export function SangatQnaHub() {
           {!user ? (
             <p className="text-xs">
               Please{" "}
-              <Link href="/auth?next=/qna" className="font-bold text-[#C59B27] underline">
+              <Link href="/auth?next=/qna" className="font-bold text-gold underline">
                 sign in
               </Link>{" "}
               to post a question to the Sangat.
@@ -757,7 +757,7 @@ export function SangatQnaHub() {
                 <button
                   type="button"
                   onClick={() => setShowAskBaniPicker((v) => !v)}
-                  className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-[#C59B27]"
+                  className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-gold"
                 >
                   + Cite Gurbani (BaniDB)
                 </button>
@@ -943,7 +943,7 @@ export function SangatQnaHub() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                  <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-bold text-gold">
                     {q.category}
                   </span>
                   {q.has_scholar_answer && (

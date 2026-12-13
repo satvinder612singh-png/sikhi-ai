@@ -286,7 +286,7 @@ export function ArticleMarkdownRenderer({ content }: { content: string }) {
             backgroundColor: "var(--theme-card-darker)",
             borderColor: "var(--border-subtle)",
           }}
-          className="my-5 rounded-2xl border border-l-4 border-l-[#C59B27] px-5 py-4 space-y-2"
+          className="my-5 rounded-2xl border border-l-4 border-l-gold px-5 py-4 space-y-2"
         >
           {quoteLines.map((qLine, idx) => {
             const lineIsGurmukhi = GURMUKHI_RE.test(qLine);

@@ -1,21 +1,21 @@
 "use client";
 
-import {
-  deleteDoc,
-  doc,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-} from "firebase/firestore";
-import {
-  deleteObject,
-  getDownloadURL,
-  ref,
-  uploadBytes,
-} from "firebase/storage";
-import { getFirebaseAuth, getFirebaseDb, getFirebaseStorage } from "@/lib/firebase/client";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+
+// Firestore and Storage load only when a flyer is saved or changed, so pages
+// that merely show flyers (News, search) do not download them up front.
+const loadFirebase = async () => {
+  const [fs, st, dbm, stm] = await Promise.all([
+    import("firebase/firestore"),
+    import("firebase/storage"),
+    import("@/lib/firebase/client-db"),
+    import("@/lib/firebase/client-storage"),
+  ]);
+  return { ...fs, ...st, getFirebaseDb: dbm.getFirebaseDb, getFirebaseStorage: stm.getFirebaseStorage };
+};
 import { compressUploadImage } from "@/lib/client-image-compress";
+import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/admin-identity";
+export { isOfficialAdminEmail, normalizeFlyerTimestamp };
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
 
 export const FLYER_COUNTRIES = [
@@ -79,21 +79,6 @@ export interface SamagamFlyerRecord {
   isCuratedSample?: boolean;
 }
 
-export function isOfficialAdminEmail(email?: string | null): boolean {
-  const lower = (email || "").trim().toLowerCase();
-  if (!lower) return false;
-  const rawConfigured = (
-    process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL || ""
-  ).trim();
-  const list = rawConfigured
-    ? rawConfigured
-        .split(",")
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean)
-    : ["satvinder612singh@gmail.com", "student1313@learnsikhi.com"];
-  return list.includes(lower);
-}
-
 export function formatEventDateLabel(dateStr: string): string {
   const trimmed = (dateStr || "").trim();
   if (!trimmed) return "Upcoming";
@@ -107,26 +92,12 @@ export function formatEventDateLabel(dateStr: string): string {
   });
 }
 
-export function normalizeFlyerTimestamp(value: unknown): string {
-  if (!value) return new Date().toISOString();
-  if (typeof value === "string") return value;
-  if (value instanceof Timestamp) return value.toDate().toISOString();
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "toDate" in value &&
-    typeof (value as { toDate: () => Date }).toDate === "function"
-  ) {
-    return (value as { toDate: () => Date }).toDate().toISOString();
-  }
-  return new Date().toISOString();
-}
-
 export async function uploadSamagamFlyerImage(
   flyerId: string,
   _uid: string,
   file: File
 ): Promise<{ imageUrl: string; storagePath: string }> {
+
   if (!ALLOWED_FLYER_TYPES.has(file.type)) {
     throw new Error("Flyer image must be a JPG, PNG, or WebP file.");
   }
@@ -192,6 +163,7 @@ export async function createSamagamFlyerDoc(params: {
   tags: string[];
   notes: string;
 }): Promise<string> {
+  const { doc, serverTimestamp, setDoc, getFirebaseDb } = await loadFirebase();
   const db = getFirebaseDb();
   if (!db) {
     throw new Error("Firestore is not configured.");
@@ -235,6 +207,7 @@ export async function createSamagamFlyerDoc(params: {
 export async function deleteSamagamFlyerDoc(
   flyer: SamagamFlyerRecord
 ): Promise<void> {
+  const { deleteDoc, doc, deleteObject, ref, getFirebaseDb, getFirebaseStorage } = await loadFirebase();
   if (flyer.isCuratedSample) return;
   const db = getFirebaseDb();
   if (!db) throw new Error("Firestore is not configured.");
@@ -257,6 +230,7 @@ export async function toggleFlyerVerifiedDoc(
   flyerId: string,
   verified: boolean
 ): Promise<void> {
+  const { doc, updateDoc, getFirebaseDb } = await loadFirebase();
   const db = getFirebaseDb();
   if (!db) throw new Error("Firestore is not configured.");
   await updateDoc(doc(db, "samagam_flyers", flyerId), {
@@ -267,6 +241,7 @@ export async function toggleFlyerVerifiedDoc(
 export async function uploadSamagamReplacementImage(
   file: File
 ): Promise<string> {
+
   if (!ALLOWED_FLYER_TYPES.has(file.type)) {
     throw new Error("Flyer image must be a JPG, PNG, or WebP file.");
   }
@@ -317,6 +292,7 @@ export async function updateSamagamFlyerDoc(
     is_verified_organizer?: boolean;
   }
 ): Promise<void> {
+  const { doc, serverTimestamp, updateDoc, getFirebaseDb } = await loadFirebase();
   const db = getFirebaseDb();
   if (!db) throw new Error("Firestore is not configured.");
 
@@ -743,7 +719,7 @@ export const SIKH_TIMELINE_HIGHLIGHTS: SikhiTimelineHighlight[] = [
     year: "1699",
     era: "Sovereign Panth",
     title: "Vaisakhi Revelation of the Khalsa & Panj Pyare",
-    gurmukhi: "ਵਾਹੁ ਵਾਹੁ ਗੋਬਿੰਦ ਸਿੰਘ ਆਪੇ ਗੁਰ ਚੇਲਾ ॥",
+    gurmukhi: "ਵਾਹ ਵਾਹ ਗੋਬਿੰਦ ਸਿੰਘ ਆਪੇ ਗੁਰ ਚੇਲਾ ॥",
     location: "Takht Sri Kesgarh Sahib, Anandpur",
     summary:
       "Guru Gobind Singh Ji initiated the Panj Pyare with Khande Di Pahul, dissolving caste hierarchies and gifting the 5 Ks of disciplined courage.",
@@ -754,7 +730,7 @@ export const SIKH_TIMELINE_HIGHLIGHTS: SikhiTimelineHighlight[] = [
     year: "1708",
     era: "Shabad Guru",
     title: "Eternal Gurgaddi Bestowed Upon Sri Guru Granth Sahib Ji",
-    gurmukhi: "ਸਭ ਸਿਖਨ ਕਉ ਹੁਕਮ ਹੈ ਗੁਰੂ ਮਾਨਿਓ ਗ੍ਰੰਥ ॥",
+    gurmukhi: "",
     location: "Takht Sri Hazur Sahib, Nanded",
     summary:
       "Guru Gobind Singh Ji vested perpetual spiritual Guruship in Sri Guru Granth Sahib Ji and temporal stewardship in the Khalsa Panth.",

@@ -27,7 +27,7 @@ const config: Config = {
           muted: "#4A554E",
         },
         saffron: {
-          DEFAULT: "#D97706",
+          DEFAULT: "rgb(var(--saffron-rgb) / <alpha-value>)",
           light: "#F59E0B",
           dark: "#B45309",
         },
@@ -37,12 +37,13 @@ const config: Config = {
           800: "#213327",
           700: "#2B4032",
         },
-        gold: {
-          DEFAULT: "#C59B27",
-          burnished: "#C59B27",
-          light: "#E5C158",
+        "on-gold": "var(--on-gold)",
+      gold: {
+          DEFAULT: "rgb(var(--gold-rgb) / <alpha-value>)",
+          burnished: "rgb(var(--gold-rgb) / <alpha-value>)",
+          light: "rgb(var(--gold-light-rgb) / <alpha-value>)",
           pale: "#FAF6EE",
-          dark: "#9A7418",
+          dark: "rgb(var(--gold-dark-rgb) / <alpha-value>)",
         },
       },
       fontFamily: {

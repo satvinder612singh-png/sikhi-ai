@@ -51,7 +51,7 @@ export const HERITAGE_EXHIBITION_ITEMS: HeritageExhibitRecord[] = [
         "Illuminated Gurmukhi codex folio displaying gold-work floral borders (naqqashi) and formal scribe calligraphy preserved in the Sri Darbar Sahib tradition.",
       gurmukhi_text: "ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ਨਿਰਭਉ ਨਿਰਵੈਰੁ",
       translation:
-        "Opening invocation of Sri Guru Granth Sahib Ji preserved uniformly across illuminated historical birs.",
+        "",
       transcription_note:
         "Opening text shown as a reference alongside a photographed illuminated manuscript folio.",
       image_url:
@@ -241,9 +241,9 @@ export const HERITAGE_EXHIBITION_ITEMS: HeritageExhibitRecord[] = [
       folder: "Literature & Artefacts",
       summary:
         "Paired exhibition highlighting Guru Gobind Singh Ji's courtly chronicles (Sri Gur Sobha by Kavi Sainapati, Chandi Di Vaar, Zafarnama) and historical Sikh miniature illustration.",
-      gurmukhi_text: "ਤਹੀ ਪ੍ਰਕਾਸ਼ ਹਮਾਰਾ ਭਯੋ ॥ ਪਟਨਾ ਸ਼ਹਰ ਵਿਖੈ ਭਵ ਲਯੋ ॥",
+      gurmukhi_text: "ਤਹੀ ਪ੍ਰਕਾਸ ਹਮਾਰਾ ਭਯੋ ॥ ਪਟਨਾ ਸਹਰ ਬਿਖੈ ਭਵ ਲਯੋ ॥",
       translation:
-        "Verse preserved in classical Sikh historical literature recounting Guru Gobind Singh Ji's birth in Patna Sahib.",
+        "",
       transcription_note:
         "Essential primary literature for Khalsa Rehat and late Guru-period chronology; compare alongside Bhai Kahn Singh Nabha's Mahan Kosh (1930).",
       image_url:

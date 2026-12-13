@@ -384,11 +384,11 @@ export function BujhartoSakhiGame({
   return (
     <div className="space-y-8">
       {/* Arcade Header & Mode Switcher */}
-      <div className="p-6 md:p-8 rounded-2xl bg-[#121C15] border border-[#C59B27]/45 text-[#FAF6EE] shadow-xl">
+      <div className="p-6 md:p-8 rounded-2xl bg-[#121C15] border border-gold/45 text-[#FAF6EE] shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 mb-2">
-              <span className="text-[11px] uppercase tracking-[0.22em] text-[#E5C158] font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] border border-[#C59B27]/40">
+              <span className="text-[11px] uppercase tracking-[0.22em] text-gold-light font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] border border-gold/40">
                 CHILDREN &amp; FAMILY SIKHI ARCADE • +5 COINS PER STREAK &amp; BADGE UNLOCKS
               </span>
             </div>
@@ -408,8 +408,8 @@ export function BujhartoSakhiGame({
               onClick={() => setArcadeTab("bujharto")}
               className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
                 arcadeTab === "bujharto"
-                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917]"
-                  : "bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27]/40 hover:border-[#C59B27]"
+                  ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
+                  : "bg-[#1B2A20] text-[#FAF6EE] border border-gold/40 hover:border-gold"
               }`}
             >
               ੧ · &ldquo;Who Am I?&rdquo; Riddles (Bujhartan)
@@ -419,8 +419,8 @@ export function BujhartoSakhiGame({
               onClick={() => setArcadeTab("painti")}
               className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
                 arcadeTab === "painti"
-                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917]"
-                  : "bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27]/40 hover:border-[#C59B27]"
+                  ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
+                  : "bg-[#1B2A20] text-[#FAF6EE] border border-gold/40 hover:border-gold"
               }`}
             >
               ੨ · Gurmukhi Painti Akhar Match
@@ -520,9 +520,9 @@ export function BujhartoSakhiGame({
 
           {/* Sakhi Reveal & Next Button */}
           {selectedRiddleAnswer !== null && (
-            <div className="p-5 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-[#C59B27] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="p-5 rounded-2xl bg-[#1B2A20] text-[#FAF6EE] border border-gold flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <p lang="pa" className="font-gurmukhi text-xl text-[#E5C158] font-bold">
+                <p lang="pa" className="font-gurmukhi text-xl text-gold-light font-bold">
                   {currentRiddle.gurmukhiAnswer} ({currentRiddle.answer})
                 </p>
                 <p className="text-xs sm:text-sm text-[#F3ECE0]/90 leading-relaxed">
@@ -532,7 +532,7 @@ export function BujhartoSakhiGame({
               <button
                 type="button"
                 onClick={nextRiddle}
-                className="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917] font-bold text-xs uppercase tracking-wider hover:brightness-105 transition"
+                className="shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-bold text-xs uppercase tracking-wider hover:brightness-105 transition"
               >
                 Next Riddle →
               </button>
@@ -597,7 +597,7 @@ export function BujhartoSakhiGame({
                       <>
                         <span
                           lang="pa"
-                          className="font-gurmukhi text-2xl sm:text-3xl font-bold text-[#E5C158]"
+                          className="font-gurmukhi text-2xl sm:text-3xl font-bold text-gold-light"
                         >
                           {card.primaryText}
                         </span>
@@ -622,10 +622,10 @@ export function BujhartoSakhiGame({
           </div>
 
           {/* Interactive 35 Painti Akhar Chart */}
-          <div className="p-6 md:p-8 rounded-2xl bg-[#1B2A20] border border-[#C59B27]/45 text-[#FAF6EE] space-y-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#C59B27]/25 pb-4">
+          <div className="p-6 md:p-8 rounded-2xl bg-[#1B2A20] border border-gold/45 text-[#FAF6EE] space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gold/25 pb-4">
               <div>
-                <span className="text-xs uppercase tracking-[0.2em] text-[#E5C158] font-semibold">
+                <span className="text-xs uppercase tracking-[0.2em] text-gold-light font-semibold">
                   Complete 35 Gurmukhi Painti Akhar Reference
                 </span>
                 <h4 className="text-xl font-serif font-bold text-[#FAF6EE] mt-0.5">
@@ -633,18 +633,18 @@ export function BujhartoSakhiGame({
                 </h4>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#121C15] border border-[#C59B27]/45 min-w-[260px]">
+              <div className="p-3.5 rounded-xl bg-[#121C15] border border-gold/45 min-w-[260px]">
                 <div className="flex items-center gap-3">
                   <span
                     lang="pa"
-                    className="font-gurmukhi text-3xl font-bold text-[#E5C158] px-3 py-1 rounded bg-[#1B2A20] border border-[#C59B27]/40"
+                    className="font-gurmukhi text-3xl font-bold text-gold-light px-3 py-1 rounded bg-[#1B2A20] border border-gold/40"
                   >
                     {selectedPaintiLetter.akhar}
                   </span>
                   <div>
                     <p className="text-sm font-bold text-[#FAF6EE]">
                       {selectedPaintiLetter.name}{" "}
-                      <span className="text-xs text-[#E5C158] font-normal">
+                      <span className="text-xs text-gold-light font-normal">
                         ({selectedPaintiLetter.sound})
                       </span>
                     </p>
@@ -666,8 +666,8 @@ export function BujhartoSakhiGame({
                     onClick={() => setSelectedPaintiLetter(item)}
                     className={`p-3 rounded-xl border text-center transition ${
                       active
-                        ? "bg-gradient-to-b from-[#E5C158] to-[#C59B27] text-[#171917] border-[#FAF6EE] font-bold shadow-md"
-                        : "bg-[#121C15] text-[#FAF6EE] border-[#C59B27]/30 hover:border-[#E5C158]"
+                        ? "bg-gradient-to-b from-gold-light to-gold text-on-gold border-[#FAF6EE] font-bold shadow-md"
+                        : "bg-[#121C15] text-[#FAF6EE] border-gold/30 hover:border-gold-light"
                     }`}
                   >
                     <span lang="pa" className="font-gurmukhi text-xl sm:text-2xl block">

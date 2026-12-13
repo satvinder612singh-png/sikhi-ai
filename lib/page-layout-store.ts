@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { doc, getDoc, onSnapshot, setDoc } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+/** The database library is downloaded only when one of these functions actually runs (never at page load). */
+const loadFirestore = () =>
+  Promise.all([import("firebase/firestore"), import("@/lib/firebase/client-db")]).then(([fs, c]) => ({ ...fs, db: c.getFirebaseDb() }));
 import { useAuth } from "@/components/auth-provider";
 
 export type CardColumnSpan = 1 | 2 | "full";
@@ -422,7 +423,13 @@ function ensureLayoutSubscription(pageSlug: string) {
   const entry = getOrCreateLayoutEntry(pageSlug);
   if (entry.unsub) return;
 
-  const db = getFirebaseDb();
+  // Reserve the slot at once; the database library loads in the background.
+  let stopped = false;
+  entry.unsub = () => {
+    stopped = true;
+  };
+  void loadFirestore().then(({ db, doc, onSnapshot }) => {
+  if (stopped) return;
   if (!db) {
     if (entry.snapshot.loading) {
       entry.snapshot = { ...entry.snapshot, loading: false };
@@ -467,6 +474,7 @@ function ensureLayoutSubscription(pageSlug: string) {
       }
     }
   );
+  });
 }
 
 export function usePageLayout(pageSlug: string) {
@@ -612,7 +620,7 @@ export function usePageLayout(pageSlug: string) {
         user?.email || undefined
       );
 
-      const db = getFirebaseDb();
+      const { db, doc, getDoc, setDoc } = await loadFirestore();
       if (!db) {
         entry.snapshot = {
           ...entry.snapshot,

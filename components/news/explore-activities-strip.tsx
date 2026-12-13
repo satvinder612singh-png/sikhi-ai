@@ -74,7 +74,7 @@ export function ExploreActivitiesStrip() {
       >
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
               <CalendarClock className="h-3.5 w-3.5" />
               Gurpurab Countdowns
             </span>
@@ -85,7 +85,7 @@ export function ExploreActivitiesStrip() {
               }}
               className="rounded-full border px-3 py-1 text-[11px] font-semibold"
             >
-              <span lang="pa" className="font-gurmukhi text-[#C59B27]">
+              <span lang="pa" className="font-gurmukhi text-gold">
                 {nsToday.month.gurmukhi}
               </span>{" "}
               {nsToday.day}, NS {nsToday.nsYear}
@@ -114,7 +114,7 @@ export function ExploreActivitiesStrip() {
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--card-border)",
                 }}
-                className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 transition-colors hover:border-[#C59B27]"
+                className="rounded-2xl border p-3.5 flex items-start justify-between gap-3 transition-colors hover:border-gold"
               >
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs sm:text-sm font-bold leading-snug">
@@ -131,7 +131,7 @@ export function ExploreActivitiesStrip() {
                   className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
                     ev.daysLeft === 0
                       ? "bg-emerald-500 text-white"
-                      : "bg-[#C59B27]/15 border border-[#C59B27]/40 text-[#C59B27]"
+                      : "bg-gold/10 border border-gold/40 text-gold"
                   }`}
                 >
                   {ev.daysLeft === 0
@@ -165,7 +165,7 @@ export function ExploreActivitiesStrip() {
       >
         <div className="space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
               <History className="h-3.5 w-3.5" />
               Interactive Timeline Explorer
             </span>
@@ -202,14 +202,14 @@ export function ExploreActivitiesStrip() {
                         }
                   }
                   className={`relative shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
-                    active ? "border-transparent text-[#18181B]" : "hover:border-[#C59B27]"
+                    active ? "border-transparent text-[#18181B]" : "hover:border-gold"
                   }`}
                 >
                   {active && (
                     <motion.span
                       layoutId="explore-timeline-year"
                       transition={FUTURISTIC_SPRING}
-                      className="absolute inset-0 rounded-full bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-gold to-saffron shadow-sm"
                     />
                   )}
                   <span className="relative z-10 font-mono">{item.year}</span>
@@ -234,7 +234,7 @@ export function ExploreActivitiesStrip() {
               className="rounded-2xl border p-4 sm:p-6 space-y-4 min-w-0 max-w-full"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/12 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-gold">
                   <Sparkles className="h-3 w-3" />
                   {activeMilestone.year} CE • {activeMilestone.era}
                 </span>
@@ -242,17 +242,19 @@ export function ExploreActivitiesStrip() {
                   style={{ color: "var(--theme-text-muted)" }}
                   className="inline-flex items-center gap-1 text-xs font-medium"
                 >
-                  <MapPin className="h-3.5 w-3.5 text-[#C59B27]" />
+                  <MapPin className="h-3.5 w-3.5 text-gold" />
                   {activeMilestone.location}
                 </span>
               </div>
 
-              <p
-                lang="pa"
-                className="font-gurmukhi text-xl sm:text-2xl font-bold text-[#C59B27]"
-              >
-                {activeMilestone.gurmukhi}
-              </p>
+              {activeMilestone.gurmukhi && (
+                <p
+                  lang="pa"
+                  className="font-gurmukhi text-xl sm:text-2xl font-bold text-gold"
+                >
+                  {activeMilestone.gurmukhi}
+                </p>
+              )}
 
               <h4 className="font-serif text-2xl sm:text-3xl font-bold leading-snug">
                 {activeMilestone.title}

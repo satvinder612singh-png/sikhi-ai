@@ -6,16 +6,6 @@ import {
   type FirebaseOptions,
 } from "firebase/app";
 import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
-import {
-  connectFirestoreEmulator,
-  getFirestore,
-  type Firestore,
-} from "firebase/firestore";
-import {
-  connectStorageEmulator,
-  getStorage,
-  type FirebaseStorage,
-} from "firebase/storage";
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY?.trim() || undefined,
@@ -40,8 +30,6 @@ export const isFirebaseConfigured = Boolean(
 
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
-let cachedDb: Firestore | null = null;
-let cachedStorage: FirebaseStorage | null = null;
 
 /**
  * Returns the singleton client FirebaseApp, or null when NEXT_PUBLIC_FIREBASE_*
@@ -57,10 +45,8 @@ export function getFirebaseApp(): FirebaseApp | null {
 }
 
 let authEmulatorConnected = false;
-let firestoreEmulatorConnected = false;
-let storageEmulatorConnected = false;
 
-function shouldUseLocalEmulators(): boolean {
+export function shouldUseLocalEmulators(): boolean {
   if (typeof window === "undefined") return false;
   if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS !== "1") return false;
   return (
@@ -88,41 +74,8 @@ export function getFirebaseAuth(): Auth | null {
   return cachedAuth;
 }
 
-export function getFirebaseDb(): Firestore | null {
-  const appInstance = getFirebaseApp();
-  if (!appInstance) return null;
-  if (!cachedDb) {
-    cachedDb = getFirestore(appInstance);
-  }
-  if (shouldUseLocalEmulators() && !firestoreEmulatorConnected) {
-    try {
-      connectFirestoreEmulator(cachedDb, "127.0.0.1", 8080);
-      firestoreEmulatorConnected = true;
-    } catch {
-      // already connected
-    }
-  }
-  return cachedDb;
-}
-
-export function getFirebaseStorage(): FirebaseStorage | null {
-  const appInstance = getFirebaseApp();
-  if (!appInstance) return null;
-  if (!cachedStorage) {
-    cachedStorage = getStorage(appInstance);
-  }
-  if (shouldUseLocalEmulators() && !storageEmulatorConnected) {
-    try {
-      connectStorageEmulator(cachedStorage, "127.0.0.1", 9199);
-      storageEmulatorConnected = true;
-    } catch {
-      // already connected
-    }
-  }
-  return cachedStorage;
-}
-
 export const firebaseApp: FirebaseApp | null = getFirebaseApp();
 export const firebaseAuth: Auth | null = getFirebaseAuth();
-export const firebaseDb: Firestore | null = getFirebaseDb();
-export const firebaseStorage: FirebaseStorage | null = getFirebaseStorage();
+
+// The database and file-storage clients live in their own modules (client-db.ts, client-storage.ts), so pages that
+// only need sign-in do not download them. Import getFirebaseDb / getFirebaseStorage from there.

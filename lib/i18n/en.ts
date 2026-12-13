@@ -14,7 +14,7 @@ export const EN_DICTIONARY = {
   "nav.learn_sub": "Foundations & Learning Pathways",
   "nav.granths": "Scriptures & Kirtan",
   "nav.granths_sub": "Sri Guru Granth Sahib Ji & Raag Kirtan",
-  "nav.nitnem": "Nitnem Sanctuary",
+  "nav.nitnem": "Nitnem",
   "nav.dictionary": "Gurbani Dictionary",
   "nav.circles": "Study Circles",
   "nav.matriarchs": "Sikh Women",
@@ -84,7 +84,7 @@ export const EN_DICTIONARY = {
   "home.welcome_eyebrow": "Welcome to Learn Sikhi · Open Access Learning",
   "home.welcome_heading": "Begin your Sikhi study at your own pace",
   "home.cta_learning_path": "New to Sikhi? Start Learning Path",
-  "home.cta_nitnem": "Nitnem Sanctuary",
+  "home.cta_nitnem": "Nitnem",
   "home.cta_gurmukhi": "Gurmukhi Academy",
   "home.cta_dictionary": "Gurbani Dictionary",
   "home.cta_circles": "Study Circles",
@@ -101,15 +101,15 @@ export const EN_DICTIONARY = {
   "home.interests_heading": "Recommended For Your Selected Interests",
 
   // Nitnem Sanctuary
-  "nitnem.title": "Personal Nitnem Sanctuary",
+  "nitnem.title": "Nitnem",
   "nitnem.subtitle":
-    "Independent daily Gurbani sanctuary organized by Morning, Evening, Night, Extended, and Personal study, documenting manuscript variations without institutional compulsion.",
+    "The daily Banis for morning, evening and night, with notes on where manuscripts differ. Read at your own pace.",
   "nitnem.morning": "Morning Nitnem",
   "nitnem.evening": "Evening Nitnem",
   "nitnem.night": "Night Nitnem",
   "nitnem.extended": "Extended Daily Baanis",
   "nitnem.custom": "Personal Nitnem",
-  "nitnem.tradition_label": "Study & Textual Context Mode",
+  "nitnem.tradition_label": "Reading view",
   "nitnem.pad_chhed": "Pad Chhed",
   "nitnem.larivaar": "Larivaar",
   "nitnem.fullscreen": "Focus Fullscreen",
@@ -119,7 +119,7 @@ export const EN_DICTIONARY = {
   "nitnem.english": "English Translation",
   "nitnem.punjabi_viakhia": "Punjabi Viakhia",
   "nitnem.word_hint": "Tap any Gurmukhi word in Pad Chhed to explore referenced meanings.",
-  "nitnem.reminder_title": "Optional Quiet Local Reminder",
+  "nitnem.reminder_title": "Daily reminder",
 
   // Gurbani Dictionary
   "dictionary.title": "Referenced Gurbani Dictionary & Vocabulary",

@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { claimHandle } from "@/lib/claim-handle";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { PROFILE_ACCENT_PRESETS } from "@/lib/sangat-social";
 import {
   clearProfileAvatar,
@@ -203,11 +205,23 @@ export function ProfileStudioModal({
       interests,
     };
 
+    const auth = getFirebaseAuth();
+    const db = getFirebaseDb();
+
+    // Signed-in members: the handle must be claimed on the server FIRST. If the
+    // claim is refused or cannot be confirmed, nothing is saved (not even
+    // locally), so a rejected handle can never be displayed or persisted.
+    if (auth?.currentUser && db) {
+      const claim = await claimHandle(updated.handle);
+      if (!claim.ok) {
+        setSaveBanner(claim.message);
+        return;
+      }
+    }
+
     onSaveProfile(updated);
 
     // Sync to Cloud Firestore profiles/{uid} if signed in
-    const auth = getFirebaseAuth();
-    const db = getFirebaseDb();
     if (auth?.currentUser && db) {
       try {
         const uid = auth.currentUser.uid;
@@ -215,7 +229,6 @@ export function ProfileStudioModal({
           doc(db, "profiles", uid),
           {
             id: uid,
-            username: updated.handle,
             display_name: updated.displayName,
             bio: updated.bio,
             ...(updated.customAvatarDataUrl === null ||
@@ -266,7 +279,7 @@ export function ProfileStudioModal({
           {/* Modal Header (Sticky on Mobile) */}
           <div
             style={{ backgroundColor: "var(--bg-surface)" }}
-            className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-4 sm:static sm:mx-0 sm:px-0 sm:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#C59B27]/25 backdrop-blur-md"
+            className="sticky top-0 z-20 -mx-4 px-4 pt-1 pb-4 sm:static sm:mx-0 sm:px-0 sm:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gold/25 backdrop-blur-md"
           >
           <div className="flex items-center gap-4">
             <SikhHeritageAvatar
@@ -275,12 +288,12 @@ export function ProfileStudioModal({
               size="lg"
             />
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
                 SIKHINTEREST &amp; VICHAAR • PROFILE STUDIO
               </span>
               <h2 className="text-xl sm:text-2xl font-serif font-bold mt-0.5">
                 {displayName || "Sangat Researcher"}{" "}
-                <span className="text-xs font-sans font-normal text-[#C59B27]">
+                <span className="text-xs font-sans font-normal text-gold">
                   @{handle.replace(/^@/, "")}
                 </span>
               </h2>
@@ -300,8 +313,8 @@ export function ProfileStudioModal({
               onClick={() => setActiveTab("studio")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                 activeTab === "studio"
-                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                  : "border border-[#C59B27]/40"
+                  ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
+                  : "border border-gold/40"
               }`}
             >
               ੧ · Avatar &amp; Identity Studio
@@ -311,8 +324,8 @@ export function ProfileStudioModal({
               onClick={() => setActiveTab("dashboard")}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                 activeTab === "dashboard"
-                  ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
-                  : "border border-[#C59B27]/40"
+                  ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
+                  : "border border-gold/40"
               }`}
             >
               ੨ · My Blogs, Pins &amp; Saved ({publishedItems.length})
@@ -320,7 +333,7 @@ export function ProfileStudioModal({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl border border-[#C59B27]/45 text-xs font-bold hover:border-[#C59B27]"
+              className="min-h-[44px] sm:min-h-0 px-3.5 py-2 rounded-xl border border-gold/45 text-xs font-bold hover:border-gold"
             >
               ✕ Close
             </button>
@@ -328,7 +341,7 @@ export function ProfileStudioModal({
         </div>
 
         {saveBanner && (
-          <div className="p-3.5 rounded-2xl border border-[#C59B27] bg-[#C59B27]/15 text-xs font-bold text-[#C59B27]">
+          <div className="p-3.5 rounded-2xl border border-gold bg-gold/15 text-xs font-bold text-gold">
             ✓ {saveBanner}
           </div>
         )}
@@ -369,7 +382,7 @@ export function ProfileStudioModal({
                     type="button"
                     disabled={avatarUploading}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold disabled:opacity-60"
+                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold disabled:opacity-60"
                   >
                     {avatarUploading
                       ? "Uploading Photo…"
@@ -386,7 +399,7 @@ export function ProfileStudioModal({
                       type="button"
                       disabled={avatarUploading}
                       onClick={() => void handleRemoveCustomAvatar()}
-                      className="px-3 py-2 rounded-xl border border-[#C59B27]/40 text-xs font-bold text-[#C59B27]"
+                      className="px-3 py-2 rounded-xl border border-gold/40 text-xs font-bold text-gold"
                     >
                       Use Heritage Emblem Instead
                     </button>
@@ -416,15 +429,15 @@ export function ProfileStudioModal({
                       }}
                       className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 ${
                         selected
-                          ? "border-2 border-[#C59B27] shadow-md"
-                          : "border-[#C59B27]/30 hover:border-[#C59B27]"
+                          ? "border-2 border-gold shadow-md"
+                          : "border-gold/30 hover:border-gold"
                       }`}
                     >
                       <SikhHeritageAvatar preset={av.id} size="md" />
                       <div className="min-w-0">
                         <p
                           lang="pa"
-                          className="font-gurmukhi text-xs font-bold text-[#C59B27] truncate"
+                          className="font-gurmukhi text-xs font-bold text-gold truncate"
                         >
                           {av.gurmukhi}
                         </p>
@@ -442,8 +455,8 @@ export function ProfileStudioModal({
               </div>
 
               {/* Profile Card Accent Banner Picker */}
-              <div className="pt-3 border-t border-[#C59B27]/20 space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+              <div className="pt-3 border-t border-gold/20 space-y-2.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-gold">
                   Profile Card Accent Banner
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -456,8 +469,8 @@ export function ProfileStudioModal({
                         onClick={() => setAccentColor(preset.id)}
                         className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                           active
-                            ? "border-2 border-[#C59B27] shadow-sm"
-                            : "border-[#C59B27]/25 opacity-80 hover:opacity-100"
+                            ? "border-2 border-gold shadow-sm"
+                            : "border-gold/25 opacity-80 hover:opacity-100"
                         }`}
                       >
                         <span
@@ -488,7 +501,7 @@ export function ProfileStudioModal({
                     backgroundColor: "var(--bg-primary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#C59B27]"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-gold"
                 />
               </div>
 
@@ -506,7 +519,7 @@ export function ProfileStudioModal({
                     backgroundColor: "var(--bg-primary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#C59B27]"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-gold"
                 />
               </div>
 
@@ -523,7 +536,7 @@ export function ProfileStudioModal({
                     backgroundColor: "var(--bg-primary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#C59B27]"
+                  className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-gold"
                 >
                   {ROLE_BADGE_OPTIONS.map((role) => (
                     <option key={role} value={role}>
@@ -547,7 +560,7 @@ export function ProfileStudioModal({
                   backgroundColor: "var(--bg-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#C59B27]"
+                className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-gold"
               />
             </div>
 
@@ -566,8 +579,8 @@ export function ProfileStudioModal({
                       onClick={() => toggleInterestTag(tag)}
                       className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
                         active
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] border-[#C59B27]"
-                          : "border-[#C59B27]/35 text-[#C59B27]"
+                          ? "bg-gradient-to-r from-gold to-saffron text-on-gold border-gold"
+                          : "border-gold/35 text-gold"
                       }`}
                     >
                       {active ? `✓ ${tag}` : `+ ${tag}`}
@@ -586,29 +599,29 @@ export function ProfileStudioModal({
                     backgroundColor: "var(--bg-primary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="flex-1 rounded-xl border px-3 py-1.5 text-xs focus:outline-none focus:border-[#C59B27]"
+                  className="flex-1 rounded-xl border px-3 py-1.5 text-xs focus:outline-none focus:border-gold"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomInterest}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#C59B27]/50 text-xs font-bold text-[#C59B27]"
+                  className="px-3.5 py-1.5 rounded-xl border border-gold/50 text-xs font-bold text-gold"
                 >
                   + Add Tag
                 </button>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-2 border-t border-[#C59B27]/25">
+            <div className="flex justify-end gap-3 pt-2 border-t border-gold/25">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl border border-[#C59B27]/40 text-xs font-bold"
+                className="px-4 py-2.5 rounded-xl border border-gold/40 text-xs font-bold"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
               >
                 Save Profile Studio →
               </button>
@@ -634,7 +647,7 @@ export function ProfileStudioModal({
                   }}
                   className="p-4 rounded-2xl border text-center"
                 >
-                  <p className="text-2xl font-serif font-bold text-[#C59B27]">
+                  <p className="text-2xl font-serif font-bold text-gold">
                     {stat.count}
                   </p>
                   <p
@@ -675,7 +688,7 @@ export function ProfileStudioModal({
                       className="p-4 rounded-2xl border flex items-center justify-between gap-4"
                     >
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                           {item.type === "blog"
                             ? "📜 Research Blog"
                             : item.type === "pin"

@@ -96,7 +96,7 @@ const SAMPLE_FOLIO: ResearchCollectionItem = {
     "Reference workspace for testing browser-native manuscript zoom, pan, comparison, coordinate pins, and Gurmukhi transcription provenance notes.",
   gurmukhi_text: "ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ਨਿਰਭਉ ਨਿਰਵੈਰੁ ਅਕਾਲ ਮੂਰਤਿ ਅਜੂਨੀ ਸੈਭੰ ਗੁਰ ਪ੍ਰਸਾਦਿ ॥",
   translation:
-    "One Universal Creator Being, Truth is the Name, Creative Being, Without Fear, Without Enmity, Timeless Form, Unborn, Self-Existent, Realized by Guru's Grace.",
+    "",
   transcription_note:
     "Canonical Sri Guru Granth Sahib Ji, Ang 1 (shown verbatim for orthographic reference).",
   image_url: "/images/harmandir-hero.jpg",
@@ -749,7 +749,6 @@ export function ResearchStudioWorkspace() {
       <Header solid />
 
       <main
-        id="main-content"
         className="flex-1 flex flex-col w-full max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-10 pb-28 space-y-6"
       >
         <CmsSection
@@ -771,7 +770,7 @@ export function ResearchStudioWorkspace() {
                   label="Research Studio Eyebrow"
                   as="p"
                   defaultText="LEARN SIKHI ACADEMIC COMMONS • SCHOLARLY WORKSPACE"
-                  className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C59B27]"
+                  className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold"
                 />
                 <CmsText
                   slotKey="research.hero.title"
@@ -794,7 +793,7 @@ export function ResearchStudioWorkspace() {
                 <button
                   type="button"
                   onClick={() => setSidebarOpen((s) => !s)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:border-[#C59B27]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:border-gold"
                 >
                   {sidebarOpen ? (
                     <PanelLeftClose className="w-4 h-4" />
@@ -808,13 +807,13 @@ export function ResearchStudioWorkspace() {
                   onClick={() =>
                     setReadingScale((r) => (r === "normal" ? "large" : "normal"))
                   }
-                  className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:border-[#C59B27]"
+                  className="rounded-xl border border-[var(--border-subtle)] px-3 py-2 font-semibold hover:border-gold"
                 >
                   {readingScale === "normal" ? "Reading: Standard" : "Reading: Large"}
                 </button>
                 <Link
                   href="/studio"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 font-bold text-[#14120F]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 font-bold text-on-gold"
                 >
                   <FileText className="w-4 h-4" />
                   Write Publication
@@ -897,7 +896,7 @@ export function ResearchStudioWorkspace() {
             </span>
             <Link
               href="/login?next=/research"
-              className="rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3.5 py-1.5 font-bold text-[#14120F]"
+              className="rounded-lg bg-gradient-to-r from-gold to-saffron px-3.5 py-1.5 font-bold text-on-gold"
             >
               Sign In to Researcher Workspace
             </Link>
@@ -938,7 +937,7 @@ export function ResearchStudioWorkspace() {
                         onClick={() => setActiveView(id)}
                         className={`w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-semibold transition ${
                           active
-                            ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F]"
+                            ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
                             : "hover:bg-black/5 dark:hover:bg-white/5"
                         }`}
                       >
@@ -957,7 +956,7 @@ export function ResearchStudioWorkspace() {
                     }}
                     className="rounded-2xl border p-4 space-y-2 text-xs"
                   >
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-gold">
                       Researcher Identity · {role}
                     </p>
                     <p className="font-serif text-base font-bold">
@@ -1006,7 +1005,7 @@ export function ResearchStudioWorkspace() {
                     <button
                       type="button"
                       onClick={() => setShowWidgetConfig((w) => !w)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold hover:border-gold"
                     >
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       Customize Dashboard
@@ -1059,7 +1058,7 @@ export function ResearchStudioWorkspace() {
                           <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px] font-semibold">
                             {stat.label}
                           </p>
-                          <p className="font-serif text-2xl sm:text-3xl font-bold text-[#C59B27]">
+                          <p className="font-serif text-2xl sm:text-3xl font-bold text-gold">
                             {stat.value}
                           </p>
                         </CmsMagneticCard>
@@ -1079,10 +1078,10 @@ export function ResearchStudioWorkspace() {
                       >
                         <div className="flex items-center justify-between">
                           <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-[#C59B27]" />
+                            <BookOpen className="w-4 h-4 text-gold" />
                             Articles &amp; Working Drafts
                           </h3>
-                          <Link href="/studio" className="text-xs font-bold text-[#C59B27] hover:underline">
+                          <Link href="/studio" className="inline-flex min-h-[24px] items-center text-xs font-bold text-gold hover:underline">
                             + New Draft
                           </Link>
                         </div>
@@ -1105,7 +1104,7 @@ export function ResearchStudioWorkspace() {
                                 </div>
                                 <Link
                                   href={`/studio?edit=${encodeURIComponent(art.slug)}`}
-                                  className="shrink-0 font-bold text-[#C59B27] hover:underline"
+                                  className="shrink-0 font-bold text-gold hover:underline"
                                 >
                                   Edit
                                 </Link>
@@ -1126,13 +1125,13 @@ export function ResearchStudioWorkspace() {
                       >
                         <div className="flex items-center justify-between">
                           <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <FolderPlus className="w-4 h-4 text-[#C59B27]" />
+                            <FolderPlus className="w-4 h-4 text-gold" />
                             Research Collections
                           </h3>
                           <button
                             type="button"
                             onClick={() => setActiveView("collections")}
-                            className="text-xs font-bold text-[#C59B27] hover:underline"
+                            className="inline-flex min-h-[24px] items-center text-xs font-bold text-gold hover:underline"
                           >
                             Manage →
                           </button>
@@ -1150,7 +1149,7 @@ export function ResearchStudioWorkspace() {
                             </div>
                             <Link
                               href={`/research/collections/${encodeURIComponent(col.slug)}`}
-                              className="shrink-0 text-[#C59B27] font-bold hover:underline"
+                              className="shrink-0 text-gold font-bold hover:underline"
                             >
                               Open
                             </Link>
@@ -1169,13 +1168,13 @@ export function ResearchStudioWorkspace() {
                       >
                         <div className="flex items-center justify-between">
                           <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <BookMarked className="w-4 h-4 text-[#C59B27]" />
+                            <BookMarked className="w-4 h-4 text-gold" />
                             Recent Saved References
                           </h3>
                           <button
                             type="button"
                             onClick={() => setActiveView("references")}
-                            className="text-xs font-bold text-[#C59B27] hover:underline"
+                            className="inline-flex min-h-[24px] items-center text-xs font-bold text-gold hover:underline"
                           >
                             Manage →
                           </button>
@@ -1212,13 +1211,13 @@ export function ResearchStudioWorkspace() {
                       >
                         <div className="flex items-center justify-between">
                           <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <Scale className="w-4 h-4 text-[#C59B27]" />
+                            <Scale className="w-4 h-4 text-gold" />
                             Peer Review &amp; Corrections
                           </h3>
                           <button
                             type="button"
                             onClick={() => setActiveView("verification")}
-                            className="text-xs font-bold text-[#C59B27] hover:underline"
+                            className="inline-flex min-h-[24px] items-center text-xs font-bold text-gold hover:underline"
                           >
                             Open Queue →
                           </button>
@@ -1244,7 +1243,7 @@ export function ResearchStudioWorkspace() {
                           onClick={() => setCollectionScope("mine")}
                           className={`rounded-xl px-3.5 py-2 text-xs font-bold ${
                             collectionScope === "mine"
-                              ? "bg-[#C59B27] text-[#14120F]"
+                              ? "bg-gold text-on-gold"
                               : "border border-[var(--border-subtle)]"
                           }`}
                         >
@@ -1256,7 +1255,7 @@ export function ResearchStudioWorkspace() {
                         onClick={() => setCollectionScope("public")}
                         className={`rounded-xl px-3.5 py-2 text-xs font-bold ${
                           collectionScope === "public"
-                            ? "bg-[#C59B27] text-[#14120F]"
+                            ? "bg-gold text-on-gold"
                             : "border border-[var(--border-subtle)]"
                         }`}
                       >
@@ -1267,7 +1266,7 @@ export function ResearchStudioWorkspace() {
                       <button
                         type="button"
                         onClick={() => setShowNewColForm((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 text-xs font-bold text-[#14120F]"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 text-xs font-bold text-on-gold"
                       >
                         <Plus className="w-4 h-4" /> New Collection
                       </button>
@@ -1332,7 +1331,7 @@ export function ResearchStudioWorkspace() {
                       </div>
                       <button
                         type="submit"
-                        className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 font-bold text-[#14120F]"
+                        className="rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 font-bold text-on-gold"
                       >
                         Create Collection
                       </button>
@@ -1372,7 +1371,7 @@ export function ResearchStudioWorkspace() {
                               }}
                               className="w-full rounded-xl border p-3.5 text-left space-y-1 transition"
                             >
-                              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-gold">
                                 <span className="inline-flex items-center gap-1">
                                   {col.visibility === "public" ? (
                                     <Globe className="w-3 h-3" />
@@ -1442,7 +1441,7 @@ export function ResearchStudioWorkspace() {
                                   <button
                                     type="button"
                                     onClick={() => setShowAddItemForm((v) => !v)}
-                                    className="rounded-lg bg-[#C59B27] px-2.5 py-1 font-bold text-[#14120F]"
+                                    className="rounded-lg bg-gold px-2.5 py-1 font-bold text-on-gold"
                                   >
                                     + Add Resource
                                   </button>
@@ -1464,7 +1463,7 @@ export function ResearchStudioWorkspace() {
                           {showAddItemForm && (
                             <form
                               onSubmit={(e) => void handleAddCollectionItem(e)}
-                              className="rounded-xl border border-[#C59B27]/40 p-4 space-y-2.5 text-xs"
+                              className="rounded-xl border border-gold/40 p-4 space-y-2.5 text-xs"
                             >
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <select
@@ -1592,7 +1591,7 @@ export function ResearchStudioWorkspace() {
                               </div>
                               <button
                                 type="submit"
-                                className="rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3.5 py-1.5 font-bold text-[#14120F]"
+                                className="rounded-lg bg-gradient-to-r from-gold to-saffron px-3.5 py-1.5 font-bold text-on-gold"
                               >
                                 Save Resource to Collection
                               </button>
@@ -1608,7 +1607,7 @@ export function ResearchStudioWorkspace() {
                                 onClick={() => setFolderFilter(f)}
                                 className={`rounded-lg px-2.5 py-1 font-semibold ${
                                   folderFilter === f
-                                    ? "bg-amber-400/20 text-[#C59B27] border border-amber-400/40"
+                                    ? "bg-amber-400/20 text-gold border border-amber-400/40"
                                     : "border border-[var(--border-subtle)] opacity-75"
                                 }`}
                               >
@@ -1634,7 +1633,7 @@ export function ResearchStudioWorkspace() {
                                 >
                                   <div className="flex items-start justify-between gap-2">
                                     <div>
-                                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                                         {RESEARCH_ITEM_KIND_LABELS[item.kind]} · {item.folder}
                                       </span>
                                       <p className="font-serif text-base font-bold">{item.title}</p>
@@ -1650,7 +1649,7 @@ export function ResearchStudioWorkspace() {
                                             });
                                             setActiveView("manuscripts");
                                           }}
-                                          className="font-bold text-[#C59B27] hover:underline"
+                                          className="font-bold text-gold hover:underline"
                                         >
                                           Manuscript View
                                         </button>
@@ -1670,7 +1669,7 @@ export function ResearchStudioWorkspace() {
                                     </div>
                                   </div>
                                   {item.gurmukhi_text && (
-                                    <p lang="pa" className="font-gurmukhi text-sm text-[#C59B27]">
+                                    <p lang="pa" className="font-gurmukhi text-sm text-gold">
                                       {item.gurmukhi_text}
                                     </p>
                                   )}
@@ -1715,7 +1714,7 @@ export function ResearchStudioWorkspace() {
                           onClick={() => setCitStyle(style)}
                           className={`rounded-xl px-3 py-1.5 font-bold uppercase ${
                             citStyle === style
-                              ? "bg-[#C59B27] text-[#14120F]"
+                              ? "bg-gold text-on-gold"
                               : "border border-[var(--border-subtle)]"
                           }`}
                         >
@@ -1758,7 +1757,7 @@ export function ResearchStudioWorkspace() {
                         <button
                           type="button"
                           onClick={() => setShowNewRefForm((v) => !v)}
-                          className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-1.5 font-bold text-[#14120F]"
+                          className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-1.5 font-bold text-on-gold"
                         >
                           <Plus className="w-4 h-4" /> Add Reference
                         </button>
@@ -1923,7 +1922,7 @@ export function ResearchStudioWorkspace() {
                       </div>
                       <button
                         type="submit"
-                        className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 font-bold text-[#14120F]"
+                        className="rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 font-bold text-on-gold"
                       >
                         Save Reference
                       </button>
@@ -1967,7 +1966,7 @@ export function ResearchStudioWorkspace() {
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div>
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                                  <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                                     {CITATION_TYPE_LABELS[ref.citation.type]}
                                     {ref.citation.source_classification
                                       ? ` · ${ref.citation.source_classification}`
@@ -2180,7 +2179,7 @@ export function ResearchStudioWorkspace() {
                       </div>
                       <button
                         type="submit"
-                        className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 font-bold text-[#14120F]"
+                        className="rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 font-bold text-on-gold"
                       >
                         Submit for Scholar Review
                       </button>
@@ -2190,7 +2189,7 @@ export function ResearchStudioWorkspace() {
                   {/* Editorial Pending Queue (Verified Scholar / Founder) */}
                   {canReviewCorrections && pendingCorrections.length > 0 && (
                     <div className="space-y-3">
-                      <h3 className="font-serif text-xl font-bold text-[#C59B27]">
+                      <h3 className="font-serif text-xl font-bold text-gold">
                         Pending Independent Scholar Review ({pendingCorrections.length})
                       </h3>
                       {pendingCorrections.map((c) => {
@@ -2200,12 +2199,12 @@ export function ResearchStudioWorkspace() {
                           key={c.id}
                           style={{
                             backgroundColor: "var(--bg-surface)",
-                            borderColor: "#C59B27",
+                            borderColor: "var(--brand-gold)",
                           }}
                           className="rounded-2xl border p-4 space-y-2.5 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-bold uppercase tracking-wider text-[10px] text-[#C59B27]">
+                            <span className="font-bold uppercase tracking-wider text-[10px] text-gold">
                               {CLAIM_STATUS_LABELS[c.interpretation_type]}
                             </span>
                             <span className="opacity-70">
@@ -2275,7 +2274,7 @@ export function ResearchStudioWorkspace() {
                           className="rounded-2xl border p-4 space-y-1.5 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-bold text-[10px] uppercase tracking-wider text-[#C59B27]">
+                            <span className="font-bold text-[10px] uppercase tracking-wider text-gold">
                               {c.status} · {CLAIM_STATUS_LABELS[c.interpretation_type]}
                             </span>
                             <span className="opacity-70">{c.submitted_by_name}</span>

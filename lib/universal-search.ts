@@ -262,7 +262,7 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
       title: starter.title,
       author: starter.author_name,
       subtitle: `${starter.category} · ${starter.author_name} — ${starter.summary_short}`,
-      href: `/?article=${encodeURIComponent(starter.id)}`,
+      href: `/publications?article=${encodeURIComponent(starter.id)}`,
       sourceType: starter.publication_tier === "scholarly" ? "primary" : "secondary",
       keywords: (starter.tags || []).join(" "),
       badge: starter.category,

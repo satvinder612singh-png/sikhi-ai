@@ -411,11 +411,11 @@ export default function MatriarchsPage() {
     >
       <Header solid />
 
-      <main id="main-content" aria-label="Sikh Matriarchs and Warriors Archive" className="flex-1 flex flex-col max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
+      <main aria-label="Sikh Matriarchs and Warriors Archive" className="flex-1 flex flex-col max-w-7xl w-full min-w-0 max-w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 pb-28">
         <InlineSectionBanner
           sectionId="matriarchs-archive"
           pageKey="matriarchs"
-          defaultTitle="The Unsung Matriarchs & Warriors of the Panth"
+          defaultTitle="The Spirit of Kaur"
         />
 
         <CmsSection sectionKey="matriarchs.hero" label="Matriarchs Hero Banner" defaultOrder={0}>
@@ -474,12 +474,12 @@ export default function MatriarchsPage() {
               defaults={{
                 title:
                   matSec?.customTitle ||
-                  "The Unsung Matriarchs & Warriors of the Panth",
+                  "The Spirit of Kaur",
                 gurmukhi: "ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ",
-                badge: "SOVEREIGN EQUALITY ARCHIVE • ANG 473 & ANG 967",
+                badge: "WITH GRATITUDE",
                 subtitle:
                   matSec?.customSubtitle ||
-                  "Over five centuries before modern gender movements, Guru Nanak Dev Ji declared the sovereign dignity of women on Ang 473. Explore 13 foundational Sikh women—spiritual pioneers, battlefield commanders, scriptural scholars, and martyrs from 1469 to 1984—with primary historical citations.",
+                  "A space for gratitude, recognition and respect for the women of the Sikh tradition. Guru Nanak Dev Ji speaks of their dignity on Ang 473. Here we remember, with thanks, women whose courage, wisdom and service shaped the Panth.",
               }}
             />
           </div>
@@ -490,8 +490,8 @@ export default function MatriarchsPage() {
                   slotKey="matriarchs.hero.eyebrow"
                   label="Matriarchs Hero Eyebrow"
                   as="span"
-                  defaultText={heroOv?.badge || "SOVEREIGN EQUALITY ARCHIVE • ANG 473 & ANG 967"}
-                  className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27] px-3 py-1 rounded-full border border-[#C59B27]/40 bg-[#121C15]"
+                  defaultText={heroOv?.badge || "WITH GRATITUDE"}
+                  className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold px-3 py-1 rounded-full border border-gold/40 bg-[#121C15]"
                 />
                 <CmsText
                   slotKey="canonical.matriarchs.hero.gurmukhi"
@@ -500,7 +500,7 @@ export default function MatriarchsPage() {
                   lang="pa"
                   lockedCanonical
                   defaultText={heroOv?.gurmukhi || "ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ"}
-                  className="font-gurmukhi text-sm text-[#D97706]"
+                  className="font-gurmukhi text-sm text-saffron"
                 />
               </div>
               <CmsText
@@ -510,7 +510,7 @@ export default function MatriarchsPage() {
                 defaultText={
                   heroOv?.title ||
                   matSec?.customTitle ||
-                  "The Unsung Matriarchs & Warriors of the Panth"
+                  "The Spirit of Kaur"
                 }
                 style={{
                   color: heroOv?.textColor || "var(--text-primary)",
@@ -525,7 +525,7 @@ export default function MatriarchsPage() {
                   heroOv?.subtitle ||
                   heroOv?.description ||
                   matSec?.customSubtitle ||
-                  "Over five centuries before modern gender movements, Guru Nanak Dev Ji declared the sovereign dignity of women on Ang 473. Explore 13 foundational Sikh women—spiritual pioneers, battlefield commanders, scriptural scholars, and martyrs from 1469 to 1984—with primary historical citations."
+                  "A space for gratitude, recognition and respect for the women of the Sikh tradition. Guru Nanak Dev Ji speaks of their dignity on Ang 473. Here we remember, with thanks, women whose courage, wisdom and service shaped the Panth."
                 }
                 style={{ color: "var(--theme-text-muted)" }}
                 className={`${heroBodyCls} leading-relaxed`}
@@ -548,7 +548,7 @@ export default function MatriarchsPage() {
                 lang="pa"
                 lockedCanonical
                 defaultText="ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ ॥"
-                className="font-gurmukhi text-xl font-semibold text-[#C59B27]"
+                className="font-gurmukhi text-xl font-semibold text-gold"
               />
               <CmsText
                 slotKey="canonical.matriarchs.quote.translation"
@@ -564,7 +564,7 @@ export default function MatriarchsPage() {
                 as="span"
                 lockedCanonical
                 defaultText="— Sri Guru Granth Sahib Ji, Ang 473"
-                className="text-[11px] font-bold text-[#D97706] block"
+                className="text-[11px] font-bold text-saffron block"
               />
             </div>
             </GodModeBox>
@@ -585,10 +585,10 @@ export default function MatriarchsPage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                style={selectedCategory === cat ? { color: "#14120F" } : undefined}
+                style={selectedCategory === cat ? { color: "var(--on-gold)" } : undefined}
                 className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs transition ${
                   selectedCategory === cat
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold shadow-sm"
+                    ? "bg-gradient-to-r from-gold to-saffron text-on-gold font-semibold shadow-sm"
                     : "bg-[var(--bg-tertiary)] border border-[var(--card-border)] text-[var(--theme-text-muted)] font-bold hover:border-[var(--accent-primary)] hover:text-[var(--theme-text-primary)]"
                 }`}
               >
@@ -617,7 +617,7 @@ export default function MatriarchsPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label="Search Matriarchs and Warriors"
-              className="w-full rounded-xl border border-[#C59B27]/45 bg-[#121C15] px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#C59B27]"
+              className="w-full rounded-xl border border-gold/45 bg-[#121C15] px-4 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-gold"
             />
           </GodModeBox>
         </section>
@@ -706,7 +706,7 @@ export default function MatriarchsPage() {
                         border: "2px double rgba(197,155,39,0.45)",
                       }}
                     >
-                      <span className="font-serif text-lg font-bold text-[#E5C158]">
+                      <span className="font-serif text-lg font-bold text-[#F3C465]">
                         {profile.gurmukhiName}
                       </span>
                       <span className="text-[11px] text-[#FAF7F0]/70">
@@ -737,7 +737,7 @@ export default function MatriarchsPage() {
                       />
                       <span
                         lang="pa"
-                        className="h-8 w-8 rounded-lg bg-[#121C15] border border-[#C59B27]/40 font-gurmukhi text-sm font-bold text-[#C59B27] flex items-center justify-center"
+                        className="h-8 w-8 rounded-lg bg-[#121C15] border border-gold/40 font-gurmukhi text-sm font-bold text-gold flex items-center justify-center"
                       >
                         {profile.numeral}
                       </span>
@@ -754,7 +754,7 @@ export default function MatriarchsPage() {
                   >
                     <span
                       style={{ color: layoutCfg.accentColor || undefined }}
-                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#C59B27] px-2.5 py-1 rounded-full bg-[#121C15] border border-[#C59B27]/30 inline-block"
+                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-gold px-2.5 py-1 rounded-full bg-[#121C15] border border-gold/30 inline-block"
                     >
                       {ov?.badge || profile.category}
                     </span>
@@ -773,7 +773,7 @@ export default function MatriarchsPage() {
                     <p
                       lang="pa"
                       style={{ color: layoutCfg.accentColor || undefined }}
-                      className={`font-gurmukhi ${gurmukhiSizeCls} font-medium text-[#D97706]`}
+                      className={`font-gurmukhi ${gurmukhiSizeCls} font-medium text-saffron`}
                     >
                       {profile.gurmukhiName}
                     </p>
@@ -859,8 +859,7 @@ export default function MatriarchsPage() {
                   <button
                     type="button"
                     onClick={() => setActiveProfile(profile)}
-                    style={{ color: "#14120F" }}
-                    className="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+                    className="shrink-0 px-4 py-2 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
                   >
                     Read Biography →
                   </button>
@@ -954,7 +953,7 @@ export default function MatriarchsPage() {
                           border: "2px double rgba(197,155,39,0.45)",
                         }}
                       >
-                        <span className="font-serif text-xl font-bold text-[#E5C158]">
+                        <span className="font-serif text-xl font-bold text-gold-light">
                           {activeProfile.gurmukhiName}
                         </span>
                         <span className="text-xs text-[#FAF7F0]/75">
@@ -1008,8 +1007,8 @@ export default function MatriarchsPage() {
                   <button
                     type="button"
                     onClick={() => setActiveProfile(null)}
-                    style={{ color: "#14120F" }}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+                    style={{ color: "var(--on-gold)" }}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
                   >
                     Done Reading
                   </button>

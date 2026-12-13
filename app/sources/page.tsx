@@ -98,9 +98,9 @@ export default function SourcesPage() {
               label="Sources Hero Eyebrow"
               as="span"
               defaultText="Archival Concordance • Primary Works"
-              className="text-xs font-semibold uppercase tracking-[0.25em] text-[#D97706]"
+              className="text-xs font-semibold uppercase tracking-[0.25em] text-saffron"
             />
-            <span className="h-[1px] w-16 bg-[#C59B27]/50" />
+            <span className="h-[1px] w-16 bg-gold/50" />
           </div>
           <CmsText
             slotKey="sources.hero.title"
@@ -122,10 +122,10 @@ export default function SourcesPage() {
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
-                style={filter === cat ? { color: "#14120F" } : undefined}
+                style={filter === cat ? { color: "var(--on-gold)" } : undefined}
                 className={`px-4 py-2 rounded-full text-xs transition ${
                   filter === cat
-                    ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold"
+                    ? "bg-gradient-to-r from-gold to-saffron text-on-gold font-semibold"
                     : "bg-[var(--card-bg)] text-[var(--theme-text-primary)] border border-[var(--card-border)] font-semibold hover:border-[var(--accent-primary)]"
                 }`}
               >
@@ -186,14 +186,14 @@ export default function SourcesPage() {
 
         {/* Want to Learn More? Explore Independent Sikhi Archives & Research */}
         <CmsSection sectionKey="sources.archives" label="Independent Archives & Research" defaultOrder={1}>
-        <section className="pt-8 border-t border-[#C59B27]/30 space-y-8">
+        <section className="pt-8 border-t border-gold/30 space-y-8">
           <div className="max-w-3xl">
             <CmsText
               slotKey="sources.archives.eyebrow"
               label="Independent Archives Eyebrow"
               as="span"
               defaultText="Deep-Dive Resources • Independent Scholarship"
-              className="text-xs font-bold uppercase tracking-[0.25em] text-[#C59B27]"
+              className="text-xs font-bold uppercase tracking-[0.25em] text-gold"
             />
             <CmsText
               slotKey="sources.archives.heading"

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 
 export type BadgeId =
   | "larivaar-khoji"

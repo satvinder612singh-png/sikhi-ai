@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import { StructureUpdatePanel } from "@/components/cms/structure-update-panel";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -27,9 +28,24 @@ import {
   X,
 } from "lucide-react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
-import type { CmsNavItem, CmsSectionConfig, CmsSlotValue, CmsVisualTokens } from "@/lib/visual-cms";
+import { CmsPagesPanel, CmsToolsPanel } from "@/components/cms/cms-management-panels";
+import type { CmsMode } from "@/lib/cms-modes";
+import { DEFAULT_CMS_VISUAL_TOKENS, sanitizeVisualTokens, type CmsNavItem, type CmsSectionConfig, type CmsSlotValue, type CmsVisualTokens } from "@/lib/visual-cms";
+import { contrastWarnings, normalizeHex, type CmsColorOverrides } from "@/lib/design-tokens";
 
-type StudioTab = "element" | "navigation" | "design" | "revisions" | "permissions";
+type StudioTab = "element" | "navigation" | "design" | "pages" | "tools" | "revisions" | "permissions";
+
+const MODE_TABS: Record<CmsMode, StudioTab[]> = {
+  content: ["element", "pages"],
+  design: ["design"],
+  management: ["navigation", "pages", "tools", "revisions", "permissions"],
+};
+const MODE_LABEL: Record<CmsMode, string> = { content: "Content", design: "Design", management: "Management" };
+const MODE_HINT: Record<CmsMode, string> = {
+  content: "Words, images, links and page text.",
+  design: "Layout, spacing, colours and animation.",
+  management: "Menus, pages, backups, history and permissions.",
+};
 
 export function VisualCmsStudio() {
   const {
@@ -66,18 +82,44 @@ export function VisualCmsStudio() {
     saving,
     statusMessage,
     errorMessage,
+    editConflict,
+    conflict,
+    rebaseOntoLatest,
+    downloadMyEdits,
+    loadLatestAfterConflict,
     clearMessages,
     saveDraft,
     publish,
     discardDraft,
     rollback,
     updatePermissions,
+    mode,
+    setMode,
   } = useVisualCms();
 
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true
   );
   const [activeTab, setActiveTab] = useState<StudioTab>("element");
+  const switchMode = (next: CmsMode) => {
+    setMode(next);
+    setActiveTab(MODE_TABS[next][0]);
+  };
+  useEffect(() => {
+    const open = (e: Event) => {
+      const t = (e as CustomEvent<{ mode: CmsMode; tab: StudioTab }>).detail;
+      if (!t) return;
+      setMode(t.mode);
+      setActiveTab(t.tab);
+      setSidebarOpen(true);
+    };
+    window.addEventListener("cms:open-panel", open);
+    return () => window.removeEventListener("cms:open-panel", open);
+  }, [setMode]);
+  useEffect(() => {
+    document.documentElement.setAttribute("data-cms-sidebar", sidebarOpen ? "open" : "closed");
+    return () => document.documentElement.removeAttribute("data-cms-sidebar");
+  }, [sidebarOpen]);
   const [noteInput, setNoteInput] = useState("");
   const [slotFilter, setSlotFilter] = useState("");
 
@@ -173,11 +215,12 @@ export function VisualCmsStudio() {
         <button
           type="button"
           onClick={() => setPreviewDraft(!previewDraft)}
+          aria-pressed={previewDraft}
           className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-2.5 py-1 font-semibold hover:border-amber-400/60"
-          title="Toggle between draft preview and currently published live content"
+          title={previewDraft ? "The page shows your changes. Press to see the live site instead." : "The page shows the live site. Press to see your changes."}
         >
           {previewDraft ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-          <span>{previewDraft ? "Draft View" : "Live View"}</span>
+          <span>{previewDraft ? "Preview changes" : "Showing live site"}</span>
         </button>
 
         {/* Undo / Redo */}
@@ -206,7 +249,8 @@ export function VisualCmsStudio() {
         <button
           type="button"
           onClick={() => void saveDraft(noteInput.trim() || undefined)}
-          disabled={saving}
+          disabled={saving || Boolean(conflict)}
+          title={conflict ? "Resolve the “Changed somewhere else” notice first" : undefined}
           className="inline-flex items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 font-semibold hover:bg-amber-400/25 disabled:opacity-50"
         >
           <Save className="w-3.5 h-3.5" />
@@ -217,13 +261,15 @@ export function VisualCmsStudio() {
         <button
           type="button"
           onClick={() => void publish(noteInput.trim() || undefined)}
-          disabled={saving || !canPublish}
+          disabled={saving || !canPublish || Boolean(conflict)}
           title={
-            canPublish
-              ? "Publish changes live and record revision"
-              : "Publishing requires Founder permission"
+            conflict
+              ? "Resolve the “Changed somewhere else” notice first"
+              : canPublish
+                ? "Publish changes live and record revision"
+                : "Publishing requires Founder permission"
           }
-          className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-3 py-1 font-bold disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold px-3 py-1 font-bold disabled:opacity-40"
         >
           <UploadCloud className="w-3.5 h-3.5" />
           <span>{canPublish ? "Publish" : "Founder Publish"}</span>
@@ -248,14 +294,15 @@ export function VisualCmsStudio() {
           type="button"
           onClick={() => setSidebarOpen((s) => !s)}
           className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] px-2 py-1 font-semibold hover:border-amber-400/60"
-          aria-label="Toggle Properties Sidebar"
+          aria-expanded={sidebarOpen}
+          title="Show or hide the settings panel"
         >
           {sidebarOpen ? (
             <PanelRightClose className="w-3.5 h-3.5" />
           ) : (
             <PanelRightOpen className="w-3.5 h-3.5" />
           )}
-          <span className="hidden sm:inline">Inspector</span>
+          <span className="sm:inline">Edit settings</span>
         </button>
 
         {/* Exit Edit Mode */}
@@ -294,7 +341,7 @@ export function VisualCmsStudio() {
           {/* Sidebar Header */}
           <div className="shrink-0 border-b border-[var(--border-subtle)] px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2 min-w-0">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27] truncate">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold truncate">
                 Universal Visual CMS · v{published.version}
               </p>
               <p className="text-xs opacity-75 truncate">
@@ -305,7 +352,7 @@ export function VisualCmsStudio() {
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              aria-label="Collapse Inspector"
+              aria-label="Close settings"
               className="shrink-0 rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-amber-400/60"
             >
               <X className="w-4 h-4" />
@@ -335,7 +382,7 @@ export function VisualCmsStudio() {
             <button
               type="button"
               onClick={() => void saveDraft(noteInput.trim() || undefined)}
-              disabled={saving}
+              disabled={saving || Boolean(conflict)}
               className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 font-semibold disabled:opacity-50"
             >
               <Save className="w-3 h-3" />
@@ -344,8 +391,8 @@ export function VisualCmsStudio() {
             <button
               type="button"
               onClick={() => void publish(noteInput.trim() || undefined)}
-              disabled={saving || !canPublish}
-              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-2.5 py-1 font-bold disabled:opacity-40"
+              disabled={saving || !canPublish || Boolean(conflict)}
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-gold to-saffron text-on-gold px-2.5 py-1 font-bold disabled:opacity-40"
             >
               <UploadCloud className="w-3 h-3" />
               <span>{canPublish ? "Publish" : "Founder"}</span>
@@ -361,6 +408,41 @@ export function VisualCmsStudio() {
             </button>
           </div>
 
+          {/* Changed elsewhere: nothing is saved until the person chooses. Their unsaved changes stay on the page. */}
+          {conflict && (
+            <section
+              role="alert"
+              aria-labelledby="cms-conflict-title"
+              className="shrink-0 mx-3 mt-2 space-y-2 rounded-xl border border-amber-400/70 bg-amber-400/10 px-3 py-2 text-xs"
+            >
+              <p id="cms-conflict-title" className="font-bold">Changed somewhere else</p>
+              <p>{conflict.message}</p>
+              <p className="opacity-80">Your unsaved changes are still here. Choose what to do:</p>
+              <div className="flex flex-col gap-1.5">
+                <button
+                  type="button"
+                  onClick={rebaseOntoLatest}
+                  disabled={!conflict.mergeBase}
+                  aria-describedby={!conflict.mergeBase ? "cms-conflict-why" : undefined}
+                  className="rounded-lg bg-amber-500 px-2.5 py-1.5 text-left font-bold text-[#14120F] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Put my changes on top of the latest version
+                </button>
+                {!conflict.mergeBase && (
+                  <p id="cms-conflict-why" className="opacity-80">
+                    This is not available because it is not known what your changes were made on. Download them, then load the latest.
+                  </p>
+                )}
+                <button type="button" onClick={downloadMyEdits} className="rounded-lg border border-current px-2.5 py-1.5 text-left">
+                  Download my changes (a copy for safekeeping)
+                </button>
+                <button type="button" onClick={() => void loadLatestAfterConflict()} className="rounded-lg border border-current px-2.5 py-1.5 text-left">
+                  Load the latest version (my unsaved changes are dropped)
+                </button>
+              </div>
+            </section>
+          )}
+
           {/* Feedback Banner */}
           {(statusMessage || errorMessage) && (
             <div
@@ -370,7 +452,15 @@ export function VisualCmsStudio() {
                   : "border-emerald-400/50 bg-emerald-500/10 text-emerald-400"
               }`}
             >
-              <span>{errorMessage || statusMessage}</span>
+              <span role={errorMessage ? "alert" : "status"}>
+                {errorMessage || statusMessage}
+                {editConflict && !conflict && (
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    <button type="button" onClick={downloadMyEdits} className="rounded-lg border border-current px-2 py-1">Download my edits</button>
+                    <button type="button" onClick={() => void loadLatestAfterConflict()} className="rounded-lg border border-current px-2 py-1">Load latest (discard my edits)</button>
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
                 onClick={clearMessages}
@@ -382,24 +472,47 @@ export function VisualCmsStudio() {
             </div>
           )}
 
+          {/* Mode switch: the server decides what each mode may change. */}
+          <div className="shrink-0 border-b border-[var(--border-subtle)] p-2">
+            <div role="tablist" aria-label="Editing mode" className="grid grid-cols-3 gap-1 text-[11px] font-semibold">
+              {(Object.keys(MODE_LABEL) as CmsMode[]).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => switchMode(m)}
+                  className={`rounded-lg py-1.5 transition ${mode === m ? "bg-amber-400/20 text-gold border border-amber-400/40" : "opacity-70 hover:opacity-100 border border-transparent"}`}
+                >
+                  {MODE_LABEL[m]}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 px-1 text-[10px] opacity-65">{MODE_HINT[mode]}</p>
+          </div>
+
           {/* Tab Strip */}
-          <div className="shrink-0 grid grid-cols-5 gap-1 border-b border-[var(--border-subtle)] p-2 text-[11px] font-semibold">
+          <div className="shrink-0 flex flex-wrap gap-1 border-b border-[var(--border-subtle)] p-2 text-[11px] font-semibold">
             {(
               [
                 { id: "element", label: "Element", icon: Layers },
                 { id: "navigation", label: "Nav", icon: Sparkles },
                 { id: "design", label: "Design", icon: Palette },
+                { id: "pages", label: "Pages", icon: Layers },
+                { id: "tools", label: "Backup & bin", icon: UploadCloud },
                 { id: "revisions", label: "History", icon: History },
                 { id: "permissions", label: "Perms", icon: ShieldCheck },
               ] as const
-            ).map(({ id, label, icon: Icon }) => (
+            )
+              .filter(({ id }) => MODE_TABS[mode].includes(id))
+              .map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setActiveTab(id)}
-                className={`flex flex-col items-center gap-0.5 rounded-lg py-1.5 transition ${
+                className={`flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 transition ${
                   activeTab === id
-                    ? "bg-amber-400/20 text-[#C59B27] border border-amber-400/40"
+                    ? "bg-amber-400/20 text-gold border border-amber-400/40"
                     : "opacity-70 hover:opacity-100"
                 }`}
               >
@@ -428,6 +541,9 @@ export function VisualCmsStudio() {
                 className="w-full rounded-xl border px-3 py-1.5 text-xs"
               />
             </div>
+
+            {activeTab === "pages" && <CmsPagesPanel />}
+            {activeTab === "tools" && <CmsToolsPanel />}
 
             {activeTab === "element" && (
               <div className="space-y-4">
@@ -683,6 +799,7 @@ export function VisualCmsStudio() {
 
             {activeTab === "navigation" && (
               <div className="space-y-4">
+                <StructureUpdatePanel />
                 {!canEditNav && (
                   <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 text-[11px]">
                     Navigation editing is currently restricted to Founders.
@@ -779,7 +896,7 @@ export function VisualCmsStudio() {
                                 <label className="inline-flex items-center gap-1 text-[10px]">
                                   <input
                                     type="checkbox"
-                                    checked={!cfg.hidden}
+                                    checked={!(cfg.hidden ?? sec.defaultHidden ?? false)}
                                     onChange={(e) =>
                                       updateSection(sec.sectionKey, {
                                         hidden: !e.target.checked,
@@ -967,6 +1084,12 @@ export function VisualCmsStudio() {
                   />
                 </label>
 
+                <DesignColorControls
+                  disabled={!canEditDesign}
+                  colors={visualTokens.colors || {}}
+                  onChange={(colors) => updateVisualTokens({ colors })}
+                />
+
                 {(
                   [
                     {
@@ -1009,6 +1132,14 @@ export function VisualCmsStudio() {
                       label: "Accent Override",
                       options: ["theme", "gold", "indigo", "emerald", "saffron", "crimson"],
                     },
+                    { key: "headingFont", label: "Heading Font", options: ["theme", "serif", "sans"] },
+                    { key: "bodyFont", label: "Body Font", options: ["theme", "serif", "sans"] },
+                    { key: "headingScale", label: "Heading Size", options: ["compact", "standard", "large"] },
+                    { key: "lineHeight", label: "Line Spacing", options: ["snug", "standard", "relaxed"] },
+                    { key: "contentWidth", label: "Content Width", options: ["narrow", "standard", "wide"] },
+                    { key: "backgroundStyle", label: "Background", options: ["theme", "plain", "soft-glow"] },
+                    { key: "borderStyle", label: "Borders", options: ["none", "subtle", "defined"] },
+                    { key: "motion", label: "Animation", options: ["none", "subtle", "standard"] },
                     {
                       key: "hoverAnimation",
                       label: "Hover Animation",
@@ -1045,6 +1176,18 @@ export function VisualCmsStudio() {
                     </select>
                   </div>
                 ))}
+
+                <button
+                  type="button"
+                  disabled={!canEditDesign}
+                  onClick={() => updateVisualTokens(sanitizeVisualTokens(DEFAULT_CMS_VISUAL_TOKENS))}
+                  className="w-full rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-black/5 disabled:opacity-50"
+                >
+                  Reset all design settings to defaults (draft)
+                </button>
+                <p className="text-[11px] opacity-70">
+                  Changes stay in your draft until you publish. Published versions can be rolled back from the Revisions tab.
+                </p>
               </div>
             )}
 
@@ -1123,7 +1266,7 @@ export function VisualCmsStudio() {
                       >
                         <div>
                           <p className="font-semibold flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#C59B27]" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-gold" />
                             {label}
                           </p>
                           <p className="text-[11px] opacity-70 mt-0.5">{desc}</p>
@@ -1146,5 +1289,87 @@ export function VisualCmsStudio() {
         </aside>
       )}
     </>
+  );
+}
+
+
+const COLOR_FIELDS: { key: "accent" | "background" | "surface" | "text"; label: string; cssVar: string }[] = [
+  { key: "accent", label: "Accent (links, highlights, buttons)", cssVar: "--brand-gold" },
+  { key: "background", label: "Page background", cssVar: "--bg-primary" },
+  { key: "surface", label: "Card surface", cssVar: "--bg-surface" },
+  { key: "text", label: "Text", cssVar: "--text-primary" },
+];
+
+function DesignColorControls({
+  colors,
+  onChange,
+  disabled,
+}: {
+  colors: CmsColorOverrides;
+  onChange: (next: CmsColorOverrides) => void;
+  disabled: boolean;
+}) {
+  const themeValue = (cssVar: string) => {
+    if (typeof document === "undefined") return "";
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
+    if (/^rgb\(/i.test(raw)) {
+      const m = raw.match(/\d+/g);
+      if (m && m.length >= 3) return normalizeHex("#" + m.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join(""));
+    }
+    return normalizeHex(raw);
+  };
+  const resolved = {
+    text: colors.text || themeValue("--text-primary"),
+    background: colors.background || themeValue("--bg-primary"),
+    accent: colors.accent || themeValue("--brand-gold"),
+  };
+  const warnings = contrastWarnings(resolved);
+  return (
+    <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3">
+      <div className="flex items-center justify-between">
+        <p className="font-bold">Colours</p>
+        <button
+          type="button"
+          disabled={disabled || Object.keys(colors).length === 0}
+          onClick={() => onChange({})}
+          className="text-[11px] underline disabled:opacity-40"
+        >
+          Use theme colours
+        </button>
+      </div>
+      <p className="text-[11px] opacity-70">
+        Leave a colour on &ldquo;theme&rdquo; to keep each theme&rsquo;s own palette. A custom colour applies to every theme.
+      </p>
+      {COLOR_FIELDS.map(({ key, label, cssVar }) => (
+        <div key={key} className="flex items-center gap-2">
+          <input
+            type="color"
+            aria-label={label}
+            disabled={disabled}
+            value={colors[key] || themeValue(cssVar) || "#888888"}
+            onChange={(e) => onChange({ ...colors, [key]: e.target.value })}
+            className="h-8 w-10 shrink-0 cursor-pointer rounded border border-[var(--border-subtle)] bg-transparent"
+          />
+          <span className="flex-1 text-[11px]">{label}</span>
+          <button
+            type="button"
+            disabled={disabled || !colors[key]}
+            onClick={() => {
+              const next = { ...colors };
+              delete next[key];
+              onChange(next);
+            }}
+            className="text-[11px] underline disabled:opacity-40"
+          >
+            {colors[key] ? "Reset" : "theme"}
+          </button>
+        </div>
+      ))}
+      {warnings.map((w) => (
+        <p key={w.id} role="alert" className="rounded-lg border border-amber-400/50 bg-amber-400/10 p-2 text-[11px]">
+          {w.message}
+        </p>
+      ))}
+    </div>
   );
 }

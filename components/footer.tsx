@@ -3,16 +3,8 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand-logo";
 import { CmsText } from "@/components/cms/editable-text";
+import { CmsEditPill } from "@/components/cms/edit-pill";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
-
-const CORE_PAGES = [
-  { href: "/", label: "Home — SikhStacks & SikhInterest" },
-  { href: "/foundations", label: "Foundations of Sikhi" },
-  { href: "/granths", label: "Granths & Kirtan" },
-  { href: "/matriarchs", label: "Sikh Women" },
-  { href: "/games", label: "Sikhi Games" },
-  { href: "/news", label: "Explore & News" },
-];
 
 export function Footer() {
   const { navigation } = useVisualCms();
@@ -23,7 +15,7 @@ export function Footer() {
       href: item.href,
       label: item.sub && item.id === "home" ? `${item.label} — ${item.sub}` : item.label,
     }));
-  const footerPages = cmsFooterLinks.length > 0 ? cmsFooterLinks : CORE_PAGES;
+  const footerPages = cmsFooterLinks; // CMS list only: no hardcoded fallback
 
   return (
     <footer
@@ -76,6 +68,7 @@ export function Footer() {
               style={{ color: "var(--accent-text, var(--accent-primary))" }}
               className="text-xs font-bold uppercase tracking-[0.2em]"
             />
+            <CmsEditPill label="Edit footer links" target={{ mode: "management", tab: "navigation" }} className="mt-3" />
             <ul className="mt-4 space-y-2.5">
               {footerPages.map((l) => (
                 <li key={`${l.href}-${l.label}`}>
@@ -105,6 +98,9 @@ export function Footer() {
             as="p"
             defaultText="© 2026 Learn Sikhi. Built for lifelong learning and Sangat collaboration."
           />
+          <p className="mt-2">
+            <Link href="/privacy" className="underline">Privacy</Link>
+          </p>
         </div>
       </div>
     </footer>

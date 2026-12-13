@@ -280,7 +280,7 @@ export function HiddenItemBadgeBar({ itemId }: { itemId: string }) {
         setBusy(true);
         void toggleCmsArchiveItem(cms, itemId).finally(() => setBusy(false));
       }}
-      className="w-full rounded-xl border border-[#C59B27]/80 bg-[#14120F]/90 px-3 py-1.5 text-left text-[11px] font-extrabold text-[#F5D372] shadow-sm hover:bg-[#14120F] transition"
+      className="w-full rounded-xl border border-gold/80 bg-[#14120F]/90 px-3 py-1.5 text-left text-[11px] font-extrabold text-[#F5D372] shadow-sm hover:bg-[#14120F] transition"
     >
       👁️‍🗨️ HIDDEN FROM USERS — Click to Unhide
     </button>
@@ -410,7 +410,7 @@ export function InlineTopicEditor({
           e.stopPropagation();
           setOpen((v) => !v);
         }}
-        className="px-2.5 py-1 rounded-full bg-black/85 text-[#E5C158] border border-[#C59B27]/70 text-[11px] font-bold shadow-md hover:bg-black transition"
+        className="px-2.5 py-1 rounded-full bg-black/85 text-gold-light border border-gold/70 text-[11px] font-bold shadow-md hover:bg-black transition"
       >
         {label}
       </button>
@@ -418,10 +418,10 @@ export function InlineTopicEditor({
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="fixed sm:absolute left-4 right-4 sm:left-0 sm:right-auto top-20 sm:top-9 z-50 sm:w-96 max-h-[75vh] overflow-y-auto rounded-2xl border-2 border-[#C59B27] bg-[#111318] text-[#FAF7F0] p-4 shadow-2xl space-y-3 text-xs"
+          className="fixed sm:absolute left-4 right-4 sm:left-0 sm:right-auto top-20 sm:top-9 z-50 sm:w-96 max-h-[75vh] overflow-y-auto rounded-2xl border-2 border-gold bg-[#111318] text-[#FAF7F0] p-4 shadow-2xl space-y-3 text-xs"
         >
           <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-            <span className="font-extrabold text-[#E5C158] truncate">
+            <span className="font-extrabold text-gold-light truncate">
               Inline Edit: {itemId}
             </span>
             <button
@@ -431,7 +431,7 @@ export function InlineTopicEditor({
                 e.stopPropagation();
                 setOpen(false);
               }}
-              className="px-2 py-0.5 rounded-md border border-white/20 text-[11px] hover:border-[#C59B27]"
+              className="px-2 py-0.5 rounded-md border border-white/20 text-[11px] hover:border-gold"
             >
               Close ✕
             </button>
@@ -530,7 +530,7 @@ export function InlineTopicEditor({
                       }}
                       className={`flex-1 py-1 rounded border uppercase text-[10px] font-bold ${
                         fontScale === sz
-                          ? "border-[#C59B27] bg-[#C59B27]/25 text-[#E5C158]"
+                          ? "border-gold bg-gold/25 text-gold-light"
                           : "border-white/15 opacity-75"
                       }`}
                     >
@@ -604,7 +604,7 @@ export function InlineTopicEditor({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-[11px] font-extrabold uppercase tracking-wider"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-gold to-saffron text-on-gold text-[11px] font-extrabold uppercase tracking-wider"
                 >
                   {saving ? "Saving..." : "Save Changes"}
                 </button>
@@ -861,7 +861,7 @@ export function InlineOrderControls({
           title="Cycle Card Vertical Spacing (Compact / Normal / Relaxed)"
           className={`px-1.5 py-0.5 rounded transition ${
             currentSpacing !== "normal"
-              ? "bg-[#d4af37]/30 text-[#E5C158]"
+              ? "bg-[#d4af37]/30 text-gold-light"
               : "text-[#FAF7F0]/80 hover:bg-white/15"
           }`}
         >
@@ -875,7 +875,7 @@ export function InlineOrderControls({
         disabled={busy || idx === 0}
         onClick={(e) => applyReorder(e, "first")}
         title="Pin First"
-        className="px-1.5 py-0.5 rounded hover:bg-[#d4af37]/25 text-[#E5C158] disabled:opacity-35 transition"
+        className="px-1.5 py-0.5 rounded hover:bg-[#d4af37]/25 text-gold-light disabled:opacity-35 transition"
       >
         ⭐ Pin First
       </button>
@@ -1503,7 +1503,7 @@ export function InlineSectionBanner({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="px-2.5 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#E5C158] font-extrabold uppercase tracking-wider text-[10px]">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/50 text-gold-light font-extrabold uppercase tracking-wider text-[10px]">
             📍 Section Canvas
           </span>
           {isRenaming ? (
@@ -1538,7 +1538,7 @@ export function InlineSectionBanner({
                   setRenameDraft(activeSectionTitle);
                   setIsRenaming(true);
                 }}
-                className="px-2 py-0.5 rounded-md border border-white/20 text-[10px] font-bold text-[#E5C158] hover:border-[#d4af37]"
+                className="px-2 py-0.5 rounded-md border border-white/20 text-[10px] font-bold text-gold-light hover:border-[#d4af37]"
               >
                 ✏️ Rename
               </button>
@@ -1622,7 +1622,7 @@ export function InlineSectionBanner({
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="px-3 py-1 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] font-extrabold text-[11px] shadow-sm hover:opacity-95 transition"
+            className="px-3 py-1 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-extrabold text-[11px] shadow-sm hover:opacity-95 transition"
           >
             + Add New Card Here
           </button>
@@ -1718,16 +1718,16 @@ export function InlineSectionBanner({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl border-2 border-[#C59B27] bg-[#111318] text-[#FAF7F0] p-5 shadow-2xl space-y-3 text-xs"
+            className="w-full max-w-lg rounded-2xl border-2 border-gold bg-[#111318] text-[#FAF7F0] p-5 shadow-2xl space-y-3 text-xs"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
-              <h3 className="text-sm font-extrabold text-[#E5C158]">
+              <h3 className="text-sm font-extrabold text-gold-light">
                 + Add New Topic Card ({pageKey})
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="px-2 py-0.5 rounded border border-white/20 hover:border-[#C59B27]"
+                className="px-2 py-0.5 rounded border border-white/20 hover:border-gold"
               >
                 Close ✕
               </button>
@@ -1815,7 +1815,7 @@ export function InlineSectionBanner({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] font-extrabold"
+                  className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-gold to-saffron text-on-gold font-extrabold"
                 >
                   {saving ? "Publishing..." : "Publish Card Now"}
                 </button>
@@ -2900,7 +2900,7 @@ export function GodModeText({
               className="admin-studio-ui fixed w-[355px] max-w-[calc(100vw-24px)] rounded-2xl border-2 border-amber-400/70 bg-slate-950/98 text-white p-4 shadow-2xl backdrop-blur-md space-y-3 text-xs z-[95]"
             >
               <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-                <span className="font-extrabold text-[#E5C158] truncate">
+                <span className="font-extrabold text-gold-light truncate">
                   ⚡ God Mode Text: {id}
                 </span>
                 <button
@@ -3063,7 +3063,7 @@ export function GodModeText({
                         onClick={() => setScope(s.id)}
                         className={`py-1.5 px-1.5 rounded-lg border text-[10px] font-bold transition ${
                           scope === s.id
-                            ? "border-[#d4af37] bg-[#d4af37]/25 text-[#E5C158]"
+                            ? "border-[#d4af37] bg-[#d4af37]/25 text-gold-light"
                             : "border-white/15 opacity-75 hover:opacity-100"
                         }`}
                       >
@@ -3085,7 +3085,7 @@ export function GodModeText({
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-[11px] font-extrabold"
+                    className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-gold to-saffron text-on-gold text-[11px] font-extrabold"
                   >
                     {saving ? "Saving..." : "Apply & Save"}
                   </button>
@@ -4358,7 +4358,7 @@ export function SlidePresentationCanvas({
           onPointerDown={(e) => e.stopPropagation()}
           className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#111318]/95 border border-[#d4af37] px-3 py-1.5 text-[11px] font-bold text-[#FAF7F0] shadow-lg"
         >
-          <span className="text-[#E5C158]">
+          <span className="text-gold-light">
             🔍 Inside Frame: {label || id} — Click &amp; drag inner elements (Esc to exit)
           </span>
           <button
@@ -4466,7 +4466,7 @@ export function SlidePresentationCanvas({
                 className={`px-2 py-0.5 rounded border transition ${
                   inspectorOpen
                     ? "bg-[#2563EB] text-white border-[#60A5FA]"
-                    : "border-white/20 text-[#E5C158] hover:border-[#d4af37]"
+                    : "border-white/20 text-gold-light hover:border-[#d4af37]"
                 }`}
               >
                 ⚙️ Inspector
@@ -4479,7 +4479,7 @@ export function SlidePresentationCanvas({
                     setEnteredFrameId(id);
                   }}
                   title="Double-click frame or click here to move inner elements"
-                  className="px-1.5 py-0.5 rounded border border-[#d4af37]/45 text-[#E5C158] hover:bg-[#d4af37]/20"
+                  className="px-1.5 py-0.5 rounded border border-[#d4af37]/45 text-gold-light hover:bg-[#d4af37]/20"
                 >
                   🔍 Enter
                 </button>
@@ -4582,7 +4582,7 @@ export function SlidePresentationCanvas({
             className={`px-1.5 py-0.5 rounded border ${
               inspectorOpen
                 ? "bg-[#2563EB] text-white border-[#60A5FA]"
-                : "border-white/20 text-[#E5C158]"
+                : "border-white/20 text-gold-light"
             }`}
           >
             ⚙️
@@ -4719,7 +4719,7 @@ export function SlidePresentationCanvas({
                   setInspectorOpen(false);
                   setEnteredFrameId(id);
                 }}
-                className="w-full py-1.5 rounded-lg border border-[#d4af37]/50 bg-[#d4af37]/15 text-[#E5C158] font-bold text-[11px] hover:bg-[#d4af37]/25"
+                className="w-full py-1.5 rounded-lg border border-[#d4af37]/50 bg-[#d4af37]/15 text-gold-light font-bold text-[11px] hover:bg-[#d4af37]/25"
               >
                 🔍 Double-Click / Enter Frame to Edit Inner Children
               </button>
@@ -4854,7 +4854,7 @@ export function SlidePresentationCanvas({
                   }
                   className={`px-2 py-0.5 rounded border text-[10px] font-bold ${
                     saved.lockAspectRatio
-                      ? "border-[#d4af37] bg-[#d4af37]/25 text-[#E5C158]"
+                      ? "border-[#d4af37] bg-[#d4af37]/25 text-gold-light"
                       : "border-white/20 opacity-75"
                   }`}
                 >

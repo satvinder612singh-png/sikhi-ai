@@ -137,7 +137,7 @@ export function RoleApplicationCard({ currentRole, defaultName }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <BadgeCheck className="w-4 h-4 text-[#C59B27]" />
+            <BadgeCheck className="w-4 h-4 text-gold" />
             <h2 className="font-serif text-base font-bold">
               Apply for Verified Scholar, Sevadar, or Organiser Role
             </h2>

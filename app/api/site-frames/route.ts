@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { Timestamp } from "firebase-admin/firestore";
+import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import {
   getSafeAdminDb,
+  getVerifiedSessionUser,
   getVerifiedUserWithRole,
-  isAdminEmail,
-  signAdminToken,
-  verifyAdminToken,
-  verifyFounderAdminPassword,
 } from "@/lib/firebase/admin";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { sanitizeImageUrl } from "@/lib/storage-safety";
+import { sanitizeSafeExternalUrl } from "@/lib/citations";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -200,10 +201,12 @@ const globalStore = globalThis as unknown as {
   __learnsikhiSiteFrames?: SiteFramesPayload;
 };
 
-async function verifyAdminRequest(
-  req: Request,
-  body?: Record<string, unknown>
-): Promise<{
+/**
+ * Verifies the caller as a Founder or Page Editor using ONLY a verified Firebase
+ * Authentication identity (session cookie or Bearer ID token). The legacy
+ * shared-password / HMAC "admin token" path has been retired.
+ */
+async function verifyAdminRequest(req: Request): Promise<{
   verified: boolean;
   isFounder: boolean;
   isPageEditor: boolean;
@@ -226,52 +229,68 @@ async function verifyAdminRequest(
       email: auth.user.email?.toLowerCase() ?? auth.user.id,
     };
   }
-
-  const authHeader = req.headers.get("authorization") || "";
-  const xAdminHeader = (req.headers.get("x-admin-token") || "").trim();
-  const bearer = authHeader.toLowerCase().startsWith("bearer ")
-    ? authHeader.slice(7).trim()
-    : xAdminHeader;
-
-  if (bearer) {
-    const localVerified = verifyAdminToken(bearer);
-    if (localVerified && isAdminEmail(localVerified)) {
-      return {
-        verified: true,
-        isFounder: true,
-        isPageEditor: false,
-        email: localVerified,
-      };
-    }
-  }
-
-  const rawEmail =
-    typeof body?.email === "string"
-      ? body.email
-      : typeof body?.adminEmail === "string"
-        ? body.adminEmail
-        : "";
-  const rawPassword =
-    typeof body?.password === "string"
-      ? body.password
-      : typeof body?.adminPassword === "string"
-        ? body.adminPassword
-        : "";
-  const adminEmail = rawEmail.trim();
-  const adminPassword = rawPassword;
-
-  if (adminEmail && adminPassword && isAdminEmail(adminEmail)) {
-    if (verifyFounderAdminPassword(adminPassword)) {
-      return {
-        verified: true,
-        isFounder: true,
-        isPageEditor: false,
-        email: adminEmail.toLowerCase(),
-      };
-    }
-  }
-
   return { verified: false, isFounder: false, isPageEditor: false, email: null };
+}
+
+/** Maximum community submissions waiting for review (bounds the Firestore doc). */
+const MAX_PENDING_SUBMISSIONS = 100;
+
+/**
+ * Removes data that only the Founder should see. The moderation queue contains
+ * submitter names and unreviewed URLs and must never be served to guests.
+ */
+function toClientState<T extends { pendingSubmissions: PendingSubmission[] }>(
+  state: T,
+  includePrivate: boolean
+): T {
+  return includePrivate ? state : { ...state, pendingSubmissions: [] };
+}
+
+const SECURITY_FLAG_KEYS: Array<keyof SecurityConfig> = [
+  "requireEmailVerification",
+  "requireSignInForSubmissions",
+  "requireAdminApproval",
+  "allowGuestKirtanPlay",
+  "readOnlyMaintenanceMode",
+  "hideSubmitterIdentity",
+];
+
+/** Keeps only known boolean flags; anything else a client sends is dropped. */
+function sanitizeSecurityConfig(input: unknown): SecurityConfig {
+  const out: SecurityConfig = {};
+  if (!input || typeof input !== "object") return out;
+  const src = input as Record<string, unknown>;
+  for (const key of SECURITY_FLAG_KEYS) {
+    if (typeof src[key] === "boolean") out[key] = src[key] as boolean;
+  }
+  return out;
+}
+
+function cleanText(v: unknown, max: number): string | undefined {
+  return typeof v === "string" ? v.trim().slice(0, max) : undefined;
+}
+
+/** Only whitelisted, length-capped fields; URLs must pass the safe-URL check. */
+function sanitizeKirtanEdit(input: unknown): KirtanTrackEdit | null {
+  if (!input || typeof input !== "object") return null;
+  const src = input as Record<string, unknown>;
+  const out: KirtanTrackEdit = {};
+  for (const k of ["title", "gurmukhi", "ragi", "raag"] as const) {
+    const t = cleanText(src[k], 200);
+    if (t !== undefined) out[k] = t;
+  }
+  if (typeof src.sourceUrl === "string" && src.sourceUrl) {
+    const u = sanitizeSafeExternalUrl(src.sourceUrl);
+    if (!u) return null;
+    out.sourceUrl = u;
+  }
+  if (typeof src.imageUrl === "string" && src.imageUrl) {
+    const u = sanitizeImageUrl(src.imageUrl);
+    if (!u) return null;
+    out.imageUrl = u;
+  }
+  if (typeof src.deleted === "boolean") out.deleted = src.deleted;
+  return out;
 }
 
 function containsOversizedBase64Image(val: unknown): boolean {
@@ -461,11 +480,16 @@ async function writeGlobalState(state: SiteFramesPayload): Promise<{
   return { source: "local", dbError: initErr || "Firestore not configured" };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const { state, source } = await readGlobalState();
   const storageMode = source === "firestore" ? "firestore" : "fallback";
+  // Cheap local credential check (no Firestore read, no revocation round-trip on GET).
+  const viewer = await getVerifiedSessionUser(req).catch(() => ({
+    user: null,
+    isAdmin: false,
+  }));
   return NextResponse.json(
-    { ok: true, source, storageMode, ...state },
+    { ok: true, source, storageMode, ...toClientState(state, viewer.isAdmin) },
     {
       headers: {
         "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -498,42 +522,22 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json()) as Record<string, unknown>;
 
-    if (body.action === "admin_login") {
-      const auth = await verifyAdminRequest(req, body);
-      if (!auth.verified || !auth.email) {
-        return NextResponse.json(
-          { ok: false, isAdmin: false, error: "Invalid Founder Admin email or password." },
-          { status: 401 }
-        );
-      }
-      const signed = signAdminToken(auth.email);
-      return NextResponse.json({
-        ok: true,
-        isAdmin: true,
-        email: auth.email,
-        adminToken: signed,
-        signedToken: signed,
-      });
-    }
-
-    if (body.action === "verify_admin") {
-      const auth = await verifyAdminRequest(req, body);
-      if (!auth.verified || !auth.email) {
-        return NextResponse.json(
-          { ok: false, isAdmin: false, error: "Invalid Admin email or password." },
-          { status: 401 }
-        );
-      }
-      return NextResponse.json({
-        ok: true,
-        isAdmin: true,
-        email: auth.email,
-        adminToken: signAdminToken(auth.email),
-      });
+    if (body.action === "admin_login" || body.action === "verify_admin") {
+      // Retired: password-based Founder login (and its non-revocable 7-day token)
+      // was replaced by verified Firebase Authentication.
+      return NextResponse.json(
+        {
+          ok: false,
+          isAdmin: false,
+          error:
+            "Password sign-in has been retired. Sign in with your verified Founder Firebase account.",
+        },
+        { status: 410 }
+      );
     }
 
     const { state: current } = await readGlobalState();
-    const auth = await verifyAdminRequest(req, body);
+    const auth = await verifyAdminRequest(req);
 
     if (current.securityConfig?.readOnlyMaintenanceMode && !auth.verified) {
       return NextResponse.json(
@@ -546,30 +550,93 @@ export async function POST(req: Request) {
     }
 
     if (body.action === "submit_for_approval") {
+      // Server-side enforcement of the Founder's submission policy (previously
+      // only the browser checked these flags, so a direct API call bypassed them).
+      const sessionUser = (await getVerifiedSessionUser(req).catch(() => null))?.user ?? null;
+      if (current.securityConfig?.requireSignInForSubmissions && !sessionUser && !auth.verified) {
+        return NextResponse.json(
+          { ok: false, error: "Please sign in to submit content." },
+          { status: 401 }
+        );
+      }
+      if (
+        current.securityConfig?.requireEmailVerification &&
+        !auth.verified &&
+        !sessionUser?.emailVerified
+      ) {
+        return NextResponse.json(
+          { ok: false, error: "Please verify your email address before submitting." },
+          { status: 403 }
+        );
+      }
+
+      // Throttle anonymous flooding of the shared queue document.
+      const perCaller = rateLimit(
+        `site-frames:submit:${sessionUser?.id || getClientIp(req)}`,
+        5,
+        60 * 60_000
+      );
+      const globalCap = rateLimit("site-frames:submit:global", 200, 60 * 60_000);
+      if (!perCaller.ok || !globalCap.ok) {
+        return NextResponse.json(
+          { ok: false, error: "Too many submissions right now. Please try again later." },
+          {
+            status: 429,
+            headers: {
+              "Retry-After": String(
+                Math.max(perCaller.retryAfter, globalCap.retryAfter, 60)
+              ),
+            },
+          }
+        );
+      }
+
       const sub =
         body.submission && typeof body.submission === "object"
           ? (body.submission as Partial<PendingSubmission>)
           : null;
-      if (!sub || !sub.title?.trim() || !sub.url?.trim()) {
+      const cleanTitle =
+        typeof sub?.title === "string" ? sub.title.trim().slice(0, 200) : "";
+      const cleanUrl = sanitizeSafeExternalUrl(sub?.url);
+      if (!sub || !cleanTitle || !cleanUrl) {
         return NextResponse.json(
-          { ok: false, error: "Title and URL are required for submission." },
+          {
+            ok: false,
+            error: "A title and a valid http(s) link are required for submission.",
+          },
           { status: 400 }
         );
       }
+      const cleanSubtitle =
+        typeof sub.subtitle === "string" && sub.subtitle.trim()
+          ? sub.subtitle.trim().slice(0, 200)
+          : undefined;
+      const cleanDescription =
+        typeof sub.description === "string" && sub.description.trim()
+          ? sub.description.trim().slice(0, 1000)
+          : undefined;
+      const cleanImage =
+        typeof sub.image === "string" && sub.image.trim()
+          ? sanitizeImageUrl(sub.image) || undefined
+          : undefined;
       const now = new Date().toISOString();
       const submittedBy = current.securityConfig?.hideSubmitterIdentity
         ? "Sangat Contributor"
-        : sub.submittedBy?.trim() || "Sangat Member";
+        : (typeof sub.submittedBy === "string" ? sub.submittedBy.trim().slice(0, 80) : "") ||
+          "Sangat Member";
+      // Server-generated ids: a client-chosen id could collide with / overwrite
+      // an existing record.
+      const serverId = crypto.randomUUID();
 
       if (current.securityConfig?.requireAdminApproval === false) {
         if (sub.type === "kirtan") {
           const track: KirtanTrackRecord = {
-            id: `kirtan-${Date.now()}`,
-            title: sub.title.trim(),
-            ragi: sub.subtitle?.trim() || submittedBy,
+            id: `kirtan-${serverId}`,
+            title: cleanTitle,
+            ragi: cleanSubtitle || submittedBy,
             raag: "Community Kirtan",
-            sourceUrl: sub.url.trim(),
-            imageUrl: sub.image?.trim() || undefined,
+            sourceUrl: cleanUrl,
+            imageUrl: cleanImage,
             createdAt: now,
           };
           const nextState: SiteFramesPayload = {
@@ -577,27 +644,26 @@ export async function POST(req: Request) {
             kirtanTracks: [track, ...current.kirtanTracks],
             updatedAt: now,
           };
-          const { source, dbError } = await writeGlobalState(nextState);
+          const { source } = await writeGlobalState(nextState);
           return NextResponse.json({
             ok: true,
             publishedDirectly: true,
             source,
-            dbError,
             storageMode: source === "firestore" ? "firestore" : "fallback",
-            ...nextState,
+            ...toClientState(nextState, false),
           });
         }
 
         const directLink = {
-          id: `link-${Date.now()}`,
-          url: sub.url.trim(),
-          title: sub.title.trim(),
-          publisher: sub.subtitle?.trim() || submittedBy,
-          summary: sub.description?.trim() || sub.title.trim(),
+          id: `link-${serverId}`,
+          url: cleanUrl,
+          title: cleanTitle,
+          publisher: cleanSubtitle || submittedBy,
+          summary: cleanDescription || cleanTitle,
           category: "essays",
           curatedBy: submittedBy,
           createdAt: "Published",
-          imageUrl: sub.image?.trim() || null,
+          imageUrl: cleanImage || null,
           isUserCreated: true,
         };
         const nextState: SiteFramesPayload = {
@@ -608,25 +674,35 @@ export async function POST(req: Request) {
           },
           updatedAt: now,
         };
-        const { source, dbError } = await writeGlobalState(nextState);
+        const { source } = await writeGlobalState(nextState);
         return NextResponse.json({
           ok: true,
           publishedDirectly: true,
           source,
-          dbError,
           storageMode: source === "firestore" ? "firestore" : "fallback",
-          ...nextState,
+          ...toClientState(nextState, false),
         });
       }
 
+      if (current.pendingSubmissions.length >= MAX_PENDING_SUBMISSIONS) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "The review queue is full right now. Please try again once pending items have been reviewed.",
+          },
+          { status: 503 }
+        );
+      }
+
       const entry: PendingSubmission = {
-        id: sub.id || `sub-${Date.now()}`,
+        id: `sub-${serverId}`,
         type: sub.type === "kirtan" || sub.type === "pdf" ? sub.type : "post",
-        title: sub.title.trim(),
-        subtitle: sub.subtitle?.trim() || undefined,
-        description: sub.description?.trim() || undefined,
-        url: sub.url.trim(),
-        image: sub.image?.trim() || undefined,
+        title: cleanTitle,
+        subtitle: cleanSubtitle,
+        description: cleanDescription,
+        url: cleanUrl,
+        image: cleanImage,
         submittedBy,
         createdAt: now,
       };
@@ -635,19 +711,20 @@ export async function POST(req: Request) {
         pendingSubmissions: [entry, ...current.pendingSubmissions],
         updatedAt: now,
       };
-      const { source, dbError } = await writeGlobalState(nextState);
+      const { source } = await writeGlobalState(nextState);
       return NextResponse.json({
         ok: true,
         publishedDirectly: false,
         source,
-        dbError,
         storageMode: source === "firestore" ? "firestore" : "fallback",
-        submission: entry,
+        // Echo only what the submitter sent; never other people's queue items.
+        submission: { id: entry.id, title: entry.title, type: entry.type },
       });
     }
 
     const mutatesProtectedFramework =
       Boolean(body.frames) ||
+      Boolean(body.customPosts) ||
       Boolean(body.frameUpdate) ||
       Boolean(body.frameKey) ||
       body.heroBannerUrl !== undefined ||
@@ -687,6 +764,15 @@ export async function POST(req: Request) {
       );
     }
 
+    // The moderation queue is Founder-only: Page Editors must not be able to
+    // read, replace, wipe or inject submissions.
+    if (Array.isArray(body.pendingSubmissions) && !auth.isFounder) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: Only verified Founders can manage the review queue." },
+        { status: 403 }
+      );
+    }
+
     if ((Array.isArray(body.kirtanTracks) || body.kirtanEdits) && !auth.isFounder) {
       return NextResponse.json(
         { ok: false, error: "Manage recordings through the Kirtan Library dashboard." },
@@ -722,7 +808,7 @@ export async function POST(req: Request) {
           conflict: true,
           error:
             "Another editor saved newer layout changes. Reloaded the latest Firebase state.",
-          latestState: current,
+          latestState: toClientState(current, auth.isFounder),
         },
         { status: 409 }
       );
@@ -844,7 +930,7 @@ export async function POST(req: Request) {
         body.securityConfig && typeof body.securityConfig === "object"
           ? {
               ...current.securityConfig,
-              ...(body.securityConfig as SecurityConfig),
+              ...sanitizeSecurityConfig(body.securityConfig),
             }
           : current.securityConfig,
       kirtanTracks: Array.isArray(body.kirtanTracks)
@@ -856,14 +942,17 @@ export async function POST(req: Request) {
               body.kirtanEdits as Record<string, KirtanTrackEdit>
             ).reduce<Record<string, KirtanTrackEdit>>(
               (acc, [k, v]) => {
-                acc[k] = { ...(acc[k] || {}), ...v };
+                const clean = sanitizeKirtanEdit(v);
+                if (clean && /^[A-Za-z0-9_-]{1,128}$/.test(k)) {
+                  acc[k] = { ...(acc[k] || {}), ...clean };
+                }
                 return acc;
               },
               { ...current.kirtanEdits }
             )
           : current.kirtanEdits,
       pendingSubmissions: Array.isArray(body.pendingSubmissions)
-        ? (body.pendingSubmissions as PendingSubmission[])
+        ? (body.pendingSubmissions as PendingSubmission[]).slice(0, MAX_PENDING_SUBMISSIONS)
         : current.pendingSubmissions,
       sectionLayoutMap:
         body.sectionLayoutMap && typeof body.sectionLayoutMap === "object"
@@ -886,15 +975,13 @@ export async function POST(req: Request) {
       version: nextVersion,
     } as SiteFramesPayload & { version: number };
 
-    const { source, dbError } = await writeGlobalState(stateWithVersion);
+    const { source } = await writeGlobalState(stateWithVersion);
     if (source !== "firestore") {
       return NextResponse.json(
         {
           ok: false,
           storageMode: "failed",
-          error:
-            dbError ||
-            "Could not persist layout changes to Firebase Firestore.",
+          error: "Could not persist layout changes to Firebase Firestore.",
         },
         { status: 503 }
       );
@@ -920,14 +1007,18 @@ export async function POST(req: Request) {
         verified: true,
         source: "firestore",
         storageMode: "firestore",
-        ...verifiedState,
+        ...toClientState(verifiedState, auth.isFounder),
         version: nextVersion,
       },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );
   } catch (err) {
+    console.error(
+      "[/api/site-frames] POST failed:",
+      err instanceof Error ? err.message : err
+    );
     return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "Invalid payload" },
+      { ok: false, error: "Invalid request payload." },
       { status: 400 }
     );
   }

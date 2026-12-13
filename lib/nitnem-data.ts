@@ -25,21 +25,21 @@ export interface NitnemStudyModeMeta {
 export const NITNEM_STUDY_MODES: NitnemStudyModeMeta[] = [
   {
     id: "complete",
-    label: "Complete Sanctuary View",
+    label: "Standard",
     labelPa: "ਸੰਪੂਰਨ ਪਾਠ ਦ੍ਰਿਸ਼",
     summary:
-      "Presents each Bani cleanly with canonical Sri Guru Granth Sahib Ji and Sri Dasam Granth Sahib references.",
+      "Each Bani on its own, with its Sri Guru Granth Sahib Ji or Sri Dasam Granth Sahib reference.",
     scholarlyNote:
-      "Daily Baani lengths and selections vary peacefully across historical Sikh sampradayas, Takhts, and personal households; no single recension is enforced as compulsory.",
+      "Which Banis are read, and how much of each, differs between Takhts, traditions and households.",
   },
   {
     id: "comparative",
-    label: "Comparative Recension & Manuscript Notes",
+    label: "With manuscript notes",
     labelPa: "ਇਤਿਹਾਸਕ ਭੇਦ ਤੇ ਖੋਜ ਨੋਟ",
     summary:
-      "Highlights documented historical recension differences across early Puratan Birs, Damdami Taksal, Nihang Dals, and printed Gutkas.",
+      "Also shows where early manuscripts, traditions and printed Gutkas differ.",
     scholarlyNote:
-      "Canonical Gurbani text in Sri Guru Granth Sahib Ji remains distinct from later liturgical arrangements and scholarly commentary.",
+      "These notes are commentary; they are kept separate from the Gurbani text.",
   },
 ];
 

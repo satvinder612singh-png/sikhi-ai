@@ -46,7 +46,8 @@ import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { useAdminEditMode } from "@/components/editable-heritage-image";
-import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { sendEmailVerification } from "firebase/auth";
 import {
   appendModerationLog,
@@ -1234,7 +1235,7 @@ export default function AdminCommandCenterPage() {
           </div>
         ) : !hasAdminAccess ? (
           <section className="theme-card max-w-lg mx-auto my-12 rounded-3xl border p-8 text-center space-y-4 shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-[#C59B27]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-400/15 text-gold">
               <Shield className="h-6 w-6" />
             </div>
             <h1 className="font-serif text-2xl font-bold">
@@ -1759,7 +1760,7 @@ export default function AdminCommandCenterPage() {
                           onClick={() => setReportFilter(f)}
                           className={`rounded-lg px-3 py-1.5 capitalize transition ${
                             reportFilter === f
-                              ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B]"
+                              ? "bg-gradient-to-r from-gold to-saffron text-on-gold"
                               : "opacity-75 hover:opacity-100"
                           }`}
                         >
@@ -1806,7 +1807,7 @@ export default function AdminCommandCenterPage() {
                                   className={`rounded-full border px-2.5 py-0.5 font-extrabold uppercase ${
                                     rep.source === "ai"
                                       ? "border-purple-400/50 bg-purple-500/15 text-purple-300"
-                                      : "border-amber-400/50 bg-amber-400/15 text-[#C59B27]"
+                                      : "border-amber-400/50 bg-amber-400/15 text-gold"
                                   }`}
                                 >
                                   {rep.source === "ai"
@@ -1886,7 +1887,7 @@ export default function AdminCommandCenterPage() {
                                   onClick={() =>
                                     void handleReportAction(rep, "warn")
                                   }
-                                  className="inline-flex items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-[#C59B27] hover:bg-amber-400/25 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-gold hover:bg-amber-400/25 disabled:opacity-50"
                                 >
                                   <AlertTriangle className="h-3.5 w-3.5" />
                                   Warn
@@ -2039,7 +2040,7 @@ export default function AdminCommandCenterPage() {
                                   </span>
                                 )}
                                 {u.warnings_count > 0 && (
-                                  <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                                  <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-gold">
                                     {u.warnings_count} warn
                                   </span>
                                 )}
@@ -2194,7 +2195,7 @@ export default function AdminCommandCenterPage() {
                               announcement_enabled: e.target.checked,
                             }))
                           }
-                          className="h-4 w-4 accent-[#C59B27]"
+                          className="h-4 w-4 accent-gold"
                         />
                         {appearance.announcement_enabled ? "Visible" : "Hidden"}
                       </label>
@@ -2251,7 +2252,7 @@ export default function AdminCommandCenterPage() {
                           appearanceSaveState === "saved"
                             ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
                             : appearanceSaveState === "saving"
-                              ? "border-amber-400/40 bg-amber-400/15 text-[#C59B27]"
+                              ? "border-amber-400/40 bg-amber-400/15 text-gold"
                               : appearanceSaveState === "unsaved"
                                 ? "border-amber-500/50 bg-amber-500/15 text-amber-300"
                                 : appearanceSaveState === "failed"
@@ -2733,7 +2734,7 @@ export default function AdminCommandCenterPage() {
                               custom_text_color: null,
                             }))
                           }
-                          className="text-[11px] font-bold text-[#C59B27] hover:underline"
+                          className="text-[11px] font-bold text-gold hover:underline"
                         >
                           Reset to Theme Defaults
                         </button>
@@ -2972,7 +2973,7 @@ export default function AdminCommandCenterPage() {
                                   }
                                   className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${
                                     flyer.is_verified_organizer
-                                      ? "border-amber-400/50 bg-amber-400/15 text-[#C59B27]"
+                                      ? "border-amber-400/50 bg-amber-400/15 text-gold"
                                       : "border-emerald-500/50 bg-emerald-500/15 text-emerald-400"
                                   }`}
                                 >
@@ -3041,7 +3042,7 @@ export default function AdminCommandCenterPage() {
                                     {art.title}
                                   </p>
                                   {isFeatured && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-gold">
                                       <Star className="h-3 w-3 fill-current" />
                                       Featured
                                     </span>
@@ -3063,7 +3064,7 @@ export default function AdminCommandCenterPage() {
                                   onClick={() =>
                                     void handleToggleFeatureArticle(art)
                                   }
-                                  className="inline-flex items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-[#C59B27] hover:bg-amber-400/25 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-xl border border-amber-400/50 bg-amber-400/15 px-3 py-1.5 text-xs font-bold text-gold hover:bg-amber-400/25 disabled:opacity-50"
                                 >
                                   <Star className="h-3.5 w-3.5" />
                                   {isFeatured ? "Unfeature" : "Feature"}
@@ -3271,7 +3272,7 @@ export default function AdminCommandCenterPage() {
                                 </span>
                               )}
                               {pendingRev && (
-                                <span className="rounded-full border border-amber-400/50 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                                <span className="rounded-full border border-amber-400/50 bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-gold">
                                   Pending{" "}
                                   {pendingRev.kind === "add_edition"
                                     ? "Edition"

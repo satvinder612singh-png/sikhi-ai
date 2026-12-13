@@ -14,6 +14,7 @@ import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import { BoundedTtlCache } from "@/lib/bounded-cache";
 import { getVerifiedSessionUser } from "@/lib/firebase/admin";
 import { generateWithSequentialFallback } from "@/lib/gemini-client";
+import { looksLikeGurbani } from "@/lib/learning-content";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -57,7 +58,7 @@ const VALID_GAME_TYPES: GameType[] = [
   "pankti-decoder",
   "history-crossroads",
   "chardi-kala-sprint",
-  "gurbani-synthesis",
+  // "gurbani-synthesis" is switched off: it asked the AI to write Gurbani lines.
   "puratan-analysis",
 ];
 
@@ -220,7 +221,7 @@ Generate 3 rich, deeply engaging interactive ${
         ? "Sikh History: Crossroads strategic & ethical decision scenarios drawn from authentic Sikh history (diplomacy, governance, selfless service, resilience)"
         : "Gurmat in Action real-world ethical dilemma scenarios tailored specifically to the learner's ageGroup and knowledgeLevel"
     }.
-Each scenario MUST include 3 distinct choices (one clearly Gurmat-aligned, one reflective/compromise, one cautionary) and an authentic Gurbani Pankti reflection.
+Each scenario MUST include 3 distinct choices (one clearly Gurmat-aligned, one reflective/compromise, one cautionary) and a one-sentence reflection. Do NOT quote, write, transliterate or translate any Gurbani or other scripture: the site shows Gurbani only from verified sources.
 Return STRICT JSON:
 {
   "scenarios": [
@@ -236,10 +237,7 @@ Return STRICT JSON:
         }
       ],
       "panktiReflection": {
-        "gurmukhi": "authentic Gurbani Pankti in Gurmukhi",
-        "transliteration": "clean Roman transliteration",
-        "translation": "accurate plain-English translation",
-        "reflection": "1-sentence practical takeaway connecting the Pankti to the scenario"
+        "reflection": "1-sentence practical takeaway for the scenario (no scripture quotations)"
       }
     }
   ]
@@ -284,8 +282,7 @@ Return STRICT JSON:
       "question": "nuanced analytical question",
       "options": ["A", "B", "C", "D"],
       "correctIndex": 0,
-      "explanation": "2-sentence scholarly explanation",
-      "pankti": "optional short Gurmukhi reference if relevant"
+      "explanation": "2-sentence scholarly explanation (no Gurbani quotations)"
     }
   ]
 }`;
@@ -388,6 +385,8 @@ function validateAndShapeResponse(
         };
       })
       .filter((x): x is GeneratedMatchPair => x !== null)
+      // A pair that quotes anything resembling Gurbani is dropped: AI must not write scripture.
+      .filter((x) => ![x.leftPrimary, x.leftSecondary, x.rightPrimary, x.rightSecondary, x.insight].some((t) => typeof t === "string" && looksLikeGurbani(t)))
       .slice(0, gameType === "gurmukhi" ? 8 : 6);
 
     if (valid.length >= 5) {
@@ -429,12 +428,10 @@ function validateAndShapeResponse(
           s.panktiReflection && typeof s.panktiReflection === "object"
             ? (s.panktiReflection as Record<string, unknown>)
             : null;
-        const gurmukhi = String(rawPankti?.gurmukhi || "").trim();
-        const transliteration = String(rawPankti?.transliteration || "").trim();
-        const translation = String(rawPankti?.translation || "").trim();
+        // Never pass on Gurbani, transliteration or translation written by the AI:
+        // only the plain reflection is kept.
         const reflection = String(rawPankti?.reflection || "").trim();
-
-        if (!title || !scenario || options.length < 2 || !translation) {
+        if (!title || !scenario || options.length < 2 || !reflection || looksLikeGurbani(reflection)) {
           return null;
         }
         return {
@@ -443,13 +440,7 @@ function validateAndShapeResponse(
           title,
           scenario,
           options,
-          panktiReflection: {
-            gurmukhi: gurmukhi || "ਸਚਹੁ ਓਰੈ ਸਭੁ ਕੋ ਉਪਰਿ ਸਚੁ ਆਚਾਰੁ ॥",
-            transliteration:
-              transliteration || "Sachahu orai sabhu ko upari sachu aachaar ||",
-            translation,
-            reflection: reflection || translation,
-          },
+          panktiReflection: { gurmukhi: "", transliteration: "", translation: "", reflection },
         };
       })
       .filter((x): x is GeneratedScenarioItem => x !== null)
@@ -476,6 +467,7 @@ function validateAndShapeResponse(
       if (
         !question ||
         !explanation ||
+        [question, explanation, ...rawOpts].some((t) => looksLikeGurbani(t)) ||
         rawOpts.length < 4 ||
         !Number.isInteger(correctIndex) ||
         correctIndex < 0 ||
@@ -490,7 +482,7 @@ function validateAndShapeResponse(
         options: [rawOpts[0], rawOpts[1], rawOpts[2], rawOpts[3]],
         correctIndex,
         explanation,
-        pankti: q.pankti ? String(q.pankti).trim() : undefined,
+        // AI-written Gurbani is never shown; any question that quotes it is dropped.
       };
     })
     .filter((x): x is GeneratedQuizQuestion => x !== null)

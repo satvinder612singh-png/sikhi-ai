@@ -49,7 +49,7 @@ export function LearningPathwaysHub() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C59B27]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-gold">
               <GraduationCap className="h-4 w-4" />
               Guided Study · No Account Required
             </span>
@@ -66,7 +66,7 @@ export function LearningPathwaysHub() {
               className="text-xs sm:text-sm max-w-2xl"
             >
               Follow step-by-step lessons with primary sources. Your progress is saved privately in this browser automatically and syncs to your{" "}
-              <Link href="/workspace" className="underline text-[#C59B27] font-semibold">
+              <Link href="/workspace" className="underline text-gold font-semibold">
                 Personal Workspace
               </Link>{" "}
               whenever you sign in.
@@ -120,7 +120,7 @@ export function LearningPathwaysHub() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]"
+                    className="rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold"
                   >
                     {pathway.level}
                   </span>
@@ -170,7 +170,7 @@ export function LearningPathwaysHub() {
                             type="button"
                             onClick={() => void toggleLesson(lesson.id)}
                             aria-pressed={checked}
-                            className="flex items-start gap-2 text-left font-semibold hover:text-[#C59B27]"
+                            className="flex items-start gap-2 text-left font-semibold hover:text-gold"
                           >
                             {checked ? (
                               <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
@@ -198,7 +198,7 @@ export function LearningPathwaysHub() {
                           </span>
                           <Link
                             href={lesson.href}
-                            className="font-bold text-[#C59B27] hover:underline shrink-0 inline-flex items-center gap-0.5"
+                            className="font-bold text-gold hover:underline shrink-0 inline-flex items-center gap-0.5"
                           >
                             Open <ArrowUpRight className="h-3 w-3" />
                           </Link>

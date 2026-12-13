@@ -110,11 +110,10 @@ export async function GET() {
         ok: true,
         missingConfig: true,
         configured: false,
-        missingVars,
         count: 0,
         tracks: [] as DriveKirtanTrackItem[],
         files: [] as DriveKirtanTrackItem[],
-        message: `Missing server environment variable(s): ${missingVars.join(", ")}.`,
+        message: "Kirtan library streaming is not configured yet.",
       },
       {
         status: 200,
@@ -161,7 +160,7 @@ export async function GET() {
             configured: true,
             tracks: [] as DriveKirtanTrackItem[],
             files: [] as DriveKirtanTrackItem[],
-            error: errorMsg,
+            error: "The Kirtan library is temporarily unavailable.",
           },
           {
             status: 502,
@@ -245,7 +244,7 @@ export async function GET() {
         configured: true,
         tracks: [] as DriveKirtanTrackItem[],
         files: [] as DriveKirtanTrackItem[],
-        error: errorMsg,
+        error: "The Kirtan library is temporarily unavailable.",
       },
       {
         status: 500,

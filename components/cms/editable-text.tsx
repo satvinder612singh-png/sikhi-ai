@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useLocale } from "@/components/locale-provider";
+import { SectionFrame, type SectionAction } from "@/components/cms/section-chrome";
+import { EditableBlocks, PublicBlocks } from "@/components/cms/custom-section";
 
 type TextTag = "h1" | "h2" | "h3" | "h4" | "p" | "span" | "div";
 
@@ -96,6 +98,28 @@ export function CmsText({
     }
   }, [inlineEditing]);
 
+  // Text being typed is kept if the page is refreshed or left before the box loses focus: a reload does not
+  // reliably fire "blur", so the typed text is committed (and stored at once) when the page is being hidden.
+  const pendingInlineRef = useRef<{ text: string; base: string } | null>(null);
+  pendingInlineRef.current = inlineEditing ? { text: draftValue, base: resolvedText } : null;
+  useEffect(() => {
+    if (!inlineEditing) return;
+    const flush = () => {
+      const p = pendingInlineRef.current;
+      const trimmed = p?.text.trim() || "";
+      if (p && trimmed && trimmed !== p.base) {
+        pendingInlineRef.current = null;
+        updateSlot(normalizedKey, usePunjabi ? { textPa: trimmed } : { text: trimmed });
+      }
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+    };
+  }, [inlineEditing, normalizedKey, usePunjabi, updateSlot]);
+
   if (isHidden && !editMode) {
     return null;
   }
@@ -156,12 +180,13 @@ export function CmsText({
       title={
         lockedCanonical
           ? "Protected canonical text / verified citation (read-only)"
-          : `Click to inspect "${label || normalizedKey}" · Double-click to edit`
+          : `Click to edit "${label || normalizedKey}"`
       }
       onClick={(e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         setSelectedSlotKey(normalizedKey);
+        if (!lockedCanonical) setInlineEditing(true);
       }}
       onDoubleClick={(e: React.MouseEvent) => {
         if (lockedCanonical) return;
@@ -342,59 +367,132 @@ export function CmsImage({
 }
 
 /**
- * Centrally managed section wrapper supporting visibility and CSS flex/grid order.
+ * Centrally managed section wrapper. Visitors see the section (unless hidden/removed) plus any
+ * Founder-added sections placed after it. Editors get a Wix-style frame: hover toolbar,
+ * drag-to-reorder, hide/restore/remove, spacing and an "Add section" menu.
  */
 export function CmsSection({
   sectionKey,
   label,
   defaultOrder = 0,
+  defaultHidden = false,
   children,
   className = "",
   style,
+  protectedReason,
+  locked,
 }: {
   sectionKey: string;
   label: string;
   defaultOrder?: number;
+  /** Hidden from visitors until the Founder shows it. Nothing is deleted: Show, Reset or Restore bring it back. */
+  defaultHidden?: boolean;
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
+  /** Plain-language reason shown to the Founder when an action is blocked. */
+  protectedReason?: string;
+  /** Which actions are blocked for this section. */
+  locked?: SectionAction[];
 }) {
   const { editMode, sections, registerSectionMeta } = useVisualCms();
   const cleanKey = sectionKey.trim().toLowerCase();
 
   useEffect(() => {
     if (!editMode) return;
-    registerSectionMeta({ sectionKey: cleanKey, label, defaultOrder });
-  }, [editMode, cleanKey, label, defaultOrder, registerSectionMeta]);
+    registerSectionMeta({ sectionKey: cleanKey, label, defaultOrder, defaultHidden });
+  }, [editMode, cleanKey, label, defaultOrder, defaultHidden, registerSectionMeta]);
 
   const cfg = sections[cleanKey];
-  if (cfg?.hidden && !editMode) return null;
+  const order = typeof cfg?.order === "number" ? cfg.order : defaultOrder;
+  const hidden = Boolean(cfg?.removed || (cfg?.hidden ?? defaultHidden));
+  const added = <AddedSections anchor={cleanKey} />;
+  const hasAdded = Object.values(sections).some((c) => c.custom?.anchor === cleanKey);
+  const needsOrdering = typeof cfg?.order === "number" || hasAdded;
+  const publicRef = useRef<HTMLDivElement | null>(null);
+  // CSS `order` only applies inside a flex/grid parent: make a moved or added section really take effect.
+  useLayoutEffect(() => {
+    const parent = publicRef.current?.parentElement;
+    if (!needsOrdering || !parent) return;
+    if (!/flex|grid/.test(getComputedStyle(parent).display)) { parent.style.display = "flex"; parent.style.flexDirection = "column"; }
+  }, [needsOrdering, hidden, editMode]);
 
-  const spacingCls =
-    cfg?.spacing === "compact"
-      ? "py-1"
-      : cfg?.spacing === "airy"
-        ? "py-5"
-        : "";
-  const alignCls =
-    cfg?.alignment === "center"
-      ? "text-center"
-      : cfg?.alignment === "right"
-        ? "text-right"
-        : "";
+  if (hidden && !editMode) return <>{added}</>;
+
+  const spacingCls = cfg?.spacing === "compact" ? "py-1" : cfg?.spacing === "airy" ? "py-5" : "";
+  const alignCls = cfg?.alignment === "center" ? "text-center" : cfg?.alignment === "right" ? "text-right" : "";
+  const cls = `${spacingCls} ${alignCls} ${className}`;
+
+  if (editMode) {
+    return (
+      <>
+        <SectionFrame
+          sectionKey={cleanKey} label={label} order={order} hidden={hidden} removed={Boolean(cfg?.removed)}
+          isCustom={false} protectedReason={protectedReason} locked={locked} style={style}
+        >
+          <div data-cms-section-spacing={cfg?.spacing || "standard"} data-cms-section-align={cfg?.alignment || "left"} className={cls}>{children}</div>
+        </SectionFrame>
+        {added}
+      </>
+    );
+  }
 
   return (
-    <div
-      data-cms-section={cleanKey}
-      data-cms-section-spacing={cfg?.spacing || "standard"}
-      data-cms-section-align={cfg?.alignment || "left"}
-      style={{
-        ...style,
-        order: typeof cfg?.order === "number" ? cfg.order : defaultOrder,
-      }}
-      className={`${spacingCls} ${alignCls} ${className} ${cfg?.hidden && editMode ? "opacity-45 outline-1 outline-dashed outline-rose-400" : ""}`}
-    >
-      {children}
-    </div>
+    <>
+      <div
+        ref={publicRef}
+        data-cms-section={cleanKey}
+        data-cms-section-spacing={cfg?.spacing || "standard"}
+        data-cms-section-align={cfg?.alignment || "left"}
+        style={{ ...style, order }}
+        className={cls}
+      >
+        {children}
+      </div>
+      {added}
+    </>
+  );
+}
+
+/** Founder-added sections that sit directly after `anchor` (and, recursively, after each other). */
+function AddedSections({ anchor, depth = 0 }: { anchor: string; depth?: number }) {
+  const { sections, editMode, setCustomSectionBlocks, registerSectionMeta } = useVisualCms();
+  if (depth > 12) return null;
+  const mine = Object.entries(sections).filter(([, c]) => c.custom && c.custom.anchor === anchor);
+  if (!mine.length) return null;
+  return (
+    <>
+      {mine.map(([key, c]) => {
+        const order = typeof c.order === "number" ? c.order : 0;
+        const spacingCls = c.spacing === "compact" ? "py-1" : c.spacing === "airy" ? "py-5" : "";
+        const alignCls = c.alignment === "center" ? "text-center" : c.alignment === "right" ? "text-right" : "";
+        const cls = `${spacingCls} ${alignCls}`;
+        const hidden = Boolean(c.hidden);
+        const body = editMode
+          ? <EditableBlocks blocks={c.custom!.blocks} onChange={(next) => setCustomSectionBlocks(key, next)} />
+          : <PublicBlocks blocks={c.custom!.blocks} />;
+        return (
+          <React.Fragment key={key}>
+            {editMode ? (
+              <CustomFrame sectionKey={key} label={c.custom!.label} order={order} hidden={hidden} cls={cls} register={registerSectionMeta}>{body}</CustomFrame>
+            ) : hidden ? null : (
+              <div data-cms-section={key} style={{ order }} className={`${cls} space-y-4`}>{body}</div>
+            )}
+            <AddedSections anchor={key} depth={depth + 1} />
+          </React.Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+function CustomFrame({ sectionKey, label, order, hidden, cls, register, children }: {
+  sectionKey: string; label: string; order: number; hidden: boolean; cls: string; register: (m: { sectionKey: string; label: string; defaultOrder: number }) => void; children: React.ReactNode;
+}) {
+  useEffect(() => { register({ sectionKey, label, defaultOrder: 0 }); }, [register, sectionKey, label]);
+  return (
+    <SectionFrame sectionKey={sectionKey} label={label} order={order} hidden={hidden} removed={false} isCustom>
+      <div className={`${cls} space-y-4 p-3`}>{children}</div>
+    </SectionFrame>
   );
 }

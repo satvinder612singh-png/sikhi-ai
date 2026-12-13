@@ -165,22 +165,23 @@ function EditorialCoverImage({
     >
       {failed ? (
         <div
-          className="w-full h-full flex flex-col items-center justify-center gap-2 px-5 py-4 text-center"
+          className="w-full h-full flex flex-col items-center justify-center gap-2 px-5 py-4 text-center bg-[#0E121C]"
           style={{
             background:
               "radial-gradient(circle at 50% 30%, rgba(197,155,39,0.28), rgba(14,18,28,0.92) 78%)",
+            backgroundColor: "#0E121C",
           }}
         >
           <span
             lang="pa"
-            className="font-gurmukhi text-2xl sm:text-3xl font-bold text-[#E5C158]"
+            className="font-gurmukhi text-2xl sm:text-3xl font-bold text-[#F3C465]"
           >
             ੴ
           </span>
-          <span className="rounded-full border border-[#C59B27]/45 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F3C465]">
+          <span className="rounded-full border border-gold/45 bg-black/35 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F3C465]">
             {category}
           </span>
-          <p className="font-serif text-sm sm:text-base font-bold text-[#FAF6EE] line-clamp-2 max-w-md">
+          <p style={{ color: "#FAF6EE" }} className="font-serif text-sm sm:text-base font-bold line-clamp-2 max-w-md">
             {title}
           </p>
         </div>
@@ -351,7 +352,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
               }}
               className="rounded-xl border p-3 space-y-1.5 text-xs min-w-0"
             >
-              <p className="font-bold uppercase tracking-wider text-[10px] text-[#C59B27]">
+              <p className="font-bold uppercase tracking-wider text-[10px] text-gold">
                 Quick Summary • {readMins} min full read
               </p>
               <ul className="space-y-1 leading-relaxed">
@@ -359,7 +360,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
                   .slice(0, 3)
                   .map((pt, i) => (
                     <li key={i} className="flex items-start gap-1.5 min-w-0">
-                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#C59B27] shrink-0" />
+                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-gold shrink-0" />
                       <span className="break-words [overflow-wrap:anywhere]">{pt}</span>
                     </li>
                   ))}
@@ -377,7 +378,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
           <button
             type="button"
             onClick={(e) => onToggleSummary(post.id, e)}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#C59B27] hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-gold hover:underline"
           >
             <Sparkles className="h-3 w-3" />
             {isExpandedSummary ? "Show Preview" : `Quick Summary (${readMins}m)`}
@@ -501,7 +502,8 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
   );
 });
 
-export function SikhStacksHub() {
+/** `featured`: show only that many articles with a link to the full list (used on the homepage). */
+export function SikhStacksHub({ featured }: { featured?: number } = {}) {
   const { user } = useAuth();
   const { openProfileCard } = useSangatSocial();
   const [dbPosts, setDbPosts] = useState<ArticleRecord[]>([]);
@@ -828,13 +830,6 @@ export function SikhStacksHub() {
     (post: ArticleRecord) => {
       if (post.id.startsWith("starter-")) return false;
       if (isStealthAdminEmail(user?.email)) return true;
-      if (typeof window !== "undefined") {
-        const hasAdminToken = Boolean(
-          window.localStorage.getItem("learnsikhi_admin_token_v1") ||
-            window.localStorage.getItem("learnsikhi_founder_admin_v1") === "true"
-        );
-        if (hasAdminToken) return true;
-      }
       return Boolean(user?.id && post.author_id && user.id === post.author_id);
     },
     [user]
@@ -850,11 +845,6 @@ export function SikhStacksHub() {
       const headers: Record<string, string> = {};
       const idToken = await getFirebaseAuth()?.currentUser?.getIdToken().catch(() => null);
       if (idToken) headers.Authorization = `Bearer ${idToken}`;
-      if (typeof window !== "undefined") {
-        const token =
-          window.localStorage.getItem("learnsikhi_admin_token_v1") || "";
-        if (token) headers["x-admin-token"] = token;
-      }
       const res = await fetch(
         `/api/articles/${encodeURIComponent(post.id)}`,
         {
@@ -1255,7 +1245,7 @@ export function SikhStacksHub() {
                       });
                     }}
                     style={{ color: "var(--text-primary)" }}
-                    className="inline-flex items-center gap-2 font-semibold hover:underline hover:text-[#C59B27] transition-colors"
+                    className="inline-flex items-center gap-2 font-semibold hover:underline hover:text-gold transition-colors"
                   >
                     <SikhHeritageAvatar
                       preset={
@@ -1455,7 +1445,7 @@ export function SikhStacksHub() {
                               stiffness: 380,
                               damping: 32,
                             }}
-                            className="absolute inset-0 rounded-full bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                            className="absolute inset-0 rounded-full bg-gradient-to-r from-gold to-saffron shadow-sm"
                           />
                         )}
                         <span className="relative z-10">{m.label}</span>
@@ -1486,14 +1476,14 @@ export function SikhStacksHub() {
                 className="rounded-2xl border p-5 sm:p-6 space-y-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
                     <Sparkles className="h-3.5 w-3.5" />
                     Key Takeaways
                   </span>
                   <button
                     type="button"
                     onClick={() => setReadMode("full")}
-                    className="text-xs font-bold text-[#C59B27] hover:underline"
+                    className="text-xs font-bold text-gold hover:underline"
                   >
                     Switch to Full Read →
                   </button>
@@ -1501,7 +1491,7 @@ export function SikhStacksHub() {
                 <ul className="space-y-2.5 text-sm sm:text-base leading-relaxed">
                   {displayTakeaways.map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
-                      <span className="mt-1.5 h-2 w-2 rounded-full bg-[#C59B27] shrink-0" />
+                      <span className="mt-1.5 h-2 w-2 rounded-full bg-gold shrink-0" />
                       <span>{point}</span>
                     </li>
                   ))}
@@ -1912,7 +1902,7 @@ export function SikhStacksHub() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
           <div className="space-y-0.5 min-w-0">
             <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight break-words [overflow-wrap:anywhere]">
-              SikhStacks Community Publishing
+              Publications
             </h2>
             <p
               style={{ color: "var(--theme-text-muted)" }}
@@ -1922,6 +1912,7 @@ export function SikhStacksHub() {
             </p>
           </div>
 
+          {!featured && (
           <button
             type="button"
             onClick={handleOpenComposer}
@@ -1951,6 +1942,7 @@ export function SikhStacksHub() {
               </>
             )}
           </button>
+          )}
         </div>
 
         {/* Smooth Sign-In Prompt for Signed-Out Visitors */}
@@ -1980,7 +1972,7 @@ export function SikhStacksHub() {
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Link
-                  href="/login?next=%2F%3Fcompose%3D1"
+                  href="/login?next=%2Fpublications%3Fcompose%3D1"
                   style={{
                     backgroundColor: "var(--accent-primary)",
                     color: "var(--cta-text)",
@@ -2003,7 +1995,7 @@ export function SikhStacksHub() {
           )}
         </AnimatePresence>
 
-        {/* Horizontal single-row swipeable category pills on mobile */}
+        {!featured && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 max-w-full">
           <div className="flex flex-nowrap overflow-x-auto no-scrollbar max-w-full sm:flex-wrap items-center gap-1.5 min-w-0">
             {["All", ...SIKHSTACKS_POST_TYPES, "Saved"].map((type) => {
@@ -2040,6 +2032,7 @@ export function SikhStacksHub() {
             })}
           </div>
         </div>
+        )}
       </div>
 
       {/* Distraction-Free SikhStacks Writer Studio (Inline on Desktop, Full-Height Portal Sheet on Mobile) */}
@@ -2141,7 +2134,7 @@ export function SikhStacksHub() {
       ) : (
         <EditableCardGrid
           pageSlug="home"
-          items={filteredPosts}
+          items={featured ? filteredPosts.slice(0, featured) : filteredPosts}
           getId={(post) => post.id}
           getDefaults={(post) => ({
             title: post.title,
@@ -2175,7 +2168,19 @@ export function SikhStacksHub() {
         />
       )}
 
-      {!loading && hasMoreArticles && (
+      {featured && !loading && filteredPosts.length > 0 && (
+        <div className="flex justify-center pt-2">
+          <Link
+            href="/publications"
+            style={{ borderColor: "var(--border-subtle)", color: "var(--accent-text, var(--accent-primary))" }}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-full border px-6 py-2 text-sm font-semibold hover:border-gold"
+          >
+            View all publications <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      )}
+
+      {!featured && !loading && hasMoreArticles && (
         <div className="flex justify-center pt-2">
           <button
             type="button"
@@ -2186,7 +2191,7 @@ export function SikhStacksHub() {
               backgroundColor: "var(--bg-surface)",
               color: "var(--text-primary)",
             }}
-            className="rounded-full border px-5 py-2 text-xs font-semibold transition hover:border-[#C59B27] disabled:opacity-50"
+            className="rounded-full border px-5 py-2 text-xs font-semibold transition hover:border-gold disabled:opacity-50"
           >
             {loadingMoreArticles
               ? "Loading older publications..."

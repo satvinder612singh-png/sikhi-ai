@@ -304,11 +304,11 @@ export function HolaMahallaGame({
   return (
     <div className="space-y-8">
       {/* Header & Non-Gambling Framing */}
-      <div className="p-6 md:p-8 rounded-2xl bg-[#121C15] border border-[#C59B27]/45 text-[#FAF6EE] shadow-xl">
+      <div className="p-6 md:p-8 rounded-2xl bg-[#121C15] border border-gold/45 text-[#FAF6EE] shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 mb-2">
-              <span className="text-[11px] uppercase tracking-[0.22em] text-[#E5C158] font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] border border-[#C59B27]/40">
+              <span className="text-[11px] uppercase tracking-[0.22em] text-gold-light font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] border border-gold/40">
                 ANANDPUR SAHIB EQUESTRIAN DISPLAY • 1ST: +10 • 2ND: +3 • 3RD/4TH: -1 DANA-PANI
               </span>
             </div>
@@ -322,8 +322,8 @@ export function HolaMahallaGame({
             </p>
           </div>
 
-          <div className="shrink-0 p-3.5 rounded-xl bg-[#1B2A20] border border-[#C59B27]/40 text-xs space-y-1">
-            <div className="text-[#E5C158] font-bold uppercase tracking-wider">
+          <div className="shrink-0 p-3.5 rounded-xl bg-[#1B2A20] border border-gold/40 text-xs space-y-1">
+            <div className="text-gold-light font-bold uppercase tracking-wider">
               Seva &amp; Sponsorship Rewards
             </div>
             <div className="text-[#F3ECE0]/90">🥇 1st Place: +10 Knowledge Coins</div>
@@ -345,7 +345,7 @@ export function HolaMahallaGame({
               onClick={() => setSelectedSteedId(steed.id)}
               className={`theme-card p-5 rounded-2xl border text-left transition-all flex flex-col justify-between ${
                 isSelected
-                  ? "border-2 border-[#C59B27] shadow-xl ring-1 ring-[#C59B27]/40"
+                  ? "border-2 border-gold shadow-xl ring-1 ring-gold/40"
                   : "border-[var(--card-border)] hover:border-[var(--accent-primary)]"
               }`}
             >
@@ -355,7 +355,7 @@ export function HolaMahallaGame({
                     lang="pa"
                     className={`font-gurmukhi text-sm font-bold px-2.5 py-0.5 rounded border ${
                       isSelected
-                        ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
+                        ? "bg-gradient-to-r from-gold to-saffron text-on-gold border-transparent"
                         : "bg-[var(--bg-tertiary)] text-[var(--accent-text)] border-[var(--card-border)]"
                     }`}
                   >
@@ -378,7 +378,7 @@ export function HolaMahallaGame({
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#C59B27]/30 space-y-1.5 text-[11px]">
+              <div className="mt-4 pt-3 border-t border-gold/30 space-y-1.5 text-[11px]">
                 <div className="flex justify-between">
                   <span>Speed</span>
                   <span className="font-bold">{steed.speed}/100</span>
@@ -456,10 +456,10 @@ export function HolaMahallaGame({
       </div>
 
       {/* Step 3: 2D Horizontal Race Track Arena */}
-      <div className="p-6 md:p-8 rounded-2xl bg-[#1B2A20] border-2 border-[#C59B27] text-[#FAF6EE] shadow-2xl space-y-6">
+      <div className="p-6 md:p-8 rounded-2xl bg-[#1B2A20] border-2 border-gold text-[#FAF6EE] shadow-2xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <span className="text-xs uppercase tracking-[0.2em] text-[#E5C158] font-semibold">
+            <span className="text-xs uppercase tracking-[0.2em] text-gold-light font-semibold">
               Charan Ganga Equestrian Track • 500m Sprint
             </span>
             <p className="text-sm text-[#FAF6EE] font-medium mt-1">{commentary}</p>
@@ -470,7 +470,7 @@ export function HolaMahallaGame({
               <button
                 type="button"
                 onClick={prepareNextSprint}
-                className="px-4 py-2.5 rounded-xl border border-[#C59B27] bg-[#121C15] text-[#E5C158] text-xs font-semibold uppercase tracking-wider hover:bg-[#263B2D] transition"
+                className="px-4 py-2.5 rounded-xl border border-gold bg-[#121C15] text-gold-light text-xs font-semibold uppercase tracking-wider hover:bg-[#263B2D] transition"
               >
                 Next Trivia &amp; Reset Track
               </button>
@@ -479,7 +479,7 @@ export function HolaMahallaGame({
               type="button"
               disabled={raceState === "racing"}
               onClick={startRace}
-              className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917] font-bold text-xs uppercase tracking-wider shadow-lg hover:brightness-105 disabled:opacity-50 transition"
+              className="px-6 py-3 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-bold text-xs uppercase tracking-wider shadow-lg hover:brightness-105 disabled:opacity-50 transition"
             >
               {raceState === "racing"
                 ? "Sprint in Progress…"
@@ -491,7 +491,7 @@ export function HolaMahallaGame({
         </div>
 
         {/* Distance Markers */}
-        <div className="flex justify-between text-[10px] uppercase tracking-widest text-[#E5C158]/70 px-4">
+        <div className="flex justify-between text-[10px] uppercase tracking-widest text-gold-light/70 px-4">
           <span>Start (0m)</span>
           <span>125m</span>
           <span>250m</span>
@@ -500,9 +500,9 @@ export function HolaMahallaGame({
         </div>
 
         {/* 4 Turf Lanes */}
-        <div className="space-y-3 bg-[#121C15] p-4 rounded-2xl border border-[#C59B27]/40 relative overflow-hidden">
+        <div className="space-y-3 bg-[#121C15] p-4 rounded-2xl border border-gold/40 relative overflow-hidden">
           {/* Finish Line Vertical Banner */}
-          <div className="absolute right-8 top-0 bottom-0 w-1.5 bg-gradient-to-b from-[#D97706] via-[#E5C158] to-[#D97706] opacity-75 pointer-events-none" />
+          <div className="absolute right-8 top-0 bottom-0 w-1.5 bg-gradient-to-b from-saffron via-gold-light to-saffron opacity-75 pointer-events-none" />
 
           {STEEDS.map((steed) => {
             const pos = positions[steed.id] || 0;
@@ -514,22 +514,22 @@ export function HolaMahallaGame({
                 key={steed.id}
                 className={`relative h-16 rounded-xl border px-3 flex items-center overflow-hidden ${
                   isPlayerSteed
-                    ? "bg-[#1B2A20] border-[#E5C158]"
-                    : "bg-[#17241B] border-[#C59B27]/25"
+                    ? "bg-[#1B2A20] border-gold-light"
+                    : "bg-[#17241B] border-gold/25"
                 }`}
               >
                 {/* Lane Label */}
                 <div className="z-10 flex items-center gap-2 pointer-events-none">
                   <span
                     lang="pa"
-                    className="font-gurmukhi text-xs font-bold px-2 py-0.5 rounded bg-[#121C15] text-[#E5C158] border border-[#C59B27]/40"
+                    className="font-gurmukhi text-xs font-bold px-2 py-0.5 rounded bg-[#121C15] text-gold-light border border-gold/40"
                   >
                     {steed.numeral}
                   </span>
                   <span className="text-xs font-semibold text-[#FAF6EE]/80">
                     {steed.name}
                     {isPlayerSteed && (
-                      <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#D97706] text-[#171917] font-bold">
+                      <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-saffron text-on-gold font-bold">
                         Your Steed
                       </span>
                     )}
@@ -545,8 +545,8 @@ export function HolaMahallaGame({
                 >
                   {raceState === "racing" && pos > 2 && pos < 100 && (
                     <div className="flex items-center gap-0.5 mr-1 opacity-75">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#E5C158]/60 animate-ping" />
-                      <span className="w-2 h-2 rounded-full bg-[#C59B27]/50" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-gold-light/60 animate-ping" />
+                      <span className="w-2 h-2 rounded-full bg-gold/50" />
                     </div>
                   )}
                   <div
@@ -570,7 +570,7 @@ export function HolaMahallaGame({
 
                 {/* Placement Badge */}
                 {rankIndex !== -1 && (
-                  <span className="ml-auto z-10 px-2.5 py-1 rounded-lg bg-[#121C15] border border-[#C59B27]/50 text-xs font-bold text-[#E5C158]">
+                  <span className="ml-auto z-10 px-2.5 py-1 rounded-lg bg-[#121C15] border border-gold/50 text-xs font-bold text-gold-light">
                     #{rankIndex + 1} Place
                   </span>
                 )}

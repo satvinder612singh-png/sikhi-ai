@@ -150,7 +150,7 @@ export function ScholarReviewsPanel({
           className="rounded-2xl border p-6 space-y-3"
         >
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#C59B27]" />
+            <BookOpen className="w-4 h-4 text-gold" />
             Primary &amp; Scholarly Citations ({citations.length})
           </h2>
           <ol className="space-y-2.5 text-xs sm:text-sm">
@@ -164,7 +164,7 @@ export function ScholarReviewsPanel({
                 className="rounded-xl border p-3.5 space-y-1"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-[#C59B27]">[{idx + 1}]</span>
+                  <span className="font-bold text-gold">[{idx + 1}]</span>
                   <span className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase opacity-80">
                     {CITATION_TYPE_LABELS[cit.type]}
                   </span>

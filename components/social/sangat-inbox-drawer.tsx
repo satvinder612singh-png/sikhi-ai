@@ -23,7 +23,7 @@ import {
   orderBy,
   query,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { useAuth } from "@/components/auth-provider";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
@@ -301,7 +301,7 @@ export function SangatInboxDrawer({
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--brand-pill-border, var(--border-subtle))",
                     }}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border text-[#C59B27]"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border text-gold"
                   >
                     <MessageCircle className="h-4 w-4" />
                   </span>
@@ -326,7 +326,7 @@ export function SangatInboxDrawer({
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-[#C59B27] transition"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border hover:border-gold transition"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -360,7 +360,7 @@ export function SangatInboxDrawer({
                         <motion.span
                           layoutId="sangat-inbox-tab-pill"
                           transition={FUTURISTIC_SPRING}
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-gold to-saffron shadow-sm"
                         />
                       )}
                       <span className="relative z-10">{tab.label}</span>
@@ -371,7 +371,7 @@ export function SangatInboxDrawer({
                               ? "bg-black/20 text-[#18181B]"
                               : tab.id === "friends"
                                 ? "bg-white/10"
-                                : "bg-[#C59B27] text-[#18181B]"
+                                : "bg-gold text-on-gold"
                           }`}
                         >
                           {tab.count}
@@ -409,7 +409,7 @@ export function SangatInboxDrawer({
                               backgroundColor: "var(--bg-surface)",
                               borderColor: "var(--border-subtle)",
                             }}
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border hover:border-[#C59B27] transition"
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border hover:border-gold transition"
                           >
                             <ArrowLeft className="h-4 w-4" />
                           </button>
@@ -435,7 +435,7 @@ export function SangatInboxDrawer({
                               size="sm"
                             />
                             <div className="min-w-0">
-                              <p className="text-sm font-bold truncate group-hover:text-[#C59B27] transition-colors">
+                              <p className="text-sm font-bold truncate group-hover:text-gold transition-colors">
                                 {activePeer.display_name}
                               </p>
                               <p
@@ -458,7 +458,7 @@ export function SangatInboxDrawer({
                       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-3">
                         {!isPeerStillFriend ? (
                           <div className="mx-auto my-10 max-w-xs rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 text-center space-y-2">
-                            <Lock className="mx-auto h-6 w-6 text-[#C59B27]" />
+                            <Lock className="mx-auto h-6 w-6 text-gold" />
                             <p className="text-sm font-bold">
                               Direct Messages Locked
                             </p>
@@ -471,7 +471,7 @@ export function SangatInboxDrawer({
                           </div>
                         ) : messagesLoading ? (
                           <div className="flex items-center justify-center py-12 text-xs gap-2 opacity-75">
-                            <Loader2 className="h-4 w-4 animate-spin text-[#C59B27]" />
+                            <Loader2 className="h-4 w-4 animate-spin text-gold" />
                             Loading conversation…
                           </div>
                         ) : messages.length === 0 ? (
@@ -579,7 +579,7 @@ export function SangatInboxDrawer({
                             borderColor: "var(--border-subtle)",
                             color: "var(--text-primary)",
                           }}
-                          className="flex-1 resize-none rounded-xl border px-3.5 py-2.5 text-sm focus:border-[#C59B27] focus:outline-none disabled:opacity-50"
+                          className="flex-1 resize-none rounded-xl border px-3.5 py-2.5 text-sm focus:border-gold focus:outline-none disabled:opacity-50"
                         />
                         <button
                           type="submit"
@@ -615,7 +615,7 @@ export function SangatInboxDrawer({
                           }}
                           className="rounded-2xl border p-8 text-center space-y-3"
                         >
-                          <MessageCircle className="mx-auto h-8 w-8 text-[#C59B27] opacity-80" />
+                          <MessageCircle className="mx-auto h-8 w-8 text-gold opacity-80" />
                           <div className="space-y-1">
                             <p className="font-serif text-lg font-bold">
                               No direct messages yet
@@ -630,7 +630,7 @@ export function SangatInboxDrawer({
                           <button
                             type="button"
                             onClick={() => onTabChange("friends")}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 text-xs font-bold text-[#18181B]"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 text-xs font-bold text-on-gold"
                           >
                             <Users className="h-3.5 w-3.5" />
                             Browse Friends &amp; Sangat
@@ -657,7 +657,7 @@ export function SangatInboxDrawer({
                                     ? "var(--accent-primary)"
                                     : "var(--border-subtle)",
                               }}
-                              className="w-full flex items-center gap-3 rounded-2xl border p-3.5 text-left hover:border-[#C59B27] transition"
+                              className="w-full flex items-center gap-3 rounded-2xl border p-3.5 text-left hover:border-gold transition"
                             >
                               <SikhHeritageAvatar
                                 preset={peer?.avatar_preset || "khanda-crest"}
@@ -692,7 +692,7 @@ export function SangatInboxDrawer({
                                       : "Conversation opened — say hello!"}
                                   </p>
                                   {unread > 0 && (
-                                    <span className="shrink-0 rounded-full bg-[#C59B27] px-2 py-0.5 text-[10px] font-extrabold text-[#18181B]">
+                                    <span className="shrink-0 rounded-full bg-gold px-2 py-0.5 text-[10px] font-extrabold text-on-gold">
                                       {unread}
                                     </span>
                                   )}
@@ -715,7 +715,7 @@ export function SangatInboxDrawer({
                   {/* Accepted Friends Section */}
                   <section className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                      <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
                         Connected Friends ({friends.length})
                       </h3>
                     </div>
@@ -767,7 +767,7 @@ export function SangatInboxDrawer({
                                 size="md"
                               />
                               <div className="min-w-0">
-                                <p className="text-sm font-bold truncate group-hover:text-[#C59B27] transition-colors">
+                                <p className="text-sm font-bold truncate group-hover:text-gold transition-colors">
                                   {peer.display_name}
                                 </p>
                                 <p
@@ -827,7 +827,7 @@ export function SangatInboxDrawer({
                     style={{ borderColor: "var(--border-subtle)" }}
                     className="space-y-3 border-t pt-4"
                   >
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
                       Find Sangat Members
                     </h3>
 
@@ -846,13 +846,13 @@ export function SangatInboxDrawer({
                           borderColor: "var(--border-subtle)",
                           color: "var(--text-primary)",
                         }}
-                        className="w-full rounded-xl border py-2.5 pl-10 pr-4 text-xs sm:text-sm focus:border-[#C59B27] focus:outline-none"
+                        className="w-full rounded-xl border py-2.5 pl-10 pr-4 text-xs sm:text-sm focus:border-gold focus:outline-none"
                       />
                     </div>
 
                     {directoryLoading ? (
                       <div className="flex items-center justify-center py-6 text-xs gap-2 opacity-75">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#C59B27]" />
+                        <Loader2 className="h-4 w-4 animate-spin text-gold" />
                         Searching Sangat directory…
                       </div>
                     ) : directoryResults.length === 0 ? (
@@ -891,7 +891,7 @@ export function SangatInboxDrawer({
                                   size="sm"
                                 />
                                 <div className="min-w-0">
-                                  <p className="text-xs sm:text-sm font-bold truncate group-hover:text-[#C59B27]">
+                                  <p className="text-xs sm:text-sm font-bold truncate group-hover:text-gold">
                                     {member.displayName}
                                   </p>
                                   <p
@@ -922,7 +922,7 @@ export function SangatInboxDrawer({
                                     style={{ color: "var(--theme-text-muted)" }}
                                     className="inline-flex items-center gap-1 text-[11px] font-semibold"
                                   >
-                                    <Clock className="h-3 w-3 text-[#C59B27]" />
+                                    <Clock className="h-3 w-3 text-gold" />
                                     Pending
                                   </span>
                                 ) : rel.status === "incoming_pending" ? (
@@ -952,9 +952,9 @@ export function SangatInboxDrawer({
                                       backgroundColor: "var(--bg-surface)",
                                       borderColor: "var(--brand-pill-border, var(--border-subtle))",
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold hover:border-[#C59B27]"
+                                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold hover:border-gold"
                                   >
-                                    <UserPlus className="h-3 w-3 text-[#C59B27]" />
+                                    <UserPlus className="h-3 w-3 text-gold" />
                                     Add
                                   </button>
                                 )}
@@ -975,7 +975,7 @@ export function SangatInboxDrawer({
                 <div className="flex-1 overflow-y-auto p-4 space-y-6">
                   {/* Incoming Requests */}
                   <section className="space-y-2.5">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
                       Incoming Requests ({incomingRequests.length})
                     </h3>
                     {incomingRequests.length === 0 ? (
@@ -1022,7 +1022,7 @@ export function SangatInboxDrawer({
                                 size="md"
                               />
                               <div className="min-w-0">
-                                <p className="text-sm font-bold truncate group-hover:text-[#C59B27]">
+                                <p className="text-sm font-bold truncate group-hover:text-gold">
                                   {sender.display_name}
                                 </p>
                                 <p
@@ -1075,7 +1075,7 @@ export function SangatInboxDrawer({
 
                   {/* Outgoing Pending Requests */}
                   <section className="space-y-2.5">
-                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                    <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
                       Sent Requests ({outgoingRequests.length})
                     </h3>
                     {outgoingRequests.length === 0 ? (
@@ -1122,7 +1122,7 @@ export function SangatInboxDrawer({
                                 size="md"
                               />
                               <div className="min-w-0">
-                                <p className="text-sm font-bold truncate group-hover:text-[#C59B27]">
+                                <p className="text-sm font-bold truncate group-hover:text-gold">
                                   {target.display_name}
                                 </p>
                                 <p

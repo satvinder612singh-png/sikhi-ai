@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Abstract lamp glowing in a quiet room">
+<defs><radialGradient id="a" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#ffd978" stop-opacity=".85"/><stop offset=".6" stop-color="#e58a2a" stop-opacity=".25"/><stop offset="1" stop-color="#e58a2a" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="675" fill="#241a2e"/><rect width="1200" height="675" fill="url(#a)"/>
+<path d="M470 420 C470 470 530 510 600 510 S730 470 730 420 Z" fill="#c7873a"/><path d="M450 420 H750" stroke="#e8b563" stroke-width="10" stroke-linecap="round"/>
+<path d="M600 300 C560 350 570 392 600 412 C632 392 640 350 600 300Z" fill="#ffe28a"/><path d="M600 340 C586 366 590 388 600 398 C612 388 614 366 600 340Z" fill="#fff6d0"/>
+<rect x="380" y="520" width="440" height="22" rx="11" fill="#12101a"/></svg>

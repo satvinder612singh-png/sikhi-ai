@@ -71,6 +71,9 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
   const [publicCollections, setPublicCollections] = useState<ResearchCollection[]>([]);
   const [pins, setPins] = useState<PinSummary[]>([]);
   const [reshares, setReshares] = useState<ReshareRecord[]>([]);
+  const [resharesCursor, setResharesCursor] = useState<string | null>(null);
+  const [resharesOwnerId, setResharesOwnerId] = useState<string>("");
+  const [resharesLoadingMore, setResharesLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<ProfileTab>("sikhstacks");
 
@@ -87,6 +90,8 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
   const [substackUrl, setSubstackUrl] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [researchInterests, setResearchInterests] = useState("");
+  const [directoryListed, setDirectoryListed] = useState(false);
+  const [isPrivate, setIsPrivate] = useState(false);
   const [academicAffiliations, setAcademicAffiliations] = useState("");
   const [traditionalEducation, setTraditionalEducation] = useState("");
   const [languagesScripts, setLanguagesScripts] = useState("");
@@ -113,6 +118,13 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
         { cache: "no-store" }
       );
       const profData = await profRes.json().catch(() => null);
+      // The member has not chosen to be listed: show nothing else about them.
+      if (profRes.status === 404) {
+        setIsPrivate(true);
+        setProfile(null);
+        return;
+      }
+      setIsPrivate(false);
       const loadedProf: UserProfileRecord | null = profData?.ok
         ? profData.profile
         : null;
@@ -128,6 +140,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
         setSubstackUrl(loadedProf.substack_url || "");
         setWebsiteUrl(loadedProf.website_url || "");
         setResearchInterests(loadedProf.research_interests || "");
+        setDirectoryListed(loadedProf.directory_listed === true);
         setAcademicAffiliations(loadedProf.academic_affiliations || "");
         setTraditionalEducation(loadedProf.traditional_education || "");
         setLanguagesScripts(loadedProf.languages_scripts || "");
@@ -158,7 +171,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
           { cache: "no-store" }
         ),
         fetch("/api/sikhinterest", { cache: "no-store" }),
-        fetch(`/api/site-frames?t=${Date.now()}`, { cache: "no-store" }),
+        fetch("/api/site-frames", { cache: "no-store" }),
         fetch(`/api/reshares?userId=${encodeURIComponent(resolvedId)}`, {
           cache: "no-store",
         }),
@@ -239,6 +252,10 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
         setReshares(
           (resharesJson.reshares as ReshareRecord[]).filter((r) => Boolean(r?.id))
         );
+        setResharesOwnerId(resolvedId);
+        setResharesCursor(
+          typeof resharesJson.nextCursor === "string" ? resharesJson.nextCursor : null
+        );
       }
     } catch {
       // ignore transient errors
@@ -288,6 +305,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
           orcid_id: orcidId.trim() || null,
           qualifications,
           published_works: parsedWorks,
+          directory_listed: directoryListed,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -304,6 +322,34 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleLoadMoreReshares = async () => {
+    if (!resharesCursor || !resharesOwnerId || resharesLoadingMore) return;
+    setResharesLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/reshares?userId=${encodeURIComponent(resharesOwnerId)}&cursor=${encodeURIComponent(resharesCursor)}`,
+        { cache: "no-store" }
+      );
+      const json = res.ok ? await res.json().catch(() => null) : null;
+      if (!json?.ok || !Array.isArray(json.reshares)) return;
+      const more = (json.reshares as ReshareRecord[]).filter((r) => Boolean(r?.id));
+      setReshares((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        const added = more.filter((r) => !seen.has(r.id));
+        setResharesCursor(
+          typeof json.nextCursor === "string" && json.nextCursor !== resharesCursor
+            ? json.nextCursor
+            : null
+        );
+        return [...prev, ...added];
+      });
+    } catch {
+      // keep the button so the reader can retry
+    } finally {
+      setResharesLoadingMore(false);
     }
   };
 
@@ -372,7 +418,17 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
       <Header solid />
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-28 space-y-8">
-        {!effectiveLookup ? (
+        {isPrivate ? (
+          <div
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+            className="rounded-2xl border p-10 text-center space-y-2"
+          >
+            <h1 className="font-serif text-2xl font-semibold">This profile is private</h1>
+            <p style={{ color: "var(--theme-text-muted)" }}>
+              Members choose whether to appear in the Sangat directory. This member hasn’t.
+            </p>
+          </div>
+        ) : !effectiveLookup ? (
           <div
             style={{
               backgroundColor: "var(--bg-surface)",
@@ -643,7 +699,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                             }}
                             className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold"
                           >
-                            <Clock className="w-3.5 h-3.5 text-[#C59B27]" />
+                            <Clock className="w-3.5 h-3.5 text-gold" />
                             Request Pending
                           </span>
                           <button
@@ -1187,6 +1243,24 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                     />
                   </div>
 
+                  <label
+                    style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "var(--border-subtle)" }}
+                    className="flex items-start gap-3 rounded-xl border p-3.5 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-4 w-4"
+                      checked={directoryListed}
+                      onChange={(e) => setDirectoryListed(e.target.checked)}
+                    />
+                    <span>
+                      <span className="font-semibold">Show my profile in the Sangat directory</span>
+                      <span className="mt-0.5 block text-xs" style={{ color: "var(--theme-text-muted)" }}>
+                        Other members can then find you and see your name, photo, bio and the links above. Leave this off to keep your profile private; you can change it at any time.
+                      </span>
+                    </span>
+                  </label>
+
                   <div className="flex justify-end gap-2">
                     <button
                       type="submit"
@@ -1218,7 +1292,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                       backgroundColor: "var(--bg-surface)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold hover:border-[#C59B27]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold hover:border-gold"
                   >
                     Open Personal Workspace <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
@@ -1228,7 +1302,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                       backgroundColor: "var(--bg-surface)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold hover:border-[#C59B27]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold hover:border-gold"
                   >
                     Open Personal Research Studio <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
@@ -1322,7 +1396,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                           backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="rounded-xl border p-4 space-y-1.5 hover:border-[#C59B27] transition block"
+                        className="rounded-xl border p-4 space-y-1.5 hover:border-gold transition block"
                       >
                         <div className="flex items-center justify-between text-[11px] opacity-75">
                           <span>Public Collection</span>
@@ -1535,6 +1609,20 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                       </div>
                     </div>
                   ))
+                )}
+                {resharesCursor && (
+                  <button
+                    type="button"
+                    onClick={() => void handleLoadMoreReshares()}
+                    disabled={resharesLoadingMore}
+                    style={{
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--theme-text)",
+                    }}
+                    className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  >
+                    {resharesLoadingMore ? "Loading…" : "Load more reshares"}
+                  </button>
                 )}
               </div>
             )}

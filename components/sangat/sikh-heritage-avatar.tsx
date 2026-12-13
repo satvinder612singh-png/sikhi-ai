@@ -67,49 +67,49 @@ export const SIKH_HERITAGE_AVATARS: {
     name: "Khanda Crest",
     gurmukhi: "ਖੰਡਾ ਸਾਹਿਬ",
     subtitle: "Sovereign Miri-Piri Emblem",
-    bgGradient: "from-[#1B2A20] via-[#121C15] to-[#C59B27]/40",
+    bgGradient: "from-[#1B2A20] via-[#121C15] to-gold/40",
   },
   {
     id: "ik-onkar-medallion",
     name: "Ik Onkar Medallion",
     gurmukhi: "ੴ ਮੋਹਰ",
     subtitle: "Non-Dual Divine Seal",
-    bgGradient: "from-[#7C2D12] via-[#451A03] to-[#D97706]/50",
+    bgGradient: "from-[#7C2D12] via-[#451A03] to-saffron/50",
   },
   {
     id: "rabab-scholar",
     name: "Rabab Scholar",
     gurmukhi: "ਰਬਾਬੀ ਵਿਦਵਾਨ",
     subtitle: "Bhai Mardana Ji Lineage",
-    bgGradient: "from-[#1E293B] via-[#0F172A] to-[#C59B27]/45",
+    bgGradient: "from-[#1E293B] via-[#0F172A] to-gold/45",
   },
   {
     id: "nihang-shield",
     name: "Nihang Dhal Shield",
     gurmukhi: "ਨਿਹੰਗ ਢਾਲ",
     subtitle: "Akal SenaChakram & Shield",
-    bgGradient: "from-[#1E3A8A] via-[#172554] to-[#E5C158]/40",
+    bgGradient: "from-[#1E3A8A] via-[#172554] to-gold-light/40",
   },
   {
     id: "lotus-amritsar",
     name: "Lotus of Amritsar",
     gurmukhi: "ਅੰਮ੍ਰਿਤਸਰ ਕਮਲ",
     subtitle: "Untouched in the World-Ocean",
-    bgGradient: "from-[#134E4A] via-[#042F2E] to-[#C59B27]/40",
+    bgGradient: "from-[#134E4A] via-[#042F2E] to-gold/40",
   },
   {
     id: "parchment-quill",
     name: "Parchment & Kalam",
     gurmukhi: "ਪੁਰਾਤਨ ਕਲਮ",
     subtitle: "Bhai Gurdas Scribal Quill",
-    bgGradient: "from-[#422006] via-[#271203] to-[#E5C158]/45",
+    bgGradient: "from-[#422006] via-[#271203] to-gold-light/45",
   },
   {
     id: "sovereign-baaj",
     name: "Sovereign Baaj",
     gurmukhi: "ਚਿੱਟਾ ਬਾਜ਼",
     subtitle: "Tenth Master's White Falcon",
-    bgGradient: "from-[#312E81] via-[#1E1B4B] to-[#C59B27]/40",
+    bgGradient: "from-[#312E81] via-[#1E1B4B] to-gold/40",
   },
   {
     id: "darbar-lantern",
@@ -180,7 +180,7 @@ export function SikhHeritageAvatar({
     const avatar = (
       <div
         style={{ backgroundColor: "var(--bg-tertiary)" }}
-        className={`${dims} rounded-2xl overflow-hidden border-2 border-[#C59B27] shadow-sm shrink-0 ${className}`}
+        className={`${dims} rounded-2xl overflow-hidden border-2 border-gold shadow-sm shrink-0 ${className}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -207,7 +207,7 @@ export function SikhHeritageAvatar({
 
   return (
     <div
-      className={`${dims} rounded-2xl border-2 border-[#C59B27] bg-gradient-to-br ${found.bgGradient} flex items-center justify-center shrink-0 shadow-sm text-[#E5C158] select-none ${className}`}
+      className={`${dims} rounded-2xl border-2 border-gold bg-gradient-to-br ${found.bgGradient} flex items-center justify-center shrink-0 shadow-sm text-gold-light select-none ${className}`}
       title={found.name}
     >
       {preset === "ik-onkar-medallion" && (

@@ -231,7 +231,7 @@ export function SikhHistoryQuiz({
           <button
             type="button"
             onClick={handleGenerateFreshRound}
-            className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-6 py-3 text-base font-extrabold text-[#18181B] shadow-md hover:brightness-105"
+            className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-3 text-base font-extrabold text-on-gold shadow-md hover:brightness-105"
           >
             Continue to Next Round →
           </button>
@@ -242,7 +242,7 @@ export function SikhHistoryQuiz({
               backgroundColor: "var(--theme-card-darker)",
               borderColor: "var(--border-subtle)",
             }}
-            className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-3 text-sm sm:text-base font-semibold hover:border-[#C59B27]"
+            className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-3 text-sm sm:text-base font-semibold hover:border-gold"
           >
             Review This Round
           </button>
@@ -292,7 +292,7 @@ export function SikhHistoryQuiz({
               backgroundColor: "var(--theme-card-darker)",
               borderColor: "var(--border-subtle)",
             }}
-            className="sanctuary-interactive inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27]"
+            className="sanctuary-interactive inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 py-2 text-xs sm:text-sm font-semibold hover:border-gold"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             Refresh Set
@@ -313,7 +313,7 @@ export function SikhHistoryQuiz({
             animate={{ scaleX: Math.max(0.04, progressRatio) }}
             transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: "left center" }}
-            className="h-full w-full rounded-full bg-gradient-to-r from-[#C59B27] via-[#D97706] to-[#10B981]"
+            className="h-full w-full rounded-full bg-gradient-to-r from-gold via-saffron to-[#10B981]"
           />
         </div>
       </div>
@@ -351,7 +351,7 @@ export function SikhHistoryQuiz({
                   backgroundColor: "var(--theme-card-darker)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="font-gurmukhi rounded-xl border border-l-4 border-l-[#C59B27] px-4 py-2.5 text-lg font-bold"
+                className="font-gurmukhi rounded-xl border border-l-4 border-l-gold px-4 py-2.5 text-lg font-bold"
               >
                 {currentQuestion.pankti}
               </p>
@@ -397,7 +397,7 @@ export function SikhHistoryQuiz({
                   className={`sanctuary-interactive w-full rounded-2xl border-2 px-5 py-4 text-left flex items-center justify-between gap-3 transition ${
                     hasAnswered
                       ? "cursor-default"
-                      : "cursor-pointer hover:border-[#C59B27]"
+                      : "cursor-pointer hover:border-gold"
                   }`}
                 >
                   <span className="flex items-center gap-3.5 text-base sm:text-lg font-medium leading-snug">
@@ -466,7 +466,7 @@ export function SikhHistoryQuiz({
             type="button"
             disabled={!hasAnswered}
             onClick={handleNext}
-            className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-6 py-3 text-base font-extrabold text-[#18181B] disabled:opacity-35 disabled:cursor-not-allowed"
+            className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-3 text-base font-extrabold text-on-gold disabled:opacity-35 disabled:cursor-not-allowed"
           >
             {currentIndex + 1 < questions.length ? "Next →" : "See Results →"}
           </button>

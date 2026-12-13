@@ -5,8 +5,8 @@ import { getDownloadURL, getStorage } from "firebase-admin/storage";
 import {
   getFirebaseAdminApp,
   getVerifiedUserWithRole,
-  verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,16 +33,29 @@ function sanitizeSegment(raw: string, fallback: string): string {
 export async function POST(req: Request) {
   const authRole = await getVerifiedUserWithRole(req);
   const currentUser = authRole.user;
-  const isFounderAdmin = authRole.isAdmin || verifyFounderAdminHeader(req);
+  const isFounderAdmin = authRole.isAdmin;
 
-  if (!currentUser && !isFounderAdmin) {
+  if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to upload images." },
       { status: 401 }
     );
   }
 
-  if (currentUser && authRole.isRestricted && !isFounderAdmin) {
+  // Per-user upload throttle (admins get a higher ceiling for bulk curation).
+  const uploadLimit = rateLimit(
+    `upload-image:${currentUser.id}`,
+    isFounderAdmin ? 60 : 12,
+    60_000
+  );
+  if (!uploadLimit.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many uploads. Please wait a moment and try again." },
+      { status: 429, headers: { "Retry-After": String(uploadLimit.retryAfter) } }
+    );
+  }
+
+  if (authRole.isRestricted && !isFounderAdmin) {
     return NextResponse.json(
       { ok: false, error: "Account is currently restricted from uploading media." },
       { status: 403 }
@@ -148,6 +161,8 @@ export async function POST(req: Request) {
         cacheControl: "public, max-age=31536000",
         metadata: {
           firebaseStorageDownloadTokens: downloadToken,
+          // Recorded so later cleanup can verify the requester owns the object.
+          ownerUid: currentUser.id,
         },
       },
     });
@@ -192,7 +207,7 @@ export async function POST(req: Request) {
       err instanceof Error ? err.message : "Unexpected image upload failure.";
     console.error("[/api/upload-image] Firebase Storage upload error:", message);
     return NextResponse.json(
-      { ok: false, error: message },
+      { ok: false, error: "Image upload failed. Please try again." },
       { status: 500 }
     );
   }

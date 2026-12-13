@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "node scripts/verify-ocr-assets.cjs && next build && node scripts/package-standalone.cjs",
     "start": "node .next/standalone/server.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-learnsikhi-rules \"vitest run --config vitest.rules.config.mts\""
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -25,13 +27,16 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.6.2",
+    "firebase-tools": "^15.39.0",
     "postcss": "^8.5.32",
     "tailwindcss": "^3.4.19",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "protobufjs@7.6.6": true
@@ -48,6 +53,10 @@
     },
     "@google/genai@^3.2.0": {
       "ws": "8.23.0"
-    }
+    },
+    "@modelcontextprotocol/sdk": {
+      "zod": "4.6.7"
+    },
+    "tar": "8.1.7"
   }
 }

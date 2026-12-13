@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { Timestamp } from "firebase-admin/firestore";
 import {
-  getAdminStorage,
   getSafeAdminDb,
   getVerifiedSessionUser,
-  verifyFounderAdminHeader,
+  writeServerModerationLog,
 } from "@/lib/firebase/admin";
+import { deleteManagedImage } from "@/lib/storage-safety";
 import {
   addCacheEpochBumpToBatch,
   clearLocalPublicContentCache,
@@ -23,19 +23,21 @@ export async function DELETE(
 ) {
   const { user: currentUser, isAdmin: isSessionAdmin } =
     await getVerifiedSessionUser(req);
-  const isHeaderAdmin = verifyFounderAdminHeader(req);
-  const isAdmin = isHeaderAdmin || isSessionAdmin;
+  const isAdmin = isSessionAdmin;
 
-  if (!currentUser && !isHeaderAdmin) {
+  if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to delete posts." },
       { status: 401 }
     );
   }
 
-  const { db, error } = getSafeAdminDb();
+  const { db } = getSafeAdminDb();
   if (!db) {
-    return NextResponse.json({ ok: false, error }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: "Service temporarily unavailable." },
+      { status: 503 }
+    );
   }
 
   const { id } = await context.params;
@@ -75,24 +77,26 @@ export async function DELETE(
       await batch.commit();
       clearLocalPublicContentCache("sikhinterest", "comments_counts");
 
+      if (isAdmin && !isAuthor) {
+        await writeServerModerationLog({
+          action: "delete_post",
+          targetType: "sikhinterest_post",
+          targetId: bareId,
+          reason: "Community post permanently deleted by Founder",
+          moderatorUid: currentUser.id,
+          moderatorName: currentUser.email?.split("@")[0] || "Founder",
+          moderatorRole: "founder",
+          reversible: false,
+        });
+      }
+
       if (typeof dedicatedPost.image_url === "string") {
-        try {
-          const bucket = getAdminStorage().bucket();
-          const fbMatch = dedicatedPost.image_url.match(/\/o\/([^?]+)/);
-          const gcsMatch = dedicatedPost.image_url.match(
-            /storage\.googleapis\.com\/[^/]+\/(.+?)(?:\?|$)/
-          );
-          const objectPath = fbMatch
-            ? decodeURIComponent(fbMatch[1])
-            : gcsMatch
-              ? decodeURIComponent(gcsMatch[1])
-              : null;
-          if (objectPath) {
-            await bucket.file(objectPath).delete({ ignoreNotFound: true });
-          }
-        } catch {
-          // Non-fatal storage cleanup error
-        }
+        // Never delete arbitrary bucket objects: only this app's own upload
+        // prefixes, and only if the requester uploaded the file (or is Founder).
+        await deleteManagedImage(dedicatedPost.image_url, {
+          uid: currentUser.id,
+          privileged: isAdmin,
+        });
       }
     } else if (!isAdmin) {
       return NextResponse.json(
@@ -159,11 +163,12 @@ export async function DELETE(
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {
+    console.error(
+      "[/api/posts/:id] delete failed:",
+      err instanceof Error ? err.message : err
+    );
     return NextResponse.json(
-      {
-        ok: false,
-        error: err instanceof Error ? err.message : "Failed to delete post.",
-      },
+      { ok: false, error: "Failed to delete post." },
       { status: 500 }
     );
   }

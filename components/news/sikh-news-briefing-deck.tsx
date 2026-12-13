@@ -107,7 +107,7 @@ function HeritageFallbackArtwork({
 
   return (
     <div
-      className={`relative h-full w-full min-h-[16rem] sm:min-h-[21rem] bg-gradient-to-br ${palette.gradient} p-6 sm:p-8 flex flex-col justify-between overflow-hidden select-none`}
+      className={`relative h-full w-full min-h-[16rem] sm:min-h-[21rem] dark-surface bg-gradient-to-br ${palette.gradient} p-6 sm:p-8 flex flex-col justify-between overflow-hidden select-none`}
     >
       {/* Crisp Sikh-heritage inspired Darbar arch & geometric lotus lattice */}
       <svg
@@ -177,11 +177,11 @@ function HeritageFallbackArtwork({
 
       {/* Top Briefing Stamp */}
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-black/65 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/45 bg-black/65 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
           <span>✦</span>
           <span>{story.category}</span>
         </span>
-        <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-1 text-[11px] font-mono font-bold text-amber-100">
+        <span className="rounded-full border border-white/20 bg-black/65 px-2.5 py-1 text-[11px] font-mono font-bold text-[#FEF3C7]">
           {String(slideIndex + 1).padStart(2, "0")} /{" "}
           {String(totalSlides).padStart(2, "0")}
         </span>
@@ -191,13 +191,13 @@ function HeritageFallbackArtwork({
       <div className="relative z-10 my-auto py-5 text-center space-y-2">
         <span
           lang="pa"
-          className="font-gurmukhi block text-5xl sm:text-6xl font-bold text-amber-200 drop-shadow-[0_4px_18px_rgba(245,197,66,0.35)]"
+          className="font-gurmukhi block text-5xl sm:text-6xl font-bold text-[#FDE68A] drop-shadow-[0_4px_18px_rgba(245,197,66,0.35)]"
         >
           {palette.glyph}
         </span>
         <p
           lang="pa"
-          className="font-gurmukhi text-sm sm:text-base font-semibold text-amber-100/95 tracking-wide"
+          className="font-gurmukhi text-sm sm:text-base font-semibold text-[#FEF3C7]/95 tracking-wide"
         >
           {palette.labelPa}
         </p>
@@ -257,7 +257,7 @@ function SlideVisualPanel({
       />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/30" />
       <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-black/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/50 bg-black/70 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#FDE68A]">
           <span>✦</span>
           <span>{story.category}</span>
         </span>
@@ -481,7 +481,7 @@ export function SikhNewsBriefingDeck({
                   }
                   className={`sanctuary-interactive rounded-full border px-3 py-1.5 text-xs font-bold transition ${
                     isDark
-                      ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
+                      ? "border-white/20 bg-white/5 text-[#FEF3C7] hover:border-amber-400"
                       : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
@@ -504,7 +504,7 @@ export function SikhNewsBriefingDeck({
                   }
                   className={`sanctuary-interactive rounded-full border px-3.5 py-1.5 text-xs font-extrabold transition disabled:opacity-50 ${
                     isDark
-                      ? "border-amber-300/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                      ? "border-amber-300/50 bg-amber-400/15 text-[#FDE68A] hover:bg-amber-400/25"
                       : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
@@ -678,7 +678,7 @@ export function SikhNewsBriefingDeck({
                         }
                         className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 font-extrabold uppercase tracking-[0.14em] ${
                           isDark
-                            ? "border-amber-400/45 bg-amber-400/20 text-amber-200"
+                            ? "border-amber-400/45 bg-amber-400/20 text-[#FDE68A]"
                             : ""
                         }`}
                       >
@@ -751,7 +751,7 @@ export function SikhNewsBriefingDeck({
                               : { color: "var(--accent-text, var(--accent-primary))" }
                           }
                           className={`text-[11px] font-extrabold uppercase tracking-[0.18em] ${
-                            isDark ? "text-amber-200/90" : ""
+                            isDark ? "text-[#FDE68A]/90" : ""
                           }`}
                         >
                           Key Takeaways
@@ -804,7 +804,7 @@ export function SikhNewsBriefingDeck({
                             : { color: "var(--accent-text, var(--accent-primary))" }
                         }
                         className={`text-[11px] font-extrabold uppercase tracking-[0.16em] ${
-                          isDark ? "text-amber-200" : ""
+                          isDark ? "text-[#FDE68A]" : ""
                         }`}
                       >
                         ✦ Why It Matters
@@ -864,7 +864,7 @@ export function SikhNewsBriefingDeck({
                               pinnedSet?.has(`news:${activeStory.id}`)
                                 ? "bg-amber-400 text-stone-950 border-amber-300"
                                 : isDark
-                                  ? "border-white/25 text-amber-200 hover:border-amber-400"
+                                  ? "border-white/25 text-[#FDE68A] hover:border-amber-400"
                                   : "border-stone-300 text-stone-800 hover:border-amber-600"
                             }`}
                           >
@@ -936,7 +936,7 @@ export function SikhNewsBriefingDeck({
                   }
                   className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
                     isDark
-                      ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
+                      ? "border-white/20 bg-white/5 text-[#FEF3C7] hover:border-amber-400"
                       : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
@@ -987,7 +987,7 @@ export function SikhNewsBriefingDeck({
                   }
                   className={`sanctuary-interactive inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
                     isDark
-                      ? "border-white/20 bg-white/5 text-amber-100 hover:border-amber-400"
+                      ? "border-white/20 bg-white/5 text-[#FEF3C7] hover:border-amber-400"
                       : "hover:border-[var(--accent-primary)]"
                   }`}
                 >
@@ -1095,7 +1095,7 @@ export function SikhNewsBriefingDeck({
                           }
                           className={`rounded-full border px-2.5 py-0.5 font-extrabold uppercase tracking-wider ${
                             isDark
-                              ? "border-amber-400/35 bg-amber-400/15 text-amber-200"
+                              ? "border-amber-400/35 bg-amber-400/15 text-[#FDE68A]"
                               : ""
                           }`}
                         >
@@ -1157,7 +1157,7 @@ export function SikhNewsBriefingDeck({
                             : { color: "var(--accent-text, var(--accent-primary))" }
                         }
                         className={`font-bold hover:underline ${
-                          isDark ? "text-amber-200" : ""
+                          isDark ? "text-[#FDE68A]" : ""
                         }`}
                       >
                         {isCurrent ? "● Viewing Slide" : `Open Slide #${idx + 1}`}

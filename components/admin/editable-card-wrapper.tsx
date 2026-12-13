@@ -156,7 +156,7 @@ export function EditableCardIcon({
             borderColor: "rgba(197, 155, 39, 0.45)",
             backgroundColor: "rgba(197, 155, 39, 0.14)",
           }}
-          className="inline-flex shrink-0 items-center justify-center rounded-xl border text-[#C59B27]"
+          className="inline-flex shrink-0 items-center justify-center rounded-xl border text-gold"
         >
           <IconComp style={{ width: Math.round(size * 0.54), height: Math.round(size * 0.54) }} />
         </span>
@@ -174,7 +174,7 @@ export function EditableCardIcon({
           backgroundColor: "rgba(197, 155, 39, 0.14)",
           fontSize: Math.round(size * 0.52),
         }}
-        className="inline-flex shrink-0 items-center justify-center rounded-xl border font-gurmukhi leading-none text-[#C59B27]"
+        className="inline-flex shrink-0 items-center justify-center rounded-xl border font-gurmukhi leading-none text-gold"
       >
         {icon.trim()}
       </span>
@@ -250,7 +250,7 @@ function CustomCardImage({
           borderColor: "var(--card-border)",
         }}
       >
-        <span lang="pa" className="font-gurmukhi text-2xl text-[#E5C158]">
+        <span lang="pa" className="font-gurmukhi text-2xl text-gold-light">
           ੴ
         </span>
         <span className="font-serif text-sm font-bold text-[#FAF6EE] line-clamp-2">
@@ -343,7 +343,7 @@ export function CustomCardTile({
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "#14120F" }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 text-xs font-semibold shadow-sm hover:brightness-105 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 text-xs font-semibold shadow-sm hover:brightness-105 transition"
             >
               {card.ctaLabel} →
             </a>
@@ -351,7 +351,7 @@ export function CustomCardTile({
             <Link
               href={card.ctaHref}
               style={{ color: "#14120F" }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-2 text-xs font-semibold shadow-sm hover:brightness-105 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 text-xs font-semibold shadow-sm hover:brightness-105 transition"
             >
               {card.ctaLabel} →
             </Link>
@@ -552,7 +552,7 @@ function SortableEditableCardWrapper({
       style={sortableStyle}
       className={`group/edit relative min-w-0 max-w-full h-full rounded-2xl ${spanCls} ${alignCls} ${
         isDragging ? "opacity-85 scale-[1.01]" : ""
-      } ${isHidden ? "opacity-50 ring-2 ring-amber-400/75" : "ring-1 ring-[#C59B27]/65"}`}
+      } ${isHidden ? "opacity-50 ring-2 ring-amber-400/75" : "ring-1 ring-gold/65"}`}
     >
       {/* Floating Card Action Toolbar */}
       <div
@@ -917,7 +917,7 @@ function SortableEditableCardWrapper({
                 setIsEditingText(false);
               }}
               style={{ color: "#14120F" }}
-              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3 py-1 text-xs font-semibold"
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-gold to-saffron px-3 py-1 text-xs font-semibold"
             >
               <Check className="h-3.5 w-3.5" />
               Save Live
@@ -1210,7 +1210,7 @@ export function EditableCardGrid<T>({
                 type="button"
                 onClick={() => setIsAddRowOpen(true)}
                 style={{ color: "#14120F" }}
-                className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-2.5 py-1 text-[11px] font-semibold shadow-sm hover:brightness-105"
+                className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-r from-gold to-saffron px-2.5 py-1 text-[11px] font-semibold shadow-sm hover:brightness-105"
               >
                 <Rows3 className="h-3 w-3" />
                 + Add Row
@@ -1620,7 +1620,7 @@ export function EditableCardGrid<T>({
                   <button
                     type="submit"
                     style={{ color: "#14120F" }}
-                    className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-5 py-2 font-semibold shadow-sm"
+                    className="rounded-xl bg-gradient-to-r from-gold to-saffron px-5 py-2 font-semibold shadow-sm"
                   >
                     Add Card Live
                   </button>
@@ -1705,7 +1705,7 @@ export function EditableCardGrid<T>({
                   <button
                     type="submit"
                     style={{ color: "#14120F" }}
-                    className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-5 py-2 font-semibold"
+                    className="rounded-xl bg-gradient-to-r from-gold to-saffron px-5 py-2 font-semibold"
                   >
                     Create Row
                   </button>

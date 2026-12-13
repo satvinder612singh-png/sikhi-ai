@@ -111,7 +111,7 @@ const ALL_LEVELS: LearnerKnowledgeLevel[] = [
   "advanced",
 ];
 
-export const GAMES_CATALOG: GameCatalogEntry[] = [
+const ALL_GAMES: GameCatalogEntry[] = [
   // =========================================================================
   // BEGINNER / FOUNDATIONAL TIER (Hidden from Intermediate & Advanced)
   // =========================================================================
@@ -416,3 +416,10 @@ export function saveStoredLearnerProfile(profile: LearnerProfile): void {
     // ignore storage quota errors
   }
 }
+
+/**
+ * Games offered to learners. "Gurbani Vichaar & Conceptual Synthesis" is switched
+ * off: it depended on AI-written Gurbani lines and interpretations. It can return
+ * once it draws only on verified lines with attributed meanings.
+ */
+export const GAMES_CATALOG: GameCatalogEntry[] = ALL_GAMES.filter((g) => g.id !== "gurbani-synthesis");

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Abstract open book with a soft glow">
+<defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7ecd5"/><stop offset="1" stop-color="#e8cf9c"/></linearGradient>
+<radialGradient id="l" cx=".5" cy=".4" r=".5"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="675" fill="#1e3a4a"/><rect width="1200" height="675" fill="url(#l)"/>
+<path d="M600 210 C500 170 340 170 230 215 V490 C340 450 500 452 600 495Z" fill="url(#b)"/>
+<path d="M600 210 C700 170 860 170 970 215 V490 C860 450 700 452 600 495Z" fill="url(#b)" opacity=".94"/>
+<path d="M600 210 V495" stroke="#b98a3d" stroke-width="5"/>
+<g stroke="#b98a3d" stroke-width="4" opacity=".55" stroke-linecap="round"><path d="M280 270 C360 252 470 254 560 280"/><path d="M280 310 C360 292 470 294 560 320"/><path d="M280 350 C360 332 470 334 560 360"/><path d="M640 280 C730 254 840 252 920 270"/><path d="M640 320 C730 294 840 292 920 310"/><path d="M640 360 C730 334 840 332 920 350"/></g>
+<path d="M200 520 C420 560 780 560 1000 520 V600 C780 640 420 640 200 600Z" fill="#0f2330" opacity=".7"/></svg>

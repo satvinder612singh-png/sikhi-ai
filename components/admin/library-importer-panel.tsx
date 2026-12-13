@@ -116,6 +116,33 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
   const [summary, setSummary] = useState("");
 
   const [bulkText, setBulkText] = useState("");
+  const [driveFolder, setDriveFolder] = useState("");
+
+  /** Read-only: lists PDFs in a Drive folder into the bulk box. Nothing in Drive is changed. */
+  const scanDriveFolder = async () => {
+    setBusy(true);
+    setNotice(null);
+    setErrorMsg(null);
+    try {
+      const headers = await getFreshAuthHeaders();
+      const qs = driveFolder.trim() ? `?folder=${encodeURIComponent(driveFolder.trim())}` : "";
+      const res = await fetch(`/api/library/drive-scan${qs}`, { headers, cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) {
+        setErrorMsg(data?.error || "Could not scan that Drive folder.");
+        return;
+      }
+      const rows = (data.rows as Record<string, unknown>[]).slice(0, 50);
+      setBulkText(JSON.stringify(rows, null, 2));
+      setNotice(
+        `Found ${data.count} PDF(s)${data.count > 50 ? " (showing the first 50)" : ""}. Add the author and a short summary to each, then run a dry run. Nothing in Drive was changed.`
+      );
+    } catch {
+      setErrorMsg("Network error scanning Drive.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const [dryRunResults, setDryRunResults] = useState<DryRunAssessment[] | null>(null);
   const [pendingWorks, setPendingWorks] = useState<PuratanLibraryWorkRecord[]>([]);
   const [loadingPending, setLoadingPending] = useState(true);
@@ -292,7 +319,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-serif text-2xl font-bold flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-[#C59B27]" />
+            <BookOpen className="h-5 w-5 text-gold" />
             Universal Digital Sikh Library — Metadata Importer &amp; Review
           </h2>
           <p
@@ -306,7 +333,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
           type="button"
           onClick={() => void loadPendingWorks()}
           style={{ borderColor: "var(--border-subtle)" }}
-          className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27]"
+          className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-gold"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Refresh Queue
         </button>
@@ -336,7 +363,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
         className="rounded-2xl border p-4 space-y-3"
       >
         <h3 className="text-sm font-bold flex items-center gap-1.5">
-          <Plus className="h-4 w-4 text-[#C59B27]" />
+          <Plus className="h-4 w-4 text-gold" />
           Individual Catalogue Record Import
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
@@ -467,12 +494,32 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold flex items-center gap-1.5">
-            <FileUp className="h-4 w-4 text-[#C59B27]" />
+            <FileUp className="h-4 w-4 text-gold" />
             Bulk Metadata Import (JSON Array or CSV · Up to 50 Items)
           </h3>
           <span className="text-[11px] opacity-75">
             Includes duplicate detection &amp; copyright verification gate
           </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="drive-folder-input">Google Drive folder link</label>
+          <input
+            id="drive-folder-input"
+            value={driveFolder}
+            onChange={(e) => setDriveFolder(e.target.value)}
+            placeholder="Google Drive folder link (leave blank to use the configured folder)"
+            style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
+            className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs"
+          />
+          <button
+            type="button"
+            onClick={() => void scanDriveFolder()}
+            disabled={busy}
+            style={{ borderColor: "var(--border-subtle)" }}
+            className="rounded-xl border px-3 py-2 text-xs font-bold disabled:opacity-50"
+          >
+            Scan Drive folder (read-only)
+          </button>
         </div>
         <textarea
           rows={5}
@@ -488,7 +535,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
             disabled={busy || !bulkText.trim()}
             onClick={() => void runBulkImport(true)}
             style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-            className="min-h-[38px] rounded-xl border px-3.5 font-bold hover:border-[#C59B27] disabled:opacity-45"
+            className="min-h-[38px] rounded-xl border px-3.5 font-bold hover:border-gold disabled:opacity-45"
           >
             Dry-Run Duplicate &amp; Copyright Check
           </button>
@@ -544,7 +591,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
       {/* Pending Publication Approval Queue */}
       <div className="space-y-2.5">
         <h3 className="text-sm font-bold flex items-center gap-1.5">
-          <ShieldCheck className="h-4 w-4 text-[#C59B27]" />
+          <ShieldCheck className="h-4 w-4 text-gold" />
           Pending Publication Approval Queue ({pendingWorks.length})
         </h3>
         {errorMsg && <p role="alert" className="text-xs font-semibold text-rose-500">{errorMsg}</p>}
@@ -564,7 +611,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-sm">{w.title_english}</span>
-                    <span className="rounded-full bg-[#C59B27]/15 px-2 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                    <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">
                       {LICENSING_LABELS[w.licensing_status]}
                     </span>
                     {!w.copyright_reviewed && (

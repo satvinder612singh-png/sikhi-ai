@@ -8,7 +8,8 @@ import {
   Timestamp,
   updateDoc,
 } from "firebase/firestore";
-import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { compressUploadImage } from "@/lib/client-image-compress";
 import type { SangatRole } from "@/lib/admin-command";
 

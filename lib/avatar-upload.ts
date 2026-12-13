@@ -7,7 +7,8 @@ import {
   uploadBytes,
 } from "firebase/storage";
 import { doc, serverTimestamp, setDoc } from "firebase/firestore";
-import { getFirebaseDb, getFirebaseStorage } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
+import { getFirebaseStorage } from "@/lib/firebase/client-storage";
 
 export const MAX_AVATAR_BYTES = 2 * 1024 * 1024; // 2 MB
 export const ALLOWED_AVATAR_TYPES = new Set([

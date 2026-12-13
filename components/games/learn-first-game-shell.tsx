@@ -36,7 +36,7 @@ export function LearnFirstGameShell({
               borderColor: "var(--border-subtle)",
               color: "var(--text-primary)",
             }}
-            className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-[#C59B27]"
+            className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-gold"
           >
             <span aria-hidden="true">←</span>
             <span>Back to Games</span>
@@ -67,7 +67,7 @@ export function LearnFirstGameShell({
                   borderColor: "var(--border-subtle)",
                   color: "var(--text-primary)",
                 }}
-                className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-[#C59B27]"
+                className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-gold"
               >
                 <span>{showRulesDrawer ? "Hide Rules" : "How to Play"}</span>
               </button>
@@ -140,7 +140,7 @@ export function LearnFirstGameShell({
                 <button
                   type="button"
                   onClick={() => setStarted(true)}
-                  className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-7 py-3.5 text-base font-extrabold text-[#18181B] shadow-md hover:brightness-105"
+                  className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-7 py-3.5 text-base font-extrabold text-on-gold shadow-md hover:brightness-105"
                 >
                   Start Playing
                 </button>
@@ -179,7 +179,7 @@ export function LearnFirstGameShell({
                         onClick={() => setShowRulesDrawer(false)}
                         aria-label="Close How to Play rules"
                         style={{ borderColor: "var(--border-subtle)" }}
-                        className="rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-[#C59B27]"
+                        className="rounded-lg border px-2.5 py-1 text-xs font-semibold hover:border-gold"
                       >
                         Close
                       </button>

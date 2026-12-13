@@ -200,12 +200,12 @@ export function SikhKnowledgeGraph() {
       className="min-h-screen flex flex-col"
     >
       <Header />
-      <main id="main-content" className="flex-1">
+      <main className="flex-1">
         <CmsSection sectionKey="knowledge_graph_page" label="Knowledge Graph Workspace" className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
       {/* Header */}
       <header className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
             <Network className="h-3.5 w-3.5" />
             {isPunjabi ? "ਸਿੱਖ ਗਿਆਨ ਜਾਲ (ਗ੍ਰਾਫ਼)" : "Referenced Sikh Knowledge Graph"}
           </span>
@@ -260,7 +260,7 @@ export function SikhKnowledgeGraph() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="w-full min-h-[42px] rounded-xl border pl-9 pr-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="w-full min-h-[42px] rounded-xl border pl-9 pr-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             />
           </div>
 
@@ -284,7 +284,7 @@ export function SikhKnowledgeGraph() {
                     color: active ? "var(--cta-text)" : "inherit",
                     borderColor: active ? "transparent" : "var(--border-subtle)",
                   }}
-                  className="min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                  className="min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   {opt.label}
                 </button>
@@ -373,7 +373,7 @@ export function SikhKnowledgeGraph() {
           className="lg:col-span-7 rounded-2xl border p-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-bold uppercase tracking-wider text-[#C59B27]">
+            <span className="font-bold uppercase tracking-wider text-gold">
               {viewMode === "graph"
                 ? isPunjabi
                   ? "ਸੰਬੰਧਿਤ ਨਕਸ਼ਾ (SVG ਗ੍ਰਾਫ਼)"
@@ -404,7 +404,7 @@ export function SikhKnowledgeGraph() {
                   setRelFilter("all");
                   setQuery("");
                 }}
-                className="text-xs font-bold text-[#C59B27] hover:underline"
+                className="text-xs font-bold text-gold hover:underline"
               >
                 Reset Graph Filters
               </button>
@@ -535,7 +535,7 @@ export function SikhKnowledgeGraph() {
                       backgroundColor: isSelected ? "var(--bg-tertiary)" : "var(--bg-surface)",
                       borderColor: isSelected ? "#C59B27" : "var(--border-subtle)",
                     }}
-                    className="text-left rounded-xl border p-3 space-y-1 transition hover:border-[#C59B27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                    className="text-left rounded-xl border p-3 space-y-1 transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="inline-flex items-center gap-1.5 font-bold">
@@ -585,7 +585,7 @@ export function SikhKnowledgeGraph() {
               <h2 className="font-serif text-xl font-bold leading-snug">
                 {activeNode.labelEn}
               </h2>
-              <p lang="pa" className="font-gurmukhi text-base font-semibold text-[#C59B27]">
+              <p lang="pa" className="font-gurmukhi text-base font-semibold text-gold">
                 {activeNode.labelPa}
               </p>
               <p className="text-sm leading-relaxed opacity-90">{activeNode.summary}</p>
@@ -593,7 +593,7 @@ export function SikhKnowledgeGraph() {
                 style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "var(--border-subtle)" }}
                 className="rounded-xl border px-3 py-2 text-xs leading-relaxed"
               >
-                <strong className="text-[#C59B27]">Primary Reference:</strong>{" "}
+                <strong className="text-gold">Primary Reference:</strong>{" "}
                 {activeNode.primaryCitation}
               </p>
 
@@ -613,7 +613,7 @@ export function SikhKnowledgeGraph() {
                   <Link
                     href="/digitisation?folio=ex-kartarpur-folio"
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                    className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-gold"
                   >
                     <span>Open in Digitisation Studio</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -624,7 +624,7 @@ export function SikhKnowledgeGraph() {
 
             {/* Referenced Connections */}
             <div className="border-t pt-3 space-y-2.5" style={{ borderColor: "var(--border-subtle)" }}>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-gold flex items-center gap-1.5">
                 <Compass className="h-3.5 w-3.5" />
                 Cited Relationships ({activeNodeEdges.length})
               </h3>
@@ -655,7 +655,7 @@ export function SikhKnowledgeGraph() {
                           <button
                             type="button"
                             onClick={() => setSelectedNodeId(peer.id)}
-                            className="font-bold text-left hover:text-[#C59B27] underline-offset-2 hover:underline"
+                            className="font-bold text-left hover:text-gold underline-offset-2 hover:underline"
                           >
                             {isOutgoing ? `→ ${edge.predicate}: ` : `← ${edge.predicate}: `}
                             {peer.labelEn}
@@ -688,7 +688,7 @@ export function SikhKnowledgeGraph() {
             {/* Related Recommendations across Website Sections */}
             {relatedRecommendations.length > 0 && (
               <div className="border-t pt-3 space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-gold flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5" />
                   Related Across Learn Sikhi
                 </h3>
@@ -701,7 +701,7 @@ export function SikhKnowledgeGraph() {
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
                       }}
-                      className="rounded-xl border p-2.5 flex items-start justify-between gap-2 hover:border-[#C59B27] transition"
+                      className="rounded-xl border p-2.5 flex items-start justify-between gap-2 hover:border-gold transition"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="text-[10px] font-bold uppercase tracking-wider opacity-70">
@@ -710,7 +710,7 @@ export function SikhKnowledgeGraph() {
                         <div className="text-xs font-semibold truncate">{node.labelEn}</div>
                         <div className="text-[10px] opacity-75 truncate">{hopLabel}</div>
                       </div>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#C59B27] shrink-0 mt-0.5" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-gold shrink-0 mt-0.5" />
                     </Link>
                   ))}
                 </div>
@@ -719,7 +719,7 @@ export function SikhKnowledgeGraph() {
 
             {/* Live Research Studio Publications */}
             <div className="border-t pt-3 space-y-1.5" style={{ borderColor: "var(--border-subtle)" }}>
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27]">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-gold">
                 Matching Academic Publications
               </h3>
               {liveLoading ? (
@@ -727,7 +727,7 @@ export function SikhKnowledgeGraph() {
               ) : livePublications.length === 0 ? (
                 <p className="text-xs opacity-75">
                   Explore or publish peer-reviewed scholarship on this topic in the{" "}
-                  <Link href="/research" className="font-bold text-[#C59B27] hover:underline">
+                  <Link href="/research" className="font-bold text-gold hover:underline">
                     Research Studio
                   </Link>
                   .
@@ -738,7 +738,7 @@ export function SikhKnowledgeGraph() {
                     <li key={pub.id}>
                       <Link
                         href={pub.href}
-                        className="text-xs font-semibold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+                        className="text-xs font-semibold text-gold hover:underline inline-flex items-center gap-1"
                       >
                         <span>{pub.title}</span>
                         <ArrowUpRight className="h-3 w-3" />

@@ -150,7 +150,7 @@ export function CitationsEditor({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-[#C59B27]" />
+          <BookOpen className="w-4 h-4 text-gold" />
           Citations &amp; Sources ({citations.length})
         </h3>
         <div className="flex flex-wrap gap-1.5">
@@ -161,7 +161,7 @@ export function CitationsEditor({
               setShowLibPicker(false);
               setShowManualForm(false);
             }}
-            className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-[#C59B27] hover:bg-amber-400/25"
+            className="rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-gold hover:bg-amber-400/25"
           >
             + Gurbani (BaniDB)
           </button>
@@ -494,7 +494,7 @@ export function CitationsEditor({
                   onClick={() => setCitationStyle(st)}
                   className={`rounded-md px-2 py-0.5 font-bold uppercase ${
                     citationStyle === st
-                      ? "bg-[#C59B27] text-[#14120F]"
+                      ? "bg-gold text-on-gold"
                       : "border border-[var(--border-subtle)] opacity-75 hover:opacity-100"
                   }`}
                 >
@@ -512,7 +512,7 @@ export function CitationsEditor({
                     exportCitationsBibTeX(citations)
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-semibold hover:border-[#C59B27]"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-semibold hover:border-gold"
               >
                 <Download className="w-3 h-3" />
                 BibTeX
@@ -526,7 +526,7 @@ export function CitationsEditor({
                     exportCitationsRIS(citations)
                   )
                 }
-                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-semibold hover:border-[#C59B27]"
+                className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-semibold hover:border-gold"
               >
                 <Download className="w-3 h-3" />
                 RIS
@@ -547,7 +547,7 @@ export function CitationsEditor({
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 space-y-0.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                         {CITATION_TYPE_LABELS[cit.type]}
                         {cit.source_classification ? ` · ${cit.source_classification}` : ""}
                       </span>

@@ -118,7 +118,7 @@ function normalizeAppearanceDoc(
   const bgEffect = String(
     raw.background_effect || "watermark"
   ) as BackgroundEffectId;
-  const wmPos = String(raw.watermark_position || "center") as WatermarkPositionId;
+  const wmPos = String(raw.watermark_position || "bottom_right") as WatermarkPositionId;
   const intensity = String(raw.effect_intensity || "subtle") as EffectIntensityId;
   const uiFont = String(raw.ui_font || "sans") as FontStyleId;
   const headingFont = String(raw.heading_font || "serif") as FontStyleId;
@@ -140,7 +140,7 @@ function normalizeAppearanceDoc(
     background_effect: VALID_BG_EFFECTS.has(bgEffect) ? bgEffect : "watermark",
     watermark_opacity: clampNum(raw.watermark_opacity, 0.02, 0.28, 0.12),
     watermark_scale: clampNum(raw.watermark_scale, 0.7, 1.6, 1.0),
-    watermark_position: VALID_WM_POSITIONS.has(wmPos) ? wmPos : "center",
+    watermark_position: VALID_WM_POSITIONS.has(wmPos) ? wmPos : "bottom_right",
     effect_intensity: VALID_INTENSITIES.has(intensity) ? intensity : "subtle",
     ui_font: VALID_FONT_STYLES.has(uiFont) ? uiFont : "sans",
     heading_font: VALID_FONT_STYLES.has(headingFont) ? headingFont : "serif",
@@ -153,6 +153,11 @@ function normalizeAppearanceDoc(
     updated_by: typeof raw.updated_by === "string" ? raw.updated_by : undefined,
     updated_at: raw.updated_at ? serializeTimestamp(raw.updated_at) : undefined,
   };
+}
+
+/** The public GET must not reveal which staff member last edited settings. */
+function toPublicSettings(settings: SiteAppearanceSettings): SiteAppearanceSettings {
+  return { ...settings, updated_by: undefined };
 }
 
 /**
@@ -169,7 +174,7 @@ export async function GET(req: NextRequest) {
     );
     if (hit) {
       return NextResponse.json(
-        { ok: true, settings: hit },
+        { ok: true, settings: toPublicSettings(hit) },
         { headers: { "Cache-Control": "no-store, max-age=0" } }
       );
     }
@@ -200,18 +205,16 @@ export async function GET(req: NextRequest) {
       300_000
     );
     return NextResponse.json(
-      { ok: true, settings },
+      { ok: true, settings: toPublicSettings(settings) },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {
+    console.error(
+      "[/api/admin/appearance] read failed:",
+      err instanceof Error ? err.message : err
+    );
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          err instanceof Error
-            ? err.message
-            : "Could not read site appearance settings from Firestore.",
-      },
+      { ok: false, error: "Could not read site appearance settings." },
       { status: 503 }
     );
   }
@@ -247,7 +250,7 @@ export async function POST(req: NextRequest) {
   const { db, error } = getSafeAdminDb();
   if (!db) {
     return NextResponse.json(
-      { ok: false, error: error || "Firestore is unavailable." },
+      { ok: false, error: error || "Service temporarily unavailable." },
       { status: 503 }
     );
   }
@@ -367,14 +370,12 @@ export async function POST(req: NextRequest) {
       settings: persisted,
     });
   } catch (err) {
+    console.error(
+      "[/api/admin/appearance] save failed:",
+      err instanceof Error ? err.message : err
+    );
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          err instanceof Error
-            ? `Firebase save failed: ${err.message}`
-            : "Could not persist site appearance to Firebase.",
-      },
+      { ok: false, error: "Could not save site appearance. Please try again." },
       { status: 503 }
     );
   }

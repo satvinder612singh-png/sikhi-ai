@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
@@ -86,7 +85,6 @@ export function LoginForm({
   next: string;
   callbackError: boolean;
 }) {
-  const router = useRouter();
   const { configured } = useAuth();
   const emailId = useId();
   const passwordId = useId();
@@ -104,14 +102,44 @@ export function LoginForm({
       : ""
   );
   const [notice, setNotice] = useState("");
+  const [leaving, setLeaving] = useState(false);
 
-  async function syncServerSession(idToken: string) {
-    await fetch("/api/auth/session", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-    });
+  /** Starts the server session (httpOnly cookie). Returns false if the server did not accept it. */
+  async function syncServerSession(idToken: string): Promise<boolean> {
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+      });
+      if (!res.ok) return false;
+      const body = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+      return body?.ok !== false;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * The one place that leaves the sign-in page. It is a full page load, on purpose:
+   * - the new httpOnly session cookie must reach a fresh server render of the destination, and the client router
+   *   still holds signed-out copies of pages it prefetched before sign-in;
+   * - the auth provider also reacts to sign-in, and two soft router actions at once (refresh + replace) can leave
+   *   Next.js's router queue with a discarded refresh, so the navigation never commits and the page stays here.
+   */
+  function leaveSignInPage() {
+    setLeaving(true);
+    window.location.replace(next);
+  }
+
+  async function finishSignIn(idToken: string): Promise<boolean> {
+    if (!(await syncServerSession(idToken))) {
+      setError("You are signed in, but your session could not be started. Please try again.");
+      return false;
+    }
+    leaveSignInPage();
+    return true;
   }
 
   function handleAccountExistsLinking(err: unknown): boolean {
@@ -149,9 +177,7 @@ export function LoginForm({
         if (!active || !result?.user) return;
         setGoogleBusy(true);
         const idToken = await result.user.getIdToken(true);
-        await syncServerSession(idToken);
-        router.replace(next);
-        router.refresh();
+        await finishSignIn(idToken);
       })
       .catch((err) => {
         if (!active) return;
@@ -169,7 +195,7 @@ export function LoginForm({
     return () => {
       active = false;
     };
-  }, [next, router]);
+  }, [next]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleGoogleSignIn() {
     if (busy || googleBusy) return;
@@ -187,9 +213,7 @@ export function LoginForm({
     try {
       const cred = await signInWithPopup(auth, provider);
       const idToken = await cred.user.getIdToken(true);
-      await syncServerSession(idToken);
-      router.replace(next);
-      router.refresh();
+      await finishSignIn(idToken);
     } catch (err) {
       const code = (err as AuthError | undefined)?.code || "";
       if (
@@ -252,9 +276,7 @@ export function LoginForm({
           setPendingGoogleCred(null);
         }
         const idToken = await cred.user.getIdToken(true);
-        await syncServerSession(idToken);
-        router.replace(next);
-        router.refresh();
+        await finishSignIn(idToken);
       } else {
         const cred = await createUserWithEmailAndPassword(
           auth,
@@ -262,14 +284,12 @@ export function LoginForm({
           password
         );
         const idToken = await cred.user.getIdToken();
-        await syncServerSession(idToken);
         try {
           await sendEmailVerification(cred.user);
         } catch {
           // Optional verification email send
         }
-        router.replace(next);
-        router.refresh();
+        await finishSignIn(idToken);
       }
     } catch (err) {
       const msg = getFriendlyAuthError(
@@ -338,7 +358,7 @@ export function LoginForm({
   }
 
   const isSignIn = mode === "signin";
-  const anyBusy = busy || googleBusy;
+  const anyBusy = busy || googleBusy || leaving;
   const inputClass =
     "mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-tertiary)] px-4 py-3 text-base text-[var(--text-primary)] placeholder:text-[var(--theme-text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-primary)]/40";
 
@@ -453,7 +473,7 @@ export function LoginForm({
                 disabled={anyBusy || !configured}
                 onClick={() => void handlePasswordReset()}
                 style={{ color: "var(--accent-text, var(--accent-primary))" }}
-                className="font-medium hover:underline disabled:opacity-50"
+                className="inline-flex min-h-6 items-center font-medium hover:underline disabled:opacity-50"
               >
                 Forgot password?
               </button>
@@ -462,7 +482,7 @@ export function LoginForm({
                 disabled={anyBusy || !configured}
                 onClick={() => void handleResendVerification()}
                 style={{ color: "var(--theme-text-muted)" }}
-                className="hover:text-[var(--accent-text,var(--accent-primary))] hover:underline disabled:opacity-50"
+                className="inline-flex min-h-6 items-center hover:text-[var(--accent-text,var(--accent-primary))] hover:underline disabled:opacity-50"
               >
                 Resend verification email
               </button>
@@ -495,7 +515,7 @@ export function LoginForm({
           }}
           className="min-h-[46px] w-full rounded-xl px-5 py-3 text-sm font-semibold transition hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {busy
+          {busy || leaving
             ? "Please wait…"
             : pendingGoogleCred
               ? "Sign in & Link Google"
@@ -519,7 +539,7 @@ export function LoginForm({
             setNotice("");
           }}
           style={{ color: "var(--accent-text, var(--accent-primary))" }}
-          className="font-semibold underline-offset-4 hover:underline focus:outline-none focus-visible:underline"
+          className="inline-flex min-h-6 items-center font-semibold underline-offset-4 hover:underline focus:outline-none focus-visible:underline"
         >
           {isSignIn ? "Create an account" : "Sign in"}
         </button>

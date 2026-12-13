@@ -1,7 +1,7 @@
 "use client";
 
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { getFirebaseStorage } from "@/lib/firebase/client";
+import { getFirebaseStorage } from "@/lib/firebase/client-storage";
 
 export const MAX_SIKHSTACKS_COVER_BYTES = 3 * 1024 * 1024; // 3 MB
 export const ALLOWED_COVER_TYPES = new Set([

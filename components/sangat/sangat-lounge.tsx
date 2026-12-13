@@ -29,7 +29,7 @@ import {
   query,
   where,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
@@ -638,7 +638,7 @@ export function SangatLounge({
                 size="sm"
                 className="!h-7 !w-7 !rounded-full !border shrink-0"
               />
-              <span className="text-sm font-bold truncate group-hover:text-[#C59B27] group-hover:underline">
+              <span className="text-sm font-bold truncate group-hover:text-gold group-hover:underline">
                 {msg.author_name}
               </span>
             </button>
@@ -681,7 +681,7 @@ export function SangatLounge({
                 borderColor: "var(--card-border)",
                 color: "var(--theme-text-primary)",
               }}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm leading-[1.65] focus:border-[#C59B27] focus:outline-none"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm leading-[1.65] focus:border-gold focus:outline-none"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -729,7 +729,7 @@ export function SangatLounge({
                     })
                   }
                   aria-label="Enlarge attached image or GIF"
-                  className="group relative inline-block max-w-full overflow-hidden rounded-xl border border-[var(--card-border)] bg-black/25 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                  className="group relative inline-block max-w-full overflow-hidden rounded-xl border border-[var(--card-border)] bg-black/25 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -780,7 +780,7 @@ export function SangatLounge({
                           color: "var(--theme-text-muted)",
                         }
                   }
-                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold hover:border-[#C59B27] transition-colors disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold hover:border-gold transition-colors disabled:opacity-60"
                 >
                   <span>{emoji}</span>
                   {reactors.length > 0 && (
@@ -874,7 +874,7 @@ export function SangatLounge({
           className="md:col-span-4 lg:col-span-3 border-b md:border-b-0 md:border-r p-3.5 sm:p-4 space-y-4 min-w-0 max-w-full"
         >
           <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C59B27]">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-gold">
               <MessageSquare className="h-3.5 w-3.5" />
               Sangat Lounge
             </span>
@@ -920,7 +920,7 @@ export function SangatLounge({
                 >
                   <Hash
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      active ? "text-[#C59B27]" : "opacity-75"
+                      active ? "text-gold" : "opacity-75"
                     }`}
                   />
                   <span className="truncate">{ch.label}</span>
@@ -954,7 +954,7 @@ export function SangatLounge({
           >
             <div className="space-y-0.5">
               <div className="flex items-center gap-1.5">
-                <Hash className="h-5 w-5 text-[#C59B27]" />
+                <Hash className="h-5 w-5 text-gold" />
                 <h3 className="font-serif text-xl sm:text-2xl font-bold">
                   {channelInfo.label}
                 </h3>
@@ -994,7 +994,7 @@ export function SangatLounge({
                 >
                   <span className="truncate">
                     Replying to{" "}
-                    <strong className="text-[#C59B27]">
+                    <strong className="text-gold">
                       @{replyTarget.author_handle}
                     </strong>
                     : “{replyTarget.body.slice(0, 72)}…”
@@ -1022,7 +1022,7 @@ export function SangatLounge({
                   borderColor: "var(--card-border)",
                   color: "var(--theme-text-primary)",
                 }}
-                className="w-full rounded-2xl border px-4 py-3 text-sm leading-[1.65] focus:border-[#C59B27] focus:outline-none"
+                className="w-full rounded-2xl border px-4 py-3 text-sm leading-[1.65] focus:border-gold focus:outline-none"
               />
 
               {attachedMedia && (
@@ -1040,7 +1040,7 @@ export function SangatLounge({
                     className="h-16 w-16 rounded-lg object-cover shrink-0 border border-white/10"
                   />
                   <div className="min-w-0 pr-1">
-                    <span className="inline-block rounded-full bg-[#C59B27]/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                    <span className="inline-block rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold">
                       {attachedMedia.type === "gif" ? "GIF Attached" : "Photo Attached"}
                     </span>
                     <p className="text-xs font-medium truncate max-w-[180px] sm:max-w-[260px] mt-0.5">
@@ -1093,9 +1093,9 @@ export function SangatLounge({
                         : "var(--card-border)",
                       color: "var(--theme-text-primary)",
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-[#C59B27] transition-colors"
+                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-gold transition-colors"
                   >
-                    <Smile className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <Smile className="h-3.5 w-3.5 text-gold" />
                     <span className="hidden sm:inline">Emoji</span>
                   </button>
 
@@ -1110,12 +1110,12 @@ export function SangatLounge({
                       borderColor: "var(--card-border)",
                       color: "var(--theme-text-primary)",
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-[#C59B27] transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-gold transition-colors disabled:opacity-50"
                   >
                     {uploadingImage ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C59B27]" />
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-gold" />
                     ) : (
-                      <ImagePlus className="h-3.5 w-3.5 text-[#C59B27]" />
+                      <ImagePlus className="h-3.5 w-3.5 text-gold" />
                     )}
                     <span className="hidden sm:inline">
                       {uploadingImage ? "Uploading…" : "Photo"}
@@ -1140,9 +1140,9 @@ export function SangatLounge({
                         : "var(--card-border)",
                       color: "var(--theme-text-primary)",
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-[#C59B27] transition-colors"
+                    className="inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold hover:border-gold transition-colors"
                   >
-                    <Film className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <Film className="h-3.5 w-3.5 text-gold" />
                     <span>GIF</span>
                   </button>
 
@@ -1170,14 +1170,14 @@ export function SangatLounge({
                     className="absolute left-0 bottom-full mb-2 z-30 w-72 sm:w-80 max-w-full rounded-2xl border p-3 shadow-2xl space-y-2.5 backdrop-blur-md"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-gold">
                         Quick Emojis
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowEmojiPicker(false)}
                         aria-label="Close emoji picker"
-                        className="p-0.5 hover:text-[#C59B27]"
+                        className="p-0.5 hover:text-gold"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1197,7 +1197,7 @@ export function SangatLounge({
                                 key={em}
                                 type="button"
                                 onClick={() => insertEmojiAtCursor(em)}
-                                className="h-8 rounded-lg hover:bg-[#C59B27]/15 text-base flex items-center justify-center transition-colors"
+                                className="h-8 rounded-lg hover:bg-gold/15 text-base flex items-center justify-center transition-colors"
                               >
                                 {em}
                               </button>
@@ -1222,14 +1222,14 @@ export function SangatLounge({
                     className="absolute left-0 bottom-full mb-2 z-30 w-80 sm:w-96 max-w-full rounded-2xl border p-3 shadow-2xl space-y-2.5 backdrop-blur-md"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-gold">
                         Reactions &amp; GIFs
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowGifPicker(false)}
                         aria-label="Close GIF picker"
-                        className="p-0.5 hover:text-[#C59B27]"
+                        className="p-0.5 hover:text-gold"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -1249,13 +1249,13 @@ export function SangatLounge({
                           borderColor: "var(--card-border)",
                           color: "var(--theme-text-primary)",
                         }}
-                        className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs focus:border-[#C59B27] focus:outline-none"
+                        className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs focus:border-gold focus:outline-none"
                       />
                     </div>
 
                     {searchingGifs ? (
                       <div className="py-6 flex items-center justify-center text-xs gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin text-[#C59B27]" />
+                        <Loader2 className="h-4 w-4 animate-spin text-gold" />
                         <span>Searching GIFs…</span>
                       </div>
                     ) : (
@@ -1276,7 +1276,7 @@ export function SangatLounge({
                               backgroundColor: "var(--bg-tertiary)",
                               borderColor: "var(--card-border)",
                             }}
-                            className="group relative h-20 rounded-xl border overflow-hidden hover:border-[#C59B27] transition-colors"
+                            className="group relative h-20 rounded-xl border overflow-hidden hover:border-gold transition-colors"
                           >
                             {failedGifIds[gif.id] ? (
                               <span className="flex h-full w-full items-center justify-center p-1.5 text-center text-[10px] font-semibold">
@@ -1323,13 +1323,13 @@ export function SangatLounge({
                             borderColor: "var(--card-border)",
                             color: "var(--theme-text-primary)",
                           }}
-                          className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs focus:border-[#C59B27] focus:outline-none"
+                          className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs focus:border-gold focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={handleAttachCustomGifUrl}
                           disabled={!customGifUrl.trim()}
-                          className="rounded-xl bg-[#C59B27] px-2.5 py-1.5 text-[11px] font-extrabold text-[#14120F] hover:brightness-105 disabled:opacity-45"
+                          className="rounded-xl bg-gold px-2.5 py-1.5 text-[11px] font-extrabold text-on-gold hover:brightness-105 disabled:opacity-45"
                         >
                           Attach
                         </button>
@@ -1386,10 +1386,10 @@ export function SangatLounge({
                 </p>
               </div>
               <Link
-                href={`/?tab=lounge&channel=${encodeURIComponent(activeChannel)}`}
+                href={`/sangat?tab=lounge&channel=${encodeURIComponent(activeChannel)}`}
                 onClick={(e) => {
                   e.preventDefault();
-                  window.location.href = `/login?next=${encodeURIComponent(`/?tab=lounge&channel=${activeChannel}`)}`;
+                  window.location.href = `/login?next=${encodeURIComponent(`/sangat?tab=lounge&channel=${activeChannel}`)}`;
                 }}
                 style={{
                   backgroundColor: "var(--accent-primary)",
@@ -1486,7 +1486,7 @@ export function SangatLounge({
                     type="button"
                     onClick={() => setLightboxMedia(null)}
                     aria-label="Close media preview"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-black/40 text-white hover:border-[#C59B27]"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-black/40 text-white hover:border-gold"
                   >
                     <X className="h-4 w-4" />
                   </button>

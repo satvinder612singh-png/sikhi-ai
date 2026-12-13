@@ -221,10 +221,13 @@ export async function POST(req: Request) {
             target_title: (title || "Community Submission").slice(0, 200),
             content_excerpt: text.slice(0, 600),
             target_author_uid: safeAuthorUid,
-            target_author_name: String(body.authorName || "Sangat Member").slice(
-              0,
-              100
-            ),
+            // Non-moderators can only report their OWN content, so the displayed
+            // author name is derived from the verified identity, never from the
+            // request body (prevents attributing fabricated reports to others).
+            target_author_name: (auth.isModerator
+              ? String(body.authorName || "Sangat Member")
+              : auth.user.email?.split("@")[0] || "Sangat Member"
+            ).slice(0, 100),
             reason,
             source: "ai",
             ai_category: category,

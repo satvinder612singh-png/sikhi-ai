@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   BookOpen,
   Calendar,
-  Compass,
   GitBranch,
   Landmark,
   MapPin,
@@ -101,40 +100,20 @@ export function InteractiveHistoryExplorer() {
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 space-y-6">
         <CmsSection sectionKey="history.hero" label="Interactive Sikh History Hero" defaultOrder={0}>
-          <div
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderColor: "var(--border-subtle)",
-            }}
-            className="rounded-3xl border p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
-          >
-            <div className="space-y-2 max-w-3xl">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
-                <Compass className="h-3.5 w-3.5" />
-                <CmsText
-                  slotKey="history.hero.eyebrow"
-                  label="History Explorer Eyebrow"
-                  as="span"
-                  defaultText="Interactive Sikh History • Chronology & Historiography"
-                />
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div className="max-w-3xl">
+              <div className="text-xs font-semibold uppercase tracking-[0.22em]" style={{ color: "var(--accent-text)" }}>
+                <CmsText slotKey="history.hero.eyebrow" label="History Explorer Eyebrow" as="span" defaultText="Heritage" />
               </div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
-                <CmsText
-                  slotKey="history.hero.title"
-                  label="History Explorer Title"
-                  as="span"
-                  defaultText="Sikh Historical Timeline & Connections Archive"
-                />
+              <h1 className="mt-4 font-serif text-5xl sm:text-6xl font-semibold leading-[1.05] tracking-tight">
+                <CmsText slotKey="history.hero.title" label="History Explorer Title" as="span" defaultText="Sikh history" />
               </h1>
-              <p
-                style={{ color: "var(--theme-text-muted)" }}
-                className="text-sm sm:text-base leading-relaxed"
-              >
+              <p style={{ color: "var(--theme-text-muted)" }} className="mt-5 max-w-2xl text-lg leading-relaxed">
                 <CmsText
                   slotKey="history.hero.subtitle"
                   label="History Explorer Subtitle"
                   as="span"
-                  defaultText="Explore verified chronological milestones, Guru Sahibaan, Sikh scholars and leaders, places, connected manuscripts, primary vs. secondary citations, and open historiographical debates."
+                  defaultText="A timeline of the Gurus, the Sangat and the places that shaped the Panth, with the sources behind each event. Where historians disagree, it says so."
                 />
               </p>
             </div>
@@ -161,7 +140,7 @@ export function InteractiveHistoryExplorer() {
                   }}
                   className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-bold"
                 >
-                  Chronological Timeline
+                  Timeline
                 </button>
                 <button
                   type="button"
@@ -180,7 +159,7 @@ export function InteractiveHistoryExplorer() {
                   className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
                 >
                   <MapPin className="h-3.5 w-3.5" />
-                  Heritage Atlas
+                  Map
                 </button>
               </div>
               <Link
@@ -189,10 +168,10 @@ export function InteractiveHistoryExplorer() {
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-gold"
               >
-                <Landmark className="h-3.5 w-3.5 text-[#C59B27]" />
-                Heritage Exhibitions
+                <Landmark className="h-3.5 w-3.5 text-gold" />
+                Exhibitions
               </Link>
               <Link
                 href="/sources"
@@ -200,10 +179,10 @@ export function InteractiveHistoryExplorer() {
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-gold"
               >
-                <BookOpen className="h-3.5 w-3.5 text-[#C59B27]" />
-                Primary Sources
+                <BookOpen className="h-3.5 w-3.5 text-gold" />
+                Sources
               </Link>
             </div>
           </div>
@@ -231,9 +210,9 @@ export function InteractiveHistoryExplorer() {
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-subtle)",
             }}
-            className="rounded-2xl border p-4 sm:p-5 space-y-4"
+            className="space-y-3"
           >
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by historical period">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by historical period">
               {HISTORICAL_PERIODS.map((p) => {
                 const active = period === p.id;
                 return (
@@ -255,16 +234,16 @@ export function InteractiveHistoryExplorer() {
                             color: "var(--text-primary)",
                           }
                     }
-                    className="rounded-xl border px-3.5 py-2 text-xs font-bold transition"
+                    className="shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold transition"
                   >
-                    {p.label} <span className="font-medium">({p.span})</span>
+                    {p.label}{p.id !== "all" && <span className="ml-1 text-xs font-normal opacity-70">{p.span}</span>}
                   </button>
                 );
               })}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="relative">
+            <div className="flex flex-wrap items-start gap-3">
+              <div className="relative w-full sm:w-80">
                 <Search className="h-3.5 w-3.5 absolute left-3 top-3 opacity-60" />
                 <input
                   type="text"
@@ -272,11 +251,16 @@ export function InteractiveHistoryExplorer() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search events, people, places…"
                   aria-label="Search timeline"
-                  className="w-full rounded-xl border pl-8 pr-3 py-2 text-xs sm:text-sm bg-transparent"
+                  className="w-full rounded-xl border pl-8 pr-3 py-2.5 text-sm bg-transparent"
                   style={{ borderColor: "var(--border-subtle)" }}
                 />
               </div>
 
+              <details className="group">
+              <summary className="inline-block cursor-pointer list-none rounded-xl border px-3.5 py-2.5 text-sm font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
+                More filters{(personFilter !== "All" || regionFilter !== "All" || onlyDisputed) ? " •" : ""}
+              </summary>
+              <div className="mt-2 flex flex-wrap gap-2">
               <select
                 value={personFilter}
                 onChange={(e) => setPersonFilter(e.target.value)}
@@ -286,7 +270,7 @@ export function InteractiveHistoryExplorer() {
               >
                 {allPersonalities.map((person) => (
                   <option key={person} value={person}>
-                    {person === "All" ? "All Personalities" : person}
+                    {person === "All" ? "Everyone" : person}
                   </option>
                 ))}
               </select>
@@ -300,7 +284,7 @@ export function InteractiveHistoryExplorer() {
               >
                 {allRegions.map((reg) => (
                   <option key={reg} value={reg}>
-                    {reg === "All" ? "All Regions" : reg}
+                    {reg === "All" ? "All places" : reg}
                   </option>
                 ))}
               </select>
@@ -314,8 +298,10 @@ export function InteractiveHistoryExplorer() {
                   checked={onlyDisputed}
                   onChange={(e) => setOnlyDisputed(e.target.checked)}
                 />
-                <span>Disputed Dates &amp; Notes Only</span>
+                <span>Only events where historians disagree</span>
               </label>
+              </div>
+              </details>
             </div>
           </div>
         </CmsSection>
@@ -325,7 +311,7 @@ export function InteractiveHistoryExplorer() {
           {/* Timeline Column */}
           <div className="lg:col-span-7 space-y-3">
             <div className="flex items-center justify-between text-xs font-semibold opacity-80 px-1">
-              <span>Showing {filteredEvents.length} chronological record(s)</span>
+              <span>{filteredEvents.length} {filteredEvents.length === 1 ? "event" : "events"}</span>
               {(period !== "all" ||
                 personFilter !== "All" ||
                 regionFilter !== "All" ||
@@ -340,7 +326,7 @@ export function InteractiveHistoryExplorer() {
                     setOnlyDisputed(false);
                     setSearchQuery("");
                   }}
-                  className="underline text-[#C59B27]"
+                  className="underline text-gold"
                 >
                   Clear Filters
                 </button>
@@ -383,7 +369,7 @@ export function InteractiveHistoryExplorer() {
                       className="w-full text-left p-4 sm:p-5 space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/45 bg-[#C59B27]/12 px-2.5 py-0.5 text-[11px] font-bold text-[#C59B27]">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/45 bg-gold/12 px-2.5 py-0.5 text-[11px] font-bold text-gold">
                           <Calendar className="h-3 w-3" />
                           {ev.dateLabel}
                         </span>
@@ -413,10 +399,10 @@ export function InteractiveHistoryExplorer() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
                         <span className="inline-flex items-center gap-1 opacity-75">
-                          <Users className="h-3 w-3 text-[#C59B27]" />
+                          <Users className="h-3 w-3 text-gold" />
                           {ev.personalities.join(", ")}
                         </span>
-                        <span className="font-bold text-[#C59B27]">
+                        <span className="font-bold text-gold">
                           {isSelected ? "Inspecting Connections ●" : "Inspect Connections →"}
                         </span>
                       </div>
@@ -438,7 +424,7 @@ export function InteractiveHistoryExplorer() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-gold">
                     Event Dossier · {selectedEvent.dateLabel}
                   </span>
                   <h2 className="font-serif text-2xl font-bold leading-tight mt-1">
@@ -457,10 +443,10 @@ export function InteractiveHistoryExplorer() {
                     })
                   }
                   style={{ borderColor: "var(--border-subtle)" }}
-                  className="shrink-0 rounded-xl border p-2 hover:border-[#C59B27]"
+                  className="shrink-0 rounded-xl border p-2 hover:border-gold"
                   title="Share Quote & Citation Card"
                 >
-                  <Share2 className="h-4 w-4 text-[#C59B27]" />
+                  <Share2 className="h-4 w-4 text-gold" />
                 </button>
               </div>
 
@@ -472,7 +458,7 @@ export function InteractiveHistoryExplorer() {
                   }}
                   className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1"
                 >
-                  <MapPin className="h-3.5 w-3.5 text-[#C59B27]" />
+                  <MapPin className="h-3.5 w-3.5 text-gold" />
                   {selectedEvent.place} ({selectedEvent.region})
                 </span>
               </div>
@@ -493,7 +479,7 @@ export function InteractiveHistoryExplorer() {
 
               {/* Primary & Secondary References */}
               <div className="space-y-2">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27]">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-gold">
                   Verified Primary &amp; Secondary References
                 </h3>
                 <div className="space-y-1.5">
@@ -506,7 +492,7 @@ export function InteractiveHistoryExplorer() {
                       }}
                       className="rounded-xl border p-2.5 text-xs space-y-0.5"
                     >
-                      <span className="font-bold uppercase tracking-wider text-[10px] text-[#C59B27]">
+                      <span className="font-bold uppercase tracking-wider text-[10px] text-gold">
                         {ref.kind === "primary"
                           ? "Primary Historical Record"
                           : "Secondary Scholarship"}
@@ -520,7 +506,7 @@ export function InteractiveHistoryExplorer() {
               {/* Connected Manuscripts & Pages */}
               {selectedEvent.connectedManuscripts.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27]">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-gold">
                     Connected Manuscripts, Granths &amp; Galleries
                   </h3>
                   <div className="flex flex-wrap gap-2">
@@ -532,10 +518,10 @@ export function InteractiveHistoryExplorer() {
                           backgroundColor: "var(--bg-tertiary)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                        className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
                       >
                         <span>{m.title}</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <ArrowUpRight className="h-3.5 w-3.5 text-gold" />
                       </Link>
                     ))}
                   </div>
@@ -545,7 +531,7 @@ export function InteractiveHistoryExplorer() {
               {/* Connected Timeline Events */}
               {relatedEvents.length > 0 && (
                 <div className="space-y-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-gold flex items-center gap-1.5">
                     <GitBranch className="h-3.5 w-3.5" />
                     Related Milestones (People &amp; Places)
                   </h3>
@@ -559,7 +545,7 @@ export function InteractiveHistoryExplorer() {
                           backgroundColor: "var(--bg-tertiary)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="w-full text-left rounded-xl border px-3 py-2 text-xs hover:border-[#C59B27] flex items-center justify-between gap-2"
+                        className="w-full text-left rounded-xl border px-3 py-2 text-xs hover:border-gold flex items-center justify-between gap-2"
                       >
                         <span className="truncate font-semibold">{rel.title}</span>
                         <span className="text-[10px] opacity-70 shrink-0">{rel.dateLabel}</span>

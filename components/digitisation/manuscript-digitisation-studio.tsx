@@ -623,7 +623,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
       className="min-h-screen flex flex-col"
     >
       <Header />
-      <main id="main-content" className="flex-1">
+      <main className="flex-1">
         <CmsSection
           sectionKey="digitisation_studio_page"
           label="Manuscript Digitisation Studio"
@@ -632,7 +632,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
           {/* Page Header */}
           <header className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
                 <ScanText className="h-3.5 w-3.5" />
                 {isPunjabi ? "ਹੱਥ-ਲਿਖਤ ਡਿਜੀਟਾਈਜ਼ੇਸ਼ਨ ਸਟੂਡੀਓ" : "Manuscript Digitisation Studio"}
               </span>
@@ -640,14 +640,14 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                 <Link
                   href="/exhibitions"
                   style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-[#C59B27]"
+                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-gold"
                 >
                   Browse Exhibitions
                 </Link>
                 <Link
                   href="/research"
                   style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-[#C59B27]"
+                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-gold"
                 >
                   Open Research Studio
                 </Link>
@@ -696,7 +696,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                   : session.status === "human_corrected" ||
                       session.status === "ready_for_scholar_review"
                     ? "bg-emerald-500/15 text-emerald-500"
-                    : "bg-[#C59B27]/15 text-[#C59B27]"
+                    : "bg-gold/15 text-gold"
               }`}
             >
               {isPunjabi ? statusMeta.labelPa : statusMeta.labelEn}
@@ -707,7 +707,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
             <div
               role="status"
               aria-live="polite"
-              style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "#C59B27" }}
+              style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "var(--brand-gold)" }}
               className="rounded-xl border px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3"
             >
               <span>{statusFeedback}</span>
@@ -764,9 +764,9 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="flex-1 min-h-[42px] cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold hover:border-[#C59B27]"
+                  className="flex-1 min-h-[42px] cursor-pointer inline-flex items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold hover:border-gold"
                 >
-                  <Upload className="h-4 w-4 text-[#C59B27]" />
+                  <Upload className="h-4 w-4 text-gold" />
                   <span className="truncate">
                     {localUploadName || "Choose PNG / JPG / WebP…"}
                   </span>
@@ -783,7 +783,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     type="button"
                     onClick={clearLocalUpload}
                     style={{ borderColor: "var(--border-subtle)" }}
-                    className="min-h-[42px] rounded-xl border px-3 text-xs font-semibold hover:border-[#C59B27]"
+                    className="min-h-[42px] rounded-xl border px-3 text-xs font-semibold hover:border-gold"
                   >
                     Revert Archive
                   </button>
@@ -800,9 +800,9 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold hover:border-[#C59B27]"
+                className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold hover:border-gold"
               >
-                <Columns2 className="h-4 w-4 text-[#C59B27]" />
+                <Columns2 className="h-4 w-4 text-gold" />
                 <span>{sideBySide ? "Side-by-Side" : "Stacked"}</span>
               </button>
             </div>
@@ -821,7 +821,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
               className={`${sideBySide ? "lg:col-span-6" : ""} rounded-2xl border p-4 space-y-3`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-gold inline-flex items-center gap-1.5">
                   <ImageIcon className="h-3.5 w-3.5" />
                   Folio Viewer ({rotationDeg}° · {zoomPct}%)
                 </span>
@@ -831,7 +831,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     onClick={() => setRotationDeg((d) => (d - 90 + 360) % 360)}
                     aria-label="Rotate folio left 90 degrees"
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold hover:border-[#C59B27]"
+                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold hover:border-gold"
                   >
                     <RotateCcw className="h-3.5 w-3.5" /> -90°
                   </button>
@@ -840,7 +840,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     onClick={() => setRotationDeg((d) => (d + 90) % 360)}
                     aria-label="Rotate folio right 90 degrees"
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold hover:border-[#C59B27]"
+                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold hover:border-gold"
                   >
                     <RotateCw className="h-3.5 w-3.5" /> +90°
                   </button>
@@ -849,7 +849,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     onClick={() => setZoomPct((z) => Math.max(50, z - 25))}
                     aria-label="Zoom out"
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[36px] rounded-lg border px-2 text-xs font-semibold hover:border-[#C59B27]"
+                    className="min-h-[36px] rounded-lg border px-2 text-xs font-semibold hover:border-gold"
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
                   </button>
@@ -858,7 +858,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     onClick={() => setZoomPct((z) => Math.min(250, z + 25))}
                     aria-label="Zoom in"
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[36px] rounded-lg border px-2 text-xs font-semibold hover:border-[#C59B27]"
+                    className="min-h-[36px] rounded-lg border px-2 text-xs font-semibold hover:border-gold"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
                   </button>
@@ -870,7 +870,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                       borderColor: showCropControls ? "#C59B27" : "var(--border-subtle)",
                       backgroundColor: "var(--bg-tertiary)",
                     }}
-                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold hover:border-[#C59B27]"
+                    className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold hover:border-gold"
                   >
                     <Crop className="h-3.5 w-3.5" /> Crop
                   </button>
@@ -883,7 +883,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                         setCropRect(DEFAULT_CROP_RECT);
                         setCroppedPreviewUrl(null);
                       }}
-                      className="min-h-[36px] px-2 text-xs font-bold text-[#C59B27] hover:underline"
+                      className="min-h-[36px] px-2 text-xs font-bold text-gold hover:underline"
                     >
                       Reset View
                     </button>
@@ -975,7 +975,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                       disabled={!canModify || !canExport}
                       onClick={exportCroppedPng}
                       style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-                      className="rounded-lg border px-3 py-1.5 font-bold hover:border-[#C59B27]"
+                      className="rounded-lg border px-3 py-1.5 font-bold hover:border-gold"
                     >
                       Export Cropped PNG
                     </button>
@@ -1032,7 +1032,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                           width: `${cropRect.widthPct}%`,
                           height: `${cropRect.heightPct}%`,
                         }}
-                        className="absolute border-2 border-dashed border-[#C59B27] bg-[#C59B27]/15 pointer-events-none"
+                        className="absolute border-2 border-dashed border-gold bg-gold/15 pointer-events-none"
                       />
                     )}
                   </div>
@@ -1082,7 +1082,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="gurmukhi-transcription-editor"
-                  className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5"
+                  className="text-xs font-extrabold uppercase tracking-wider text-gold inline-flex items-center gap-1.5"
                 >
                   <BookOpen className="h-3.5 w-3.5" />
                   Gurmukhi Transcription Workspace
@@ -1129,7 +1129,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="min-h-[32px] min-w-[32px] rounded-lg border px-2 font-gurmukhi text-sm font-bold hover:border-[#C59B27]"
+                    className="min-h-[32px] min-w-[32px] rounded-lg border px-2 font-gurmukhi text-sm font-bold hover:border-gold"
                   >
                     {item.token}
                   </button>
@@ -1154,7 +1154,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="w-full rounded-xl border p-3.5 font-gurmukhi text-base leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="w-full rounded-xl border p-3.5 font-gurmukhi text-base leading-relaxed focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               />
 
               {/* Optional Client-Side OCR Disclosure & Opt-In Panel */}
@@ -1164,7 +1164,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1.5 text-xs font-bold">
-                    <Sparkles className="h-4 w-4 text-[#C59B27]" />
+                    <Sparkles className="h-4 w-4 text-gold" />
                     <span>
                       Optional Client-Side Gurmukhi OCR ({TESSERACT_EVALUATION.packageName} · {TESSERACT_EVALUATION.license})
                     </span>
@@ -1173,7 +1173,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     type="button"
                     onClick={() => setShowOcrDisclosure((v) => !v)}
                     aria-expanded={showOcrDisclosure}
-                    className="text-xs font-bold text-[#C59B27] hover:underline"
+                    className="text-xs font-bold text-gold hover:underline"
                   >
                     {showOcrDisclosure ? "Hide OCR Tool" : "Configure Optional OCR"}
                   </button>
@@ -1241,9 +1241,9 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                     type="button"
                     onClick={handleSaveRevision}
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border px-3 text-xs font-bold hover:border-[#C59B27]"
+                    className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border px-3 text-xs font-bold hover:border-gold"
                   >
-                    <History className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <History className="h-3.5 w-3.5 text-gold" />
                     Save Snapshot
                   </button>
                 </div>
@@ -1260,9 +1260,9 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                       )
                     }
                     style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-tertiary)" }}
-                    className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border px-3 text-xs font-bold hover:border-[#C59B27]"
+                    className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border px-3 text-xs font-bold hover:border-gold"
                   >
-                    <FileText className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <FileText className="h-3.5 w-3.5 text-gold" />
                     Export .TXT
                   </button>
                   <button
@@ -1294,7 +1294,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
               style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               className="rounded-2xl border p-4 space-y-3"
             >
-              <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold inline-flex items-center gap-1.5">
                 <Download className="h-3.5 w-3.5" />
                 Provenance &amp; Export Attribution
               </h2>
@@ -1353,7 +1353,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
               style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               className="rounded-2xl border p-4 space-y-3"
             >
-              <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold inline-flex items-center gap-1.5">
                 <MessageSquarePlus className="h-3.5 w-3.5" />
                 Page-Level Annotations ({session.annotations.length})
               </h2>
@@ -1397,7 +1397,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                       className="rounded-lg border p-2 flex items-start justify-between gap-2"
                     >
                       <div className="space-y-0.5">
-                        <span className="font-bold text-[#C59B27]">{ann.lineRef}</span>
+                        <span className="font-bold text-gold">{ann.lineRef}</span>
                         <p className="opacity-90">{ann.note}</p>
                       </div>
                       <button
@@ -1420,7 +1420,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
               style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               className="rounded-2xl border p-4 space-y-3"
             >
-              <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27] inline-flex items-center gap-1.5">
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-gold inline-flex items-center gap-1.5">
                 <History className="h-3.5 w-3.5" />
                 Revision History ({session.revisions.length})
               </h2>
@@ -1441,7 +1441,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                         <button
                           type="button"
                           onClick={() => handleRestoreRevision(rev)}
-                          className="text-[11px] font-bold text-[#C59B27] hover:underline shrink-0"
+                          className="text-[11px] font-bold text-gold hover:underline shrink-0"
                         >
                           Restore
                         </button>

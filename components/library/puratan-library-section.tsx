@@ -860,7 +860,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
                     onClick={() =>
                       setExpandedId(isExpanded ? null : work.id)
                     }
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#C59B27] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-gold hover:underline"
                   >
                     <Info className="w-3.5 h-3.5" />
                     {isExpanded
@@ -944,7 +944,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
                                 href={ed.source_url}
                                 target="_blank"
                                 rel="noopener noreferrer nofollow"
-                                className="inline-flex items-center gap-0.5 font-semibold text-[#C59B27] hover:underline"
+                                className="inline-flex items-center gap-0.5 font-semibold text-gold hover:underline"
                               >
                                 External Source
                                 <ArrowUpRight className="w-3 h-3" />
@@ -1083,7 +1083,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
                       }}
                       className="rounded-xl border p-3.5 space-y-2.5 text-xs"
                     >
-                      <p className="font-bold text-[#C59B27]">
+                      <p className="font-bold text-gold">
                         Add Edition / Translation (Pending Independent Review)
                       </p>
                       <p className="text-[11px] opacity-75">
@@ -1276,7 +1276,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
                       }}
                       className="rounded-xl border p-3.5 space-y-2.5 text-xs"
                     >
-                      <p className="font-bold text-[#C59B27]">
+                      <p className="font-bold text-gold">
                         Propose Metadata Update (Pending Independent Review)
                       </p>
                       <p className="text-[11px] opacity-75">

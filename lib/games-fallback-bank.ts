@@ -249,7 +249,7 @@ const PURATAN_ANALYSIS_FALLBACK: GeneratedQuizQuestion[] = [
     ],
     correctIndex: 0,
     explanation: "Gharu (ranging from 1 to 17) indicates the precise rhythmic cycle (Taal) and melodic intonation framework within the parent Raag.",
-    pankti: "ਰਾਗੁ ਸਿਰੀਰਾਗੁ ਮਹਲਾ ੧ ਘਰੁ ੧ ॥",
+    pankti: "ਸਿਰੀਰਾਗੁ ਮਹਲਾ ੧ ਘਰੁ ੧ ॥",
   },
   {
     id: "pa-2",
@@ -483,7 +483,7 @@ function buildGurmatActionFallback(
         panktiReflection: {
           gurmukhi: "ਸਚਹੁ ਓਰੈ ਸਭੁ ਕੋ ਉਪਰਿ ਸਚੁ ਆਚਾਰੁ ॥",
           transliteration: "Sachahu orai sabhu ko upari sachu aachaar ||",
-          translation: "Truth is higher than everything; higher still is truthful living.",
+          translation: "",
           reflection: "Honest effort (Kirat Karni) builds quiet, unshakeable confidence that no shortcut can ever replace.",
         },
       },
@@ -516,7 +516,7 @@ function buildGurmatActionFallback(
         panktiReflection: {
           gurmukhi: "ਨਾ ਕੋ ਬੈਰੀ ਨਹੀ ਬਿਗਾਨਾ ਸਗਲ ਸੰਗਿ ਹਮ ਕਉ ਬਨਿ ਆਈ ॥",
           transliteration: "Naa ko bairee nahee bigaanaa sagal sangi ham kau bani aaee ||",
-          translation: "No one is my enemy, and no one is a stranger; I am in harmony with all.",
+          translation: "",
           reflection: "Seeing the One Divine Light in everyone gives us the courage to protect anyone who feels isolated.",
         },
       },
@@ -549,7 +549,7 @@ function buildGurmatActionFallback(
         panktiReflection: {
           gurmukhi: "ਨਾਨਕ ਨਾਮ ਚੜ੍ਹਦੀ ਕਲਾ ॥ ਤੇਰੇ ਭਾਣੇ ਸਰਬੱਤ ਦਾ ਭਲਾ ॥",
           transliteration: "Nanak Naam Chardi Kalaa || Tere Bhaane Sarbat Daa Bhalaa ||",
-          translation: "O Nanak, through the Naam may spirits forever rise, and in Your Will may all prosper.",
+          translation: "",
           reflection: "Chardi Kala doesn't mean never stumbling—it means rising every time with grace and courage.",
         },
       },
@@ -587,7 +587,7 @@ function buildGurmatActionFallback(
         panktiReflection: {
           gurmukhi: "ਘਾਲਿ ਖਾਇ ਕਿਛੁ ਹਥਹੁ ਦੇਇ ॥ ਨਾਨਕ ਰਾਹੁ ਪਛਾਣਹਿ ਸੇਇ ॥",
           transliteration: "Ghaali khaai kichhu hathahu dei || Nanak raahu pachhaanahi sei ||",
-          translation: "One who earns through honest labor and shares from their hands—O Nanak, they know the True Path.",
+          translation: "",
           reflection: "True career success in Gurmat is measured by clean integrity (Kirat) and service, never deceptive shortcuts.",
         },
       },
@@ -620,7 +620,7 @@ function buildGurmatActionFallback(
         panktiReflection: {
           gurmukhi: "ਮਨਿ ਜੀਤੈ ਜਗੁ ਜੀਤੁ ॥",
           transliteration: "Mani jeetai jagu jeetu ||",
-          translation: "Conquering the restless mind is conquering the entire world.",
+          translation: "",
           reflection: "Productivity without inner stillness leads to burnout; centering the mind first restores clarity and grace.",
         },
       },
@@ -653,7 +653,7 @@ function buildGurmatActionFallback(
         panktiReflection: {
           gurmukhi: "ਮਿਠਤੁ ਨੀਵੀ ਨਾਨਕਾ ਗੁਣ ਚੰਗਿਆਈਆ ਤਤੁ ॥",
           transliteration: "Mithatu neevee Nanakaa gun changiaaeeaa tatu ||",
-          translation: "Sweetness and humility, O Nanak, are the essence of all virtues and goodness.",
+          translation: "",
           reflection: "Great leadership lifts others into the light without needing to shrink anyone else.",
         },
       },
@@ -691,7 +691,7 @@ function buildGurmatActionFallback(
       panktiReflection: {
         gurmukhi: "ਹੋਇ ਇਕਤ੍ਰ ਮਿਲਹੁ ਮੇਰੇ ਭਾਈ ਦੁਬਿਧਾ ਦੂਰਿ ਕਰਹੁ ਲਿਵ ਲਾਇ ॥",
         transliteration: "Hoi ikatra milahu mere bhaaee dubidhaa doori karahu liv laai ||",
-        translation: "Come together in unity, my companions; dissolve division by attuning to Divine Love.",
+        translation: "",
         reflection: "Stewardship thrives when wisdom listens with humility and welcomes the next generation into shared Seva.",
       },
     },
@@ -724,7 +724,7 @@ function buildGurmatActionFallback(
       panktiReflection: {
         gurmukhi: "ਹੁਕਮੈ ਅੰਦਰਿ ਸਭੁ ਕੋ ਬਾਹਰਿ ਹੁਕਮ ਨ ਕੋਇ ॥",
         transliteration: "Hukamai andari sabhu ko baahari hukam na koi ||",
-        translation: "Everyone is within Divine Order; none is outside Hukam.",
+        translation: "",
         reflection: "Mature love guides with wisdom and then trusts Hukam, releasing the need to script another's life.",
       },
     },
@@ -757,7 +757,7 @@ function buildGurmatActionFallback(
       panktiReflection: {
         gurmukhi: "ਸੇਵਾ ਕਰਤ ਹੋਇ ਨਿਹਕਾਮੀ ॥ ਤਿਸ ਕਉ ਹੋਤ ਪਰਾਪਤਿ ਸੁਆਮੀ ॥",
         transliteration: "Sevaa karat hoi nihakaamee || Tis kau hot paraapati suaamee ||",
-        translation: "One who performs selfless service without desire for reward attains the Sovereign Divine.",
+        translation: "",
         reflection: "True Seva leaves institutions stronger and more independent than we found them.",
       },
     },
@@ -802,7 +802,7 @@ function buildHistoryCrossroadsFallback(
       panktiReflection: {
         gurmukhi: "ਅਵਲਿ ਅਲਹ ਨੂਰੁ ਉਪਾਇਆ ਕੁਦਰਤਿ ਕੇ ਸਭ ਬੰਦੇ ॥",
         transliteration: "Avali Alah nooru upaaiaa kudarati ke sabh bande ||",
-        translation: "First, the Divine created the Light; from that One Nature, all beings are born.",
+        translation: "",
         reflection: "Inclusivity rooted in Truth gave Sikhi an incorruptible, universal scriptural anchor.",
       },
     },
@@ -835,7 +835,7 @@ function buildHistoryCrossroadsFallback(
       panktiReflection: {
         gurmukhi: "ਤਿਲਕ ਜੰਞੂ ਰਾਖਾ ਪ੍ਰਭ ਤਾ ਕਾ ॥ ਕੀਨੋ ਬਡੋ ਕਲੂ ਮਹਿ ਸਾਕਾ ॥",
         transliteration: "Tilak janjoo raakhaa Prabh taa kaa || Keeno bado kaloo mahi saakaa ||",
-        translation: "He protected their sacred marks and thread; in this dark age, He performed an unequaled heroic deed.",
+        translation: "",
         reflection: "True spiritual sovereignty defends the conscience of others as fiercely as one's own.",
       },
     },
@@ -868,7 +868,7 @@ function buildHistoryCrossroadsFallback(
       panktiReflection: {
         gurmukhi: "ਸੂਰਾ ਸੋ ਪਹਿਚਾਨੀਐ ਜੁ ਲਰੈ ਦੀਨ ਕੇ ਹੇਤ ॥",
         transliteration: "Sooraa so pahichaaneeai ju larai deen ke het ||",
-        translation: "Recognize that one as a true spiritual hero who stands up for the downtrodden.",
+        translation: "",
         reflection: "Courageous leadership calls out the highest potential in others and walks beside them into the storm.",
       },
     },

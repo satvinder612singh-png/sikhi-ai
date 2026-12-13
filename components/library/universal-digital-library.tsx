@@ -397,7 +397,7 @@ export function UniversalDigitalLibrary() {
       className="min-h-screen flex flex-col"
     >
       <Header />
-      <main id="main-content" className="flex-1">
+      <main className="flex-1">
         <CmsSection
           sectionKey="universal_library_page"
           label="Universal Digital Sikh Library"
@@ -406,7 +406,7 @@ export function UniversalDigitalLibrary() {
           {/* Header */}
           <header className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C59B27]/40 bg-[#C59B27]/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-gold">
                 <BookOpen className="h-3.5 w-3.5" />
                 {isPunjabi ? "ਸਰਬ-ਵਿਆਪਕ ਡਿਜੀਟਲ ਸਿੱਖ ਲਾਇਬ੍ਰੇਰੀ" : "Universal Digital Sikh Library"}
               </span>
@@ -414,21 +414,21 @@ export function UniversalDigitalLibrary() {
                 <Link
                   href="/knowledge-graph"
                   style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-[#C59B27]"
+                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-gold"
                 >
                   Knowledge Graph
                 </Link>
                 <Link
                   href="/digitisation"
                   style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-[#C59B27]"
+                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-gold"
                 >
                   Digitisation Studio
                 </Link>
                 <Link
                   href="/circles"
                   style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-[#C59B27]"
+                  className="rounded-xl border px-3 py-1.5 font-semibold hover:border-gold"
                 >
                   Study Circles
                 </Link>
@@ -457,8 +457,8 @@ export function UniversalDigitalLibrary() {
             <div
               role="status"
               aria-live="polite"
-              style={{ backgroundColor: "var(--bg-surface)", borderColor: "#C59B27" }}
-              className="rounded-xl border px-4 py-2.5 text-xs font-bold text-[#C59B27]"
+              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--brand-gold)" }}
+              className="rounded-xl border px-4 py-2.5 text-xs font-bold text-gold"
             >
               {feedback}
             </div>
@@ -552,7 +552,7 @@ export function UniversalDigitalLibrary() {
                   setHostFilter("all");
                   setTranscriptionOnly(false);
                 }}
-                className="text-xs font-bold text-[#C59B27] hover:underline"
+                className="text-xs font-bold text-gold hover:underline"
               >
                 Reset Library Filters
               </button>
@@ -588,7 +588,7 @@ export function UniversalDigitalLibrary() {
                     <div className="space-y-3">
                       {/* Badges */}
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                        <span className="rounded-full bg-[#C59B27]/15 px-2.5 py-0.5 font-bold text-[#C59B27]">
+                        <span className="rounded-full bg-gold/15 px-2.5 py-0.5 font-bold text-gold">
                           {work.category}
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -610,7 +610,7 @@ export function UniversalDigitalLibrary() {
                           {work.title_english}
                         </h2>
                         {work.title_gurmukhi && (
-                          <p lang="pa" className="font-gurmukhi text-sm text-[#C59B27] mt-0.5">
+                          <p lang="pa" className="font-gurmukhi text-sm text-gold mt-0.5">
                             {work.title_gurmukhi}
                           </p>
                         )}
@@ -628,7 +628,7 @@ export function UniversalDigitalLibrary() {
                       {connectedNodes.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                           <span className="text-[11px] font-bold opacity-75 inline-flex items-center gap-1">
-                            <Network className="h-3 w-3 text-[#C59B27]" />
+                            <Network className="h-3 w-3 text-gold" />
                             Connected:
                           </span>
                           {connectedNodes.map((n) => (
@@ -639,14 +639,14 @@ export function UniversalDigitalLibrary() {
                                 backgroundColor: "var(--bg-tertiary)",
                                 borderColor: "var(--border-subtle)",
                               }}
-                              className="rounded-lg border px-2 py-0.5 text-[11px] font-semibold hover:border-[#C59B27]"
+                              className="rounded-lg border px-2 py-0.5 text-[11px] font-semibold hover:border-gold"
                             >
                               {n.labelEn}
                             </Link>
                           ))}
                           <Link
                             href="/history"
-                            className="text-[11px] font-bold text-[#C59B27] hover:underline ml-1"
+                            className="text-[11px] font-bold text-gold hover:underline ml-1"
                           >
                             Timeline →
                           </Link>
@@ -682,7 +682,7 @@ export function UniversalDigitalLibrary() {
                             borderColor: "var(--border-subtle)",
                             backgroundColor: "var(--bg-tertiary)",
                           }}
-                          className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                          className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                         >
                           External Archive <ExternalLink className="h-3 w-3" />
                         </a>
@@ -697,9 +697,9 @@ export function UniversalDigitalLibrary() {
                           borderColor: isSaved ? "#C59B27" : "var(--border-subtle)",
                           backgroundColor: "var(--bg-tertiary)",
                         }}
-                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                       >
-                        <BookMarked className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <BookMarked className="h-3.5 w-3.5 text-gold" />
                         {isSaved ? "Saved" : "Save"}
                       </button>
 
@@ -717,9 +717,9 @@ export function UniversalDigitalLibrary() {
                           borderColor: "var(--border-subtle)",
                           backgroundColor: "var(--bg-tertiary)",
                         }}
-                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                       >
-                        <FileText className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <FileText className="h-3.5 w-3.5 text-gold" />
                         Cite in Article
                       </Link>
 
@@ -731,9 +731,9 @@ export function UniversalDigitalLibrary() {
                           borderColor: "var(--border-subtle)",
                           backgroundColor: "var(--bg-tertiary)",
                         }}
-                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                       >
-                        <Users className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <Users className="h-3.5 w-3.5 text-gold" />
                         Study Circle
                       </button>
 
@@ -745,9 +745,9 @@ export function UniversalDigitalLibrary() {
                             borderColor: "var(--border-subtle)",
                             backgroundColor: "var(--bg-tertiary)",
                           }}
-                          className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                          className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                         >
-                          <ScanText className="h-3.5 w-3.5 text-[#C59B27]" />
+                          <ScanText className="h-3.5 w-3.5 text-gold" />
                           Transcribe
                         </Link>
                       ) : (
@@ -769,9 +769,9 @@ export function UniversalDigitalLibrary() {
                           borderColor: "var(--border-subtle)",
                           backgroundColor: "var(--bg-tertiary)",
                         }}
-                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                       >
-                        <NotebookPen className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <NotebookPen className="h-3.5 w-3.5 text-gold" />
                         Private Note
                       </button>
 
@@ -783,9 +783,9 @@ export function UniversalDigitalLibrary() {
                           borderColor: "var(--border-subtle)",
                           backgroundColor: "var(--bg-tertiary)",
                         }}
-                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-[#C59B27]"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border px-2.5 font-semibold hover:border-gold"
                       >
-                        <Quote className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <Quote className="h-3.5 w-3.5 text-gold" />
                         Export Citation
                       </button>
                     </div>
@@ -844,7 +844,7 @@ export function UniversalDigitalLibrary() {
                       className="rounded-xl border p-3 space-y-1.5"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-[#C59B27]">{fmt.label}</span>
+                        <span className="font-bold text-gold">{fmt.label}</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -1000,7 +1000,7 @@ export function UniversalDigitalLibrary() {
               {!user?.id ? (
                 <p className="opacity-85">
                   Please{" "}
-                  <Link href="/login" className="font-bold text-[#C59B27] hover:underline">
+                  <Link href="/login" className="font-bold text-gold hover:underline">
                     sign in
                   </Link>{" "}
                   to add books to your Study Circle or University Sikh Society reading list.
@@ -1010,7 +1010,7 @@ export function UniversalDigitalLibrary() {
               ) : myCircles.length === 0 ? (
                 <p className="opacity-85">
                   You have not joined a Study Circle yet. Browse{" "}
-                  <Link href="/circles" className="font-bold text-[#C59B27] hover:underline">
+                  <Link href="/circles" className="font-bold text-gold hover:underline">
                     Sangat Study Circles
                   </Link>
                   .

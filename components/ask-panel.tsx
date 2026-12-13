@@ -97,7 +97,7 @@ export function AskPanel({ initialQuery = "" }: { initialQuery?: string }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D97706]">
+        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-saffron">
           Scriptural &amp; Historical Inquiry
         </p>
         <h2 className="mt-1 font-serif text-2xl font-bold text-[#171917] sm:text-3xl">
@@ -118,13 +118,13 @@ export function AskPanel({ initialQuery = "" }: { initialQuery?: string }) {
         ref={resultRef}
         tabIndex={-1}
         aria-busy={busy}
-        className="min-h-[18rem] rounded-2xl border border-[#C59B27]/40 bg-[#1B2A20] p-6 text-[#FAF6EE] shadow-parchment focus:outline-none sm:p-8"
+        className="min-h-[18rem] rounded-2xl border border-gold/40 bg-[#1B2A20] p-6 text-[#FAF6EE] shadow-parchment focus:outline-none sm:p-8"
       >
         {state.status === "idle" && (
           <div className="flex min-h-[14rem] flex-col items-center justify-center text-center">
             <span
               lang="pa"
-              className="mb-2 font-gurmukhi text-2xl text-[#E5C158]"
+              className="mb-2 font-gurmukhi text-2xl text-gold-light"
             >
               ੴ
             </span>
@@ -142,7 +142,7 @@ export function AskPanel({ initialQuery = "" }: { initialQuery?: string }) {
 
         {state.status === "error" && (
           <div role="alert" className="flex min-h-[14rem] flex-col items-center justify-center text-center">
-            <span className="rounded border border-[#D97706]/50 bg-[#121C15] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#D97706]">
+            <span className="rounded border border-saffron/50 bg-[#121C15] px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-saffron">
               Archival Notice
             </span>
             <p className="mt-4 max-w-md text-base text-[#FAF6EE]">{state.message}</p>
@@ -150,7 +150,7 @@ export function AskPanel({ initialQuery = "" }: { initialQuery?: string }) {
               {state.needsSignIn ? (
                 <Link
                   href="/login?next=/ask"
-                  className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-5 py-2.5 text-sm font-semibold text-[#171917] hover:brightness-110"
+                  className="rounded-xl bg-gradient-to-r from-gold to-saffron px-5 py-2.5 text-sm font-semibold text-on-gold hover:brightness-110"
                 >
                   Sign in
                 </Link>
@@ -158,7 +158,7 @@ export function AskPanel({ initialQuery = "" }: { initialQuery?: string }) {
                 <button
                   type="button"
                   onClick={() => void ask(state.question)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#C59B27]/60 px-5 py-2.5 text-sm font-medium text-[#E5C158] transition hover:bg-[#C59B27] hover:text-[#171917] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-gold/60 px-5 py-2.5 text-sm font-medium text-gold-light transition hover:bg-gold hover:text-on-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   Repeat Inquiry
                 </button>

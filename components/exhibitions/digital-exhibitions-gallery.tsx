@@ -42,7 +42,7 @@ function ExhibitImage({ src, alt }: { src?: string | null; alt: string }) {
         style={{ backgroundColor: "var(--bg-tertiary)" }}
         className="w-full h-52 flex flex-col items-center justify-center p-4 text-center"
       >
-        <span lang="pa" className="font-gurmukhi text-3xl font-bold text-[#C59B27]">
+        <span lang="pa" className="font-gurmukhi text-3xl font-bold text-gold">
           ੴ
         </span>
         <span className="text-xs opacity-75 mt-1">{alt}</span>
@@ -129,7 +129,7 @@ export function DigitalExhibitionsGallery() {
             className="rounded-3xl border p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
           >
             <div className="space-y-2 max-w-3xl">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold">
                 <Landmark className="h-3.5 w-3.5" />
                 <CmsText
                   slotKey="exhibitions.hero.eyebrow"
@@ -175,7 +175,7 @@ export function DigitalExhibitionsGallery() {
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold hover:border-gold"
               >
                 Interactive Timeline
               </Link>
@@ -249,7 +249,7 @@ export function DigitalExhibitionsGallery() {
                 <ExhibitImage src={ex.item.image_url} alt={ex.item.title} />
                 <div className="p-5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-                    <span className="rounded-full border border-[#C59B27]/45 bg-[#C59B27]/12 px-2.5 py-0.5 font-extrabold uppercase tracking-wider text-[#C59B27]">
+                    <span className="rounded-full border border-gold/45 bg-gold/12 px-2.5 py-0.5 font-extrabold uppercase tracking-wider text-gold">
                       {ex.item.folder}
                     </span>
                     <span className="inline-flex items-center gap-1 opacity-75 font-semibold">
@@ -271,7 +271,7 @@ export function DigitalExhibitionsGallery() {
 
                   <div className="text-[11px] space-y-1 opacity-85 pt-1">
                     <div className="flex items-center gap-1">
-                      <MapPin className="h-3 w-3 text-[#C59B27] shrink-0" />
+                      <MapPin className="h-3 w-3 text-gold shrink-0" />
                       <span className="truncate">{ex.provenancePlace}</span>
                     </div>
                     <div className="flex items-center gap-1">
@@ -296,7 +296,7 @@ export function DigitalExhibitionsGallery() {
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold hover:border-[#C59B27]"
+                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold hover:border-gold"
                   >
                     Transcribe
                   </Link>
@@ -323,12 +323,12 @@ export function DigitalExhibitionsGallery() {
           <section className="space-y-4 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-serif text-2xl font-bold flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-[#C59B27]" />
+                <BookOpen className="h-5 w-5 text-gold" />
                 Public Scholar &amp; Community Exhibitions
               </h2>
               <Link
                 href="/research"
-                className="text-xs font-bold text-[#C59B27] hover:underline"
+                className="text-xs font-bold text-gold hover:underline"
               >
                 Explore All in Research Studio →
               </Link>
@@ -342,10 +342,10 @@ export function DigitalExhibitionsGallery() {
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="rounded-2xl border p-4 flex flex-col justify-between gap-2 hover:border-[#C59B27] transition"
+                  className="rounded-2xl border p-4 flex flex-col justify-between gap-2 hover:border-gold transition"
                 >
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                       Public Exhibition · {col.item_count} Items
                     </span>
                     <h3 className="font-serif text-base font-bold line-clamp-2">
@@ -358,7 +358,7 @@ export function DigitalExhibitionsGallery() {
                       {col.description || `Curated by ${col.owner_name}`}
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-gold">
                     Enter Exhibition <ArrowUpRight className="h-3.5 w-3.5" />
                   </span>
                 </Link>
@@ -391,7 +391,7 @@ export function DigitalExhibitionsGallery() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-gold">
                     {activeExhibit.item.folder} · {activeExhibit.dateLabel}
                   </span>
                   <h2 className="font-serif text-2xl font-bold mt-0.5">
@@ -407,7 +407,7 @@ export function DigitalExhibitionsGallery() {
                   onClick={() => setActiveExhibit(null)}
                   aria-label="Close folio viewer"
                   style={{ borderColor: "var(--border-subtle)" }}
-                  className="rounded-xl border p-2 hover:border-[#C59B27]"
+                  className="rounded-xl border p-2 hover:border-gold"
                 >
                   <X className="h-4 w-4" />
                 </button>

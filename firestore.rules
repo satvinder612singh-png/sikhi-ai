@@ -77,6 +77,58 @@ service cloud.firestore {
         );
     }
 
+    // Self-chosen, non-privileged profile badges (mirrors ROLE_BADGE_OPTIONS in
+    // components/sangat/sikh-heritage-avatar.tsx). Privileged labels such as
+    // "Founder" or "Scholar" must come from the server-controlled `role` field,
+    // never from a user-editable badge string.
+    function isAllowedProfileBadge(badge) {
+      return badge in [
+        'Independent Sikh Researcher',
+        'Gurbani Learner',
+        'Visual Artist',
+        'Sangat Member',
+        'Itihaas Archivist',
+        'Raag & Tanti Saaj Student'
+      ];
+    }
+
+    function newProfileBadgeIsSafe() {
+      return !('sangat_profile' in request.resource.data)
+        || (
+          request.resource.data.sangat_profile is map
+          && (
+            !('role_badge' in request.resource.data.sangat_profile)
+            || isAllowedProfileBadge(request.resource.data.sangat_profile.role_badge)
+          )
+        );
+    }
+
+    function updatedProfileBadgeIsSafe() {
+      return newProfileBadgeIsSafe()
+        || (
+          // legacy value already stored and left unchanged
+          resource.data.get('sangat_profile', {}).get('role_badge', '')
+            == request.resource.data.sangat_profile.get('role_badge', '')
+        );
+    }
+
+    // Handles are server-managed. A profile may only carry a username that is
+    // claimed by this same account in `usernames/{name}` (written solely by
+    // /api/profiles in one transaction), or - on update - keep the value it
+    // already has (legacy profiles whose claim record is missing).
+    function usernameClaimedBySelf() {
+      return !('username' in request.resource.data)
+        || (request.resource.data.username is string
+            && exists(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower()))
+            && get(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.user_id == request.auth.uid);
+    }
+
+    function usernameUnchangedOrClaimedBySelf() {
+      return !('username' in request.resource.data)
+        || ('username' in resource.data && request.resource.data.username == resource.data.username)
+        || usernameClaimedBySelf();
+    }
+
     function isDeterministicPair(pairId, uidA, uidB) {
       return uidA is string
         && uidB is string
@@ -186,11 +238,16 @@ service cloud.firestore {
     //      (profiles/{userId} stores only public fields — never email/phone/tokens)
     //    - Owner-only upsert (merge) of whitelisted Sangat Profile Studio fields
     match /profiles/{userId} {
-      allow get: if isSignedIn();
+      // A member's profile is visible to others only if they chose to be listed
+      // in the Sangat directory (directory_listed == true). Owners and moderators
+      // can always read it. Lists by members must ask for listed profiles only.
+      allow get: if isOwner(userId)
+        || isModerator()
+        || (isSignedIn() && resource.data.get('directory_listed', false) == true);
       allow list: if isSignedIn()
         && request.query.limit != null
         && (
-          request.query.limit <= 30
+          (request.query.limit <= 30 && resource.data.get('directory_listed', false) == true)
           || (isModerator() && request.query.limit <= 100)
         );
 
@@ -208,9 +265,13 @@ service cloud.firestore {
           'languages_scripts',
           'published_works',
           'onboarding_completed',
+          'directory_listed',
           'updated_at'
         ])
         && request.resource.data.id == userId
+        && (!('directory_listed' in request.resource.data) || request.resource.data.directory_listed is bool)
+        && newProfileBadgeIsSafe()
+        && usernameClaimedBySelf()
         && (
           !('username' in request.resource.data)
           || (request.resource.data.username is string && request.resource.data.username.size() <= 40)
@@ -240,9 +301,13 @@ service cloud.firestore {
           'languages_scripts',
           'published_works',
           'onboarding_completed',
+          'directory_listed',
           'updated_at'
         ])
         && request.resource.data.id == userId
+        && (!('directory_listed' in request.resource.data) || request.resource.data.directory_listed is bool)
+        && updatedProfileBadgeIsSafe()
+        && usernameUnchangedOrClaimedBySelf()
         && (
           !('username' in request.resource.data)
           || (request.resource.data.username is string && request.resource.data.username.size() <= 40)
@@ -946,17 +1011,10 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (isSignedIn() && resource.data.applicant_uid == request.auth.uid);
 
-      allow create: if isSignedIn()
-        && isNotMutedOrBanned()
-        && request.resource.data.applicant_uid == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.requested_role in ['scholar', 'sevadar', 'verified_organizer']
-        && request.resource.data.applicant_name is string
-        && request.resource.data.applicant_name.size() >= 2
-        && request.resource.data.applicant_name.size() <= 120
-        && request.resource.data.statement is string
-        && request.resource.data.statement.size() >= 20
-        && request.resource.data.statement.size() <= 3000;
+      // Applications are created only by the verified server API
+      // (app/api/role-applications/route.ts, Admin SDK). No client SDK path exists,
+      // so direct client creates are denied (closes arbitrary-field injection).
+      allow create: if false;
 
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([

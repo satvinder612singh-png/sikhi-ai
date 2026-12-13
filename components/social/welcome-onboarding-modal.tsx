@@ -78,7 +78,7 @@ export function WelcomeOnboardingModal() {
         </button>
 
         <div className="space-y-1.5 pr-6">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-gold">
             Waheguru Ji Ka Khalsa, Waheguru Ji Ki Fateh
           </p>
           <h2
@@ -108,7 +108,7 @@ export function WelcomeOnboardingModal() {
             className="rounded-xl border p-3.5 hover:border-[var(--accent-primary)] transition-colors space-y-1"
           >
             <div className="flex items-center gap-2 text-xs font-bold">
-              <BookOpen className="w-4 h-4 text-[#C59B27]" />
+              <BookOpen className="w-4 h-4 text-gold" />
               Learn & Read Gurbani
             </div>
             <p
@@ -130,7 +130,7 @@ export function WelcomeOnboardingModal() {
             className="rounded-xl border p-3.5 hover:border-[var(--accent-primary)] transition-colors space-y-1"
           >
             <div className="flex items-center gap-2 text-xs font-bold">
-              <PenLine className="w-4 h-4 text-[#C59B27]" />
+              <PenLine className="w-4 h-4 text-gold" />
               Write on SikhStacks
             </div>
             <p
@@ -190,7 +190,7 @@ export function WelcomeOnboardingModal() {
           <Link
             href="/sangat"
             onClick={handleDismiss}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C59B27] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:underline"
           >
             <Compass className="w-3.5 h-3.5" />
             Explore Sangat Lounge

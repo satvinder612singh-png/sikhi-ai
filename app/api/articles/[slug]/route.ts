@@ -5,43 +5,20 @@ import {
   getArticleBySlug,
   hasSubstantiveArticleEdit,
   upsertArticleRecord,
-  verifyFounderAdminHeader,
   type ArticleStatus,
   type EditorialReviewStatus,
   type PublicationTier,
 } from "@/lib/articles-store";
 import {
-  getAdminStorage,
   getVerifiedUserWithRole,
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
+import { deleteManagedImage, sanitizeImageUrl } from "@/lib/storage-safety";
 import { sanitizeCitationsList } from "@/lib/citations";
 import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-async function tryDeleteStorageImage(imageUrl?: string | null) {
-  if (!imageUrl || typeof imageUrl !== "string") return;
-  try {
-    const bucket = getAdminStorage().bucket();
-    // Match Firebase Storage download URLs or GCS public URLs
-    const fbMatch = imageUrl.match(/\/o\/([^?]+)/);
-    const gcsMatch = imageUrl.match(
-      /storage\.googleapis\.com\/[^/]+\/(.+?)(?:\?|$)/
-    );
-    const objectPath = fbMatch
-      ? decodeURIComponent(fbMatch[1])
-      : gcsMatch
-        ? decodeURIComponent(gcsMatch[1])
-        : null;
-    if (objectPath) {
-      await bucket.file(objectPath).delete({ ignoreNotFound: true });
-    }
-  } catch {
-    // Non-fatal if storage object was already removed
-  }
-}
 
 export async function GET(
   req: Request,
@@ -50,7 +27,7 @@ export async function GET(
   const { slug } = await context.params;
   const auth = await getVerifiedUserWithRole(req);
   const currentUser = auth.user;
-  const isAdmin = auth.isAdmin || verifyFounderAdminHeader(req);
+  const isAdmin = auth.isAdmin;
   const canReviewEditorial = auth.canReviewEditorial || isAdmin;
   const { searchParams } = new URL(req.url);
   const wantsPreview = searchParams.get("preview") === "true";
@@ -98,16 +75,22 @@ export async function PATCH(
 ) {
   const auth = await getVerifiedUserWithRole(req);
   const currentUser = auth.user;
-  const isHeaderAdmin = verifyFounderAdminHeader(req);
-  const isAdmin = auth.isAdmin || isHeaderAdmin;
+  const isAdmin = auth.isAdmin;
   const isModerator = auth.isModerator || isAdmin;
   const isScholar = auth.isScholar;
   const canReviewEditorial = auth.canReviewEditorial || isAdmin;
 
-  if (!currentUser && !isHeaderAdmin) {
+  if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to update articles." },
       { status: 401 }
+    );
+  }
+
+  if (auth.isRestricted && !isAdmin) {
+    return NextResponse.json(
+      { ok: false, error: "Account restricted from editing articles." },
+      { status: 403 }
     );
   }
 
@@ -156,6 +139,20 @@ export async function PATCH(
     body.status === "hidden"
       ? (body.status as ArticleStatus)
       : existing.status;
+
+  // Lifecycle changes (publish / unpublish / back to draft) belong to the author
+  // or a moderator. Editorial reviewers (Scholars) review but must not publish
+  // someone else's draft.
+  if (!isAuthor && !isModerator && requestedStatus !== existing.status) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Forbidden: Only the author, a Sevadar or the Founder can change an article's publication status.",
+      },
+      { status: 403 }
+    );
+  }
 
   if (requestedStatus === "hidden" && !isModerator) {
     return NextResponse.json(
@@ -312,6 +309,21 @@ export async function PATCH(
       "Previous independent review invalidated after substantive edit.";
   }
 
+  let nextCoverImageUrl: string | null = null;
+  if (
+    canEditContent &&
+    typeof body.cover_image_url === "string" &&
+    body.cover_image_url.trim()
+  ) {
+    nextCoverImageUrl = sanitizeImageUrl(body.cover_image_url);
+    if (!nextCoverImageUrl) {
+      return NextResponse.json(
+        { ok: false, error: "Cover image must be a valid http(s) image URL." },
+        { status: 400 }
+      );
+    }
+  }
+
   const updated = {
     ...existing,
     // Always preserve original authorship
@@ -322,9 +334,7 @@ export async function PATCH(
     content_markdown: nextContent,
     cover_image_url:
       canEditContent && body.cover_image_url !== undefined
-        ? typeof body.cover_image_url === "string" && body.cover_image_url.trim()
-          ? body.cover_image_url.trim()
-          : null
+        ? nextCoverImageUrl
         : existing.cover_image_url,
     source_name: nextSourceName,
     source_url: nextSourceUrl,
@@ -370,8 +380,10 @@ export async function PATCH(
   const result = await upsertArticleRecord(updated);
   if (!result.ok) {
     return NextResponse.json(
-      { ok: false, error: result.error || "Update failed." },
-      { status: 500 }
+      result.errorCode === "slug_taken"
+        ? { ok: false, error: "Article address is already in use.", code: "slug_taken" }
+        : { ok: false, error: "Update failed. Please try again." },
+      { status: result.errorCode === "slug_taken" ? 409 : 500 }
     );
   }
 
@@ -444,10 +456,9 @@ export async function DELETE(
 ) {
   const auth = await getVerifiedUserWithRole(req);
   const currentUser = auth.user;
-  const isHeaderAdmin = verifyFounderAdminHeader(req);
-  const isModerator = auth.isModerator || isHeaderAdmin;
+  const isModerator = auth.isModerator;
 
-  if (!currentUser && !isHeaderAdmin) {
+  if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to delete articles." },
       { status: 401 }
@@ -471,10 +482,10 @@ export async function DELETE(
     );
   }
 
-  const result = await deleteArticleBySlugOrId(slug);
+  const result = await deleteArticleBySlugOrId(slug, currentUser.id);
   if (!result.ok) {
     return NextResponse.json(
-      { ok: false, error: result.error || "Could not delete article." },
+      { ok: false, error: "Could not delete article." },
       { status: 500 }
     );
   }
@@ -484,17 +495,16 @@ export async function DELETE(
       action: "delete_article",
       targetType: "sikhstacks",
       targetId: existing.id,
-      reason: "Article permanently deleted by moderator",
+      reason: "Article moved to the recycle bin by moderator",
       moderatorUid: currentUser.id,
       moderatorName: currentUser.email?.split("@")[0] || "Moderator",
       moderatorRole: auth.role,
-      reversible: false,
+      reversible: true,
     });
   }
 
-  if (existing?.cover_image_url) {
-    await tryDeleteStorageImage(existing.cover_image_url);
-  }
+  // The cover image stays in storage while the article is in the recycle bin;
+  // it is removed only when the Founder purges the entry.
 
   try {
     revalidatePath("/");

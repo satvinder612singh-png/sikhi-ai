@@ -288,7 +288,7 @@ export function DiscordProfilePopoutModal({
                   </p>
                 </div>
                 {loading && (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#C59B27] shrink-0 mt-1" />
+                  <Loader2 className="h-4 w-4 animate-spin text-gold shrink-0 mt-1" />
                 )}
               </div>
 
@@ -301,7 +301,7 @@ export function DiscordProfilePopoutModal({
                 className="mt-4 grid grid-cols-3 divide-x rounded-2xl border py-2.5 text-center"
               >
                 <div className="px-2">
-                  <p className="text-sm font-bold text-[#C59B27]">
+                  <p className="text-sm font-bold text-gold">
                     {profile.interests.length}
                   </p>
                   <p
@@ -315,7 +315,7 @@ export function DiscordProfilePopoutModal({
                   style={{ borderColor: "var(--border-subtle)" }}
                   className="px-2"
                 >
-                  <p className="text-sm font-bold text-[#C59B27]">
+                  <p className="text-sm font-bold text-gold">
                     {typeof profile.contributionsCount === "number"
                       ? profile.contributionsCount
                       : rel.status === "self"
@@ -403,7 +403,7 @@ export function DiscordProfilePopoutModal({
                       href={profile.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#C59B27] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gold hover:underline"
                     >
                       <Globe className="h-3 w-3" />
                       {profile.websiteUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "")}
@@ -498,7 +498,7 @@ export function DiscordProfilePopoutModal({
                       }}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-xs font-semibold opacity-90"
                     >
-                      <Clock className="h-3.5 w-3.5 text-[#C59B27]" />
+                      <Clock className="h-3.5 w-3.5 text-gold" />
                       Request Pending
                     </div>
                     <button

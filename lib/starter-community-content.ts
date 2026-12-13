@@ -272,7 +272,7 @@ export const STARTER_SIKHINTEREST_PINS: StarterPinSeed[] = [
     description:
       "Site of Vaisakhi 1699 in Anandpur Sahib, where Guru Gobind Singh Ji initiated the Panj Pyare.",
     category: "Gurdwara Architecture",
-    gurmukhiCalligraphy: "ਵਾਹੁ ਵਾਹੁ ਗੋਬਿੰਦ ਸਿੰਘ ਆਪੇ ਗੁਰ ਚੇਲਾ ॥",
+    gurmukhiCalligraphy: "ਵਾਹ ਵਾਹ ਗੋਬਿੰਦ ਸਿੰਘ ਆਪੇ ਗੁਰ ਚੇਲਾ ॥",
     visualPalette: "amrit-indigo",
     imageDataUrl:
       "https://commons.wikimedia.org/wiki/Special:FilePath/Painting%20of%20the%20establishment%20of%20the%20Khalsa%20order%20and%20Panj%20Piare%20institution%20by%20Guru%20Gobind%20Singh%20and%20Mata%20Jito%20at%20Anandpur%20in%201699%2C%20circa%2019th%20century.jpg?width=1200",

@@ -17,7 +17,7 @@ function readEffectiveBackground(): {
   intensity: EffectIntensityId;
 } {
   if (typeof document === "undefined") {
-    return { effect: "watermark", position: "center", intensity: "subtle" };
+    return { effect: "watermark", position: "bottom_right", intensity: "subtle" };
   }
   const root = document.documentElement;
   let userBg: string | null = null;
@@ -44,7 +44,7 @@ function readEffectiveBackground(): {
 
   const posRaw = root.getAttribute("data-watermark-pos");
   const position: WatermarkPositionId =
-    posRaw === "top_right" || posRaw === "bottom_right" ? posRaw : "center";
+    posRaw === "top_right" || posRaw === "center" ? posRaw : "bottom_right";
 
   const intRaw = root.getAttribute("data-bg-intensity");
   const intensity: EffectIntensityId =
@@ -63,7 +63,7 @@ export function AmbientBackground() {
     effect: BackgroundEffectId;
     position: WatermarkPositionId;
     intensity: EffectIntensityId;
-  }>({ effect: "watermark", position: "center", intensity: "subtle" });
+  }>({ effect: "watermark", position: "bottom_right", intensity: "subtle" });
 
   useEffect(() => {
     const sync = () => setCfg(readEffectiveBackground());
@@ -145,7 +145,8 @@ export function AmbientBackground() {
       }}
       className={`pointer-events-none fixed inset-0 z-0 flex flex-col overflow-hidden select-none ${posClasses}`}
     >
-      <div className="relative flex items-center justify-center">
+      {/* On phones the emblem is smaller and has no wordmark, so it never sits over the text. */}
+      <div className="relative flex items-center justify-center max-sm:origin-bottom-right max-sm:scale-[0.55]">
         <div
           style={{
             background:
@@ -167,7 +168,7 @@ export function AmbientBackground() {
             style={{
               color: "var(--watermark-text, var(--text-primary))",
             }}
-            className="font-serif text-xl sm:text-2xl font-bold tracking-[0.16em] uppercase"
+            className="hidden sm:inline font-serif text-xl sm:text-2xl font-bold tracking-[0.16em] uppercase"
           >
             Learn
             <span style={{ color: "var(--watermark-accent, var(--accent-primary))" }}>

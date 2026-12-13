@@ -1,22 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-} from "firebase/firestore";
-import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import type { Timestamp } from "firebase/firestore";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+/** The database library is downloaded only when one of these functions actually runs (never at page load). */
+const loadFirestore = () =>
+  Promise.all([import("firebase/firestore"), import("@/lib/firebase/client-db")]).then(([fs, c]) => ({ ...fs, db: c.getFirebaseDb() }));
 import { useAuth } from "@/components/auth-provider";
-import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/samagam-flyers";
+import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/admin-identity";
 
 export const SANGAT_ROLES = [
   "founder",
@@ -149,7 +140,7 @@ export const DEFAULT_SITE_APPEARANCE: SiteAppearanceSettings = {
   background_effect: "watermark",
   watermark_opacity: 0.12,
   watermark_scale: 1.0,
-  watermark_position: "center",
+  watermark_position: "bottom_right",
   effect_intensity: "subtle",
   ui_font: "sans",
   heading_font: "serif",
@@ -272,7 +263,13 @@ function attachSingletonRoleListener(uid: string | null, emailAdmin: boolean) {
 
   if (activeRoleUnsub) return;
 
-  const db = getFirebaseDb();
+  // Reserve the slot at once so a second caller does not start another listener while the library loads.
+  let stopped = false;
+  activeRoleUnsub = () => {
+    stopped = true;
+  };
+  void loadFirestore().then(({ db, doc, onSnapshot }) => {
+  if (stopped) return;
   if (!db) {
     roleStoreState = {
       uid,
@@ -311,6 +308,7 @@ function attachSingletonRoleListener(uid: string | null, emailAdmin: boolean) {
       notifyRoleListeners();
     }
   );
+  });
 }
 
 export function useCurrentUserRole(): CurrentUserRoleState {
@@ -402,7 +400,7 @@ export function useCurrentUserRole(): CurrentUserRoleState {
 
 export function normalizeNullableIso(val: unknown): string | null {
   if (!val) return null;
-  if (val instanceof Timestamp) return val.toDate().toISOString();
+  if ((val !== null && typeof val === "object" && typeof (val as { toDate?: unknown }).toDate === "function")) return (val as { toDate: () => Date }).toDate().toISOString();
   if (typeof val === "string") return val;
   if (
     typeof val === "object" &&
@@ -432,7 +430,7 @@ export async function submitModerationReport(input: {
   reporterUid: string;
   reporterName: string;
 }): Promise<string> {
-  const db = getFirebaseDb();
+  const { db, doc, serverTimestamp, setDoc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
 
   const reportId = `rep_${Date.now().toString(36)}_${Math.random()
@@ -506,7 +504,7 @@ export async function checkContentWithAiModeration(input: {
 }
 
 export async function fetchManagedUsers(): Promise<ManagedUserProfile[]> {
-  const db = getFirebaseDb();
+  const { db, collection, getDocs, limit, query } = await loadFirestore();
   if (!db) return [];
 
   const q = query(collection(db, "profiles"), limit(100));
@@ -551,7 +549,7 @@ export async function fetchManagedUsers(): Promise<ManagedUserProfile[]> {
 }
 
 export async function fetchModerationReports(): Promise<ModerationReportRecord[]> {
-  const db = getFirebaseDb();
+  const { db, collection, getDocs, limit, orderBy, query } = await loadFirestore();
   if (!db) return [];
 
   const q = query(
@@ -598,7 +596,7 @@ export async function updateUserRoleOrSanction(
     warnings_count?: number;
   }
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, doc, serverTimestamp, updateDoc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
   await updateDoc(doc(db, "profiles", uid), {
     ...patch,
@@ -612,7 +610,7 @@ export async function updateModerationReportStatus(
   resolvedBy: string,
   resolutionNote: string
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, doc, serverTimestamp, updateDoc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
   await updateDoc(doc(db, "moderation_reports", reportId), {
     status,
@@ -733,7 +731,7 @@ export async function appendModerationLog(entry: {
   moderator_role: SangatRole;
   reversible?: boolean;
 }): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, doc, serverTimestamp, setDoc } = await loadFirestore();
   if (!db) return;
   try {
     const id = `log_${Date.now().toString(36)}_${Math.random()
@@ -757,7 +755,7 @@ export async function appendModerationLog(entry: {
 }
 
 export async function fetchModerationLogs(maxItems = 80): Promise<ModerationLogRecord[]> {
-  const db = getFirebaseDb();
+  const { db, collection, getDocs, limit, orderBy, query } = await loadFirestore();
   if (!db) return [];
   const snap = await getDocs(
     query(

@@ -80,7 +80,7 @@ const muted: React.CSSProperties = { color: "var(--theme-text-muted)" };
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">
       {children}
     </span>
   );
@@ -271,7 +271,7 @@ function FoundationDetailModal({
                   {item.datesAndPlace}
                 </span>
               </div>
-              <p lang="pa" className="font-gurmukhi text-lg font-semibold text-[#C59B27]">
+              <p lang="pa" className="font-gurmukhi text-lg font-semibold text-gold">
                 {item.gurmukhi}
               </p>
               <h3 className="text-xl sm:text-2xl font-serif font-bold leading-snug" style={{ color: "var(--theme-text-primary)" }}>
@@ -285,7 +285,7 @@ function FoundationDetailModal({
               type="button"
               onClick={onClose}
               aria-label="Close historical modal"
-              className="shrink-0 px-3.5 py-2 rounded-xl border text-xs font-bold hover:border-[#C59B27] transition"
+              className="shrink-0 px-3.5 py-2 rounded-xl border text-xs font-bold hover:border-gold transition"
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--card-border)",
@@ -311,7 +311,7 @@ function FoundationDetailModal({
                 borderColor: "var(--card-border)",
               }}
             >
-              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
                 ੧ · Historical Sakhi &amp; Biography
               </h4>
               <p className="text-sm sm:text-base leading-relaxed" style={{ color: "var(--theme-text-primary)" }}>
@@ -326,7 +326,7 @@ function FoundationDetailModal({
                 borderColor: "var(--card-border)",
               }}
             >
-              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
                 ੨ · Puratan Granth Citations ({item.puratanSource})
               </h4>
               <p className="text-sm leading-relaxed" style={{ color: "var(--theme-text-primary)" }}>
@@ -341,7 +341,7 @@ function FoundationDetailModal({
                 borderColor: "var(--card-border)",
               }}
             >
-              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+              <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
                 ੩ · Gurmat Significance
               </h4>
               <p className="text-sm leading-relaxed" style={{ color: "var(--theme-text-primary)" }}>
@@ -365,8 +365,7 @@ function FoundationDetailModal({
             <button
               type="button"
               onClick={onClose}
-              style={{ color: "#14120F" }}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-semibold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
             >
               Done Reading
             </button>
@@ -397,9 +396,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "Late 16th – Early 17th Century",
     summary:
       "First scribe of the Adi Granth (1604) who defined Sikhi through humility, Sadh Sangat, and living in the Guru's Shabad.",
-    quoteGurmukhi: "ਗੁਰ ਸਿਖੁ ਮਿਤ੍ਰੁ ਪੁਤ੍ਰੁ ਭਾਈ ॥ ਗੁਰਮਤਿ ਸਬਦੁ ਸਚੁ ਕਮਾਈ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "A Gursikh is one who walks in Gurmat, earning truth by living the Guru's Shabad in Sangat.",
+      "",
     context:
       "Bhai Gurdas Ji's Vaaran serve as the earliest systematic commentary ('Kunji' or Key) to Sri Guru Granth Sahib Ji, framing Sikh identity around inner transformation, seva, and loving devotion.",
   },
@@ -410,9 +409,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "Late 17th Century (Anandpur Sahib)",
     summary:
       "Court poet of Guru Gobind Singh Ji who recorded the Guru's direct spiritual counsel on daily Sikh discipline and remembrance.",
-    quoteGurmukhi: "ਸੋ ਸਿਖੁ ਸਖਾ ਬੰਧਪੁ ਹੈ ਭਾਈ ਜਿ ਗੁਰ ਕੇ ਭਾਣੇ ਵਿਚਿ ਆਵੈ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "He alone is a Sikh, friend, and kin who aligns his life with the Guru's Will and daily Naam.",
+      "",
     context:
       "Written in the presence of the Tenth Master, Bhai Nand Lal Ji's works unite deep Persian-Gurmukhi mysticism with the practical discipline of Amrit Vela, Katha, and selfless conduct.",
   },
@@ -423,9 +422,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "Early 18th Century",
     summary:
       "Eyewitness chronicler of Guru Gobind Singh Ji's Darbar who documented the Vaisakhi 1699 Khalsa transformation.",
-    quoteGurmukhi: "ਖਾਲਸਾ ਮੇਰੋ ਰੂਪ ਹੈ ਖਾਸ ॥ ਖਾਲਸੇ ਮਹਿ ਹੌ ਕਰੌ ਨਿਵਾਸ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "The Khalsa is My true form; within the Guru-oriented Sangat I abide eternally.",
+      "",
     context:
       "Completed shortly after 1708, Sri Gur Sobha is our earliest narrative testimony of the Panj Pyare, Khalsa sovereignty, and the passing of eternal Guruship to Sri Guru Granth Sahib Ji.",
   },
@@ -436,9 +435,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "Early 19th Century",
     summary:
       "Grandson of Shaheed Mehtab Singh Ji, preserving oral Khalsa Misls' testimony on Sikh sovereignty and open-hearted resilience.",
-    quoteGurmukhi: "ਪੰਥ ਖਾਲਸਾ ਭਯੋ ਅਕਾਲ ਕਾ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "The Panth belongs to the Timeless One (Akaal Purakh), sustained by sacrifice and humility.",
+      "",
     context:
       "Bhai Rattan Singh Bhangu recorded living memories from 18th-century veterans, showing how Sehajdhari helpers, Nanakpanthis, and initiated Khalsa Singhs stood together as one Panth.",
   },
@@ -449,9 +448,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "Mid-19th Century (Kaithal)",
     summary:
       "Monumental poet-historian whose 12-volume Suraj Prakash chronicles the lives and philosophy of all Ten Guru Sahibs.",
-    quoteGurmukhi: "ਜਗਤ ਜਲੰਦੇ ਕਉ ਗੁਰ ਨਾਨਕ ਰਾਖਿ ਲੀਓ ਪ੍ਰਭ ਆਪ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "To rescue the burning world, the Divine revealed Guru Nanak's universal path of light.",
+      "",
     context:
       "Revered in traditional Katha across Gurdwaras worldwide, Suraj Prakash weaves Braj Bhasha poetry with granular historical episodes from Guru Nanak Dev Ji through Banda Singh Bahadur.",
   },
@@ -462,9 +461,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "Late 19th Century (Nirmala Scholarship)",
     summary:
       "Chronicler of the diverse, interconnected family of Guru Nanak's house—honouring Sehajdhari, Udasi, Nirmala, and Khalsa alike.",
-    quoteGurmukhi: "ਗੁਰੂ ਨਾਨਕ ਕੇ ਘਰ ਸਭ ਕੋ ਮਾਣੁ ॥ ਸਹਿਜਧਾਰੀ ਸਿੰਘ ਏਕ ਸਮਾਣੁ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "In Guru Nanak's house every seeker is honoured—those progressing gradually and initiated Singhs alike.",
+      "",
     context:
       "Giani Gian Singh Ji's encyclopedic histories emphasize that Sikhi is a welcoming spiritual continuum rooted in devotion to Sri Guru Granth Sahib Ji rather than narrow institutional gatekeeping.",
   },
@@ -475,9 +474,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "19th Century (Nirmale Scholarship)",
     summary:
       "Preeminent Nirmala scholar who catalogued 508 historical Sikh shrines and authored foundational Gurbani lexicons and philosophical treatises.",
-    quoteGurmukhi: "ਗੁਰਮਤਿ ਨਿਰਣੈ ਸਾਗਰੁ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "The Ocean of Gurmat Discernment—illuminating Gurbani philosophy through rigorous classical scholarship.",
+      "",
     context:
       "Part of the Nirmale intellectual lineage alongside Giani Gian Singh and Mahakavi Santokh Singh, Pandit Tara Singh Narotam preserved encyclopedic knowledge of Sikh theology, Sanskrit-Braj etymology, and sacred geography.",
   },
@@ -488,9 +487,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "12th–16th Century • Enshrined in SGGS Ji",
     summary:
       "Fifteen luminous saint-poets across diverse regions and castes whose hymns Guru Arjan Dev Ji enshrined as eternal Gurbani.",
-    quoteGurmukhi: "ਅਵਲਿ ਅਲਹ ਨੂਰੁ ਉਪਾਇਆ ਕੁਦਰਤਿ ਕੇ ਸਭ ਬੰਦੇ ॥ (ਅੰਗ ੧੩੪੯)",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "First, the Divine created the Light; all beings are of that one Kudrat (Bhagat Kabir Ji, Ang 1349).",
+      "",
     context:
       "From Bhagat Farid Ji's poignant Saloks to Bhagat Ravidas Ji's vision of Begampura (the city without sorrow), Bhagat Bani anchors Sikh universalism and spiritual equality.",
   },
@@ -501,9 +500,9 @@ const PURATAN_SCHOLARS: PuratanScholar[] = [
     era: "19th–20th Century Sikh Historians & Exegetes",
     summary:
       "Pioneering modern Sikh encyclopedists, editors, and grammarians who bridged classical Puratan scholarship with modern textual rigor.",
-    quoteGurmukhi: "ਗੁਰਬਾਣੀ ਵਿਆਕਰਣ ਤੇ ਮਹਾਨ ਕੋਸ਼ ॥",
+    quoteGurmukhi: "",
     quoteTranslation:
-      "Preserving Sikh history, lexicon, and internal Gurbani grammar for future generations.",
+      "",
     context:
       "Bhai Kahn Singh Nabha's Gurshabad Ratnakar Mahan Kosh, Bhai Vir Singh's critical editions of Suraj Prakash and Panth Prakash, and Prof. Sahib Singh's 10-volume Sri Guru Granth Sahib Darpan form the bedrock of modern Sikh study.",
   },
@@ -590,10 +589,10 @@ function SlideWho() {
       name: "Naam Japna",
       gurmukhi: "ਨਾਮ ਜਪਣਾ",
       subtitle: "Contemplative Remembrance & Inner Alignment with Ik Onkar",
-      citation: "SGGS Ang 266 (Sukhmani Sahib) • Bhai Gurdas Ji, Vaar 12",
+      citation: "SGGS Ang 262 (Sukhmani Sahib) • Bhai Gurdas Ji, Vaar 12",
       pangti: "ਪ੍ਰਭ ਕੈ ਸਿਮਰਨਿ ਗਰਭਿ ਨ ਬਸੈ ॥ ਪ੍ਰਭ ਕੈ ਸਿਮਰਨਿ ਦੂਖੁ ਜਮੁ ਨਸੈ ॥",
       translation:
-        "In mindful remembrance of the One, one transcends fear and sorrow; inner awakening dawns.",
+        "",
       commentary:
         "Not mechanical repetition, but continuous loving awareness of Ik Onkar through Amrit Vela Simran, Kirtan, and Gurbani contemplation that dissolves Haumai (ego).",
       philosophy:
@@ -608,7 +607,7 @@ function SlideWho() {
       ],
       secondaryQuoteGurmukhi: "ਗੁਰ ਸਤਿਗੁਰ ਕਾ ਜੋ ਸਿਖੁ ਅਖਾਏ ਸੁ ਭਲਕੇ ਉਠਿ ਹਰਿ ਨਾਮੁ ਧਿਆਵੈ ॥ (ਅੰਗ ੩੦੫)",
       secondaryQuoteTranslation:
-        "One who calls themselves a Sikh of the True Guru shall rise in the early morning hours and meditate on the Divine Name (Guru Ram Das Ji, SGGS Ang 305).",
+        "",
     },
     {
       id: "foundations-pillar-kirat-karni",
@@ -619,7 +618,7 @@ function SlideWho() {
       citation: "SGGS Ang 1245 (Sarang Ki Vaar) • Bhai Lalo Ji Sakhi",
       pangti: "ਘਾਲਿ ਖਾਇ ਕਿਛੁ ਹਥਹੁ ਦੇਇ ॥ ਨਾਨਕ ਰਾਹੁ ਪਛਾਣਹਿ ਸੇਇ ॥",
       translation:
-        "One who works earnestly with their own hands and gives in charity—O Nanak, they alone recognize the true Way.",
+        "",
       commentary:
         "Guru Nanak Dev Ji chose Bhai Lalo's coarse honest bread over Malik Bhago's exploited feast, sanctifying ethical labour and rejecting both parasitism and exploitation.",
       philosophy:
@@ -632,9 +631,9 @@ function SlideWho() {
         "Excellence & Stewardship: Treating one's craft, studies, profession, or caregiving as a direct offering of truth before the Guru.",
         "Environmental & Social Integrity: Ensuring our economic actions respect Sarbat Da Bhala (the well-being of all creation) rather than short-term greed.",
       ],
-      secondaryQuoteGurmukhi: "ਹقੁ ਪਰਾਇਆ ਨਾਨਕਾ ਉਸੁ ਸੂਅਰ ਉਸੁ ਗਾਇ ॥ ਗੁਰੁ ਪੀਰੁ ਹਾਮਾ ਤਾ ਭਰੇ ਜਾ ਮੁਰਦਾਰੁ ਨ ਖਾਇ ॥ (ਅੰਗ ੧੪੧)",
+      secondaryQuoteGurmukhi: "ਹਕੁ ਪਰਾਇਆ ਨਾਨਕਾ ਉਸੁ ਸੂਅਰ ਉਸੁ ਗਾਇ ॥ ਗੁਰੁ ਪੀਰੁ ਹਾਮਾ ਤਾ ਭਰੇ ਜਾ ਮੁਰਦਾਰੁ ਨ ਖਾਇ ॥ (ਅੰਗ ੧੪੧)",
       secondaryQuoteTranslation:
-        "To usurp what rightfully belongs to another, O Nanak, is like forbidden meat; the Guru stands by one only when they do not consume the proceeds of exploitation (SGGS Ang 141).",
+        "",
     },
     {
       id: "foundations-pillar-vand-chhakna",
@@ -643,9 +642,9 @@ function SlideWho() {
       gurmukhi: "ਵੰਡ ਛਕਣਾ",
       subtitle: "Generous Sharing, Dasvandh & Selfless Seva for All Humanity",
       citation: "Bhai Gurdas Ji, Vaar 12, Pauri 2 • Guru Ka Langar",
-      pangti: "ਸਭੈ ਸਾਂਝੀਵਾਲ ਸਦਾਇਨਿ ਤੂੰ ਕਿਸੈ ਨ ਦਿਸਹਿ ਬਾਹਰਾ ਜੀਉ ॥",
+      pangti: "ਸਭੇ ਸਾਝੀਵਾਲ ਸਦਾਇਨਿ ਤੂੰ ਕਿਸੈ ਨ ਦਿਸਹਿ ਬਾਹਰਾ ਜੀਉ ॥",
       translation:
-        "All are called equal partners in Your grace; none appears as an outsider to You (Ang 97).",
+        "",
       commentary:
         "Sharing one's earnings, time (Seva), and table (Langar & Dasvandh) freely with all humanity regardless of caste, creed, gender, or status.",
       philosophy:
@@ -660,7 +659,7 @@ function SlideWho() {
       ],
       secondaryQuoteGurmukhi: "ਵਿਚਿ ਦੁਨੀਆ ਸੇਵ ਕਮਾਈਐ ॥ ਤਾ ਦਰਗਹ ਬੈਸਣੁ ਪਾਈਐ ॥ (ਅੰਗ ੨੬)",
       secondaryQuoteTranslation:
-        "In the midst of this world, dedicate yourself to selfless service (Seva); thus shall you find a seat of honor in the Divine Court (Guru Nanak Dev Ji, SGGS Ang 26).",
+        "",
     },
   ],
     []
@@ -696,7 +695,7 @@ function SlideWho() {
                 pageKey="foundations"
                 tag="p"
                 defaultText="Puratan Foundations • What is a Sikh?"
-                className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
+                className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold"
               />
               <GodModeText
                 id="foundations-who-quote"
@@ -751,7 +750,7 @@ function SlideWho() {
                         size={34}
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                        <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                           {ov.subtitle ?? dim.badge}
                         </span>
                         <h4
@@ -765,7 +764,7 @@ function SlideWho() {
                     {(ov.gurmukhi ?? dim.gurmukhi) && (
                       <p
                         lang="pa"
-                        className="font-gurmukhi text-xs leading-relaxed text-[#C59B27]"
+                        className="font-gurmukhi text-xs leading-relaxed text-gold"
                       >
                         {ov.gurmukhi ?? dim.gurmukhi}
                       </p>
@@ -795,7 +794,7 @@ function SlideWho() {
               pageKey="foundations"
               tag="p"
               defaultText="Guru Nanak Dev Ji's Three Golden Pillars (Naam Japna • Kirat Karni • Vand Chhakna)"
-              className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
+              className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold"
             />
             <span className="text-xs font-medium" style={muted}>
               Click any pillar card below to inspect its full philosophical &amp; historical study
@@ -851,7 +850,7 @@ function SlideWho() {
                           size={38}
                         />
                         <div className="min-w-0 flex-1">
-                          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27] truncate">
+                          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-gold truncate">
                             {p.gurmukhi}
                           </p>
                           <h4 className="font-serif text-lg font-bold truncate">
@@ -862,9 +861,9 @@ function SlideWho() {
                       <span
                         className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border whitespace-nowrap"
                         style={{
-                          backgroundColor: isSelected ? "rgba(197, 155, 39, 0.16)" : "var(--bg-tertiary)",
-                          borderColor: isSelected ? "#C59B27" : "var(--border-subtle)",
-                          color: isSelected ? "#C59B27" : "var(--theme-text-muted)",
+                          backgroundColor: isSelected ? "rgb(var(--gold-rgb) / 0.16)" : "var(--bg-tertiary)",
+                          borderColor: isSelected ? "rgb(var(--gold-rgb))" : "var(--border-subtle)",
+                          color: isSelected ? "rgb(var(--gold-rgb))" : "var(--theme-text-muted)",
                         }}
                       >
                         {isSelected ? "Active Study" : `Pillar ${pillarIdx + 1}`}
@@ -873,21 +872,23 @@ function SlideWho() {
                     <p className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
                       {ov.subtitle ?? p.subtitle}
                     </p>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#D97706]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-saffron">
                       {p.citation}
                     </p>
-                    <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-[#C59B27] pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                    <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-gold pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
                       {ov.gurmukhi ?? p.pangti}
                     </p>
-                    <p className="text-xs italic leading-relaxed" style={muted}>
-                      &ldquo;{ov.translation ?? p.translation}&rdquo;
-                    </p>
+                    {(ov.translation ?? p.translation) && (
+                      <p className="text-xs italic leading-relaxed" style={muted}>
+                        &ldquo;{ov.translation ?? p.translation}&rdquo;
+                      </p>
+                    )}
                   </div>
                   <div className="pt-2 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
                     <p className="text-xs leading-relaxed">
                       {ov.body ?? p.commentary}
                     </p>
-                    <span className="inline-block text-[11px] font-bold text-[#C59B27]">
+                    <span className="inline-block text-[11px] font-bold text-gold">
                       {isSelected ? "Viewing Deep Study Below ↓" : "Inspect Deep Study →"}
                     </span>
                   </div>
@@ -906,11 +907,11 @@ function SlideWho() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
                   In-Depth Pillar Study • Pillar {activePillarIndex + 1} of 3
                 </span>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold mt-0.5">
-                  <span lang="pa" className="font-gurmukhi text-[#C59B27] mr-2">
+                  <span lang="pa" className="font-gurmukhi text-gold mr-2">
                     {activePillar.gurmukhi}
                   </span>
                   {activePillar.name} — {activePillar.subtitle}
@@ -929,12 +930,12 @@ function SlideWho() {
                       }
                       className={`px-3.5 py-1.5 rounded-xl border text-xs font-semibold transition ${
                         isActiveTab
-                          ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent"
+                          ? "bg-gradient-to-r from-gold to-saffron text-on-gold border-transparent"
                           : ""
                       }`}
                       style={
                         isActiveTab
-                          ? { color: "#14120F" }
+                          ? { color: "var(--on-gold)" }
                           : {
                               backgroundColor: "var(--bg-tertiary)",
                               borderColor: "var(--border-subtle)",
@@ -957,7 +958,7 @@ function SlideWho() {
                   borderColor: "var(--border-subtle)",
                 }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                   ੧ · Theological &amp; Philosophical Depth (Gurmat Siddhant)
                 </span>
                 <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
@@ -972,7 +973,7 @@ function SlideWho() {
                   borderColor: "var(--border-subtle)",
                 }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                   ੨ · Historical Sakhi &amp; Guru-Period Institution
                 </span>
                 <p className="text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
@@ -989,13 +990,13 @@ function SlideWho() {
                   borderColor: "var(--border-subtle)",
                 }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                   ੩ · Daily Practical Abhiyaas (How Sikhs Live {activePillar.name} Today)
                 </span>
                 <ul className="space-y-2 text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
                   {activePillar.dailyPractice.map((step) => (
                     <li key={step} className="flex items-start gap-2.5">
-                      <span className="text-[#C59B27] font-bold mt-0.5">•</span>
+                      <span className="text-gold font-bold mt-0.5">•</span>
                       <span>{step}</span>
                     </li>
                   ))}
@@ -1010,15 +1011,17 @@ function SlideWho() {
                 }}
               >
                 <div className="space-y-2">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                     ੪ · Primary Scriptural Anchor
                   </span>
-                  <p lang="pa" className="font-gurmukhi text-base leading-relaxed text-[#C59B27]">
+                  <p lang="pa" className="font-gurmukhi text-base leading-relaxed text-gold">
                     {activePillar.secondaryQuoteGurmukhi}
                   </p>
-                  <p className="text-xs sm:text-sm italic leading-relaxed" style={muted}>
-                    &ldquo;{activePillar.secondaryQuoteTranslation}&rdquo;
-                  </p>
+                  {activePillar.secondaryQuoteTranslation && (
+                    <p className="text-xs sm:text-sm italic leading-relaxed" style={muted}>
+                      &ldquo;{activePillar.secondaryQuoteTranslation}&rdquo;
+                    </p>
+                  )}
                 </div>
                 <p className="text-[11px] leading-relaxed pt-2 border-t" style={{ borderColor: "var(--border-subtle)", ...muted }}>
                   In Sikh thought, all three pillars are inseparable: Naam without honest Kirat becomes hollow mysticism, and Kirat without Vand Chhakna becomes selfish accumulation.
@@ -1036,7 +1039,7 @@ function SlideWho() {
           pageKey="foundations"
           tag="p"
           defaultText="Traditional Sikh Lineages: Nirmale Scholars, Classical Kavis, Bhagats & 19th–20th Century Historians"
-          className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
+          className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold"
         />
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 items-start">
           {PURATAN_SCHOLARS.map((sch) => {
@@ -1051,11 +1054,11 @@ function SlideWho() {
                 }}
               >
                 <div className="space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                     {sch.era}
                   </span>
                   <h4 className="font-serif text-lg font-bold">{sch.name}</h4>
-                  <p className="text-xs font-semibold text-[#D97706]">{sch.work}</p>
+                  <p className="text-xs font-semibold text-saffron">{sch.work}</p>
                   <p className="text-xs leading-relaxed pt-1" style={muted}>
                     {sch.summary}
                   </p>
@@ -1064,7 +1067,7 @@ function SlideWho() {
                 <button
                   type="button"
                   onClick={() => toggleScholar(sch.id)}
-                  className="w-full py-2 px-3 rounded-xl border text-xs font-bold text-[#C59B27] hover:border-[#C59B27] transition text-left flex items-center justify-between"
+                  className="w-full py-2 px-3 rounded-xl border text-xs font-bold text-gold hover:border-gold transition text-left flex items-center justify-between"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <span>{isOpen ? "Hide Puratan Perspective" : "Read Puratan Perspective"}</span>
@@ -1073,12 +1076,16 @@ function SlideWho() {
 
                 {isOpen && (
                   <div className="pt-3 border-t space-y-2 animate-fade-in-up" style={{ borderColor: "var(--border-subtle)" }}>
-                    <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-[#C59B27]">
-                      {sch.quoteGurmukhi}
-                    </p>
-                    <p className="text-xs italic leading-relaxed">
-                      &ldquo;{sch.quoteTranslation}&rdquo;
-                    </p>
+                    {sch.quoteGurmukhi && (
+                      <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-gold">
+                        {sch.quoteGurmukhi}
+                      </p>
+                    )}
+                    {sch.quoteTranslation && (
+                      <p className="text-xs italic leading-relaxed">
+                        &ldquo;{sch.quoteTranslation}&rdquo;
+                      </p>
+                    )}
                     <p className="text-xs leading-relaxed pt-1" style={muted}>
                       {sch.context}
                     </p>
@@ -1118,9 +1125,9 @@ const KAKAAR_DEEP_STUDY: Record<
       "At Vaisakhi 1699 at Takht Sri Kesgarh Sahib, Guru Gobind Singh Ji made uncut Kesh crowned with a Dastaar the unmistakable visual identity of the Khalsa—ensuring that a Sikh could never hide in a crowd when called upon to defend the vulnerable.",
     dailyDiscipline:
       "Combing the Kesh twice daily with the Kanga, washing and caring for it with gratitude, and tying a clean Dastaar or Keski as a daily crown of humility and accountability.",
-    puratanQuoteGurmukhi: "ਨਿਸ਼ਾਨਿ ਸਿੱਖੀ ਈਂ ਪੰਜ ਹਰਫ਼ ਕਾਫ਼ ॥ ਹਰਗਿਜ਼ ਨ ਬਾਸ਼ਦ ਈਂ ਪੰਜ ਮੁਆਫ਼ ॥",
+    puratanQuoteGurmukhi: "",
     puratanQuoteTranslation:
-      "These Five Ks are the sacred insignia of Sikhi; never are these five to be forsaken.",
+      "",
     puratanSource: "Puratan Rehatnama Tradition & Sri Gur Sobha (1701)",
   },
   kara: {
@@ -1133,9 +1140,9 @@ const KAKAAR_DEEP_STUDY: Record<
       "Forged in Sarbloh (all-iron), the Kara rejected both ornamental gold jewelry of royalty and superstitious charm threads (Rakhris/Taweez), uniting spiritual remembrance with martial strength.",
     dailyDiscipline:
       "Wearing the iron/steel Kara continuously on the wrist as a tactile reminder to use one's hands only for Kirat (honest work), Seva (service), and defense of righteousness.",
-    puratanQuoteGurmukhi: "ਕੜਾ ਕ੍ਰਿਪਾਨ ਕਛਹਿਰਾ ਕੰਘਾ ॥ ਕੇਸ ਬਿਨਾ ਨਹੀਂ ਸਿੱਖੀ ਚੰਗਾ ॥",
+    puratanQuoteGurmukhi: "",
     puratanQuoteTranslation:
-      "Kara, Kirpan, Kachera, Kanga, and Kesh—together they form the complete discipline of the Khalsa.",
+      "",
     puratanSource: "Bhai Nand Lal Ji & Bhai Prahlad Singh Rehatnama",
   },
   kanga: {
@@ -1148,9 +1155,9 @@ const KAKAAR_DEEP_STUDY: Record<
       "Bestowed alongside Kesh in 1699, the Kanga established that Khalsa spirituality is disciplined, hygienic, and householder-centered rather than unkempt asceticism.",
     dailyDiscipline:
       "Combing the Kesh morning and evening while reflecting on Gurbani, maintaining bodily cleanliness (Ishnaan), and keeping the Kanga tucked securely inside the Jura (topknot).",
-    puratanQuoteGurmukhi: "ਕੰਘਾ ਦੋਨੋਂ ਵਕਤ ਕਰ, ਪਾਗ ਚੁਨੈ ਕਰ ਬਾਂਧਈ ॥",
+    puratanQuoteGurmukhi: "",
     puratanQuoteTranslation:
-      "Comb the hair at both times of day (morning and evening), and tie the turban neatly block by fold.",
+      "",
     puratanSource: "Tankahnama Bhai Nand Lal Ji",
   },
   kachera: {
@@ -1163,9 +1170,9 @@ const KAKAAR_DEEP_STUDY: Record<
       "Even during the fiercest 18th-century battles, Khalsa warriors were renowned by friend and foe alike for their unimpeachable moral character and honor toward all women—an ethic anchored in the vow of the Kachera.",
     dailyDiscipline:
       "Upholding personal modesty, self-control over sensory impulses, and lifelong respect for the dignity and safety of every human being.",
-    puratanQuoteGurmukhi: "ਪਰ ਨਾਰੀ ਕੀ ਸੇਜ ਸੁਪਨੇ ਹੂੰ ਮਤ ਜਾਨਿਯੋ ॥",
+    puratanQuoteGurmukhi: "",
     puratanQuoteTranslation:
-      "Never harbor dishonorable desire even in thought or dream; uphold sacred fidelity and restraint.",
+      "",
     puratanSource: "Charitropakhyan & Puratan Rehatnama Corpus",
   },
   kirpan: {
@@ -1178,9 +1185,9 @@ const KAKAAR_DEEP_STUDY: Record<
       "After the martyrdoms of Guru Arjan Dev Ji (1606) and Guru Tegh Bahadur Ji (1675), Guru Gobind Singh Ji armed the saints with the Kirpan so that compassion would never be helpless before tyranny.",
     dailyDiscipline:
       "Carrying the Kirpan in a Gatra (baldric) with deep humility, remembering that true strength belongs only to those who stand as a shield for the powerless.",
-    puratanQuoteGurmukhi: "ਚੁ ਕਾਰ ਅਜ਼ ਹਮਹ ਹੀਲਤੇ ਦਰ ਗੁਜ਼ਸ਼ਤ ॥ ਹਲਾਲ ਅਸਤ ਬੁਰਦਨ ਬ ਸ਼ਮਸ਼ੀਰ ਦਸਤ ॥",
+    puratanQuoteGurmukhi: "ਚੁਂ ਕਾਰ ਅਜ਼ ਹਮਾ ਹੀਲਤੇ ਦਰ ਗੁਜ਼ਸ਼ਤ ॥ ਹਲਾਲ ਅਸਤ ਬੁਰਦਨ ਬ ਸ਼ਮਸ਼ੀਰ ਦਸਤ ॥",
     puratanQuoteTranslation:
-      "When all peaceful remedies have been exhausted, it is righteous to place the hand upon the hilt of the sword of justice.",
+      "",
     puratanSource: "Zafarnama (Verse 22) — Guru Gobind Singh Ji",
   },
 };
@@ -1221,7 +1228,7 @@ function SlideFiveKs({
       datesAndPlace: "Vaisakhi 1699 • Takht Sri Kesgarh Sahib, Sri Anandpur Sahib",
       biography: `${item.symbolism}\n\n${info.gurmatPhilosophy}\n\nHistorical Context: ${info.vaisakhiContext}`,
       puratanSource: info.puratanSource,
-      puratanCitation: `${info.puratanQuoteGurmukhi} — "${info.puratanQuoteTranslation}" (${info.puratanSource}).`,
+      puratanCitation: info.puratanQuoteGurmukhi ? `${info.puratanQuoteGurmukhi} (${info.puratanSource}).` : "",
       gurmatSignificance: `Daily Practice: ${info.dailyDiscipline}`,
       artKey: item.art.artKey,
       artVariant: item.art.variant,
@@ -1273,14 +1280,14 @@ function SlideFiveKs({
       {/* Interactive 5-K Selector Tabs */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+          <span className="text-xs font-bold uppercase tracking-wider text-gold">
             Interactive Kakaar Explorer — Select Any Article of Faith ({sel + 1} of {orderedKs.length})
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setSel((prev) => (prev - 1 + orderedKs.length) % orderedKs.length)}
-              className="px-3 py-1 rounded-lg border text-xs font-bold hover:border-[#C59B27] transition"
+              className="px-3 py-1 rounded-lg border text-xs font-bold hover:border-gold transition"
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
@@ -1292,7 +1299,7 @@ function SlideFiveKs({
             <button
               type="button"
               onClick={() => setSel((prev) => (prev + 1) % orderedKs.length)}
-              className="px-3 py-1 rounded-lg border text-xs font-bold hover:border-[#C59B27] transition"
+              className="px-3 py-1 rounded-lg border text-xs font-bold hover:border-gold transition"
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
@@ -1318,12 +1325,12 @@ function SlideFiveKs({
                 onClick={() => setSel(i)}
                 className={`rounded-2xl border p-3.5 text-left transition-all ${
                   isSelected
-                    ? "bg-gradient-to-br from-[#C59B27] to-[#D97706] text-[#14120F] font-semibold border-transparent shadow-lg"
-                    : "hover:border-[#C59B27]"
+                    ? "bg-gradient-to-br from-gold to-saffron text-on-gold font-semibold border-transparent shadow-lg"
+                    : "hover:border-gold"
                 }`}
                 style={
                   isSelected
-                    ? { color: "#14120F" }
+                    ? { color: "var(--on-gold)" }
                     : {
                         ...card,
                         color: "var(--text-primary)",
@@ -1334,17 +1341,17 @@ function SlideFiveKs({
                   <span
                     lang="pa"
                     className={`font-gurmukhi text-base font-bold ${
-                      isSelected ? "text-[#14120F]" : "text-[#C59B27]"
+                      isSelected ? "text-on-gold" : "text-gold"
                     }`}
-                    style={isSelected ? { color: "#14120F" } : undefined}
+                    style={isSelected ? { color: "var(--on-gold)" } : undefined}
                   >
                     {ov?.gurmukhi || x.gurmukhi}
                   </span>
                   <span
                     className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                      isSelected ? "bg-black/15 text-[#14120F]" : "text-[#C59B27]"
+                      isSelected ? "bg-black/15 text-on-gold" : "text-gold"
                     }`}
-                    style={isSelected ? { color: "#14120F" } : undefined}
+                    style={isSelected ? { color: "var(--on-gold)" } : undefined}
                   >
                     K{i + 1}
                   </span>
@@ -1354,16 +1361,16 @@ function SlideFiveKs({
                 </p>
                 <p
                   className={`text-[11px] line-clamp-1 mt-0.5 ${
-                    isSelected ? "text-[#14120F]/90 font-medium" : ""
+                    isSelected ? "text-on-gold/90 font-medium" : ""
                   }`}
-                  style={isSelected ? { color: "#14120F" } : muted}
+                  style={isSelected ? { color: "var(--on-gold)" } : muted}
                 >
                   {ov?.subtitle || x.meaning}
                 </p>
                 {info && (
                   <p
                     className={`text-[10px] font-semibold mt-1.5 truncate ${
-                      isSelected ? "text-[#18181B]" : "text-[#D97706]"
+                      isSelected ? "text-[#18181B]" : "text-saffron"
                     }`}
                   >
                     {info.coreVirtue}
@@ -1440,7 +1447,7 @@ function SlideFiveKs({
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
-                    color: "#C59B27",
+                    color: "var(--brand-gold)",
                   }}
                 >
                   {deepStudy.coreVirtue}
@@ -1458,7 +1465,7 @@ function SlideFiveKs({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <p lang="pa" className={`font-gurmukhi ${gurmukhiCls} font-bold text-[#C59B27]`}>
+                  <p lang="pa" className={`font-gurmukhi ${gurmukhiCls} font-bold text-gold`}>
                     {k.gurmukhi}
                   </p>
                 </SlidePresentationCanvas>
@@ -1497,7 +1504,7 @@ function SlideFiveKs({
                   borderColor: "var(--border-subtle)",
                 }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                   Etymology &amp; Literal Meaning
                 </span>
                 <p className="text-xs leading-relaxed" style={{ color: "var(--text-primary)" }}>
@@ -1514,7 +1521,7 @@ function SlideFiveKs({
               isMicroElement={true}
               className="inline-block w-fit"
             >
-              <span className="inline-block text-xs font-bold text-[#C59B27] pt-3">
+              <span className="inline-block text-xs font-bold text-gold pt-3">
                 Open Full Historical Sakhi Modal &amp; Citations →
               </span>
             </SlidePresentationCanvas>
@@ -1536,7 +1543,7 @@ function SlideFiveKs({
                 <button
                   type="button"
                   onClick={() => openKakaarModal(k)}
-                  className="px-3.5 py-2 rounded-xl border text-xs font-bold text-[#C59B27] hover:border-[#C59B27] transition"
+                  className="px-3.5 py-2 rounded-xl border text-xs font-bold text-gold hover:border-gold transition"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
@@ -1554,7 +1561,7 @@ function SlideFiveKs({
                     borderColor: "var(--border-subtle)",
                   }}
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                     ੧ · Spiritual &amp; Gurmat Philosophy
                   </span>
                   <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
@@ -1569,7 +1576,7 @@ function SlideFiveKs({
                     borderColor: "var(--border-subtle)",
                   }}
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                     ੨ · Historical Context (Vaisakhi 1699)
                   </span>
                   <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
@@ -1585,7 +1592,7 @@ function SlideFiveKs({
                   borderColor: "var(--border-subtle)",
                 }}
               >
-                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                   ੩ · Daily Practical Discipline (Rehat &amp; Living Conduct)
                 </span>
                 <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-primary)" }}>
@@ -1593,7 +1600,7 @@ function SlideFiveKs({
                 </p>
               </div>
 
-              <div
+              {deepStudy.puratanQuoteGurmukhi && (<div
                 className="rounded-2xl border p-4 space-y-2"
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
@@ -1601,7 +1608,7 @@ function SlideFiveKs({
                 }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
                     ੪ · Puratan Scriptural &amp; Rehatnama Testimony
                   </span>
                   <CmsText
@@ -1610,7 +1617,7 @@ function SlideFiveKs({
                     as="span"
                     lockedCanonical
                     defaultText={deepStudy.puratanSource}
-                    className="text-[11px] font-semibold text-[#D97706]"
+                    className="text-[11px] font-semibold text-saffron"
                   />
                 </div>
                 <CmsText
@@ -1620,12 +1627,14 @@ function SlideFiveKs({
                   lang="pa"
                   lockedCanonical
                   defaultText={deepStudy.puratanQuoteGurmukhi}
-                  className="font-gurmukhi text-sm sm:text-base leading-relaxed text-[#C59B27]"
+                  className="font-gurmukhi text-sm sm:text-base leading-relaxed text-gold"
                 />
-                <p className="text-xs italic leading-relaxed" style={muted}>
-                  &ldquo;{deepStudy.puratanQuoteTranslation}&rdquo;
-                </p>
-              </div>
+                {deepStudy.puratanQuoteTranslation && (
+                  <p className="text-xs italic leading-relaxed" style={muted}>
+                    &ldquo;{deepStudy.puratanQuoteTranslation}&rdquo;
+                  </p>
+                )}
+              </div>)}
             </div>
           </div>
         </div>
@@ -1656,10 +1665,10 @@ function SlideFiveKs({
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p lang="pa" className="font-gurmukhi text-base font-bold text-[#C59B27]">
+                    <p lang="pa" className="font-gurmukhi text-base font-bold text-gold">
                       {ov?.gurmukhi || item.gurmukhi}
                     </p>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#D97706]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-saffron">
                       {info.coreVirtue}
                     </span>
                   </div>
@@ -1678,7 +1687,7 @@ function SlideFiveKs({
                   <button
                     type="button"
                     onClick={() => setSel(idx)}
-                    className="text-[11px] font-bold text-[#C59B27] hover:underline"
+                    className="text-[11px] font-bold text-gold hover:underline"
                   >
                     {isSelected ? "Active Above" : "Select in Explorer"}
                   </button>
@@ -1693,7 +1702,7 @@ function SlideFiveKs({
                         symbolism: ov?.description || item.symbolism,
                       })
                     }
-                    className="text-[11px] font-bold text-[#D97706] hover:underline"
+                    className="text-[11px] font-bold text-saffron hover:underline"
                   >
                     Sakhi Modal →
                   </button>
@@ -1759,8 +1768,8 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
             aria-label={x.name}
             type="button"
             onClick={() => setSel(i)}
-            className={`h-11 min-w-11 shrink-0 rounded-full border-2 px-3 font-gurmukhi text-base font-semibold transition ${i === sel ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] border-transparent" : ""}`}
-            style={i === sel ? { color: "#14120F" } : { ...card }}
+            className={`h-11 min-w-11 shrink-0 rounded-full border-2 px-3 font-gurmukhi text-base font-semibold transition ${i === sel ? "bg-gradient-to-r from-gold to-saffron text-on-gold border-transparent" : ""}`}
+            style={i === sel ? { color: "var(--on-gold)" } : { ...card }}
           >
             {NUMERALS[i]}
           </button>
@@ -1794,21 +1803,21 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
           }`}
         >
           <Eyebrow>Guru {g.n} of 10 • {g.life}</Eyebrow>
-          <p lang="pa" className="font-gurmukhi text-xl font-semibold text-[#C59B27]">{g.gurmukhi}</p>
+          <p lang="pa" className="font-gurmukhi text-xl font-semibold text-gold">{g.gurmukhi}</p>
           <h3 className="font-serif text-3xl font-bold">{g.name}</h3>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">Guruship</dt>
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-gold">Guruship</dt>
               <dd>{g.guruship}</dd>
             </div>
             <div className="rounded-xl border p-3" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">Place</dt>
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-gold">Place</dt>
               <dd>{g.place}</dd>
             </div>
           </dl>
           <p className="text-base leading-relaxed">{g.contribution}</p>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <span className="text-xs font-bold text-[#C59B27]">
+            <span className="text-xs font-bold text-gold">
               Read Historical Sakhi &amp; Citations →
             </span>
             <div className="flex gap-2">
@@ -1831,8 +1840,8 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
                   e.stopPropagation();
                   setSel(sel + 1);
                 }}
-                className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-4 py-2 text-xs font-semibold disabled:opacity-40"
-                style={{ color: "#14120F" }}
+                className="rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold px-4 py-2 text-xs font-semibold disabled:opacity-40"
+                style={{ color: "var(--on-gold)" }}
               >
                 Next Guru →
               </button>
@@ -1851,7 +1860,7 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
             openSggsModal();
           }
         }}
-        className={`grid gap-5 rounded-3xl border-2 p-6 md:grid-cols-5 cursor-pointer hover:border-[#C59B27] transition-all ${
+        className={`grid gap-5 rounded-3xl border-2 p-6 md:grid-cols-5 cursor-pointer hover:border-gold transition-all ${
           liveEditMode ? "overflow-visible" : ""
         }`}
         style={card}
@@ -1861,20 +1870,20 @@ function SlideGurus({ onOpenModal }: { onOpenModal: (item: FoundationModalItem) 
         </div>
         <div className="md:col-span-3 space-y-2">
           <Eyebrow>The Eternal Guru</Eyebrow>
-          <p lang="pa" className="font-gurmukhi text-xl font-semibold text-[#C59B27]">ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ</p>
+          <p lang="pa" className="font-gurmukhi text-xl font-semibold text-gold">ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ</p>
           <h3 className="font-serif text-2xl font-bold">Sri Guru Granth Sahib Ji</h3>
           <p className="text-sm leading-relaxed" style={muted}>
             First installed at Sri Harmandir Sahib in 1604 under Guru Arjan Dev Ji, with Baba Buddha Ji as the first
             Granthi. In 1708 Guru Gobind Singh Ji declared it the eternal Guru of the Sikhs.
           </p>
           <div className="flex flex-wrap items-center gap-4 pt-1">
-            <span className="text-xs font-bold text-[#C59B27]">
+            <span className="text-xs font-bold text-gold">
               Read Historical Sakhi &amp; Citations →
             </span>
             <Link
               href="/granths"
               onClick={(e) => e.stopPropagation()}
-              className="text-xs font-bold text-[#D97706] underline"
+              className="text-xs font-bold text-saffron underline"
             >
               Explore Granths &amp; Kirtan →
             </Link>
@@ -2012,7 +2021,7 @@ function SlidePyare({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-[#C59B27]`}>{p.gurmukhi}</p>
+                  <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-gold`}>{p.gurmukhi}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`pyare-title-${p.art.artKey}`}
@@ -2031,7 +2040,7 @@ function SlidePyare({
                   isMicroElement={true}
                   className="inline-block w-fit"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">{p.from}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-gold">{p.from}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`pyare-desc-${p.art.artKey}`}
@@ -2051,7 +2060,7 @@ function SlidePyare({
                 isMicroElement={true}
                 className="inline-block w-fit"
               >
-                <span className="inline-block text-xs font-bold text-[#C59B27] pt-2">
+                <span className="inline-block text-xs font-bold text-gold pt-2">
                   Read Historical Sakhi &amp; Citations →
                 </span>
               </SlidePresentationCanvas>
@@ -2205,7 +2214,7 @@ function SlideSahibzaade({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-[#C59B27]`}>{s.gurmukhi}</p>
+                  <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-gold`}>{s.gurmukhi}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`sahibzaade-title-${s.art.artKey}`}
@@ -2224,7 +2233,7 @@ function SlideSahibzaade({
                   isMicroElement={true}
                   className="inline-block w-fit"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">{subtitleDisplay}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-gold">{subtitleDisplay}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`sahibzaade-desc-${s.art.artKey}`}
@@ -2244,7 +2253,7 @@ function SlideSahibzaade({
                 isMicroElement={true}
                 className="inline-block w-fit"
               >
-                <span className="inline-block text-xs font-bold text-[#C59B27] pt-2">
+                <span className="inline-block text-xs font-bold text-gold pt-2">
                   Read Historical Sakhi &amp; Citations →
                 </span>
               </SlidePresentationCanvas>
@@ -2262,24 +2271,24 @@ function SlideSahibzaade({
             openMataGujriModal();
           }
         }}
-        className="grid gap-5 rounded-2xl border-2 p-5 md:grid-cols-5 cursor-pointer hover:border-[#C59B27] transition-all"
+        className="grid gap-5 rounded-2xl border-2 p-5 md:grid-cols-5 cursor-pointer hover:border-gold transition-all"
         style={card}
       >
         <div className="md:col-span-2">
           <FoundationCardArtwork artKey={MATA_GUJRI.art.artKey} variant={MATA_GUJRI.art.variant} title={MATA_GUJRI.name} heightClass="h-40" compact />
         </div>
         <div className="md:col-span-3 space-y-2">
-          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-[#C59B27]">{MATA_GUJRI.gurmukhi}</p>
+          <p lang="pa" className="font-gurmukhi text-sm font-semibold text-gold">{MATA_GUJRI.gurmukhi}</p>
           <h4 className="font-serif text-xl font-bold">{MATA_GUJRI.name}</h4>
           <p className="text-sm leading-relaxed" style={muted}>{MATA_GUJRI.note}</p>
           <div className="flex flex-wrap items-center gap-4 pt-1">
-            <span className="text-xs font-bold text-[#C59B27]">
+            <span className="text-xs font-bold text-gold">
               Read Historical Sakhi &amp; Citations →
             </span>
             <Link
               href="/matriarchs"
               onClick={(e) => e.stopPropagation()}
-              className="text-xs font-bold text-[#D97706] underline"
+              className="text-xs font-bold text-saffron underline"
             >
               More Sikh women →
             </Link>
@@ -2400,7 +2409,7 @@ function SlideShaheeds({
                   elementType="Text"
                   isMicroElement={true}
                 >
-                  <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-[#C59B27]`}>{s.gurmukhi}</p>
+                  <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-gold`}>{s.gurmukhi}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`shaheed-title-${s.art.artKey}`}
@@ -2419,7 +2428,7 @@ function SlideShaheeds({
                   isMicroElement={true}
                   className="inline-block w-fit"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">{s.year}</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-gold">{s.year}</p>
                 </SlidePresentationCanvas>
                 <SlidePresentationCanvas
                   id={`shaheed-desc-${s.art.artKey}`}
@@ -2439,7 +2448,7 @@ function SlideShaheeds({
                 isMicroElement={true}
                 className="inline-block w-fit"
               >
-                <span className="inline-block text-xs font-bold text-[#C59B27] pt-2">
+                <span className="inline-block text-xs font-bold text-gold pt-2">
                   Read Historical Sakhi &amp; Citations →
                 </span>
               </SlidePresentationCanvas>
@@ -2480,13 +2489,13 @@ function SlideToday() {
         </div>
         <div className="lg:col-span-7 min-w-0 space-y-3">
           <Eyebrow>Live Nanakshahi date</Eyebrow>
-          <p lang="pa" className="font-gurmukhi text-2xl sm:text-3xl font-bold text-[#C59B27]">
+          <p lang="pa" className="font-gurmukhi text-2xl sm:text-3xl font-bold text-gold">
             {ns.month.gurmukhi} {ns.day}
           </p>
           <h3 className="font-serif text-3xl sm:text-4xl font-bold">{ns.month.name} {ns.day}, {ns.nsYear} NS</h3>
           <p className="text-sm" style={muted}>{greg}</p>
           <div className="rounded-2xl border p-3 text-sm" style={{ borderColor: "var(--border-subtle)" }}>
-            <span className="font-bold text-[#C59B27]">Season (Ritu): </span>
+            <span className="font-bold text-gold">Season (Ritu): </span>
             <span lang="pa" className="font-gurmukhi">{ns.month.seasonGurmukhi}</span> · {ns.month.season}
           </div>
           {ns.day === 1 && (
@@ -2508,7 +2517,7 @@ function SlideToday() {
           <div className="grid gap-3 md:grid-cols-3">
             {upcoming.map(({ e, d }) => (
               <div key={e.title} className="rounded-2xl border p-3" style={{ borderColor: "var(--border-subtle)" }}>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                <p className="text-xs font-bold uppercase tracking-wider text-gold">
                   {d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d} days`} · {NS_NAME(e.monthIndex)} {e.day}
                 </p>
                 <p className="font-serif text-lg font-bold">{e.title}</p>
@@ -2667,7 +2676,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             label="Foundations Hero Eyebrow"
             as="p"
             defaultText={deckInline?.badge || "Sikhi 101 • Start here"}
-            className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
+            className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold"
           />
           <InlineTopicEditor
             itemId="foundations-deck-header"
@@ -2723,15 +2732,15 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
               type="button"
               onClick={() => go(i)}
               className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-3.5 py-2 text-sm transition-colors ${
-                active ? "text-[#14120F] font-semibold border-transparent" : "font-bold"
+                active ? "text-on-gold font-semibold border-transparent" : "font-bold"
               }`}
-              style={active ? { color: "#14120F" } : { ...card }}
+              style={active ? { color: "var(--on-gold)" } : { ...card }}
             >
               {active && (
                 <motion.span
                   layoutId="foundations-slide-pill"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#C59B27] to-[#D97706] shadow-sm"
+                  className="absolute inset-0 rounded-2xl bg-gradient-to-r from-gold to-saffron shadow-sm"
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
@@ -2792,7 +2801,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             />
           ))}
         </div>
-        <button type="button" disabled={index === SLIDES.length - 1} onClick={() => go(index + 1)} style={{ color: "#14120F" }} className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#14120F] px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-40 shrink-0">
+        <button type="button" disabled={index === SLIDES.length - 1} onClick={() => go(index + 1)} className="rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold px-3.5 sm:px-5 py-2.5 text-xs sm:text-sm font-semibold disabled:opacity-40 shrink-0">
           <GodModeText id="foundations-next-btn" pageKey="foundations" tag="span" defaultText="Next →" />
         </button>
       </div>
@@ -2804,7 +2813,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
             pageKey="foundations"
             tag="p"
             defaultText="Admin Curated Additions"
-            className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#C59B27]"
+            className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold"
           />
           <div className={resolveCmsGridClass(layoutCfg.feedLayout)}>
             {customFoundations.map((ct) => {
@@ -2864,7 +2873,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
                       elementType="Text"
                       isMicroElement={true}
                     >
-                      <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-[#C59B27]`}>
+                      <p lang="pa" className={`font-gurmukhi ${resolveCmsGurmukhiClass(layoutCfg.gurmukhiScale)} font-semibold text-gold`}>
                         {ov?.gurmukhi || ct.gurmukhi}
                       </p>
                     </SlidePresentationCanvas>
@@ -2892,7 +2901,7 @@ export function SikhiFoundationsDeck({ headingLevel = 2 }: { headingLevel?: 1 | 
                       isMicroElement={true}
                       className="inline-block w-fit"
                     >
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                      <p className="text-xs font-bold uppercase tracking-wider text-gold">
                         {ov?.subtitle || ct.subtitle}
                       </p>
                     </SlidePresentationCanvas>

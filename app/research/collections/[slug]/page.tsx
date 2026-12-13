@@ -88,7 +88,7 @@ export default function PublicCollectionSharePage() {
   return (
     <div style={{ color: "var(--text-primary)" }} className="min-h-screen flex flex-col">
       <Header solid />
-      <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 pb-24">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 pb-24">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/research" style={{ color: "var(--accent-text)" }} className="font-bold hover:underline">
@@ -150,7 +150,7 @@ export default function PublicCollectionSharePage() {
               }}
               className="rounded-2xl border p-6 space-y-2"
             >
-              <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider font-bold text-[#C59B27]">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider font-bold text-gold">
                 <span>{collection.visibility === "public" ? "Public Research Collection" : "Private Research Collection"}</span>
                 <span>·</span>
                 <Link
@@ -193,7 +193,7 @@ export default function PublicCollectionSharePage() {
                     onClick={() => setFolderFilter(folder)}
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                       folderFilter === folder
-                        ? "bg-[#C59B27] text-[#14120F]"
+                        ? "bg-gold text-on-gold"
                         : "border border-[var(--border-subtle)] opacity-80 hover:opacity-100"
                     }`}
                   >
@@ -205,9 +205,9 @@ export default function PublicCollectionSharePage() {
               <button
                 type="button"
                 onClick={() => setExhibitionMode((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-bold hover:border-[#C59B27]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-bold hover:border-gold"
               >
-                <LayoutGrid className="w-3.5 h-3.5 text-[#C59B27]" />
+                <LayoutGrid className="w-3.5 h-3.5 text-gold" />
                 {exhibitionMode ? "Exhibition View: ON" : "Catalogue View"}
               </button>
             </div>
@@ -240,13 +240,13 @@ export default function PublicCollectionSharePage() {
                       </div>
                     )}
                     <div className="p-5 space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-gold">
                         <span>{RESEARCH_ITEM_KIND_LABELS[item.kind]}</span>
                         <span className="opacity-80">{item.folder}</span>
                       </div>
                       <h2 className="font-serif text-xl font-bold">{item.title}</h2>
                       {item.gurmukhi_text && (
-                        <p lang="pa" className="font-gurmukhi text-base text-[#C59B27]">
+                        <p lang="pa" className="font-gurmukhi text-base text-gold">
                           {item.gurmukhi_text}
                         </p>
                       )}
@@ -269,7 +269,7 @@ export default function PublicCollectionSharePage() {
                         <button
                           type="button"
                           onClick={() => setActiveManuscript(item)}
-                          className="font-bold text-[#C59B27] hover:underline"
+                          className="font-bold text-gold hover:underline"
                         >
                           Inspect Folio
                         </button>

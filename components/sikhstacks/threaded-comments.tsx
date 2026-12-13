@@ -66,6 +66,10 @@ export function ThreadedComments({
   const { openProfileCard } = useSangatSocial();
   const [comments, setComments] = useState<PostCommentRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const hasMoreRef = useRef(false);
+  hasMoreRef.current = nextCursor !== null;
   const [newBody, setNewBody] = useState("");
   const [guestName, setGuestName] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -111,7 +115,10 @@ export function ThreadedComments({
       .then((data) => {
         if (!active || !data?.ok || !Array.isArray(data.comments)) return;
         setComments(data.comments);
-        onCountChangeRef.current?.(data.comments.length);
+        setNextCursor(typeof data.nextCursor === "string" ? data.nextCursor : null);
+        // Only report a total when every comment is loaded; a partial page
+        // would understate the count.
+        if (!data.nextCursor) onCountChangeRef.current?.(data.comments.length);
       })
       .catch((err) => {
         if ((err as { name?: string })?.name === "AbortError") return;
@@ -125,6 +132,39 @@ export function ThreadedComments({
       controller.abort();
     };
   }, [postId]);
+
+  const handleLoadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/post-comments?postId=${encodeURIComponent(postId)}&cursor=${encodeURIComponent(nextCursor)}`,
+        { cache: "no-store" }
+      );
+      const data = res.ok ? await res.json() : null;
+      if (!data?.ok || !Array.isArray(data.comments)) return;
+      const more = data.comments as PostCommentRecord[];
+      setComments((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        const added = more.filter((c) => !seen.has(c.id));
+        const merged = [...prev, ...added];
+        // A page can be entirely hidden comments (no new items) yet still have
+        // more behind it, so advance on the cursor itself; stop only when it
+        // stops moving.
+        const next =
+          typeof data.nextCursor === "string" && data.nextCursor !== nextCursor
+            ? data.nextCursor
+            : null;
+        setNextCursor(next);
+        if (!next) onCountChangeRef.current?.(merged.length);
+        return merged;
+      });
+    } catch {
+      // keep the button so the reader can retry
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const handlePostComment = async (parentId: string | null) => {
     const text = (parentId ? replyBody : newBody).trim();
@@ -160,7 +200,7 @@ export function ThreadedComments({
       }
       setComments((prev) => {
         const next = [...prev, data.comment];
-        onCountChange?.(next.length);
+        if (!hasMoreRef.current) onCountChange?.(next.length);
         return next;
       });
 
@@ -331,7 +371,7 @@ export function ThreadedComments({
                   size="sm"
                   className="!w-6 !h-6 !rounded-full !border"
                 />
-                <span className="font-semibold truncate group-hover:text-[#C59B27] group-hover:underline transition-colors">
+                <span className="font-semibold truncate group-hover:text-gold group-hover:underline transition-colors">
                   {node.author_name}
                 </span>
               </button>
@@ -623,6 +663,20 @@ export function ThreadedComments({
           </p>
         ) : (
           tree.map((node) => renderNode(node, 0))
+        )}
+        {!loading && nextCursor && (
+          <button
+            type="button"
+            onClick={() => void handleLoadMore()}
+            disabled={loadingMore}
+            style={{
+              borderColor: "var(--border-subtle)",
+              color: "var(--theme-text)",
+            }}
+            className="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+          >
+            {loadingMore ? "Loading…" : "Load more comments"}
+          </button>
         )}
       </div>
     </section>

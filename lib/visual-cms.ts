@@ -1,4 +1,13 @@
+import { sanitizeColorOverrides, type CmsColorOverrides } from "@/lib/design-tokens";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import {
+  sanitizeCmsBlock,
+  sanitizeCmsPages,
+  sanitizeRecycleBin,
+  type CmsBlock,
+  type CmsPage,
+  type CmsRecycleItem,
+} from "@/lib/cms-pages";
 
 export interface CmsSlotValue {
   text?: string;
@@ -19,7 +28,21 @@ export interface CmsSectionConfig {
   hidden?: boolean;
   spacing?: "compact" | "standard" | "airy";
   alignment?: "left" | "center" | "right";
+  /** Founder removed this section from the page. It stays recoverable (restore) and never deletes code. */
+  removed?: boolean;
+  /** A Founder-added section made of plain-text blocks, shown right after `anchor` (another section key). */
+  custom?: CmsCustomSection;
 }
+
+export interface CmsCustomSection {
+  label: string;
+  /** Section key this one is placed after in the page. */
+  anchor: string;
+  blocks: CmsBlock[];
+}
+
+export const MAX_CUSTOM_SECTIONS = 40;
+export const MAX_CUSTOM_BLOCKS = 24;
 
 export interface CmsAnnouncement {
   enabled: boolean;
@@ -57,6 +80,16 @@ export interface CmsVisualTokens {
   gridStyle: "standard" | "bento" | "editorial";
   fontScale: "compact" | "standard" | "comfortable";
   accentPreset: "theme" | "gold" | "indigo" | "emerald" | "saffron" | "crimson";
+  headingFont: "theme" | "serif" | "sans";
+  bodyFont: "theme" | "serif" | "sans";
+  headingScale: "compact" | "standard" | "large";
+  lineHeight: "snug" | "standard" | "relaxed";
+  contentWidth: "narrow" | "standard" | "wide";
+  backgroundStyle: "theme" | "plain" | "soft-glow";
+  borderStyle: "none" | "subtle" | "defined";
+  motion: "none" | "subtle" | "standard";
+  /** Optional hex overrides; empty = use the active theme's own colours. */
+  colors: CmsColorOverrides;
 }
 
 export interface CmsEditorPermissions {
@@ -72,12 +105,23 @@ export interface VisualCmsState {
   announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
   editorPermissions: CmsEditorPermissions;
+  /** Founder-built pages (rendered at /p/<slug>). */
+  pages: Record<string, CmsPage>;
+  /** Recoverable deletions (pages, navigation items). Staff-only. */
+  recycleBin: CmsRecycleItem[];
   version: number;
+  /**
+   * Unique, never-reused identity of this published version (a new one on every publish, rollback or other change,
+   * even when a rollback brings back older content). Older stored states without one read as "legacy-v<version>".
+   */
+  revisionId: string;
+  /** Set when this version was made by rolling back: the version and identity whose content it brought back. */
+  restoredFrom?: { version: number; revisionId: string };
   updatedAt: string;
   updatedBy?: string;
 }
 
-export type PublicVisualCmsState = Omit<VisualCmsState, "editorPermissions">;
+export type PublicVisualCmsState = Omit<VisualCmsState, "editorPermissions" | "recycleBin">;
 
 export interface VisualCmsDraft {
   slots: Record<string, CmsSlotValue>;
@@ -85,8 +129,15 @@ export interface VisualCmsDraft {
   sections: Record<string, CmsSectionConfig>;
   announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
+  pages: Record<string, CmsPage>;
+  /** The published version (and its unique identity) this draft's content is based on. */
   baseVersion: number;
+  basePublishedRevision: string;
+  /** Display counter only ("Draft v3"). It restarts when a draft is discarded, so it is NEVER used for checks. */
   draftVersion: number;
+  /** Unique, never-reused identity of this saved draft. A new one on every save; discarding and recreating a draft
+   *  never brings an old identity back. All draft checks use this. */
+  draftRevision: string;
   updatedAt: string;
   updatedBy?: string;
   note?: string;
@@ -94,11 +145,22 @@ export interface VisualCmsDraft {
 
 export interface VisualCmsRevision {
   version: number;
+  /** Identity of the archived published version. */
+  revisionId?: string;
   savedAt: string;
   savedBy: string;
   note?: string;
-  state: Omit<VisualCmsState, "version">;
+  state: Omit<VisualCmsState, "version" | "revisionId" | "restoredFrom">;
 }
+
+/** A fresh, unique identity for a published version or a saved draft. */
+export function newCmsRevisionId(): string {
+  const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+}
+
+export const legacyPublishedRevision = (version: number) => `legacy-v${version}`;
 
 export interface CmsEditorCapabilities {
   role: string;
@@ -132,65 +194,101 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   {
     id: "home",
     label: "Home",
-    sub: "Daily Gurbani, Essays & Community",
+    sub: "Start here",
     href: "/",
-    location: "both",
+    location: "header",
     visible: true,
     order: 0,
   },
   {
-    id: "qna",
-    label: "Q&A",
-    sub: "Ask Scholars & Community",
-    href: "/qna",
+    id: "foundations",
+    label: "Learn",
+    sub: "Lessons, pathways, Gurmukhi, dictionary and games",
+    href: "/learn",
     location: "header",
     visible: true,
     order: 1,
   },
   {
-    id: "foundations",
-    label: "Learn",
-    sub: "Foundations & Learning Pathways",
-    href: "/foundations",
-    location: "both",
+    id: "heritage",
+    label: "Heritage",
+    sub: "History, people, books and sources",
+    href: "/heritage",
+    location: "header",
     visible: true,
     order: 2,
   },
   {
     id: "granths",
-    label: "Scriptures & Kirtan",
-    sub: "Sri Guru Granth Sahib Ji & Raag Kirtan",
+    label: "Gurbani",
+    sub: "Read the Granths and listen to Kirtan",
     href: "/granths",
-    location: "both",
+    location: "header",
     visible: true,
     order: 3,
   },
   {
-    id: "matriarchs",
-    label: "Sikh Women",
-    sub: "Matriarchs & Kaur Heritage",
-    href: "/matriarchs",
-    location: "both",
+    id: "sangat",
+    label: "Sangat",
+    sub: "Community conversation and shared art",
+    href: "/sangat",
+    location: "header",
     visible: true,
     order: 4,
   },
   {
-    id: "games",
-    label: "Games",
-    sub: "Interactive Quizzes & Study",
-    href: "/games",
-    location: "both",
+    id: "publications",
+    label: "Publications",
+    sub: "Essays, research and book notes",
+    href: "/publications",
+    location: "header",
     visible: true,
     order: 5,
   },
   {
-    id: "news",
-    label: "News & Events",
-    sub: "Sikh News & Community Samagams",
-    href: "/news",
-    location: "both",
+    id: "qna",
+    label: "Questions & answers",
+    sub: "Ask the Sangat",
+    href: "/qna",
+    location: "footer",
     visible: true,
     order: 6,
+  },
+  {
+    id: "news",
+    label: "News & events",
+    sub: "Samagams, camps and community news",
+    href: "/news",
+    location: "footer",
+    visible: true,
+    order: 7,
+  },
+  {
+    id: "matriarchs",
+    label: "The Spirit of Kaur",
+    sub: "Gratitude and recognition for the women of the Panth",
+    href: "/matriarchs",
+    location: "footer",
+    visible: true,
+    order: 8,
+  },
+  {
+    id: "games",
+    label: "Games",
+    sub: "Practice through play",
+    href: "/games",
+    location: "footer",
+    visible: true,
+    order: 9,
+  },
+  {
+    id: "explore",
+    label: "Explore",
+    sub: "Everything in one list",
+    href: "/explore",
+    location: "footer",
+    visible: true,
+    order: 10,
   },
 ];
 
@@ -206,6 +304,15 @@ export const DEFAULT_CMS_VISUAL_TOKENS: CmsVisualTokens = {
   gridStyle: "standard",
   fontScale: "standard",
   accentPreset: "theme",
+  headingFont: "theme",
+  bodyFont: "theme",
+  headingScale: "standard",
+  lineHeight: "standard",
+  contentWidth: "standard",
+  backgroundStyle: "theme",
+  borderStyle: "subtle",
+  motion: "subtle",
+  colors: {},
 };
 
 export const DEFAULT_CMS_ANNOUNCEMENT: CmsAnnouncement = {
@@ -220,14 +327,25 @@ export const DEFAULT_CMS_EDITOR_PERMISSIONS: CmsEditorPermissions = {
   pageEditorCanEditDesignTokens: false,
 };
 
+/**
+ * Sections the simplified design hides. This is an explicit, visible setting (never a hidden code default):
+ * a NEW site starts with these set to hidden; an EXISTING site keeps them visible until the Founder reviews and
+ * applies the site structure update (lib/cms-migrations.ts), which writes the same settings and can be rolled back.
+ * Nothing is deleted: "Show again" brings any of them back.
+ */
+export const SIMPLIFIED_HIDDEN_SECTIONS = ["home.hero", "home.journey", "home.quicklinks", "home.interests", "explore.featured"] as const;
+
 export const DEFAULT_VISUAL_CMS_STATE: VisualCmsState = {
   slots: {},
   navigation: DEFAULT_CMS_NAVIGATION,
-  sections: {},
+  sections: Object.fromEntries(SIMPLIFIED_HIDDEN_SECTIONS.map((k) => [k, { hidden: true }])),
   announcement: DEFAULT_CMS_ANNOUNCEMENT,
   visualTokens: DEFAULT_CMS_VISUAL_TOKENS,
   editorPermissions: DEFAULT_CMS_EDITOR_PERMISSIONS,
+  pages: {},
+  recycleBin: [],
   version: 0,
+  revisionId: "legacy-v0",
   updatedAt: "",
 };
 
@@ -355,6 +473,17 @@ export function sanitizeCmsImageUrl(raw: unknown): string {
   return sanitizeSafeExternalUrl(trimmed) || "";
 }
 
+export const TOKEN_ENUMS = {
+  headingFont: ["theme", "serif", "sans"],
+  bodyFont: ["theme", "serif", "sans"],
+  headingScale: ["compact", "standard", "large"],
+  lineHeight: ["snug", "standard", "relaxed"],
+  contentWidth: ["narrow", "standard", "wide"],
+  backgroundStyle: ["theme", "plain", "soft-glow"],
+  borderStyle: ["none", "subtle", "defined"],
+  motion: ["none", "subtle", "standard"],
+} as const;
+
 export function sanitizeVisualTokens(
   raw: unknown,
   fallback: CmsVisualTokens = DEFAULT_CMS_VISUAL_TOKENS
@@ -374,7 +503,26 @@ export function sanitizeVisualTokens(
   const fontScale = String(input.fontScale || fallback.fontScale) as CmsVisualTokens["fontScale"];
   const accentPreset = String(input.accentPreset || fallback.accentPreset) as CmsVisualTokens["accentPreset"];
 
+  const pick = <K extends keyof typeof TOKEN_ENUMS>(key: K) => {
+    const v = String(input[key] ?? "");
+    return ((TOKEN_ENUMS[key] as readonly string[]).includes(v)
+      ? v
+      : (fallback as unknown as Record<string, unknown>)[key]) as string;
+  };
+
   return {
+    headingFont: pick("headingFont") as CmsVisualTokens["headingFont"],
+    bodyFont: pick("bodyFont") as CmsVisualTokens["bodyFont"],
+    headingScale: pick("headingScale") as CmsVisualTokens["headingScale"],
+    lineHeight: pick("lineHeight") as CmsVisualTokens["lineHeight"],
+    contentWidth: pick("contentWidth") as CmsVisualTokens["contentWidth"],
+    backgroundStyle: pick("backgroundStyle") as CmsVisualTokens["backgroundStyle"],
+    borderStyle: pick("borderStyle") as CmsVisualTokens["borderStyle"],
+    motion: pick("motion") as CmsVisualTokens["motion"],
+    colors:
+      input.colors === undefined
+        ? sanitizeColorOverrides(fallback.colors)
+        : sanitizeColorOverrides(input.colors),
     magneticCards:
       typeof input.magneticCards === "boolean"
         ? input.magneticCards
@@ -418,6 +566,7 @@ export function sanitizeCmsSections(
   const out: Record<string, CmsSectionConfig> = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   let count = 0;
+  let customCount = 0;
   for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
     if (count >= MAX_SECTIONS) break;
     const cleanKey = key.trim().toLowerCase();
@@ -443,9 +592,27 @@ export function sanitizeCmsSections(
     ) {
       cfg.alignment = rec.alignment as CmsSectionConfig["alignment"];
     }
+    if (typeof rec.removed === "boolean") {
+      cfg.removed = rec.removed;
+    }
+    const customRaw = rec.custom;
+    if (customRaw && typeof customRaw === "object" && !Array.isArray(customRaw)) {
+      const c = customRaw as Record<string, unknown>;
+      const anchor = typeof c.anchor === "string" ? c.anchor.trim().toLowerCase() : "";
+      if (SLOT_KEY_RE.test(anchor) && cleanKey.startsWith("custom.") && customCount < MAX_CUSTOM_SECTIONS) {
+        const blocks = (Array.isArray(c.blocks) ? c.blocks : [])
+          .slice(0, MAX_CUSTOM_BLOCKS)
+          .map((b, i) => sanitizeCmsBlock(b, i))
+          .filter((b): b is CmsBlock => b !== null);
+        cfg.custom = { label: sanitizeCmsText(c.label, 80) || "Added section", anchor, blocks };
+        customCount += 1;
+      }
+    }
     if (
       cfg.order !== undefined ||
       cfg.hidden !== undefined ||
+      cfg.removed !== undefined ||
+      cfg.custom !== undefined ||
       cfg.spacing !== undefined ||
       cfg.alignment !== undefined
     ) {
@@ -480,9 +647,13 @@ export function sanitizeNavItems(
   raw: unknown,
   fallback: CmsNavItem[] = DEFAULT_CMS_NAVIGATION
 ): CmsNavItem[] {
-  if (!Array.isArray(raw) || raw.length === 0) {
+  // Only a missing / malformed value falls back to the defaults. An explicit
+  // empty list is the Founder's choice (every item removed) and must stay empty,
+  // otherwise deleted menu items would reappear.
+  if (!Array.isArray(raw)) {
     return fallback.map((item) => ({ ...item }));
   }
+  if (raw.length === 0) return [];
 
   const out: CmsNavItem[] = [];
   const seen = new Set<string>();
@@ -666,6 +837,7 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
   if (!raw || typeof raw !== "object") {
     return {
       ...DEFAULT_VISUAL_CMS_STATE,
+      visualTokens: sanitizeVisualTokens(DEFAULT_CMS_VISUAL_TOKENS),
       navigation: DEFAULT_CMS_NAVIGATION.map((n) => ({ ...n })),
     };
   }
@@ -684,7 +856,21 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
       rec.editorPermissions,
       DEFAULT_CMS_EDITOR_PERMISSIONS
     ),
+    pages: sanitizeCmsPages(rec.pages),
+    recycleBin: sanitizeRecycleBin(rec.recycleBin),
     version: Number.isFinite(Number(rec.version)) ? Number(rec.version) : 0,
+    revisionId:
+      typeof rec.revisionId === "string" && rec.revisionId
+        ? rec.revisionId
+        : legacyPublishedRevision(Number.isFinite(Number(rec.version)) ? Number(rec.version) : 0),
+    ...(rec.restoredFrom && typeof rec.restoredFrom === "object"
+      ? {
+          restoredFrom: {
+            version: Number((rec.restoredFrom as Record<string, unknown>).version) || 0,
+            revisionId: String((rec.restoredFrom as Record<string, unknown>).revisionId || ""),
+          },
+        }
+      : {}),
     updatedAt: typeof rec.updatedAt === "string" ? rec.updatedAt : "",
     updatedBy: typeof rec.updatedBy === "string" ? rec.updatedBy : undefined,
   };
@@ -693,8 +879,16 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
 export function toPublicVisualCmsState(
   state: VisualCmsState
 ): PublicVisualCmsState {
-  const { editorPermissions: _omitted, ...publicState } = state;
-  return publicState;
+  const { editorPermissions: _perms, recycleBin: _bin, ...publicState } = state;
+  void _perms;
+  void _bin;
+  return {
+    ...publicState,
+    // Hidden pages are not served to the public at all.
+    pages: Object.fromEntries(
+      Object.entries(state.pages || {}).filter(([, p]) => !p.hidden)
+    ),
+  };
 }
 
 export function normalizeVisualCmsDraft(
@@ -713,12 +907,24 @@ export function normalizeVisualCmsDraft(
       published.announcement
     ),
     visualTokens: sanitizeVisualTokens(rec.visualTokens, published.visualTokens),
+    pages: sanitizeCmsPages(rec.pages),
     baseVersion: Number.isFinite(Number(rec.baseVersion))
       ? Number(rec.baseVersion)
       : published.version,
+    basePublishedRevision:
+      typeof rec.basePublishedRevision === "string" && rec.basePublishedRevision
+        ? rec.basePublishedRevision
+        : // Older drafts: based on the live version if their base number matches it, otherwise an older one.
+          (Number.isFinite(Number(rec.baseVersion)) ? Number(rec.baseVersion) : published.version) === published.version
+          ? published.revisionId
+          : legacyPublishedRevision(Number(rec.baseVersion)),
     draftVersion: Number.isFinite(Number(rec.draftVersion))
       ? Number(rec.draftVersion)
       : 1,
+    draftRevision:
+      typeof rec.draftRevision === "string" && rec.draftRevision
+        ? rec.draftRevision
+        : `legacy-d${Number(rec.draftVersion) || 1}-${typeof rec.updatedAt === "string" ? rec.updatedAt : "0"}`,
     updatedAt: typeof rec.updatedAt === "string" ? rec.updatedAt : "",
     updatedBy: typeof rec.updatedBy === "string" ? rec.updatedBy : undefined,
     note: typeof rec.note === "string" ? sanitizeCmsText(rec.note, 200) : undefined,
@@ -733,6 +939,7 @@ export function normalizeVisualCmsRevision(raw: unknown): VisualCmsRevision | nu
   const state = normalizeVisualCmsState(rec.state);
   return {
     version,
+    ...(typeof rec.revisionId === "string" && rec.revisionId ? { revisionId: rec.revisionId } : {}),
     savedAt: typeof rec.savedAt === "string" ? rec.savedAt : "",
     savedBy: typeof rec.savedBy === "string" ? rec.savedBy : "Admin",
     note: typeof rec.note === "string" ? sanitizeCmsText(rec.note, 200) : undefined,
@@ -743,6 +950,8 @@ export function normalizeVisualCmsRevision(raw: unknown): VisualCmsRevision | nu
       announcement: state.announcement,
       visualTokens: state.visualTokens,
       editorPermissions: state.editorPermissions,
+      pages: state.pages,
+      recycleBin: state.recycleBin,
       updatedAt: state.updatedAt,
       updatedBy: state.updatedBy,
     },

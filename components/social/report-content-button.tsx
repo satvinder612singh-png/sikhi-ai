@@ -137,7 +137,7 @@ export function ReportContentButton({
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-gold">
                   Sangat Moderation
                 </p>
                 <h3 className="font-serif text-lg font-bold">
@@ -194,7 +194,7 @@ export function ReportContentButton({
                         name="report-reason"
                         checked={selectedReason === r}
                         onChange={() => setSelectedReason(r)}
-                        className="accent-[#C59B27]"
+                        className="accent-gold"
                       />
                       <span>{r}</span>
                     </label>

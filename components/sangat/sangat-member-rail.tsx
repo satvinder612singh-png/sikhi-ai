@@ -9,8 +9,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { collection, limit, onSnapshot, query } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
@@ -167,10 +167,15 @@ export function SangatMemberRail() {
     return () => mq.removeEventListener("change", onChange);
   }, [setMemberRailOpen]);
 
+  // Directory is fetched only once the rail is opened, never on unrelated page loads.
+  const directoryRequestedRef = React.useRef(false);
   useEffect(() => {
+    if (!memberRailOpen || directoryRequestedRef.current) return;
+    directoryRequestedRef.current = true;
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 5000);
     let active = true;
+    let finished = false;
 
     void fetch("/api/profiles?directory=true", {
       cache: "no-store",
@@ -186,14 +191,17 @@ export function SangatMemberRail() {
       })
       .finally(() => {
         window.clearTimeout(timeoutId);
+        finished = true;
         if (active) setLoading(false);
       });
 
     return () => {
       active = false;
       controller.abort();
+      // Closing mid-request cancels it; a completed fetch is kept (no refetch on reopen).
+      if (!finished) directoryRequestedRef.current = false;
     };
-  }, []);
+  }, [memberRailOpen]);
 
   // Real-time Firestore listener ONLY when signed in AND the member rail is open
   // (avoids 30 Firestore reads on every page load while the rail is collapsed)
@@ -202,7 +210,8 @@ export function SangatMemberRail() {
     const db = getFirebaseDb();
     if (!db) return;
 
-    const q = query(collection(db, "profiles"), limit(30));
+    // Listed members only: being in the Sangat directory is each member's choice.
+    const q = query(collection(db, "profiles"), where("directory_listed", "==", true), limit(30));
     const unsub = onSnapshot(
       q,
       (snap) => {
@@ -305,7 +314,7 @@ export function SangatMemberRail() {
         className="flex items-center justify-between gap-2 border-b px-4 py-3.5"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <Users className="h-4 w-4 text-[#C59B27] shrink-0" />
+          <Users className="h-4 w-4 text-gold shrink-0" />
           <div className="min-w-0">
             <CmsText
               slotKey="sangat.directory.title"
@@ -334,7 +343,7 @@ export function SangatMemberRail() {
             borderColor: "var(--card-border)",
             color: "var(--theme-text-muted)",
           }}
-          className="inline-flex h-11 w-11 xl:h-7 xl:w-7 items-center justify-center rounded-lg border hover:border-[#C59B27] hover:text-[var(--text-primary)] transition-colors shrink-0"
+          className="inline-flex h-11 w-11 xl:h-7 xl:w-7 items-center justify-center rounded-lg border hover:border-gold hover:text-[var(--text-primary)] transition-colors shrink-0"
         >
           <PanelRightClose className="h-3.5 w-3.5 hidden xl:block" />
           <X className="h-3.5 w-3.5 xl:hidden" />
@@ -361,7 +370,7 @@ export function SangatMemberRail() {
               borderColor: "var(--card-border)",
               color: "var(--theme-text-primary)",
             }}
-            className="w-full rounded-lg border py-1.5 pl-8 pr-2.5 text-xs focus:border-[#C59B27] focus:outline-none"
+            className="w-full rounded-lg border py-1.5 pl-8 pr-2.5 text-xs focus:border-gold focus:outline-none"
           />
         </div>
       </div>
@@ -385,7 +394,7 @@ export function SangatMemberRail() {
           </div>
         ) : grouped.length === 0 ? (
           <div className="px-2 py-6 text-center space-y-1.5">
-            <Sparkles className="h-4 w-4 text-[#C59B27] mx-auto" />
+            <Sparkles className="h-4 w-4 text-gold mx-auto" />
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs leading-relaxed"
@@ -448,7 +457,7 @@ export function SangatMemberRail() {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold truncate group-hover:text-[#C59B27] transition-colors">
+                        <p className="text-xs font-semibold truncate group-hover:text-gold transition-colors">
                           {member.display_name}
                         </p>
                         <p

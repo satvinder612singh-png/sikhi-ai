@@ -132,7 +132,7 @@ export function ManuscriptViewer({
       {/* Provenance & Zoom Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
         <div className="min-w-0">
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27]">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold">
             Manuscript &amp; Source Inspector · {item.kind.replaceAll("_", " ")}
           </span>
           <h3 className="font-serif text-lg sm:text-xl font-bold truncate">
@@ -148,7 +148,7 @@ export function ManuscriptViewer({
             type="button"
             onClick={() => setZoom((z) => Math.max(50, z - 25))}
             aria-label="Zoom out manuscript"
-            className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-[#C59B27]"
+            className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-gold"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -159,7 +159,7 @@ export function ManuscriptViewer({
             type="button"
             onClick={() => setZoom((z) => Math.min(300, z + 25))}
             aria-label="Zoom in manuscript"
-            className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-[#C59B27]"
+            className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-gold"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -171,7 +171,7 @@ export function ManuscriptViewer({
               setPanY(50);
             }}
             aria-label="Reset zoom and pan"
-            className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-[#C59B27]"
+            className="rounded-lg border border-[var(--border-subtle)] p-1.5 hover:border-gold"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -182,7 +182,7 @@ export function ManuscriptViewer({
                 m === "transcription" ? "side_by_side_image" : "transcription"
               )
             }
-            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 font-semibold hover:border-[#C59B27]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1.5 font-semibold hover:border-gold"
           >
             <Columns2 className="w-3.5 h-3.5" />
             <span>
@@ -225,7 +225,7 @@ export function ManuscriptViewer({
               />
             ) : (
               <div className="p-6 text-center space-y-2 max-w-sm">
-                <Eye className="w-8 h-8 mx-auto opacity-50 text-[#C59B27]" />
+                <Eye className="w-8 h-8 mx-auto opacity-50 text-gold" />
                 <p className="font-serif text-base font-bold">
                   No Manuscript Image Attached Yet
                 </p>
@@ -332,7 +332,7 @@ export function ManuscriptViewer({
                       type="button"
                       disabled={saving || !pinNote.trim()}
                       onClick={() => void handleSavePin()}
-                      className="rounded-lg bg-gradient-to-r from-[#C59B27] to-[#D97706] px-3 py-1.5 font-bold text-[#14120F] disabled:opacity-50"
+                      className="rounded-lg bg-gradient-to-r from-gold to-saffron px-3 py-1.5 font-bold text-on-gold disabled:opacity-50"
                     >
                       Save Folio Pin
                     </button>
@@ -485,7 +485,7 @@ export function ManuscriptViewer({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveTranscription()}
-                    className="rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] px-4 py-1.5 font-bold text-[#14120F] disabled:opacity-50"
+                    className="rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-1.5 font-bold text-on-gold disabled:opacity-50"
                   >
                     {saving ? "Saving…" : "Save Transcription"}
                   </button>
@@ -511,7 +511,7 @@ export function ManuscriptViewer({
                     className="rounded-lg border p-2 flex items-start justify-between gap-2"
                   >
                     <div>
-                      <span className="font-bold text-[#C59B27]">
+                      <span className="font-bold text-gold">
                         #{idx + 1} · {ann.pageLabel}
                       </span>
                       {ann.gurmukhiExcerpt && (

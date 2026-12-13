@@ -348,12 +348,14 @@ function SanctuaryForAccount() {
     (continueItems.length > 0 || gurmukhiPractisedCount > 0 || lastKirtan !== null);
 
   return (
-    <CmsSection
-      sectionKey="home.sanctuary_welcome"
-      label="Welcoming Starting Points & Daily Sanctuary"
-      defaultOrder={0}
-      className="space-y-4"
-    >
+    <>
+      {/* Start-here chips duplicate the main menu and Explore, so the simplified design hides them (an explicit setting, see SIMPLIFIED_HIDDEN_SECTIONS; Show brings them back). */}
+      <CmsSection
+        sectionKey="home.quicklinks"
+        label="Start-here links and Personalise"
+        defaultOrder={6}
+        className="space-y-4"
+      >
       {/* Clear Pathways Strip + Personalise Toggle */}
       <div
         style={{
@@ -365,7 +367,7 @@ function SanctuaryForAccount() {
         <div className="flex flex-col gap-3.5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1 min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C59B27]">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-gold">
                 <Compass className="h-3.5 w-3.5 shrink-0" />
                 <CmsText
                   slotKey="home.welcome.eyebrow"
@@ -400,7 +402,7 @@ function SanctuaryForAccount() {
                   ? "var(--accent-primary)"
                   : "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:border-[#C59B27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
               <span>{t("home.personalise")}</span>
@@ -414,7 +416,7 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--accent-primary)",
                 color: "var(--cta-text)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold shadow-sm hover:brightness-105 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs sm:text-sm font-bold shadow-sm hover:brightness-105 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <GraduationCap className="h-4 w-4 shrink-0" />
               <span>{t("home.cta_learning_path")}</span>
@@ -425,9 +427,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <BookOpen className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_nitnem")}</span>
             </Link>
             <Link
@@ -436,9 +438,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <Sparkles className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <Sparkles className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_gurmukhi")}</span>
             </Link>
             <Link
@@ -447,9 +449,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <BookOpen className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_dictionary")}</span>
             </Link>
             <Link
@@ -458,9 +460,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <Compass className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <Compass className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_circles")}</span>
             </Link>
             <Link
@@ -469,9 +471,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <Landmark className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <Landmark className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_history")}</span>
             </Link>
             <Link
@@ -480,9 +482,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <BookOpen className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_exhibitions")}</span>
             </Link>
             <Link
@@ -491,9 +493,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <Compass className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <Compass className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_knowledge_graph")}</span>
             </Link>
             <Link
@@ -502,9 +504,9 @@ function SanctuaryForAccount() {
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
-              <BookOpen className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <BookOpen className="h-4 w-4 text-gold shrink-0" />
               <span>{t("home.cta_library")}</span>
             </Link>
           </div>
@@ -538,7 +540,7 @@ function SanctuaryForAccount() {
                 type="button"
                 onClick={resetHomePersonalisation}
                 style={{ borderColor: "var(--border-subtle)" }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset to Default
@@ -557,7 +559,7 @@ function SanctuaryForAccount() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                <p className="text-xs font-bold uppercase tracking-wider text-gold">
                   Widget Order &amp; Visibility
                 </p>
                 <ul className="space-y-1.5">
@@ -581,7 +583,7 @@ function SanctuaryForAccount() {
                             onClick={() => moveWidget(widgetId, -1)}
                             disabled={idx === 0}
                             aria-label={`Move ${HOME_WIDGET_LABELS[widgetId]} up`}
-                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-transparent hover:border-[#C59B27] disabled:opacity-30"
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-transparent hover:border-gold disabled:opacity-30"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -590,7 +592,7 @@ function SanctuaryForAccount() {
                             onClick={() => moveWidget(widgetId, 1)}
                             disabled={idx === prefs.order.length - 1}
                             aria-label={`Move ${HOME_WIDGET_LABELS[widgetId]} down`}
-                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-transparent hover:border-[#C59B27] disabled:opacity-30"
+                            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg border border-transparent hover:border-gold disabled:opacity-30"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -603,7 +605,7 @@ function SanctuaryForAccount() {
                                 ? `Show ${HOME_WIDGET_LABELS[widgetId]}`
                                 : `Hide ${HOME_WIDGET_LABELS[widgetId]}`
                             }
-                            className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold hover:border-[#C59B27]"
+                            className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-semibold hover:border-gold"
                             style={{ borderColor: "var(--border-subtle)" }}
                           >
                             {isHidden ? (
@@ -624,7 +626,7 @@ function SanctuaryForAccount() {
               </div>
 
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                <p className="text-xs font-bold uppercase tracking-wider text-gold">
                   Select Educational Interests
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -645,7 +647,7 @@ function SanctuaryForAccount() {
                             ? "var(--accent-primary)"
                             : "var(--border-subtle)",
                         }}
-                        className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition hover:border-[#C59B27]"
+                        className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition hover:border-gold"
                       >
                         {opt.label}
                       </button>
@@ -664,7 +666,7 @@ function SanctuaryForAccount() {
             className="border-t pt-3 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex flex-wrap items-center gap-2 min-w-0">
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#C59B27] shrink-0">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-gold shrink-0">
                 <History className="h-3.5 w-3.5" />
                 {t("home.continue_study")}
               </span>
@@ -675,7 +677,7 @@ function SanctuaryForAccount() {
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:border-[#C59B27]"
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:border-gold"
                 >
                   <span>Gurmukhi: {gurmukhiPractisedCount} / 41</span>
                   <ArrowUpRight className="h-3 w-3 shrink-0 opacity-65" />
@@ -689,9 +691,9 @@ function SanctuaryForAccount() {
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:border-[#C59B27] max-w-[240px]"
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:border-gold max-w-[240px]"
                 >
-                  <Headphones className="h-3 w-3 text-[#C59B27] shrink-0" />
+                  <Headphones className="h-3 w-3 text-gold shrink-0" />
                   <span className="truncate">Resume: {lastKirtan.title}</span>
                 </button>
               )}
@@ -703,7 +705,7 @@ function SanctuaryForAccount() {
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:border-[#C59B27] max-w-[230px]"
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:border-gold max-w-[230px]"
                 >
                   <span className="truncate">{item.title}</span>
                   <ArrowUpRight className="h-3 w-3 shrink-0 opacity-65" />
@@ -714,7 +716,7 @@ function SanctuaryForAccount() {
               {user && (
                 <Link
                   href="/workspace"
-                  className="text-xs font-semibold text-[#C59B27] hover:underline"
+                  className="text-xs font-semibold text-gold hover:underline"
                 >
                   Open Workspace →
                 </Link>
@@ -737,6 +739,14 @@ function SanctuaryForAccount() {
           </div>
         )}
       </div>
+      </CmsSection>
+
+      <CmsSection
+        sectionKey="home.sanctuary_welcome"
+        label="Today: Gurbani, Kirtan and history"
+        defaultOrder={5}
+        className="space-y-4"
+      >
 
       {/* Reorderable Daily Sanctuary & Interest Widgets */}
       {gridWidgets.length > 0 && (
@@ -754,7 +764,7 @@ function SanctuaryForAccount() {
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-gold">
                         <Sparkles className="h-3.5 w-3.5" />
                         {t("home.today_gurbani")}
                       </span>
@@ -774,12 +784,14 @@ function SanctuaryForAccount() {
                     >
                       {dailyGurbani.gurmukhi}
                     </p>
-                    <p
-                      style={{ color: "var(--theme-text-muted)" }}
-                      className="text-xs leading-relaxed"
-                    >
-                      &ldquo;{dailyGurbani.translation}&rdquo;
-                    </p>
+                    {dailyGurbani.translation && (
+                      <p
+                        style={{ color: "var(--theme-text-muted)" }}
+                        className="text-xs leading-relaxed"
+                      >
+                        &ldquo;{dailyGurbani.translation}&rdquo;
+                      </p>
+                    )}
                   </div>
                   <div
                     style={{ borderColor: "var(--border-subtle)" }}
@@ -787,7 +799,7 @@ function SanctuaryForAccount() {
                   >
                     <Link
                       href={`/granths?ang=${dailyGurbani.ang}`}
-                      className="font-bold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+                      className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
                       Read Ang {dailyGurbani.ang} <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
@@ -823,7 +835,7 @@ function SanctuaryForAccount() {
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-gold">
                         <Music className="h-3.5 w-3.5" />
                         {t("home.kirtan_day")}
                       </span>
@@ -902,7 +914,7 @@ function SanctuaryForAccount() {
                     )}
                     <Link
                       href="/granths?tab=kirtan"
-                      className="font-bold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+                      className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
                       Open Library <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
@@ -923,7 +935,7 @@ function SanctuaryForAccount() {
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-gold">
                         <Landmark className="h-3.5 w-3.5" />
                         {t("home.sikh_history")}
                       </span>
@@ -953,7 +965,7 @@ function SanctuaryForAccount() {
                   >
                     <Link
                       href={dailyHistory.exploreHref}
-                      className="font-bold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+                      className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
                       Explore Archive <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
@@ -979,23 +991,29 @@ function SanctuaryForAccount() {
             if (widgetId === "interest_picks") {
               if (selectedInterestsMeta.length === 0) return null;
               return (
-                <div
+                <CmsSection
                   key={widgetId}
+                  sectionKey="home.interests"
+                  label="Recommended for your interests"
+                  defaultOrder={7}
+                  className="md:col-span-3"
+                >
+                <div
                   style={{
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="md:col-span-3 rounded-2xl border p-4 space-y-2.5"
+                  className="rounded-2xl border p-4 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C59B27]">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-gold">
                       <Compass className="h-3.5 w-3.5" />
                       {t("home.interests_heading")}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowCustomiser(true)}
-                      className="text-xs font-semibold text-[#C59B27] hover:underline"
+                      className="text-xs font-semibold text-gold hover:underline"
                     >
                       Edit Interests
                     </button>
@@ -1009,7 +1027,7 @@ function SanctuaryForAccount() {
                           backgroundColor: "var(--bg-tertiary)",
                           borderColor: "var(--border-subtle)",
                         }}
-                        className="rounded-xl border p-3 flex items-start justify-between gap-2 hover:border-[#C59B27] transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                        className="rounded-xl border p-3 flex items-start justify-between gap-2 hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                       >
                         <div className="space-y-0.5 min-w-0">
                           <div className="text-xs font-bold">{opt.label}</div>
@@ -1020,11 +1038,12 @@ function SanctuaryForAccount() {
                             {opt.description}
                           </p>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 text-[#C59B27] shrink-0 mt-0.5" />
+                        <ArrowUpRight className="h-4 w-4 text-gold shrink-0 mt-0.5" />
                       </Link>
                     ))}
                   </div>
                 </div>
+                </CmsSection>
               );
             }
 
@@ -1038,6 +1057,7 @@ function SanctuaryForAccount() {
         quote={quoteModal}
         onClose={() => setQuoteModal(null)}
       />
-    </CmsSection>
+      </CmsSection>
+    </>
   );
 }

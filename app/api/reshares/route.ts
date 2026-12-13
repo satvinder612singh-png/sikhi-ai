@@ -6,6 +6,7 @@ import {
   getVerifiedSessionUser,
   serializeTimestamp,
 } from "@/lib/firebase/admin";
+import { paginate, parsePageParams } from "@/lib/api-pagination";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,25 +67,42 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const snap = userId
-      ? await db
-          .collection("profiles")
-          .doc(userId)
-          .collection("reshares")
-          .orderBy("created_at", "desc")
-          .get()
-      : await db
-          .collectionGroup("reshares")
-          .orderBy("created_at", "desc")
-          .limit(50)
-          .get();
+    let nextCursor: string | null = null;
+    let docs: { id: string; data: Record<string, unknown> }[];
+    if (userId) {
+      const { pageSize, cursor } = parsePageParams(req.nextUrl.searchParams, 50, 100);
+      const col = db.collection("profiles").doc(userId).collection("reshares");
+      let q: FirebaseFirestore.Query = col.orderBy("created_at", "desc");
+      if (cursor) {
+        const cursorSnap = await col.doc(cursor).get();
+        if (!cursorSnap.exists) {
+          return NextResponse.json(
+            { ok: true, reshares: [], nextCursor: null },
+            { headers: { "Cache-Control": "no-store, max-age=0" } }
+          );
+        }
+        q = q.startAfter(cursorSnap);
+      }
+      const snap = await q.limit(pageSize + 1).get();
+      const page = paginate(
+        snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> })),
+        pageSize
+      );
+      docs = page.items;
+      nextCursor = page.nextCursor;
+    } else {
+      const snap = await db
+        .collectionGroup("reshares")
+        .orderBy("created_at", "desc")
+        .limit(50)
+        .get();
+      docs = snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> }));
+    }
 
-    const reshares = snap.docs.map((doc) =>
-      docToReshare(doc.id, doc.data() as Record<string, unknown>)
-    );
+    const reshares = docs.map((d) => docToReshare(d.id, d.data));
 
     return NextResponse.json(
-      { ok: true, reshares },
+      { ok: true, reshares, nextCursor },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {

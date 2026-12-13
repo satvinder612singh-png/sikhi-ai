@@ -220,7 +220,7 @@ function ArticleReader() {
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-[#C59B27]"
+              className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-gold"
             >
               <span aria-hidden="true">←</span>
               <span>Back to Home</span>
@@ -243,10 +243,10 @@ function ArticleReader() {
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-gold"
                   title="Adjust reading text size"
                 >
-                  <Type className="h-3.5 w-3.5 text-[#C59B27]" />
+                  <Type className="h-3.5 w-3.5 text-gold" />
                   Text:{" "}
                   {fontSize === "standard"
                     ? "Default"
@@ -267,7 +267,7 @@ function ArticleReader() {
                       : "var(--text-primary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-bold hover:border-[#C59B27]"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-bold hover:border-gold"
                 >
                   {focusMode ? (
                     <>
@@ -276,7 +276,7 @@ function ArticleReader() {
                     </>
                   ) : (
                     <>
-                      <Maximize2 className="h-3.5 w-3.5 text-[#C59B27]" />
+                      <Maximize2 className="h-3.5 w-3.5 text-gold" />
                       Focus Mode
                     </>
                   )}
@@ -296,16 +296,16 @@ function ArticleReader() {
                     backgroundColor: "var(--bg-surface)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-gold"
                 >
-                  <Share2 className="h-3.5 w-3.5 text-[#C59B27]" />
+                  <Share2 className="h-3.5 w-3.5 text-gold" />
                   Quote Card
                 </button>}
                 {canEditArticle && (
                   <Link
                     href={`/studio?edit=${encodeURIComponent(article.slug)}`}
                     style={{ borderColor: "var(--border-subtle)" }}
-                    className="sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                    className="sanctuary-interactive rounded-[var(--radius-control)] border px-3.5 py-2 text-xs font-bold hover:border-gold"
                   >
                     ✎ Edit in Studio
                   </Link>
@@ -352,14 +352,14 @@ function ArticleReader() {
                     loadArticle();
                   }}
                   style={{ borderColor: "var(--border-subtle)" }}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-[#C59B27]"
+                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-gold"
                 >
                   <RotateCcw className="h-4 w-4" />
                   Retry
                 </button>
                 <Link
                   href="/"
-                  className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-6 py-2.5 text-sm font-extrabold text-[#18181B]"
+                  className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-2.5 text-sm font-extrabold text-on-gold"
                 >
                   Return Home
                 </Link>
@@ -483,7 +483,7 @@ function ArticleReader() {
                     backgroundColor: "var(--theme-card-darker)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="rounded-2xl border border-l-4 border-l-[#C59B27] p-6 space-y-3"
+                  className="rounded-2xl border border-l-4 border-l-gold p-6 space-y-3"
                 >
                   <p
                     style={{ color: "var(--accent-text, var(--accent-primary))" }}
@@ -552,7 +552,7 @@ function ArticleReader() {
                   {feedbackVote === "improve" && (
                     <Link
                       href="/research?tab=verification"
-                      className="text-[#C59B27] underline font-bold"
+                      className="text-gold underline font-bold"
                     >
                       Submit source correction →
                     </Link>
@@ -564,16 +564,16 @@ function ArticleReader() {
                     type="button"
                     onClick={() => handleFeedback("helpful")}
                     style={{ borderColor: "var(--border-subtle)" }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-gold"
                   >
-                    <ThumbsUp className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <ThumbsUp className="h-3.5 w-3.5 text-gold" />
                     Yes, helpful
                   </button>
                   <button
                     type="button"
                     onClick={() => handleFeedback("improve")}
                     style={{ borderColor: "var(--border-subtle)" }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-gold"
                   >
                     Suggest Improvement
                   </button>
@@ -593,14 +593,14 @@ function ArticleReader() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-serif text-xl font-bold flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-[#C59B27]" />
+                  <BookOpen className="h-4 w-4 text-gold" />
                   <span>Related Readings &amp; Next Steps</span>
                 </h2>
                 <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                  <Link href="/foundations#pathways" className="text-[#C59B27] hover:underline">
+                  <Link href="/foundations#pathways" className="text-gold hover:underline">
                     Learning Pathways →
                   </Link>
-                  <Link href="/granths" className="text-[#C59B27] hover:underline">
+                  <Link href="/granths" className="text-gold hover:underline">
                     Granths &amp; Kirtan →
                   </Link>
                 </div>
@@ -619,10 +619,10 @@ function ArticleReader() {
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
                       }}
-                      className="rounded-xl border p-4 flex flex-col justify-between gap-2 hover:border-[#C59B27] transition"
+                      className="rounded-xl border p-4 flex flex-col justify-between gap-2 hover:border-gold transition"
                     >
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#C59B27]">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-gold">
                           {rel.category}
                         </span>
                         <h3 className="font-serif text-sm font-bold leading-snug line-clamp-2">
@@ -635,7 +635,7 @@ function ArticleReader() {
                           {rel.summary_short}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#C59B27]">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-gold">
                         Read Article <ArrowUpRight className="h-3.5 w-3.5" />
                       </span>
                     </Link>

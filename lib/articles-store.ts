@@ -1,8 +1,8 @@
+import { RECYCLE_COLLECTION, articleRecycleEntry } from "@/lib/recycle-bin";
 import { Timestamp } from "firebase-admin/firestore";
 import {
   getSafeAdminDb,
   serializeTimestamp,
-  verifyFounderAdminHeader,
 } from "@/lib/firebase/admin";
 import {
   addCacheEpochBumpToBatch,
@@ -13,8 +13,6 @@ import {
   sanitizeCitationsList,
   type StructuredCitation,
 } from "@/lib/citations";
-
-export { verifyFounderAdminHeader };
 
 export type ArticleStatus = "draft" | "pending_review" | "published" | "hidden";
 export type PublicationTier = "community" | "scholarly";
@@ -475,6 +473,8 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
   article: ArticleRecord;
   backend: "firestore";
   error?: string;
+  /** Machine-readable failure reason (currently only `slug_taken`). */
+  errorCode?: "slug_taken";
 }> {
   const { db, error } = getSafeAdminDb();
   if (!db) {
@@ -502,6 +502,32 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
         ? Number(article.current_revision_number)
         : 1;
     const safeCitations = sanitizeCitationsList(article.citations);
+
+    // Slug ownership: a slug may only ever point at ONE article. Without this
+    // check, saving a new article with a victim's slug silently re-pointed
+    // `article_slugs/{slug}` at the attacker's article (slug hijack).
+    const existingSlugSnap = await slugRef.get();
+    let slugIsFree = !existingSlugSnap.exists;
+    if (existingSlugSnap.exists) {
+      const ownerId = String(existingSlugSnap.data()?.article_id || "");
+      if (ownerId === article.id) {
+        slugIsFree = false; // our own slug: normal update path below
+      } else {
+        const ownerDoc = ownerId
+          ? await db.collection("articles").doc(ownerId).get()
+          : null;
+        if (ownerDoc && ownerDoc.exists) {
+          return {
+            ok: false,
+            article,
+            backend: "firestore",
+            error: "Article slug is already in use.",
+            errorCode: "slug_taken",
+          };
+        }
+        // Stale slug pointing at a deleted article: safe to reclaim.
+      }
+    }
 
     const batch = db.batch();
     batch.set(
@@ -546,15 +572,17 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       },
       { merge: true }
     );
-    batch.set(
-      slugRef,
-      {
-        slug: article.slug,
-        article_id: article.id,
-        article_ref: docRef,
-      },
-      { merge: true }
-    );
+    const slugPayload = {
+      slug: article.slug,
+      article_id: article.id,
+      article_ref: docRef,
+    };
+    if (slugIsFree) {
+      // create() fails atomically if another request claimed the slug meanwhile.
+      batch.create(slugRef, slugPayload);
+    } else {
+      batch.set(slugRef, slugPayload, { merge: true });
+    }
     // Lightweight revision snapshot (preserves original authorship & citation trail)
     batch.set(
       docRef.collection("revisions").doc(`rev_${revNumber}`),
@@ -588,6 +616,16 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       backend: "firestore",
     };
   } catch (err) {
+    const code = (err as { code?: unknown } | null)?.code;
+    if (code === 6 || code === "already-exists") {
+      return {
+        ok: false,
+        article,
+        backend: "firestore",
+        error: "Article slug is already in use.",
+        errorCode: "slug_taken",
+      };
+    }
     return {
       ok: false,
       article,
@@ -750,7 +788,8 @@ export async function updateArticleFieldsByAuthor(params: {
 }
 
 export async function deleteArticleBySlugOrId(
-  slugOrId: string
+  slugOrId: string,
+  deletedBy?: string
 ): Promise<{ ok: boolean; error?: string }> {
   const clean = decodeURIComponent(slugOrId).trim();
   const { db, error } = getSafeAdminDb();
@@ -761,7 +800,14 @@ export async function deleteArticleBySlugOrId(
     if (!found) {
       return { ok: true };
     }
+    // Soft delete: the full document is kept in the Founder recycle bin
+    // (restorable) and removed from public collections in one atomic batch.
+    const entry = articleRecycleEntry(
+      found as unknown as { id: string; slug?: string; title?: string } & Record<string, unknown>,
+      deletedBy || "unknown"
+    );
     const batch = db.batch();
+    batch.set(db.collection(RECYCLE_COLLECTION).doc(entry.id), entry);
     batch.delete(db.collection("articles").doc(found.id));
     if (found.slug) {
       batch.delete(db.collection("article_slugs").doc(found.slug));

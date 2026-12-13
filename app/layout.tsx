@@ -14,7 +14,8 @@ import { LocaleProvider } from "@/components/locale-provider";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import "./globals.css";
 
-const serif = localFont({
+// Const names become the @font-face family names; keep them distinct from CSS generic keywords.
+const cormorantGaramond = localFont({
   src: [
     {
       path: "./fonts/cormorant-garamond-latin-500.woff2",
@@ -36,7 +37,7 @@ const serif = localFont({
   display: "swap",
   fallback: ["Georgia", "Times New Roman", "serif"],
 });
-const sans = localFont({
+const interVariable = localFont({
   src: "./fonts/inter-latin-wght-normal.woff2",
   weight: "100 900",
   style: "normal",
@@ -44,7 +45,7 @@ const sans = localFont({
   display: "swap",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
 });
-const gurmukhi = localFont({
+const notoSansGurmukhi = localFont({
   src: "./fonts/noto-sans-gurmukhi-gurmukhi-wght-normal.woff2",
   weight: "100 900",
   style: "normal",
@@ -122,7 +123,7 @@ export default function RootLayout({
       lang="en"
       data-theme="ivory"
       suppressHydrationWarning
-      className={`${serif.variable} ${sans.variable} ${gurmukhi.variable}`}
+      className={`${cormorantGaramond.variable} ${interVariable.variable} ${notoSansGurmukhi.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
@@ -132,7 +133,7 @@ export default function RootLayout({
           backgroundColor: "var(--bg-primary)",
           color: "var(--text-primary)",
         }}
-        className="min-h-screen antialiased selection:bg-[#C59B27]/20 overflow-x-clip"
+        className="min-h-screen antialiased selection:bg-gold/20 overflow-x-clip"
       >
         <a
           href="#main-content"

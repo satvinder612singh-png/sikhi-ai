@@ -579,11 +579,11 @@ export function SikhShatranjGame({
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="p-6 md:p-8 rounded-2xl bg-[#121C15] border border-[#C59B27]/45 text-[#FAF6EE] shadow-xl">
+      <div className="p-6 md:p-8 rounded-2xl bg-[#121C15] border border-gold/45 text-[#FAF6EE] shadow-xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5 mb-2">
-              <span className="text-[11px] uppercase tracking-[0.22em] text-[#E5C158] font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] border border-[#C59B27]/40">
+              <span className="text-[11px] uppercase tracking-[0.22em] text-gold-light font-semibold px-2.5 py-0.5 rounded bg-[#1B2A20] border border-gold/40">
                 KHALSA TACTICAL STRATEGY • WIN +20 COINS • DRAW +5 COINS
               </span>
             </div>
@@ -603,7 +603,7 @@ export function SikhShatranjGame({
               <button
                 type="button"
                 onClick={declareTacticalTruce}
-                className="px-4 py-2.5 rounded-xl border border-[#C59B27]/50 bg-[#1B2A20] text-xs font-semibold text-[#E5C158] hover:border-[#D97706] transition"
+                className="px-4 py-2.5 rounded-xl border border-gold/50 bg-[#1B2A20] text-xs font-semibold text-gold-light hover:border-saffron transition"
               >
                 Agree Tactical Draw (+5 Coins)
               </button>
@@ -611,7 +611,7 @@ export function SikhShatranjGame({
             <button
               type="button"
               onClick={resetGame}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#171917] font-semibold text-xs uppercase tracking-wider hover:brightness-105 transition"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-semibold text-xs uppercase tracking-wider hover:brightness-105 transition"
             >
               New Campaign
             </button>
@@ -622,15 +622,15 @@ export function SikhShatranjGame({
       {/* Main Tactical Grid + Historical Dispatch Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left 7 Cols: 6x6 Board */}
-        <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-[#1B2A20] border-2 border-[#C59B27]/55 shadow-2xl">
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#C59B27]/25 text-xs">
+        <div className="lg:col-span-7 p-5 sm:p-6 rounded-2xl bg-[#1B2A20] border-2 border-gold/55 shadow-2xl">
+          <div className="flex items-center justify-between mb-4 pb-3 border-b border-gold/25 text-xs">
             <div className="flex items-center gap-2">
               <span
                 className={`inline-block w-2.5 h-2.5 rounded-full ${
                   status === "playing"
                     ? turn === "khalsa"
-                      ? "bg-[#E5C158]"
-                      : "bg-[#D97706] animate-pulse"
+                      ? "bg-gold-light"
+                      : "bg-saffron animate-pulse"
                     : "bg-emerald-400"
                 }`}
               />
@@ -646,11 +646,11 @@ export function SikhShatranjGame({
                   : "Campaign Lost — Regroup & Strike Again"}
               </span>
             </div>
-            <span className="text-[#E5C158] font-mono">Maneuver #{moveCount + 1}</span>
+            <span className="text-gold-light font-mono">Maneuver #{moveCount + 1}</span>
           </div>
 
           {/* 6x6 Grid */}
-          <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-[460px] mx-auto aspect-square p-2.5 rounded-2xl bg-[#121C15] border border-[#C59B27]/45">
+          <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-[460px] mx-auto aspect-square p-2.5 rounded-2xl bg-[#121C15] border border-gold/45">
             {board.map((row, rIdx) =>
               row.map((cell, cIdx) => {
                 const isDark = (rIdx + cIdx) % 2 === 1;
@@ -664,13 +664,13 @@ export function SikhShatranjGame({
 
                 let squareBg = isDark ? "bg-[#1B2A20]" : "bg-[#263B2D]";
                 if (isSelected) {
-                  squareBg = "bg-[#D97706]/40 ring-2 ring-[#E5C158]";
+                  squareBg = "bg-saffron/40 ring-2 ring-gold-light";
                 } else if (legalMove) {
                   squareBg = legalMove.captured
                     ? "bg-red-500/35 ring-2 ring-red-400"
-                    : "bg-[#C59B27]/35 ring-1 ring-[#E5C158]";
+                    : "bg-gold/35 ring-1 ring-gold-light";
                 } else if (isLastMove) {
-                  squareBg = "bg-[#C59B27]/20";
+                  squareBg = "bg-gold/20";
                 }
 
                 return (
@@ -678,13 +678,13 @@ export function SikhShatranjGame({
                     key={`${rIdx}-${cIdx}`}
                     type="button"
                     onClick={() => handleSquareClick(rIdx, cIdx)}
-                    className={`relative rounded-lg flex flex-col items-center justify-center p-1 transition select-none border border-[#C59B27]/20 hover:border-[#E5C158]/60 ${squareBg}`}
+                    className={`relative rounded-lg flex flex-col items-center justify-center p-1 transition select-none border border-gold/20 hover:border-gold-light/60 ${squareBg}`}
                   >
                     {cell ? (
                       <div
                         className={`w-full h-full rounded-md flex flex-col items-center justify-center transition ${
                           cell.side === "khalsa"
-                            ? "bg-gradient-to-b from-[#E5C158] to-[#C59B27] text-[#171917] shadow-md border border-[#FAF6EE]/50"
+                            ? "bg-gradient-to-b from-gold-light to-gold text-on-gold shadow-md border border-[#FAF6EE]/50"
                             : "bg-[#0F1712] text-[#F3ECE0] border border-red-400/50"
                         }`}
                       >
@@ -699,7 +699,7 @@ export function SikhShatranjGame({
                         </span>
                       </div>
                     ) : legalMove ? (
-                      <span className="w-3 h-3 rounded-full bg-[#E5C158] shadow-[0_0_8px_#E5C158]" />
+                      <span className="w-3 h-3 rounded-full bg-gold-light shadow-[0_0_8px_#E5C158]" />
                     ) : null}
                   </button>
                 );
@@ -720,12 +720,12 @@ export function SikhShatranjGame({
                       HISTORICAL_DISPATCHES[pt] || HISTORICAL_DISPATCHES.ghorchurra
                     )
                   }
-                  className="p-2.5 rounded-xl bg-[#121C15] border border-[#C59B27]/30 hover:border-[#E5C158] text-left transition"
+                  className="p-2.5 rounded-xl bg-[#121C15] border border-gold/30 hover:border-gold-light text-left transition"
                 >
                   <div className="flex items-center justify-between">
                     <span
                       lang="pa"
-                      className="font-gurmukhi text-sm font-bold text-[#E5C158]"
+                      className="font-gurmukhi text-sm font-bold text-gold-light"
                     >
                       {meta.shortGurmukhi} · {meta.name}
                     </span>
@@ -775,15 +775,15 @@ export function SikhShatranjGame({
           </div>
 
           {/* Battle Chronicle Log */}
-          <div className="p-5 rounded-2xl bg-[#121C15] border border-[#C59B27]/40 text-[#FAF6EE]">
-            <h4 className="text-xs uppercase tracking-[0.2em] text-[#E5C158] font-semibold mb-3">
+          <div className="p-5 rounded-2xl bg-[#121C15] border border-gold/40 text-[#FAF6EE]">
+            <h4 className="text-xs uppercase tracking-[0.2em] text-gold-light font-semibold mb-3">
                Field Maneuver Chronicle
             </h4>
             <div className="space-y-1.5 max-h-48 overflow-y-auto text-xs font-mono text-[#F3ECE0]/85">
               {moveLog.map((entry, idx) => (
                 <div
                   key={idx}
-                  className="py-1.5 px-2.5 rounded bg-[#1B2A20]/90 border border-[#C59B27]/20"
+                  className="py-1.5 px-2.5 rounded bg-[#1B2A20]/90 border border-gold/20"
                 >
                   {entry}
                 </div>

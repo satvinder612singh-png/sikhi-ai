@@ -11,6 +11,14 @@
 html[data-theme="ivory"],
 html[data-theme="marble"],
 html[data-theme="terracotta"] {
+  /* Brand accent channels: single source for gold/saffron across the site. */
+  --gold-rgb: 160 70 8;
+  --gold-light-rgb: 180 83 9;
+  --gold-dark-rgb: 120 55 6;
+  --saffron-rgb: 190 60 12;
+  --brand-gold: rgb(var(--gold-rgb));
+  --on-gold: #ffffff;
+
   color-scheme: light;
   --bg-primary: #FAF8F5;
   --bg-surface: rgba(255, 252, 245, 0.72);
@@ -38,8 +46,8 @@ html[data-theme="terracotta"] {
   --theme-accent-bright: #92400E;
   --theme-accent-highlight: #9A3412;
 
-  --cta-from: #D97706;
-  --cta-to: #B45309;
+  --cta-from: #B45309;
+  --cta-to: #92400E;
   --cta-text: #FFFFFF;
 
   --logo-shield-start: #243248;
@@ -87,6 +95,13 @@ html[data-theme="terracotta"] {
 
 /* 1b. Puratan Parchment — Warm Archival Manuscript (Light) */
 html[data-theme="parchment"] {
+  --gold-rgb: 140 66 8;
+  --gold-light-rgb: 160 74 9;
+  --gold-dark-rgb: 110 52 6;
+  --saffron-rgb: 175 62 12;
+  --brand-gold: rgb(var(--gold-rgb));
+  --on-gold: #ffffff;
+
   color-scheme: light;
   --bg-primary: #F3EAD8;
   --bg-surface: rgba(251, 246, 234, 0.86);
@@ -128,6 +143,13 @@ html[data-theme="parchment"] {
 
 /* 2a. Emerald Sanctuary — Deep Forest & Warm Gold (Dark) */
 html[data-theme="emerald"] {
+  --gold-rgb: 197 155 39;
+  --gold-light-rgb: 229 193 88;
+  --gold-dark-rgb: 154 116 24;
+  --saffron-rgb: 217 119 6;
+  --brand-gold: rgb(var(--gold-rgb));
+  --on-gold: #14120F;
+
   color-scheme: dark;
   --bg-primary: #09130F;
   --bg-surface: rgba(16, 32, 25, 0.78);
@@ -169,6 +191,13 @@ html[data-theme="emerald"] {
 
 /* 2b. Royal Sapphire — Deep Indigo Navy & Antique Gold (Dark) */
 html[data-theme="sapphire"] {
+  --gold-rgb: 197 155 39;
+  --gold-light-rgb: 229 193 88;
+  --gold-dark-rgb: 154 116 24;
+  --saffron-rgb: 217 119 6;
+  --brand-gold: rgb(var(--gold-rgb));
+  --on-gold: #14120F;
+
   color-scheme: dark;
   --bg-primary: #0A1120;
   --bg-surface: rgba(17, 29, 52, 0.76);
@@ -210,6 +239,13 @@ html[data-theme="sapphire"] {
 
 /* 2. Midnight Heritage — Deep Neutral Charcoal (#0F1115 canvas, translucent glass surfaces) */
 html[data-theme="indigo"] {
+  --gold-rgb: 197 155 39;
+  --gold-light-rgb: 229 193 88;
+  --gold-dark-rgb: 154 116 24;
+  --saffron-rgb: 217 119 6;
+  --brand-gold: rgb(var(--gold-rgb));
+  --on-gold: #14120F;
+
   color-scheme: dark;
   --bg-primary: #0F1115;
   --bg-surface: rgba(19, 26, 46, 0.64);
@@ -286,6 +322,13 @@ html[data-theme="indigo"] {
 
 /* 3. OLED — True #000000 Black with Apple frosted-glass surfaces */
 html[data-theme="obsidian"] {
+  --gold-rgb: 197 155 39;
+  --gold-light-rgb: 229 193 88;
+  --gold-dark-rgb: 154 116 24;
+  --saffron-rgb: 217 119 6;
+  --brand-gold: rgb(var(--gold-rgb));
+  --on-gold: #14120F;
+
   color-scheme: dark;
   --bg-primary: #000000;
   --bg-surface: rgba(18, 18, 22, 0.62);
@@ -457,15 +500,7 @@ html[data-theme="obsidian"] {
     font-size: 1em;
   }
 
-  /* WCAG AA Contrast Hardening on Light Themes (Ivory & Parchment) */
-  html[data-theme="ivory"] .text-\[\#C59B27\],
-  html[data-theme="parchment"] .text-\[\#C59B27\] {
-    color: var(--accent-text);
-  }
-  html[data-theme="ivory"] .bg-\[\#C59B27\],
-  html[data-theme="parchment"] .bg-\[\#C59B27\] {
-    background-color: var(--accent-primary);
-  }
+  /* Gold/saffron are theme tokens (see --gold-rgb); no per-class overrides needed. */
 
   ::selection {
     background: rgba(229, 169, 60, 0.24);
@@ -1311,9 +1346,6 @@ html[data-kirtan-player="open"] #main-content {
   html[data-member-rail="open"] .site-announcement-banner {
     padding-right: 276px;
   }
-  html[data-member-rail="open"] .khoj-ai-floating-shell {
-    right: 280px !important;
-  }
   html[data-member-rail="open"] .kirtan-mini-player {
     right: 260px !important;
   }
@@ -1589,11 +1621,6 @@ html[data-cms-font-scale="comfortable"] { font-size: 17px; }
 html[data-cms-card-density="compact"] .cms-controlled-card { padding: 0.875rem; }
 html[data-cms-card-density="spacious"] .cms-controlled-card { padding: 1.75rem; }
 
-html[data-cms-accent="gold"] { --accent-primary: #C59B27; --accent-text: #D97706; }
-html[data-cms-accent="indigo"] { --accent-primary: #6366F1; --accent-text: #818CF8; }
-html[data-cms-accent="emerald"] { --accent-primary: #10B981; --accent-text: #34D399; }
-html[data-cms-accent="saffron"] { --accent-primary: #EA580C; --accent-text: #FB923C; }
-html[data-cms-accent="crimson"] { --accent-primary: #E11D48; --accent-text: #FB7185; }
 
 html[data-cms-surface="solid"] .cms-controlled-card {
   backdrop-filter: none;
@@ -1620,4 +1647,154 @@ html[data-cms-magnetic="on"] .cms-magnetic-enabled:hover,
 html[data-cms-hover="magnetic"] .cms-magnetic-enabled:hover {
   transform: perspective(900px) rotateX(var(--cms-rx, 0deg)) rotateY(var(--cms-ry, 0deg)) translateY(-2px);
   background-image: radial-gradient(280px circle at var(--cms-mx, 50%) var(--cms-my, 50%), rgba(197, 155, 39, 0.1), transparent 65%);
+}
+
+/* ============================================================================
+   Founder design tokens (extended). Driven by data-cms-* attributes set from
+   the published CMS state; colour overrides are inline custom properties.
+   Kept deliberately light: CSS only, no extra JS or fonts.
+============================================================================ */
+
+/* Fonts: only bundled families (Cormorant Garamond, Inter). Gurmukhi is never changed. */
+html[data-cms-heading-font="sans"] .font-serif:not(.font-gurmukhi):not([lang="pa"]) {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+html[data-cms-body-font="serif"] body,
+html[data-cms-body-font="serif"] .font-sans:not(.font-gurmukhi):not([lang="pa"]) {
+  font-family: var(--font-serif), Georgia, serif;
+}
+html[data-cms-body-font="sans"] body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Type scale and rhythm */
+html[data-cms-heading-scale="compact"] main :is(h1, h2, h3) { zoom: 0.92; }
+html[data-cms-heading-scale="large"] main :is(h1, h2, h3) { zoom: 1.1; }
+html[data-cms-line-height="snug"] main :is(p, li) { line-height: 1.45; }
+html[data-cms-line-height="relaxed"] main :is(p, li) { line-height: 1.8; }
+
+/* Content width */
+html[data-cms-width="narrow"] main :is(.max-w-7xl, .max-w-6xl) { max-width: 64rem; }
+html[data-cms-width="wide"] main :is(.max-w-7xl, .max-w-6xl) { max-width: 88rem; }
+
+/* Background style */
+html[data-cms-bg="soft-glow"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(60rem 26rem at 50% -8%, rgb(var(--gold-rgb) / 0.12), transparent 70%);
+}
+html[data-cms-bg="plain"] body::before,
+html[data-cms-bg="plain"] body::after { background: none !important; }
+
+/* Borders */
+html[data-cms-border="none"] {
+  --card-border: transparent;
+  --border-subtle: transparent;
+}
+html[data-cms-border="defined"] {
+  --card-border: color-mix(in srgb, var(--text-primary) 26%, transparent);
+  --border-subtle: color-mix(in srgb, var(--text-primary) 24%, transparent);
+}
+
+/* Motion: "none" disables all transitions/animations; reduced-motion users always get this. */
+html[data-cms-motion="none"] *,
+html[data-cms-motion="none"] *::before,
+html[data-cms-motion="none"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-cms-motion="subtle"] { --cms-reveal-distance: 6px; --cms-reveal-time: 420ms; }
+html[data-cms-motion="standard"] { --cms-reveal-distance: 14px; --cms-reveal-time: 600ms; }
+html:not([data-cms-motion]) { --cms-reveal-distance: 6px; --cms-reveal-time: 420ms; }
+
+@keyframes cms-reveal-in {
+  from { opacity: 0; transform: translateY(var(--cms-reveal-distance, 6px)); }
+  to { opacity: 1; transform: none; }
+}
+.cms-reveal { animation: cms-reveal-in var(--cms-reveal-time, 420ms) cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .cms-reveal { animation: none; }
+  .cms-controlled-card { transition: none; }
+  html[data-cms-hover] .cms-controlled-card:hover { transform: none; }
+}
+
+/* Accent presets: AA-safe per light/dark theme (drive the shared gold tokens). */
+html[data-cms-accent="gold"] { --gold-rgb: 180 83 9; --gold-light-rgb: 180 83 9; --gold-dark-rgb: 180 83 9; --saffron-rgb: 180 83 9; --brand-gold: rgb(180 83 9); --accent-primary: rgb(180 83 9); --accent-text: rgb(180 83 9); }
+html[data-cms-accent="gold"]:is([data-theme="emerald"],[data-theme="sapphire"],[data-theme="indigo"],[data-theme="obsidian"]) { --gold-rgb: 197 155 39; --gold-light-rgb: 197 155 39; --gold-dark-rgb: 197 155 39; --saffron-rgb: 197 155 39; --brand-gold: rgb(197 155 39); --accent-primary: rgb(197 155 39); --accent-text: rgb(197 155 39); }
+html[data-cms-accent="indigo"] { --gold-rgb: 67 56 202; --gold-light-rgb: 67 56 202; --gold-dark-rgb: 67 56 202; --saffron-rgb: 67 56 202; --brand-gold: rgb(67 56 202); --accent-primary: rgb(67 56 202); --accent-text: rgb(67 56 202); }
+html[data-cms-accent="indigo"]:is([data-theme="emerald"],[data-theme="sapphire"],[data-theme="indigo"],[data-theme="obsidian"]) { --gold-rgb: 129 140 248; --gold-light-rgb: 129 140 248; --gold-dark-rgb: 129 140 248; --saffron-rgb: 129 140 248; --brand-gold: rgb(129 140 248); --accent-primary: rgb(129 140 248); --accent-text: rgb(129 140 248); }
+html[data-cms-accent="emerald"] { --gold-rgb: 4 120 87; --gold-light-rgb: 4 120 87; --gold-dark-rgb: 4 120 87; --saffron-rgb: 4 120 87; --brand-gold: rgb(4 120 87); --accent-primary: rgb(4 120 87); --accent-text: rgb(4 120 87); }
+html[data-cms-accent="emerald"]:is([data-theme="emerald"],[data-theme="sapphire"],[data-theme="indigo"],[data-theme="obsidian"]) { --gold-rgb: 52 211 153; --gold-light-rgb: 52 211 153; --gold-dark-rgb: 52 211 153; --saffron-rgb: 52 211 153; --brand-gold: rgb(52 211 153); --accent-primary: rgb(52 211 153); --accent-text: rgb(52 211 153); }
+html[data-cms-accent="saffron"] { --gold-rgb: 194 65 12; --gold-light-rgb: 194 65 12; --gold-dark-rgb: 194 65 12; --saffron-rgb: 194 65 12; --brand-gold: rgb(194 65 12); --accent-primary: rgb(194 65 12); --accent-text: rgb(194 65 12); }
+html[data-cms-accent="saffron"]:is([data-theme="emerald"],[data-theme="sapphire"],[data-theme="indigo"],[data-theme="obsidian"]) { --gold-rgb: 251 146 60; --gold-light-rgb: 251 146 60; --gold-dark-rgb: 251 146 60; --saffron-rgb: 251 146 60; --brand-gold: rgb(251 146 60); --accent-primary: rgb(251 146 60); --accent-text: rgb(251 146 60); }
+html[data-cms-accent="crimson"] { --gold-rgb: 190 18 60; --gold-light-rgb: 190 18 60; --gold-dark-rgb: 190 18 60; --saffron-rgb: 190 18 60; --brand-gold: rgb(190 18 60); --accent-primary: rgb(190 18 60); --accent-text: rgb(190 18 60); }
+html[data-cms-accent="crimson"]:is([data-theme="emerald"],[data-theme="sapphire"],[data-theme="indigo"],[data-theme="obsidian"]) { --gold-rgb: 251 113 133; --gold-light-rgb: 251 113 133; --gold-dark-rgb: 251 113 133; --saffron-rgb: 251 113 133; --brand-gold: rgb(251 113 133); --accent-primary: rgb(251 113 133); --accent-text: rgb(251 113 133); }
+
+/* Kirtan sanctuary on light site themes: same layout on a light surface.
+   (The Pehar badge/surface colours are adapted in lib/raag-pehar.ts.) */
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary {
+  color: var(--text-primary) !important;
+  box-shadow: var(--card-highlight) !important;
+}
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary :is(.text-\[\#E6E4DF\], .text-\[\#F5F3EE\], .text-white) {
+  color: var(--text-primary) !important;
+}
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary .text-\[\#AEABA3\] {
+  color: var(--theme-text-muted) !important;
+}
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary .text-\[\#FDE68A\] {
+  color: var(--accent-text) !important;
+}
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary :is([class*="bg-white/"], [class*="bg-black/"]) {
+  background-color: var(--bg-tertiary) !important;
+}
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary :is([class*="border-white/"]) {
+  border-color: var(--border-subtle) !important;
+}
+html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [data-theme="terracotta"]) .kirtan-sanctuary :is(input, select)::placeholder {
+  color: var(--theme-text-muted);
+}
+
+/* Kirtan panel on light themes: muted greys that were tuned for dark surfaces. */
+:root[data-theme="ivory"] .kirtan-sanctuary,
+:root[data-theme="marble"] .kirtan-sanctuary,
+:root[data-theme="terracotta"] .kirtan-sanctuary,
+:root[data-theme="parchment"] .kirtan-sanctuary {
+  --kirtan-muted: #4a463e;
+}
+:root[data-theme="ivory"] .kirtan-sanctuary .text-\[\#AEABA3\],
+:root[data-theme="marble"] .kirtan-sanctuary .text-\[\#AEABA3\],
+:root[data-theme="terracotta"] .kirtan-sanctuary .text-\[\#AEABA3\],
+:root[data-theme="parchment"] .kirtan-sanctuary .text-\[\#AEABA3\] {
+  color: var(--kirtan-muted);
+}
+
+/* Kirtan panel on light themes: dark translucent cards and pale text tuned for dark surfaces. */
+:is(html[data-theme="ivory"], html[data-theme="marble"], html[data-theme="terracotta"], html[data-theme="parchment"]) .kirtan-sanctuary :is([style*="rgba(0,0,0,0.34)"], [style*="rgba(0, 0, 0, 0.34)"], [style*="rgba(0,0,0,0.32)"], [style*="rgba(0, 0, 0, 0.32)"], [style*="rgba(0,0,0,0.35)"], [style*="rgba(0, 0, 0, 0.35)"]) {
+  background-color: rgba(255, 255, 255, 0.6) !important;
+  border-color: rgba(0, 0, 0, 0.14) !important;
+}
+:is(html[data-theme="ivory"], html[data-theme="marble"], html[data-theme="terracotta"], html[data-theme="parchment"]) .kirtan-sanctuary :is(.text-\[\#E6E4DF\], .text-\[\#E6E4DF\]\/85, .text-\[\#E6E4DF\]\/90) {
+  color: #2a2723;
+}
+
+/* While the Founder is editing, the properties sidebar sits on the right: keep the page clear of it so
+   on-page controls near the right edge stay clickable. */
+@media (min-width: 640px) {
+  .cms-editing-shell { padding-right: min(360px, 92vw); transition: padding-right 160ms ease; }
+}
+html:not([data-cms-sidebar="open"]) .cms-editing-shell { padding-right: 0; }
+/* Room for the floating editing toolbar, so it never covers the last content on the page. */
+.cms-editing-shell { padding-bottom: 5.5rem; }
+
+/* Device preview overlay (components/cms/device-frame.tsx): sits left of the open editing sidebar. */
+.cms-device-overlay { right: 0; bottom: 0; }
+@media (min-width: 640px) {
+  html[data-cms-sidebar="open"] .cms-device-overlay { right: min(360px, 92vw); }
 }

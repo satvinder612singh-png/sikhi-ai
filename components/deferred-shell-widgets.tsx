@@ -11,11 +11,6 @@ const SangatMemberRail = dynamic(
   { ssr: false }
 );
 
-const SevaConcierge = dynamic(
-  () => import("@/components/seva-concierge").then((m) => m.SevaConcierge),
-  { ssr: false }
-);
-
 const WelcomeOnboardingModal = dynamic(
   () =>
     import("@/components/social/welcome-onboarding-modal").then(
@@ -25,9 +20,9 @@ const WelcomeOnboardingModal = dynamic(
 );
 
 /**
- * Defers floating secondary overlays (member rail, Khoj AI concierge, and
- * onboarding modal) until after initial hydration so they never bloat initial
- * route JS bundles.
+ * Defers floating secondary overlays (member rail and onboarding modal) until after initial hydration so they never bloat initial
+ * route JS bundles. Khoj AI has no floating button: it covered page content
+ * and repeated the header's Khoj AI link, which opens the full /ask page.
  */
 export function DeferredShellWidgets() {
   const pathname = usePathname();
@@ -38,7 +33,6 @@ export function DeferredShellWidgets() {
   return (
     <>
       <SangatMemberRail />
-      <SevaConcierge />
       <WelcomeOnboardingModal />
     </>
   );

@@ -10,18 +10,13 @@ import React, {
   useMemo,
 } from "react";
 import Link from "next/link";
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from "firebase/firestore";
-import { getFirebaseAuth, getFirebaseDb } from "@/lib/firebase/client";
+import { usePathname } from "next/navigation";
+import { routeNeedsKirtanData } from "@/lib/kirtan-routes";
+import { getFirebaseAuth } from "@/lib/firebase/client";
+
+/** The database library is downloaded only when Kirtan submissions are actually read or written. */
+const loadDb = () =>
+  Promise.all([import("firebase/firestore"), import("@/lib/firebase/client-db")]).then(([fs, m]) => ({ fs, db: m.getFirebaseDb() }));
 import { useCmsSiteState } from "@/components/editable-heritage-image";
 
 export type KirtanCollectionCategory =
@@ -262,8 +257,16 @@ export function KirtanAudioProvider({
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  // Kirtan data is fetched only after a page that uses it has been opened (then it stays loaded).
+  const pathname = usePathname();
+  const [kirtanDataWanted, setKirtanDataWanted] = useState(() => routeNeedsKirtanData(pathname));
+  useEffect(() => {
+    if (routeNeedsKirtanData(pathname)) setKirtanDataWanted(true);
+  }, [pathname]);
+
   // 1. Auto-discover verified local MP3 files dropped into public/audio/ (cached 5m per session)
   useEffect(() => {
+    if (!kirtanDataWanted) return;
     let active = true;
     const SESSION_KEY = "learnsikhi_local_audio_cache_v1";
     const CACHE_TTL_MS = 5 * 60_000;
@@ -331,10 +334,11 @@ export function KirtanAudioProvider({
     return () => {
       active = false;
     };
-  }, []);
+  }, [kirtanDataWanted]);
 
   // 2. Load Kirtan Submissions from localStorage + Cloud Firestore
   useEffect(() => {
+    if (!kirtanDataWanted) return;
     try {
       const saved = window.localStorage.getItem(SUBMISSIONS_STORAGE_KEY);
       if (saved) {
@@ -347,15 +351,15 @@ export function KirtanAudioProvider({
       // Ignore storage errors
     }
 
-    const db = getFirebaseDb();
-    if (db) {
-      const q = query(
-        collection(db, "kirtan_submissions"),
-        orderBy("created_at", "desc"),
-        limit(50)
-      );
-      getDocs(q)
+    let active = true;
+    void loadDb()
+      .then(({ fs, db }) => {
+        if (!db || !active) return null;
+        const { collection, getDocs, limit, orderBy, query } = fs;
+        return getDocs(query(collection(db, "kirtan_submissions"), orderBy("created_at", "desc"), limit(50)));
+      })
         .then((snap) => {
+          if (!snap || !active) return;
           if (!snap.empty) {
             const remoteMapped: KirtanSubmission[] = snap.docs.map((d) => {
               const row = d.data() as Record<string, unknown>;
@@ -398,8 +402,10 @@ export function KirtanAudioProvider({
         .catch(() => {
           // LocalStorage fallback already loaded
         });
-    }
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [kirtanDataWanted]);
 
   const persistSubmissions = useCallback((nextList: KirtanSubmission[]) => {
     setSubmissions(nextList);
@@ -780,8 +786,9 @@ export function KirtanAudioProvider({
 
       persistSubmissions([newSub, ...submissions]);
 
-      const db = getFirebaseDb();
-      if (db) {
+      const { fs, db } = await loadDb().catch(() => ({ fs: null, db: null }));
+      if (fs && db) {
+        const { doc, serverTimestamp, setDoc } = fs;
         try {
           await setDoc(
             doc(db, "kirtan_submissions", newSub.id),
@@ -816,12 +823,9 @@ export function KirtanAudioProvider({
       );
       persistSubmissions(updated);
 
-      const db = getFirebaseDb();
-      if (db) {
-        void updateDoc(doc(db, "kirtan_submissions", id), {
-          status: "approved",
-        }).catch(() => {});
-      }
+      void loadDb()
+        .then(({ fs, db }) => db && fs.updateDoc(fs.doc(db, "kirtan_submissions", id), { status: "approved" }))
+        .catch(() => {});
     },
     [persistSubmissions, submissions]
   );
@@ -833,12 +837,9 @@ export function KirtanAudioProvider({
       );
       persistSubmissions(updated);
 
-      const db = getFirebaseDb();
-      if (db) {
-        void updateDoc(doc(db, "kirtan_submissions", id), {
-          status: "rejected",
-        }).catch(() => {});
-      }
+      void loadDb()
+        .then(({ fs, db }) => db && fs.updateDoc(fs.doc(db, "kirtan_submissions", id), { status: "rejected" }))
+        .catch(() => {});
     },
     [persistSubmissions, submissions]
   );
@@ -937,7 +938,7 @@ export function KirtanAudioProvider({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-24 right-4 z-[60] max-w-sm rounded-2xl border-2 border-[#C59B27] bg-[#1B2A20] px-4 py-3 text-xs font-semibold text-[#FAF6EE] shadow-2xl"
+          className="fixed bottom-24 right-4 z-[60] max-w-sm rounded-2xl border-2 border-gold bg-[#1B2A20] px-4 py-3 text-xs font-semibold text-[#FAF6EE] shadow-2xl"
         >
           ✓ {requestToast}
         </div>
@@ -1055,9 +1056,9 @@ function SuggestKirtanModal() {
         }}
         className="w-full max-w-lg max-h-[85vh] flex flex-col rounded-2xl border-2 shadow-2xl overflow-hidden"
       >
-        <div className="shrink-0 px-6 py-4 border-b border-[#C59B27]/25 flex items-center justify-between gap-4">
+        <div className="shrink-0 px-6 py-4 border-b border-gold/25 flex items-center justify-between gap-4">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#C59B27]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
               SHABAD REQUEST &amp; LOCAL PLAYBACK
             </span>
             <h3 className="text-xl font-serif font-bold mt-0.5">
@@ -1067,7 +1068,7 @@ function SuggestKirtanModal() {
           <button
             type="button"
             onClick={handleClose}
-            className="px-3 py-1.5 rounded-xl border border-[#C59B27]/40 text-xs font-bold hover:border-[#C59B27]"
+            className="px-3 py-1.5 rounded-xl border border-gold/40 text-xs font-bold hover:border-gold"
           >
             ✕ Close
           </button>
@@ -1093,7 +1094,7 @@ function SuggestKirtanModal() {
                 backgroundColor: "var(--bg-primary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#C59B27]"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-gold"
             />
           </div>
 
@@ -1120,7 +1121,7 @@ function SuggestKirtanModal() {
                 backgroundColor: "var(--bg-primary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="w-full rounded-xl border px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#C59B27] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#18181B]"
+              className="w-full rounded-xl border px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-gold file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-on-gold"
             />
             <input
               type="url"
@@ -1131,7 +1132,7 @@ function SuggestKirtanModal() {
                 backgroundColor: "var(--bg-primary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#C59B27]"
+              className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-gold"
             />
           </div>
 
@@ -1148,13 +1149,13 @@ function SuggestKirtanModal() {
                 backgroundColor: "var(--bg-primary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="w-full rounded-xl border px-3.5 py-2 text-sm focus:outline-none focus:border-[#C59B27]"
+              className="w-full rounded-xl border px-3.5 py-2 text-sm focus:outline-none focus:border-gold"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
           >
             Submit Request
           </button>
@@ -1204,7 +1205,7 @@ export function GlobalKirtanMiniPlayer() {
         >
           <span
             className={`inline-block h-2.5 w-2.5 rounded-full ${
-              isPlaying ? "bg-red-500 animate-ping" : "bg-[#C59B27]"
+              isPlaying ? "bg-red-500 animate-ping" : "bg-gold"
             }`}
           />
           <span className="text-xs font-serif font-bold">
@@ -1232,7 +1233,7 @@ export function GlobalKirtanMiniPlayer() {
             type="button"
             onClick={togglePlayPause}
             aria-label={isPlaying ? "Pause Kirtan" : "Play Kirtan"}
-            className="h-10 w-10 rounded-xl bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] font-bold text-xs flex items-center justify-center shrink-0 shadow-sm hover:brightness-105 transition"
+            className="h-10 w-10 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-bold text-xs flex items-center justify-center shrink-0 shadow-sm hover:brightness-105 transition"
           >
             {isLoadingAudio ? "•••" : isPlaying ? "⏸" : "▶"}
           </button>
@@ -1245,7 +1246,7 @@ export function GlobalKirtanMiniPlayer() {
                   LIVE 24/7
                 </span>
               )}
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#C59B27] truncate">
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold truncate">
                 {currentTrack.raag}
               </span>
             </div>
@@ -1271,13 +1272,13 @@ export function GlobalKirtanMiniPlayer() {
             type="button"
             onClick={prevTrack}
             aria-label="Previous Track"
-            className="px-2 py-1 rounded-lg border border-[#C59B27]/35 text-xs font-semibold hover:border-[#C59B27] transition"
+            className="px-2 py-1 rounded-lg border border-gold/35 text-xs font-semibold hover:border-gold transition"
           >
             ⏮
           </button>
 
           {currentTrack.isLiveStream ? (
-            <div className="flex-1 text-center py-1 px-3 rounded-lg bg-[#C59B27]/10 border border-[#C59B27]/30 text-[11px] font-bold text-[#C59B27]">
+            <div className="flex-1 text-center py-1 px-3 rounded-lg bg-gold/10 border border-gold/30 text-[11px] font-bold text-gold">
               Live Gurbani Kirtan Broadcast • Sri Harmandir Sahib, Amritsar
             </div>
           ) : (
@@ -1292,7 +1293,7 @@ export function GlobalKirtanMiniPlayer() {
                 value={currentTime}
                 onChange={(e) => seekTo(Number(e.target.value))}
                 aria-label="Seek audio position"
-                className="w-full accent-[#C59B27] cursor-pointer h-1.5"
+                className="w-full accent-gold cursor-pointer h-1.5"
               />
               <span className="text-[11px] font-mono tabular-nums shrink-0">
                 {formatAudioTime(duration)}
@@ -1304,7 +1305,7 @@ export function GlobalKirtanMiniPlayer() {
             type="button"
             onClick={nextTrack}
             aria-label="Next Track"
-            className="px-2 py-1 rounded-lg border border-[#C59B27]/35 text-xs font-semibold hover:border-[#C59B27] transition"
+            className="px-2 py-1 rounded-lg border border-gold/35 text-xs font-semibold hover:border-gold transition"
           >
             ⏭
           </button>
@@ -1318,8 +1319,8 @@ export function GlobalKirtanMiniPlayer() {
             title="Set volume to 25% for peaceful background listening while reading"
             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
               isReadingVolumePreset
-                ? "bg-gradient-to-r from-[#C59B27] to-[#D97706] text-[#18181B] border-[#C59B27]"
-                : "border-[#C59B27]/40 text-[#C59B27] hover:border-[#C59B27]"
+                ? "bg-gradient-to-r from-gold to-saffron text-on-gold border-gold"
+                : "border-gold/40 text-gold hover:border-gold"
             }`}
           >
             🔉 25% Vol
@@ -1333,13 +1334,13 @@ export function GlobalKirtanMiniPlayer() {
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
             aria-label="Audio volume"
-            className="w-16 accent-[#C59B27] cursor-pointer h-1.5"
+            className="w-16 accent-gold cursor-pointer h-1.5"
           />
 
           <button
             type="button"
             onClick={() => setIsCustomModalOpen(true)}
-            className="px-2.5 py-1 rounded-lg border border-[#C59B27]/45 text-[11px] font-bold text-[#C59B27] hover:border-[#C59B27]"
+            className="px-2.5 py-1 rounded-lg border border-gold/45 text-[11px] font-bold text-gold hover:border-gold"
           >
             + Suggest Kirtan
           </button>
@@ -1348,7 +1349,7 @@ export function GlobalKirtanMiniPlayer() {
             type="button"
             onClick={() => setIsMinimized(true)}
             aria-label="Minimize audio player"
-            className="text-xs px-2 py-1 rounded-lg border border-[#C59B27]/35 hover:border-[#C59B27]"
+            className="text-xs px-2 py-1 rounded-lg border border-gold/35 hover:border-gold"
           >
             Minimize
           </button>

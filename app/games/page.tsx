@@ -219,7 +219,7 @@ function LearnerSetupPanel({
             type="button"
             onClick={onCancel}
             style={{ borderColor: "var(--border-subtle)" }}
-            className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-[#C59B27]"
+            className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-gold"
           >
             Cancel
           </button>
@@ -236,7 +236,7 @@ function LearnerSetupPanel({
         <button
           type="button"
           onClick={() => onSave({ ageGroup, knowledgeLevel })}
-          className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-7 py-3 text-base font-extrabold text-[#18181B] shadow-md hover:brightness-105"
+          className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-7 py-3 text-base font-extrabold text-on-gold shadow-md hover:brightness-105"
         >
           {isEditingExisting
             ? `Apply Profile (${previewCount} Games)`
@@ -333,7 +333,7 @@ function GameCardGrid({
               <button
                 type="button"
                 onClick={() => onOpenGame(game.id)}
-                className="sanctuary-interactive w-full rounded-[var(--radius-control)] bg-gradient-to-r from-[#C59B27] to-[#D97706] px-5 py-3 text-sm sm:text-base font-extrabold text-[#18181B] shadow-sm hover:brightness-105"
+                className="sanctuary-interactive w-full rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-5 py-3 text-sm sm:text-base font-extrabold text-on-gold shadow-sm hover:brightness-105"
               >
                 Read Rules &amp; Play
               </button>
@@ -474,7 +474,7 @@ function GamesHubContent() {
                     backgroundColor: "var(--theme-card-darker)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="sanctuary-interactive rounded-full border px-3 py-1 text-xs font-bold hover:border-[#C59B27]"
+                  className="sanctuary-interactive rounded-full border px-3 py-1 text-xs font-bold hover:border-gold"
                 >
                   Change Level
                 </button>

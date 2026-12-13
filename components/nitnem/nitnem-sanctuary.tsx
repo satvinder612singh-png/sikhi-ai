@@ -434,7 +434,7 @@ function NitnemForAccount({
           className="flex flex-wrap items-center justify-between gap-3 border-b pb-4"
         >
           <div className="space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gold">
               {locale === "pa" ? activeBaniMeta.sourceRefPa : activeBaniMeta.sourceRef}
             </p>
             <h2 className="font-serif text-xl sm:text-2xl font-bold flex flex-wrap items-center gap-2">
@@ -498,16 +498,16 @@ function NitnemForAccount({
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27]"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-gold"
               >
                 {isMatchedTrackPlaying ? (
                   <>
-                    <Pause className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <Pause className="h-3.5 w-3.5 text-gold" />
                     <span>Pause Audio</span>
                   </>
                 ) : (
                   <>
-                    <Play className="h-3.5 w-3.5 text-[#C59B27]" />
+                    <Play className="h-3.5 w-3.5 text-gold" />
                     <span>Play Matching Kirtan</span>
                   </>
                 )}
@@ -519,9 +519,9 @@ function NitnemForAccount({
                   backgroundColor: "var(--bg-tertiary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
               >
-                <Headphones className="h-3.5 w-3.5 text-[#C59B27]" /> Audio Sanctuary
+                <Headphones className="h-3.5 w-3.5 text-gold" /> Listen
               </Link>
             )}
 
@@ -536,7 +536,7 @@ function NitnemForAccount({
                   color: fullscreenMode ? "var(--cta-text)" : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-[#C59B27]"
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold hover:border-gold"
               >
                 {fullscreenMode ? (
                   <>
@@ -651,11 +651,11 @@ function NitnemForAccount({
           }}
           className="rounded-2xl border p-4 space-y-2"
         >
-          <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
             <Info className="h-3.5 w-3.5" />
             {locale === "pa"
               ? "ਸਰੋਤ ਅਤੇ ਇਤਿਹਾਸਕ ਪਾਠ ਭੇਦ (ਸੁਤੰਤਰ ਖੋਜ)"
-              : "Sources & Historical Recension Variations"}
+              : "Sources and where versions differ"}
           </p>
           <p
             lang={locale === "pa" ? "pa" : "en"}
@@ -687,15 +687,15 @@ function NitnemForAccount({
             className="rounded-2xl border p-4 space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
                 <Headphones className="h-3.5 w-3.5" />
                 {locale === "pa"
                   ? "ਕੀਰਤਨ ਅਤੇ ਪਾਠ ਆਡੀਓ"
-                  : "Sanctuary Kirtan & Paath Audio"}
+                  : "Kirtan and Paath recordings"}
               </p>
               <Link
                 href="/granths?tab=kirtan"
-                className="text-xs font-semibold text-[#C59B27] hover:underline"
+                className="text-xs font-semibold text-gold hover:underline"
               >
                 {locale === "pa"
                   ? "ਪੂਰੀ ਕੀਰਤਨ ਲਾਇਬ੍ਰੇਰੀ →"
@@ -732,7 +732,7 @@ function NitnemForAccount({
                       {playingThis ? (
                         <Pause className="h-3.5 w-3.5" />
                       ) : (
-                        <Play className="h-3.5 w-3.5 text-[#C59B27]" />
+                        <Play className="h-3.5 w-3.5 text-gold" />
                       )}
                       <span className="truncate max-w-[220px]">
                         {track.title}
@@ -749,7 +749,7 @@ function NitnemForAccount({
                 {drivePlayer.tracks.length > 0
                   ? "No recording of this composition is listed. Browse the Kirtan Library for other recordings."
                   : drivePlayer.tracksError ||
-                    "No Sanctuary Kirtan recordings are loaded in this session yet; visit Audio Sanctuary when live Kirtan tracks are published."}
+                    "No recordings for this Bani yet."}
               </p>
             )}
           </div>
@@ -783,12 +783,12 @@ function NitnemForAccount({
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="rounded-2xl border p-4 flex flex-col justify-between gap-2 hover:border-[#C59B27] transition-colors"
+                  className="rounded-2xl border p-4 flex flex-col justify-between gap-2 hover:border-gold transition-colors"
                 >
                   <div className="space-y-1">
                     <span className="font-bold text-sm flex items-center justify-between gap-2">
                       <span>{src.label}</span>
-                      <ExternalLink className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                      <ExternalLink className="h-3.5 w-3.5 text-gold shrink-0" />
                     </span>
                     <p
                       style={{ color: "var(--theme-text-muted)" }}
@@ -797,7 +797,7 @@ function NitnemForAccount({
                       {src.note}
                     </p>
                   </div>
-                  <span className="text-[11px] font-bold text-[#C59B27]">
+                  <span className="text-[11px] font-bold text-gold">
                     {locale === "pa" ? "ਸਰੋਤ ਖੋਲ੍ਹੋ →" : "Open reading source →"}
                   </span>
                 </a>
@@ -825,7 +825,7 @@ function NitnemForAccount({
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
+                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-gold"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" /> {locale === "pa" ? "ਪਿਛਲਾ ਭਾਗ" : "Previous section"}
                 </button>
@@ -848,7 +848,7 @@ function NitnemForAccount({
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
-                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-[#C59B27]"
+                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold disabled:opacity-40 hover:border-gold"
                 >
                   {locale === "pa" ? "ਅਗਲਾ ਭਾਗ" : "Next section"} <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -875,7 +875,7 @@ function NitnemForAccount({
                                 key={index}
                                 type="button"
                                 onClick={() => setInspectedWord({ word: token, line: line.text, ang: line.ang })}
-                                className="inline rounded hover:bg-amber-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]"
+                                className="inline rounded hover:bg-amber-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                                 title="Inspect word meaning"
                               >
                                 {token}
@@ -907,24 +907,22 @@ function NitnemForAccount({
           className="space-y-4"
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2 max-w-3xl">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
-                {locale === "pa"
-                  ? "ਸੁਤੰਤਰ ਰੋਜ਼ਾਨਾ ਗੁਰਬਾਣੀ ਅਸਥਾਨ · ਕੋਈ ਦਬਾਅ ਜਾਂ ਮੁਕਾਬਲਾ ਨਹੀਂ"
-                  : "Independent Daily Sanctuary · Non-Coercive & Source-Documented"}
+            <div className="max-w-3xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.22em]" style={{ color: "var(--accent-text)" }}>
+                {locale === "pa" ? "ਗੁਰਬਾਣੀ" : "Gurbani"}
               </p>
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
+              <h1 className="mt-4 font-serif text-5xl sm:text-6xl font-semibold leading-[1.05] tracking-tight">
                 <CmsText
                   slotKey="nitnem.hero.title"
                   label="Nitnem Title"
                   as="span"
-                  defaultText="Personal Nitnem Sanctuary"
+                  defaultText="Nitnem"
                   defaultTextPa={t("nitnem.title")}
                 />
               </h1>
               <p
                 style={{ color: "var(--theme-text-muted)" }}
-                className="text-sm sm:text-base leading-relaxed"
+                className="mt-5 max-w-2xl text-lg leading-relaxed"
               >
                 <CmsText
                   slotKey="nitnem.hero.subtitle"
@@ -952,7 +950,7 @@ function NitnemForAccount({
                       : "var(--text-primary)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-gold"
               >
                 <FolderPlus className="h-4 w-4 shrink-0" />
                 <span>{t("nitnem.custom")}</span>
@@ -982,7 +980,7 @@ function NitnemForAccount({
                 className="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
               >
                 <span className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#C59B27] shrink-0" />
+                  <Clock className="h-4 w-4 text-gold shrink-0" />
                   <span>
                     {t("nitnem.resume_banner")}:{" "}
                     <strong>
@@ -1011,8 +1009,13 @@ function NitnemForAccount({
               </div>
             )}
 
-          {/* Study Context Selector + Optional Quiet Reminder */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+          {/* Reading view and reminder: tucked away so the Banis come first. */}
+          <details className="group rounded-2xl border" style={{ borderColor: "var(--border-subtle)" }}>
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold flex items-center justify-between">
+            <span>{locale === "pa" ? "ਪਾਠ ਦੀਆਂ ਚੋਣਾਂ" : "Reading options"}</span>
+            <span aria-hidden className="text-xs transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 px-3 pb-3">
             <div
               style={{
                 backgroundColor: "var(--bg-surface)",
@@ -1020,7 +1023,7 @@ function NitnemForAccount({
               }}
               className="lg:col-span-2 rounded-2xl border p-4 space-y-2.5"
             >
-              <span className="text-xs font-bold uppercase tracking-wider text-[#C59B27] block">
+              <span className="text-xs font-bold uppercase tracking-wider text-gold block">
                 {t("nitnem.tradition_label")}
               </span>
               <div className="flex flex-wrap gap-2">
@@ -1043,7 +1046,7 @@ function NitnemForAccount({
                           ? "var(--accent-primary)"
                           : "var(--border-subtle)",
                       }}
-                      className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                      className="min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
                     >
                       {locale === "pa" ? mode.labelPa : mode.label}
                     </button>
@@ -1065,7 +1068,7 @@ function NitnemForAccount({
               }}
               className="rounded-2xl border p-4 space-y-2.5"
             >
-              <p className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
                 <Bell className="h-3.5 w-3.5" />
                 {t("nitnem.reminder_title")}
               </p>
@@ -1112,16 +1115,17 @@ function NitnemForAccount({
               </div>
               <p style={{ color: "var(--theme-text-muted)" }} className="text-[11px]">
                 {reminderStatus ||
-                  "Optional local reminder only requests browser notification permission if you enable it."}
+                  "Your browser asks for permission only when you turn the reminder on."}
               </p>
             </div>
           </div>
+          </details>
 
           {/* 5-Tab Independent Nitnem Navigation */}
           <div className="space-y-3">
             <div
               role="tablist"
-              aria-label="Independent Nitnem categories"
+              aria-label="Time of day"
               className="flex flex-wrap gap-2"
             >
               {NITNEM_TIME_SLOTS.map((slot) => {
@@ -1148,7 +1152,7 @@ function NitnemForAccount({
                         ? "var(--accent-primary)"
                         : "var(--border-subtle)",
                     }}
-                    className="min-h-[44px] rounded-xl border px-4 py-2 text-xs sm:text-sm font-bold hover:border-[#C59B27]"
+                    className="min-h-[44px] rounded-xl border px-4 py-2 text-xs sm:text-sm font-bold hover:border-gold"
                   >
                     {locale === "pa" ? slot.labelPa : slot.labelEn}
                   </button>
@@ -1262,7 +1266,7 @@ function NitnemForAccount({
                                 NITNEM_BANIS[0];
                               selectBani(found, 1, true);
                             }}
-                            className="text-xs font-bold text-[#C59B27] hover:underline"
+                            className="text-xs font-bold text-gold hover:underline"
                           >
                             Focus First Baani in Set →
                           </button>
@@ -1282,7 +1286,7 @@ function NitnemForAccount({
                   className="border-t pt-4 space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
                       <History className="h-3.5 w-3.5" />
                       {locale === "pa" ? "ਹਾਲੀਆ ਪਾਠ ਇਤਿਹਾਸ" : "Recent Reading History"}
                     </h3>
@@ -1315,7 +1319,7 @@ function NitnemForAccount({
                               backgroundColor: "var(--bg-tertiary)",
                               borderColor: "var(--border-subtle)",
                             }}
-                            className="min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                            className="min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
                           >
                             {meta
                               ? locale === "pa"
@@ -1351,9 +1355,9 @@ function NitnemForAccount({
                           ? "var(--accent-primary)"
                           : "var(--border-subtle)",
                       }}
-                      className="min-h-[44px] rounded-xl border px-3.5 py-2 text-left text-xs hover:border-[#C59B27] flex items-center gap-2"
+                      className="min-h-[44px] rounded-xl border px-3.5 py-2 text-left text-xs hover:border-gold flex items-center gap-2"
                     >
-                      <BookOpen className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                      <BookOpen className="h-3.5 w-3.5 text-gold shrink-0" />
                       <div>
                         <span className="font-bold block">
                           {locale === "pa" ? bani.titlePa : bani.titleEn}

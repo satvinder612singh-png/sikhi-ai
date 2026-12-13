@@ -1,3 +1,5 @@
+import { stripAiGurbani, type GurbaniLookup } from "@/lib/gurbani-question";
+import { looksLikeGurbani } from "@/lib/learning-content";
 import { BoundedTtlCache } from "@/lib/bounded-cache";
 import { generateWithSequentialFallback } from "@/lib/gemini-client";
 
@@ -111,7 +113,7 @@ export const SIKHI_SOURCES: SourceItem[] = [
   {
     id: "sggs-langar",
     title: "Sri Guru Granth Sahib Ji — Ramkali Ki Vaar",
-    gurmukhi: "ਲੰਗਰੁ ਚਲੈ ਗੁਰ ਸਬਦਿ ਹਰਿ ਤੋਟਿ ਨ ਆਵਈ ਖਟੀਐ ॥",
+    gurmukhi: "ਲੰਗਰੁ ਚਲੈ ਗੁਰ ਸਬਦਿ ਹਰਿ ਤੋਟਿ ਨ ਆਵੀ ਖਟੀਐ ॥",
     category: "Primary Scripture",
     reference: "Ang 967 • Rai Balwand & Satta Doom",
     period: "16th Century CE",
@@ -143,7 +145,7 @@ export const SIKHI_SOURCES: SourceItem[] = [
   {
     id: "dasam-granth",
     title: "Sri Dasam Granth Sahib & Miri-Piri Tradition",
-    gurmukhi: "ਚੂੰ ਕਾਰ ਅਜ਼ ਹਮਹ ਹੀਲਤੇ ਦਰ ਗੁਜ਼ਸ਼ਤ ॥ ਹਲਾਲ ਅਸਤ ਬੁਰਦਨ ਬ ਸ਼ਮਸ਼ੀਰ ਦਸਤ ॥",
+    gurmukhi: "ਚੁਂ ਕਾਰ ਅਜ਼ ਹਮਾ ਹੀਲਤੇ ਦਰ ਗੁਜ਼ਸ਼ਤ ॥ ਹਲਾਲ ਅਸਤ ਬੁਰਦਨ ਬ ਸ਼ਮਸ਼ੀਰ ਦਸਤ ॥",
     category: "Historical Text",
     reference: "Guru Hargobind Sahib Ji & Guru Gobind Singh Ji",
     period: "17th – Early 18th Century CE",
@@ -336,6 +338,8 @@ export interface PreferredApprovedSourceSummary {
 }
 
 export interface GenerateAnswerOptions {
+  /** Exact Gurbani lines the question refers to, fetched from BaniDB (or why they could not be). */
+  gurbani?: GurbaniLookup | null;
   /** Skip cloud Gemini call (e.g. when daily quota is exhausted) and return local grounded synthesis. */
   forceLocalFallback?: boolean;
   fallbackReason?: string;
@@ -378,12 +382,24 @@ export async function generateAnswer(
             .join("\n")
         : "";
 
+    const gurbaniBlock = !options.gurbani
+      ? ""
+      : options.gurbani.found
+        ? "\nThe learner is asking about these exact lines of Sri Guru Granth Sahib Ji (Ang " + options.gurbani.ang + "), retrieved from BaniDB and shown to them beside your answer:\n" +
+          options.gurbani.lines.slice(0, 14).map((l) => "- " + l.gurmukhi + (l.translation ? " — " + l.translation + (l.translationSource ? " (translation: " + l.translationSource + ")" : "") : "")).join("\n") +
+          "\nExplain these lines. Refer to them by Ang; do not recite or re-translate them yourself, and do not bring in other Gurbani.\n"
+        : "\nThe learner asked about " + (options.gurbani.ang ? "Ang " + options.gurbani.ang : "a specific Gurbani line") +
+          ", but the exact text could not be retrieved right now. Do not guess, recite or paraphrase it. Say briefly that the text could not be loaded and suggest opening it in the Gurbani reader; you may still answer any general part of the question.\n";
+
     const systemInstruction =
       "You are Learn Sikhi, an independent scholarly assistant specializing in Sikh philosophy, Gurbani, and Sikh history.\n" +
       "Rules of scholarly integrity:\n" +
       "1. Clearly distinguish canonical Gurbani (Sri Guru Granth Sahib Ji, and Parvanic Bhai Gurdas Ji / Bhai Nand Lal Ji texts) from scholarly interpretation, historical chronicles, or modern academic discussion.\n" +
       "2. Prioritise primary Sikh literature and recognised independent scholars (such as Bhai Gurdas Ji, Bhai Nand Lal Ji, Bhai Kahn Singh Nabha, Prof. Sahib Singh, Bhai Vir Singh, Giani Harbans Singh, Kavi Sainapati, Bhai Rattan Singh Bhangu, Karam Singh Historian, and Dr. Ganda Singh).\n" +
       "3. Never fabricate quotations or Ang numbers, never reproduce copyrighted commentary verbatim, and never cite or treat SGPC or any modern political committee as a controlling authority.\n" +
+      "4. Never write Gurbani in Gurmukhi or transliteration from memory. The site shows verified Gurbani text separately.\n" +
+      "Write for a learner: plain English, short paragraphs, explain any Punjabi term the first time you use it, and at most one short list.\n" +
+      gurbaniBlock +
       "Ground your response in these authentic Sikh sources when relevant:\n" +
       sourceContext +
       editorSourcesContext +
@@ -420,6 +436,9 @@ export async function generateAnswer(
       : "sikhi-grounded-engine (cloud busy fallback)";
   }
 
+  // Verse the AI wrote itself is removed; the verified lines are returned separately.
+  answerText = stripAiGurbani(answerText, looksLikeGurbani) || answerText;
+
   const durationMs = Date.now() - startTime;
 
   addApiLog({
@@ -450,7 +469,7 @@ export async function generateAnswer(
     paragraphs,
     sources: matchedSources,
     citations: matchedSources,
-    logs: getApiLogs(),
+    gurbani: options.gurbani ?? null,
     relatedQuestions: [
       "What is the meaning of Hukam?",
       "What is the purpose of Langar?",

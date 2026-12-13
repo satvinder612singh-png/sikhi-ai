@@ -60,7 +60,7 @@ export function QuoteCardModal({
 
   const formattedShareText = [
     quote.gurmukhi ? `${quote.gurmukhi}` : "",
-    `"${quote.quoteText}"`,
+    quote.quoteText ? `"${quote.quoteText}"` : "",
     `— ${quote.citation}`,
     quote.sourceUrl ? `Read on LearnSikhi.com: ${quote.sourceUrl}` : "LearnSikhi.com",
   ]
@@ -116,7 +116,7 @@ export function QuoteCardModal({
 
     ctx.fillStyle = "#F5EFE3";
     ctx.font = "italic 30px Georgia, serif";
-    const eLines = wrapCanvasLines(ctx, `"${quote.quoteText}"`, 1020).slice(0, 6);
+    const eLines = quote.quoteText ? wrapCanvasLines(ctx, `"${quote.quoteText}"`, 1020).slice(0, 6) : [];
     for (const el of eLines) {
       ctx.fillText(el, 86, y);
       y += 44;
@@ -158,7 +158,7 @@ export function QuoteCardModal({
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-serif text-lg font-bold">
-              <Share2 className="h-4 w-4 text-[#C59B27]" />
+              <Share2 className="h-4 w-4 text-gold" />
               <span>Shareable Quote &amp; Citation Card</span>
             </div>
             <button
@@ -166,7 +166,7 @@ export function QuoteCardModal({
               onClick={onClose}
               aria-label="Close quote card modal"
               style={{ borderColor: "var(--border-subtle)" }}
-              className="rounded-lg border p-1.5 hover:border-[#C59B27]"
+              className="rounded-lg border p-1.5 hover:border-gold"
             >
               <X className="h-4 w-4" />
             </button>
@@ -180,7 +180,7 @@ export function QuoteCardModal({
             }}
             className="rounded-2xl border p-6 sm:p-7 space-y-4 shadow-inner"
           >
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E5C158]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-light">
               {quote.title}
             </p>
             {quote.gurmukhi && (
@@ -188,11 +188,13 @@ export function QuoteCardModal({
                 {quote.gurmukhi}
               </p>
             )}
-            <blockquote className="font-serif text-base sm:text-lg italic leading-relaxed text-[#F5EFE3]">
-              &ldquo;{quote.quoteText}&rdquo;
-            </blockquote>
+            {quote.quoteText && (
+              <blockquote className="font-serif text-base sm:text-lg italic leading-relaxed text-[#F5EFE3]">
+                &ldquo;{quote.quoteText}&rdquo;
+              </blockquote>
+            )}
             <div className="border-t border-white/15 pt-3 text-xs space-y-0.5">
-              <p className="font-semibold text-[#E5C158]">{quote.citation}</p>
+              <p className="font-semibold text-gold-light">{quote.citation}</p>
               <p className="opacity-70">LearnSikhi.com — Authentic Educational Reference</p>
             </div>
           </div>
@@ -202,7 +204,7 @@ export function QuoteCardModal({
               type="button"
               onClick={handleCopy}
               style={{ borderColor: "var(--border-subtle)" }}
-              className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold hover:border-[#C59B27]"
+              className="inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold hover:border-gold"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? "Copied Quote & Citation" : "Copy Quote & Citation"}

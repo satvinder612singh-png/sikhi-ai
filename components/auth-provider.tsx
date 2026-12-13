@@ -16,6 +16,10 @@ import {
   signOut as firebaseSignOut,
 } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase/client";
+import { installVisitorPreviewFetch, isVisitorPreviewFrame } from "@/lib/visitor-preview";
+
+// In a phone/tablet visitor preview frame, every request is made as a signed-out visitor (no-op elsewhere).
+installVisitorPreviewFetch();
 
 export type AuthUser = {
   id: string;
@@ -171,7 +175,9 @@ export function AuthProvider({
       const nextId = next?.id ?? null;
       if (initializedRef.current && nextId !== lastId.current) {
         lastId.current = nextId;
-        router.refresh();
+        // The sign-in page leaves with its own full page load once its session is ready. Refreshing it here as
+        // well raced that navigation and could leave the browser stuck on /login, so it is left alone.
+        if (!isSignInPage()) router.refresh();
       } else {
         lastId.current = nextId;
         initializedRef.current = true;
@@ -242,12 +248,20 @@ export function AuthProvider({
     [router]
   );
 
+  // Inside a phone/tablet preview frame the page is shown as a signed-out visitor would see it.
+  const [visitorPreview] = useState(isVisitorPreviewFrame);
   const value = useMemo(
-    () => ({ user, authReady, configured, refreshSession, signOut }),
-    [user, authReady, configured, refreshSession, signOut]
+    () => ({ user: visitorPreview ? null : user, authReady, configured, refreshSession, signOut }),
+    [visitorPreview, user, authReady, configured, refreshSession, signOut]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+function isSignInPage(): boolean {
+  if (typeof window === "undefined") return false;
+  const p = window.location.pathname.replace(/\/$/, "");
+  return p === "/login" || p === "/auth";
 }
 
 export function useAuth() {

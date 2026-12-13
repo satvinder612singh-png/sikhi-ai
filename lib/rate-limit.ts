@@ -5,11 +5,33 @@
  */
 const hits = new Map<string, number[]>();
 
+/**
+ * Resolves the client IP used as a rate-limit key.
+ *
+ * `X-Forwarded-For` is `<client-supplied...>, <added by each trusted proxy>`.
+ * Anything on the LEFT can be forged by the caller (so the left-most entry lets
+ * an attacker mint a fresh bucket per request). Set `TRUSTED_PROXY_HOPS` to the
+ * number of proxies that append to the header in front of this app (e.g. 1 for a
+ * single Google front end) and the address that many entries from the RIGHT is
+ * used instead. When unset the legacy left-most behaviour is kept so a wrong
+ * guess can never collapse all users into one shared bucket; see
+ * docs/security/lane-a-hotfix.md for how to verify and set it.
+ */
 export function getClientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first.slice(0, 80);
+    const parts = forwarded
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "", 10);
+    if (parts.length > 0) {
+      const picked =
+        Number.isInteger(hops) && hops > 0
+          ? parts[Math.max(0, parts.length - hops)]
+          : parts[0];
+      if (picked) return picked.slice(0, 80);
+    }
   }
   const realIp = req.headers.get("x-real-ip")?.trim();
   if (realIp) return realIp.slice(0, 80);

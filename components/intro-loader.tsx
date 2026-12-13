@@ -44,7 +44,7 @@ export default function IntroLoader() {
             initial={{ scale: 0.85, opacity: 0 }}
             animate={{ scale: 1, opacity: 0.4 }}
             transition={{ duration: 1.4, ease: "easeOut" }}
-            className="absolute w-[340px] h-[460px] md:w-[460px] md:h-[580px] stroke-[#C59B27]"
+            className="absolute w-[340px] h-[460px] md:w-[460px] md:h-[580px] stroke-gold"
             viewBox="0 0 200 260"
             fill="none"
           >
@@ -78,7 +78,7 @@ export default function IntroLoader() {
 
             <div
               lang="pa"
-              className="font-gurmukhi text-4xl md:text-5xl text-[#E5C158] drop-shadow-[0_0_20px_rgba(197,155,39,0.45)] mb-2"
+              className="font-gurmukhi text-4xl md:text-5xl text-gold-light drop-shadow-[0_0_20px_rgba(197,155,39,0.45)] mb-2"
             >
               ੴ
             </div>
@@ -88,7 +88,7 @@ export default function IntroLoader() {
               initial={{ opacity: 0, letterSpacing: "0.05em" }}
               animate={{ opacity: 1, letterSpacing: "0.18em" }}
               transition={{ duration: 1.4, delay: 0.7 }}
-              className="font-gurmukhi text-lg md:text-xl text-[#E5C158] font-medium"
+              className="font-gurmukhi text-lg md:text-xl text-gold-light font-medium"
             >
               ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ
             </motion.p>
@@ -97,7 +97,7 @@ export default function IntroLoader() {
               initial={{ width: 0 }}
               animate={{ width: "180px" }}
               transition={{ duration: 1.2, delay: 1.0 }}
-              className="h-[1px] bg-gradient-to-r from-transparent via-[#C59B27] to-transparent mx-auto my-5"
+              className="h-[1px] bg-gradient-to-r from-transparent via-gold to-transparent mx-auto my-5"
             />
 
             <motion.h1
@@ -106,7 +106,7 @@ export default function IntroLoader() {
               transition={{ duration: 1, delay: 1.3 }}
               className="text-2xl md:text-3xl font-serif tracking-wide text-[#FAF6EE]"
             >
-              LEARN <span className="text-[#E5C158]">SIKHI</span>
+              LEARN <span className="text-gold-light">SIKHI</span>
             </motion.h1>
 
             <motion.p
@@ -123,7 +123,7 @@ export default function IntroLoader() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.65 }}
             transition={{ delay: 2.2 }}
-            className="absolute bottom-8 text-xs tracking-widest uppercase text-[#E5C158]"
+            className="absolute bottom-8 text-xs tracking-widest uppercase text-gold-light"
           >
             Click anywhere to enter
           </motion.span>

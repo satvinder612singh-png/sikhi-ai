@@ -311,7 +311,7 @@ function StudyCirclesForAccount() {
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="space-y-2 max-w-3xl">
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#C59B27]">
+              <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-gold">
                 Moderated Sangat Learning · Research &amp; University Societies
               </p>
               <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight">
@@ -459,7 +459,7 @@ function StudyCirclesForAccount() {
                   }}
                   className="rounded-xl border p-4 space-y-3"
                 >
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#C59B27]">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-gold">
                     Optional University Sikh Society Profile &amp; Inter-Society Collaboration
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -588,7 +588,7 @@ function StudyCirclesForAccount() {
                 }}
                 className="flex-1 min-w-[210px] rounded-xl border px-3 py-2 flex items-center gap-2"
               >
-                <Search className="h-4 w-4 text-[#C59B27] shrink-0" />
+                <Search className="h-4 w-4 text-gold shrink-0" />
                 <input
                   type="search"
                   value={searchQuery}
@@ -677,7 +677,7 @@ function StudyCirclesForAccount() {
                 <button
                   type="button"
                   onClick={() => setSelectedCircle(null)}
-                  className="text-xs font-bold text-[#C59B27] hover:underline"
+                  className="text-xs font-bold text-gold hover:underline"
                 >
                   ← Back to All Study Circles
                 </button>
@@ -709,7 +709,7 @@ function StudyCirclesForAccount() {
                       className="mt-2 rounded-xl border p-3.5 space-y-2 text-xs max-w-3xl"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-[#C59B27]">
+                        <span className="font-bold text-gold">
                           {selectedCircle.society_profile.institution ||
                             "University Sikh Society"}
                         </span>
@@ -728,7 +728,7 @@ function StudyCirclesForAccount() {
                             href={selectedCircle.society_profile.website_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-[#C59B27] hover:underline"
+                            className="inline-flex items-center gap-1 font-semibold text-gold hover:underline"
                           >
                             Website <ArrowUpRight className="h-3 w-3" />
                           </a>
@@ -760,7 +760,7 @@ function StudyCirclesForAccount() {
                               key={pid}
                               type="button"
                               onClick={() => void loadCircleDetail(pid)}
-                              className="font-bold text-[#C59B27] hover:underline"
+                              className="font-bold text-gold hover:underline"
                             >
                               #{pid}
                             </button>
@@ -943,7 +943,7 @@ function StudyCirclesForAccount() {
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-bold">{th.author_name}</span>
                             {th.author_badge && (
-                              <span className="rounded-full bg-[#C59B27]/15 px-2 py-0.5 text-[10px] font-bold text-[#C59B27]">
+                              <span className="rounded-full bg-gold/15 px-2 py-0.5 text-[10px] font-bold text-gold">
                                 {th.author_badge}
                               </span>
                             )}
@@ -1077,7 +1077,7 @@ function StudyCirclesForAccount() {
                         {r.href && (
                           <Link
                             href={r.href}
-                            className="font-bold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+                            className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                           >
                             Open Resource <ArrowUpRight className="h-3.5 w-3.5" />
                           </Link>
@@ -1287,7 +1287,7 @@ function StudyCirclesForAccount() {
               <div className="space-y-4 text-xs">
                 {isHost && selectedCircle.pending_members.length > 0 && (
                   <div className="space-y-2">
-                    <h3 className="font-bold uppercase tracking-wider text-[#C59B27]">
+                    <h3 className="font-bold uppercase tracking-wider text-gold">
                       Pending Membership Requests ({selectedCircle.pending_members.length})
                     </h3>
                     {selectedCircle.pending_members.map((pm) => (
@@ -1386,7 +1386,7 @@ function StudyCirclesForAccount() {
             }}
             className="rounded-2xl border p-8 text-center space-y-2"
           >
-            <Users className="h-6 w-6 text-[#C59B27] mx-auto" />
+            <Users className="h-6 w-6 text-gold mx-auto" />
             <p className="font-bold text-sm">No Study Circles match this filter yet.</p>
             <p style={{ color: "var(--theme-text-muted)" }} className="text-xs">
               Registered members can create public or private study circles above.
@@ -1409,7 +1409,7 @@ function StudyCirclesForAccount() {
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-bold uppercase tracking-wider text-[#C59B27]">
+                      <span className="font-bold uppercase tracking-wider text-gold">
                         {catMeta
                           ? locale === "pa"
                             ? catMeta.labelPa
@@ -1429,7 +1429,7 @@ function StudyCirclesForAccount() {
                           </>
                         ) : (
                           <>
-                            <Shield className="h-3 w-3 text-[#C59B27]" /> Public
+                            <Shield className="h-3 w-3 text-gold" /> Public
                           </>
                         )}
                       </span>
@@ -1441,7 +1441,7 @@ function StudyCirclesForAccount() {
                     {c.category === "university_society" && c.society_profile && (
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                         {c.society_profile.institution && (
-                          <span className="font-semibold text-[#C59B27]">
+                          <span className="font-semibold text-gold">
                             {c.society_profile.institution}
                             {c.society_profile.campus_city
                               ? ` · ${c.society_profile.campus_city}`

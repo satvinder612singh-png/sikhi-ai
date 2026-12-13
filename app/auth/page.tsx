@@ -1,38 +1,11 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/firebase/admin";
-import { safeNextPath } from "@/lib/safe-redirect";
-import { LoginForm } from "@/components/login-form";
-import { Header } from "@/components/header";
-import { Footer } from "@/components/footer";
+import { legacyDestination } from "@/lib/legacy-links";
 
-export const metadata: Metadata = {
-  title: "Sign In • SikhInterest & Vichaar",
-};
-
-export default async function AuthPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string; error?: string }>;
-}) {
-  const { next, error } = await searchParams;
-  const target = safeNextPath(next || "/sangat");
-
-  if (await getCurrentUser()) redirect(target);
-
-  return (
-    <div
-      style={{
-        backgroundColor: "transparent",
-        color: "var(--text-primary)",
-      }}
-      className="min-h-screen flex flex-col"
-    >
-      <Header solid />
-      <main className="flex flex-1 min-h-[78vh] items-center justify-center px-5 py-20 sm:px-8">
-        <LoginForm next={target} callbackError={error === "callback"} />
-      </main>
-      <Footer />
-    </div>
-  );
+// /auth was a second sign-in page; /login is the one now. Middleware normally redirects first; this page is the
+// fallback and keeps every query parameter. The login page itself sanitises ?next=.
+export default async function AuthPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) for (const val of Array.isArray(v) ? v : v === undefined ? [] : [v]) qs.append(k, val);
+  redirect(legacyDestination("/auth", qs.toString()) || "/login");
 }

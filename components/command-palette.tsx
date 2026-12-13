@@ -350,9 +350,9 @@ export function CommandPalette({
 
   const renderIcon = (cat: UniversalSearchCategory) => {
     if (cat === "pages") return <Compass className="h-4 w-4 text-amber-400" />;
-    if (cat === "gurbani") return <ScrollText className="h-4 w-4 text-[#C59B27]" />;
+    if (cat === "gurbani") return <ScrollText className="h-4 w-4 text-gold" />;
     if (cat === "history") return <BookOpen className="h-4 w-4 text-amber-500" />;
-    if (cat === "research") return <FileText className="h-4 w-4 text-[#C59B27]" />;
+    if (cat === "research") return <FileText className="h-4 w-4 text-gold" />;
     if (cat === "kirtan") return <Music2 className="h-4 w-4 text-emerald-400" />;
     if (cat === "qna") return <MessageSquare className="h-4 w-4 text-purple-400" />;
     if (cat === "researchers") return <UserCheck className="h-4 w-4 text-teal-400" />;
@@ -402,7 +402,7 @@ export function CommandPalette({
                 style={{ borderColor: "var(--card-border)" }}
                 className="flex items-center gap-3 border-b px-4 py-3 shrink-0"
               >
-                <Search className="h-4 w-4 text-[#C59B27] shrink-0" />
+                <Search className="h-4 w-4 text-gold shrink-0" />
                 <input
                   ref={inputRef}
                   type="text"
@@ -413,7 +413,7 @@ export function CommandPalette({
                   className="w-full min-w-0 bg-transparent text-sm sm:text-base focus:outline-none border-0"
                 />
                 {loading && (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#C59B27] shrink-0" />
+                  <Loader2 className="h-4 w-4 animate-spin text-gold shrink-0" />
                 )}
                 <button
                   type="button"
@@ -423,7 +423,7 @@ export function CommandPalette({
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--card-border)",
                   }}
-                  className="inline-flex h-10 w-10 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-lg border hover:border-[#C59B27]"
+                  className="inline-flex h-10 w-10 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-lg border hover:border-gold"
                 >
                   <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
                 </button>
@@ -501,7 +501,7 @@ export function CommandPalette({
                       onClick={() => setSourceFilter(st)}
                       className={`rounded-md px-2 py-0.5 font-bold capitalize ${
                         sourceFilter === st
-                          ? "bg-amber-400/25 text-[#C59B27]"
+                          ? "bg-amber-400/25 text-gold"
                           : "opacity-70 hover:opacity-100"
                       }`}
                     >
@@ -548,7 +548,7 @@ export function CommandPalette({
                               backgroundColor: "var(--bg-tertiary)",
                               borderColor: "var(--card-border)",
                             }}
-                            className="rounded-md border px-2 py-0.5 font-semibold hover:border-[#C59B27]"
+                            className="rounded-md border px-2 py-0.5 font-semibold hover:border-gold"
                           >
                             {term}
                           </button>
@@ -571,7 +571,7 @@ export function CommandPalette({
                           key={s}
                           type="button"
                           onClick={() => setQueryText(s)}
-                          className="rounded-md border border-[var(--card-border)] px-2 py-0.5 hover:border-[#C59B27]"
+                          className="rounded-md border border-[var(--card-border)] px-2 py-0.5 hover:border-gold"
                         >
                           {s}
                         </button>
@@ -638,13 +638,13 @@ export function CommandPalette({
                                 <HighlightText text={item.title} query={queryText} />
                               </p>
                               {item.badge && (
-                                <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-amber-400/15 text-[#C59B27]">
+                                <span className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-amber-400/15 text-gold">
                                   {item.badge}
                                 </span>
                               )}
                             </div>
                             {item.gurmukhi && (
-                              <p lang="pa" className="font-gurmukhi text-xs text-[#C59B27] truncate">
+                              <p lang="pa" className="font-gurmukhi text-xs text-gold truncate">
                                 <HighlightText text={item.gurmukhi} query={queryText} />
                               </p>
                             )}
@@ -676,7 +676,7 @@ export function CommandPalette({
                 className="flex items-center justify-between border-t px-4 py-2 text-[11px] shrink-0"
               >
                 <span>↑↓ navigate · ↵ open · Esc close</span>
-                <span className="font-semibold text-[#C59B27]">Ctrl + K</span>
+                <span className="font-semibold text-gold">Ctrl + K</span>
               </div>
             </motion.div>
           </motion.div>

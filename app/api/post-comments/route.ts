@@ -10,6 +10,7 @@ import {
 } from "@/lib/firebase/admin";
 import { checkUserPostingAllowed } from "@/lib/firebase/moderation-guard";
 import { rateLimit } from "@/lib/rate-limit";
+import { paginate, parsePageParams } from "@/lib/api-pagination";
 import {
   addCacheEpochBumpToBatch,
   clearLocalPublicContentCache,
@@ -154,25 +155,40 @@ export async function GET(req: NextRequest) {
         }
       }
     }
-    const snap = parentCol
-      ? await db
-          .collection(parentCol)
-          .doc(postId)
-          .collection("comments")
-          .orderBy("created_at", "asc")
-          .get()
-      : await db
-          .collection("post_comments")
-          .where("post_id", "==", postId)
-          .get();
+    const { pageSize, cursor } = parsePageParams(req.nextUrl.searchParams, 100, 200);
+    const baseCol = parentCol
+      ? db.collection(parentCol).doc(postId).collection("comments")
+      : db.collection("post_comments");
+    // Subcollection: oldest first. Legacy flat collection: document-id order
+    // (no composite index exists for post_id + created_at); each page is then
+    // sorted by created_at below.
+    let q: FirebaseFirestore.Query = parentCol
+      ? baseCol.orderBy("created_at", "asc")
+      : baseCol.where("post_id", "==", postId);
+    if (cursor) {
+      const cursorSnap = await baseCol.doc(cursor).get();
+      if (!cursorSnap.exists) {
+        // Cursor document is gone (deleted); restarting would repeat page 1.
+        return NextResponse.json(
+          { ok: true, comments: [], nextCursor: null },
+          { headers: { "Cache-Control": "no-store, max-age=0" } }
+        );
+      }
+      q = q.startAfter(cursorSnap);
+    }
+    const snap = await q.limit(pageSize + 1).get();
+    const { items: pageDocs, nextCursor } = paginate(
+      snap.docs.map((d) => ({ id: d.id, data: d.data() as Record<string, unknown> })),
+      pageSize
+    );
 
-    const comments = snap.docs
-      .filter((d) => (d.data() as Record<string, unknown>)?.is_hidden !== true)
-      .map((d) => docToComment(d.id, d.data() as Record<string, unknown>))
+    const comments = pageDocs
+      .filter((d) => d.data?.is_hidden !== true)
+      .map((d) => docToComment(d.id, d.data))
       .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 
     return NextResponse.json(
-      { ok: true, comments },
+      { ok: true, comments, nextCursor },
       { headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (err) {

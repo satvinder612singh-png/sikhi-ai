@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { SectionBar } from "@/components/layout/section-bar";
+import { CmsEditPill } from "@/components/cms/edit-pill";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -30,7 +32,9 @@ import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
+import { isCmsEditSessionActive } from "@/lib/cms-edit-session";
 import { useCurrentUserRole } from "@/lib/admin-command";
+import { DEFAULT_CMS_NAVIGATION } from "@/lib/visual-cms";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
@@ -61,7 +65,8 @@ function resolveDefaultThemeId(raw?: string, pageBg?: string): string | null {
   if (val === "ivory" || val === "sunlit ivory" || val === "light") return "ivory";
   if (val === "marble" || val === "harmandir marble") return "marble";
   if (val === "indigo" || val === "midnight darbar" || val === "dark") return "indigo";
-  if (val === "terracotta" || val === "puratan parchment") return "terracotta";
+  if (val === "terracotta") return "terracotta";
+  if (val === "parchment" || val === "puratan parchment") return "parchment";
   if (val === "obsidian" || val === "royal maroon") return "obsidian";
 
   if (pageBg && /^#[0-9a-f]{6}$/i.test(pageBg)) {
@@ -74,21 +79,8 @@ function resolveDefaultThemeId(raw?: string, pageBg?: string): string | null {
   return null;
 }
 
-/**
- * Focused 6-page core navigation architecture alongside Auth & Theme controls.
- */
-const LINKS: { href: string; title: string; sub?: string }[] = [
-  { href: "/", title: "Home", sub: "Daily Gurbani, Essays & Community" },
-  { href: "/qna", title: "Q&A", sub: "Ask Scholars & Community" },
-  { href: "/foundations", title: "Learn", sub: "Foundations & Learning Pathways" },
-  { href: "/granths", title: "Scriptures & Kirtan", sub: "Sri Guru Granth Sahib Ji & Raag Kirtan" },
-  { href: "/matriarchs", title: "Sikh Women", sub: "Matriarchs & Kaur Heritage" },
-  { href: "/games", title: "Games", sub: "Interactive Quizzes & Study" },
-  { href: "/news", title: "News & Events", sub: "Sikh News & Community Samagams" },
-];
-
 const focusRing =
-  "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27]";
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-gold";
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
@@ -109,11 +101,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const { locale, setLocale, t } = useLocale();
   const translatedNavTitle = (href: string, fallback: string) => {
     if (locale !== "pa") return fallback;
+    // Never override a label the Founder has renamed.
+    const original = DEFAULT_CMS_NAVIGATION.find((n) => n.href === href)?.label;
+    if (original !== undefined && original !== fallback) return fallback;
     switch (href) {
       case "/":
         return t("nav.home");
       case "/qna":
         return t("nav.qna");
+      case "/learn":
       case "/foundations":
         return t("nav.learn");
       case "/granths":
@@ -145,10 +141,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
       .filter((item) => item.visible && (item.location === "header" || item.location === "both"))
       .sort((a, b) => a.order - b.order)
       .map((item) => ({ href: item.href, title: item.label, sub: item.sub }));
-    return mapped.length > 0 ? mapped : LINKS;
+    // The CMS list is the single source of truth. There is deliberately no
+    // hardcoded fallback here, so removed menu items cannot come back.
+    return mapped;
   })();
   const pathname = usePathname();
   const activePageSlug = normalizePageSlug(pathname);
+  // Signing in returns to the page you were on (never loops back to the sign-in page itself).
+  const loginHref = pathname && pathname !== "/" && !pathname.startsWith("/login") && !pathname.startsWith("/auth") ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
   const {
     layout: pageLayout,
     hasDraft: hasLayoutDraft,
@@ -243,6 +243,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
     }
     return id;
   };
+
+  useEffect(() => {
+    if (canUseVisualCms && !visualCmsEditMode && liveEditMode && !isCmsEditSessionActive()) setLiveEditMode(false);
+  }, [canUseVisualCms, visualCmsEditMode, liveEditMode, setLiveEditMode]);
 
   const hasFullAdminAccess = Boolean(user && (isStealthAdmin || isRoleAdmin));
   const hasPageEditorAccess = Boolean(
@@ -469,15 +473,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
     setAdminSaving("⚡ AI Architect thinking...");
     try {
       const token = await getVerifiedAdminToken();
-      const xToken =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("learnsikhi_admin_token_v1") || ""
-          : "";
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
       if (token) headers.Authorization = `Bearer ${token}`;
-      if (xToken) headers["x-admin-token"] = xToken;
 
       const res = await fetch("/api/ai-architect", {
         method: "POST",
@@ -627,8 +626,11 @@ export function Header({ solid = false }: { solid?: boolean }) {
     await signOut();
   };
 
+  // Learn covers both the learning hub and the Sikhi Foundations study pages.
   const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname?.startsWith(href);
+    href === "/"
+      ? pathname === "/"
+      : pathname?.startsWith(href) || (href === "/learn" && pathname?.startsWith("/foundations"));
 
   const isFloatingGlass = isScrolled && !isAdminBarOpen && !solid;
 
@@ -673,22 +675,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 <Shield className="h-3 w-3" />
                 {hasFullAdminAccess ? "Admin" : "Page Editor"}
               </span>
-              <button
-                type="button"
-                onClick={() => setLiveEditMode(!liveEditMode)}
-                title="Toggle Live Visual Card & Grid Edit Mode"
-                className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-extrabold border transition ${
-                  liveEditMode
-                    ? "bg-emerald-600 text-white border-emerald-400 shadow-sm"
-                    : "border-[#C59B27]/55 bg-[#C59B27]/15 text-amber-200 hover:border-amber-400"
-                } ${focusRing}`}
-              >
-                ✏️ Edit Mode: {liveEditMode ? "ON" : "OFF"}
-              </button>
               {canUseVisualCms && (
                 <button
                   type="button"
-                  onClick={() => setVisualCmsEditMode(!visualCmsEditMode)}
+                  onClick={() => {
+                    const next = !visualCmsEditMode;
+                    setVisualCmsEditMode(next);
+                    // One switch: leaving the editor also leaves the older layout tools.
+                    if (!next && liveEditMode) setLiveEditMode(false);
+                  }}
                   title="Open Universal Visual CMS (Inline Text, Nav, Design Tokens & Revisions)"
                   className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-extrabold border transition ${
                     visualCmsEditMode
@@ -698,6 +693,18 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 >
                   <Sparkles className="inline w-3 h-3 mr-1" />
                   Visual CMS: {visualCmsEditMode ? "ON" : "OFF"}
+                </button>
+              )}
+              {!canUseVisualCms && (
+                // Only for accounts without Visual CMS access: the older tools are then their one editing switch.
+                <button
+                  type="button"
+                  onClick={() => setLiveEditMode(!liveEditMode)}
+                  className={`whitespace-nowrap rounded-full px-2.5 py-0.5 font-extrabold border transition ${
+                    liveEditMode ? "bg-emerald-600 text-white border-emerald-400 shadow-sm" : "border-cyan-400/50 bg-cyan-500/15 text-cyan-200"
+                  } ${focusRing}`}
+                >
+                  Edit layout: {liveEditMode ? "ON" : "OFF"}
                 </button>
               )}
               {liveEditMode && (
@@ -718,9 +725,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     <Rows3 className="h-3 w-3" />
                     <span>+ Add Row</span>
                   </button>
-                  <span className="hidden md:inline text-[10px] font-mono text-slate-400">
-                    site_layouts/{activePageSlug}
-                  </span>
                 </>
               )}
               {adminSaving && (
@@ -865,7 +869,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           <button
             type="button"
             onClick={openCommandPalette}
-            aria-label="Open universal search (Ctrl+K)"
+            aria-label={`${t("nav.search")} ⌘K: open universal search (Ctrl+K)`}
             title="Search LearnSikhi (Ctrl+K)"
             style={{
               backgroundColor: "var(--bg-tertiary)",
@@ -874,7 +878,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             }}
             className={`shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
           >
-            <Search className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+            <Search className="h-3.5 w-3.5 text-gold shrink-0" />
             <span className="hidden 2xl:inline">{t("nav.search")}</span>
             <kbd
               style={{
@@ -887,6 +891,20 @@ export function Header({ solid = false }: { solid?: boolean }) {
               ⌘K
             </kbd>
           </button>
+
+          <Link
+            href="/ask"
+            title="Ask Khoj AI a question"
+            style={{
+              backgroundColor: "var(--bg-tertiary)",
+              borderColor: "var(--card-border)",
+              color: "var(--theme-text-primary)",
+            }}
+            className={`shrink-0 inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
+          >
+            <Sparkles className="h-3.5 w-3.5 text-gold shrink-0" />
+            <span>Khoj AI</span>
+          </Link>
 
           <button
             type="button"
@@ -913,7 +931,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             }}
             className={`shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
           >
-            <Users className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+            <Users className="h-3.5 w-3.5 text-gold shrink-0" />
             <span className="hidden 2xl:inline">Sangat</span>
           </button>
 
@@ -923,8 +941,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
             onClick={() => setLocale(locale === "en" ? "pa" : "en")}
             aria-label={
               locale === "en"
-                ? "Switch interface to Punjabi (Gurmukhi)"
-                : "Switch interface to English"
+                ? "ਪੰਜਾਬੀ: switch interface to Punjabi (Gurmukhi)"
+                : "EN: switch interface to English"
             }
             aria-pressed={locale === "pa"}
             style={{
@@ -962,10 +980,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 }}
                 className={`relative shrink-0 inline-flex h-8 w-8 justify-center 2xl:h-auto 2xl:w-auto 2xl:px-2.5 2xl:py-1.5 items-center gap-1.5 whitespace-nowrap rounded-lg border text-xs font-semibold hover:border-[var(--accent-primary)] transition-colors ${focusRing}`}
               >
-                <Mail className="h-3.5 w-3.5 text-[#C59B27] shrink-0" />
+                <Mail className="h-3.5 w-3.5 text-gold shrink-0" />
                 <span className="hidden 2xl:inline">Inbox</span>
                 {totalBadgeCount > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 2xl:static inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[10px] font-extrabold text-[#14120F]">
+                  <span className="absolute -top-1.5 -right-1.5 2xl:static inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-gold px-1 text-[10px] font-extrabold text-on-gold">
                     {totalBadgeCount > 99 ? "99+" : totalBadgeCount}
                   </span>
                 )}
@@ -1005,7 +1023,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             </div>
           ) : (
             <Link
-              href="/login"
+              href={loginHref}
               style={{
                 backgroundColor: "var(--accent-primary)",
                 color: "var(--cta-text)",
@@ -1034,9 +1052,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
               }}
               className={`relative hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
             >
-              <Mail className="h-4 w-4 text-[#C59B27]" />
+              <Mail className="h-4 w-4 text-gold" />
               {totalBadgeCount > 0 && (
-                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[#C59B27] px-1 text-[9px] font-extrabold text-[#18181B]">
+                <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-gold px-1 text-[9px] font-extrabold text-on-gold">
                   {totalBadgeCount > 9 ? "9+" : totalBadgeCount}
                 </span>
               )}
@@ -1052,7 +1070,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             }}
             className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
-            <Search className="h-4 w-4 text-[#C59B27]" />
+            <Search className="h-4 w-4 text-gold" />
           </button>
           <button
             type="button"
@@ -1069,7 +1087,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             }}
             className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border ${focusRing}`}
           >
-            <Users className="h-4 w-4 text-[#C59B27]" />
+            <Users className="h-4 w-4 text-gold" />
           </button>
           <button
             type="button"
@@ -1084,12 +1102,16 @@ export function Header({ solid = false }: { solid?: boolean }) {
             {user && totalBadgeCount > 0 && !open && (
               <span
                 aria-hidden="true"
-                className="sm:hidden absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-[#C59B27]"
+                className="sm:hidden absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-gold"
               />
             )}
           </button>
         </div>
       </nav>
+        <div className="pointer-events-none absolute right-3 top-full z-[60] flex -translate-y-1/2 gap-1.5 [&>*]:pointer-events-auto">
+          <CmsEditPill label="Edit menu" target={{ mode: "management", tab: "navigation" }} />
+          <CmsEditPill label="Banner" target={{ mode: "content", tab: "element" }} />
+        </div>
 
         {/* Subtle GPU-composited reading progress filament along bottom rim */}
         <motion.div
@@ -1143,28 +1165,23 @@ export function Header({ solid = false }: { solid?: boolean }) {
             className="mt-1.5 border-t pt-2 px-2 flex flex-wrap items-center justify-between gap-2"
             style={{ borderColor: "var(--border-subtle)" }}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(new CustomEvent("learnsikhi-open-khoj"));
-                }
-              }}
+            <Link
+              href="/ask"
+              onClick={() => setOpen(false)}
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--card-border)",
               }}
               className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${focusRing}`}
             >
-              <Sparkles className="h-4 w-4 text-[#C59B27] shrink-0" />
+              <Sparkles className="h-4 w-4 text-gold shrink-0" />
               <span>Khoj AI</span>
-            </button>
+            </Link>
             <ThemeSwitcher />
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "pa" : "en")}
-              aria-label={t("a11y.language_label")}
+              aria-label={`${locale === "en" ? "ਪੰਜਾਬੀ" : "English (EN)"}: ${t("a11y.language_label")}`}
               aria-pressed={locale === "pa"}
               style={{
                 backgroundColor:
@@ -1201,12 +1218,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       setOpen(false);
                       openInbox(incomingRequests.length > 0 ? "requests" : "messages");
                     }}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-[#C59B27]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-sm font-semibold text-gold"
                   >
                     <Mail className="h-4 w-4" />
                     <span>Inbox</span>
                     {totalBadgeCount > 0 && (
-                      <span className="rounded-full bg-[#C59B27] px-1.5 py-0.5 text-[10px] font-extrabold text-[#18181B]">
+                      <span className="rounded-full bg-gold px-1.5 py-0.5 text-[10px] font-extrabold text-on-gold">
                         {totalBadgeCount}
                       </span>
                     )}
@@ -1225,7 +1242,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </div>
             ) : (
               <Link
-                href="/login"
+                href={loginHref}
                 onClick={() => setOpen(false)}
                 style={{ color: "var(--accent-primary)" }}
                 className="flex min-h-[44px] items-center px-3 py-2 text-sm font-bold"
@@ -1236,16 +1253,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </li>
           {canShowEditStrip && (
             <li className="space-y-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  setLiveEditMode(!liveEditMode);
-                }}
-                className="sm:hidden w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
-              >
-                ✏️ Live Edit Mode {liveEditMode ? "(ON)" : "(OFF)"}
-              </button>
               {hasFullAdminAccess && (
                 <button
                   type="button"
@@ -1253,7 +1260,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     setOpen(false);
                     setIsAdminBarOpen((v) => !v);
                   }}
-                  className="w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-[#C59B27]"
+                  className="w-full text-left flex min-h-[44px] items-center px-3 py-2 text-xs uppercase tracking-wider font-bold text-gold"
                 >
                   Admin Studio Bar {isAdminBarOpen ? "▲" : "▼"}
                 </button>
@@ -1275,15 +1282,22 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 <button
                   type="button"
                   data-admin-active={liveEditMode ? "true" : undefined}
+                  disabled={canUseVisualCms && !visualCmsEditMode && !liveEditMode}
+                  aria-describedby={canUseVisualCms && !visualCmsEditMode && !liveEditMode ? `${menuId}-older-tools-why` : undefined}
                   onClick={() => setLiveEditMode(!liveEditMode)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition disabled:cursor-not-allowed disabled:opacity-50 ${
                     liveEditMode
                       ? "admin-pill-active shadow-sm"
                       : "border-amber-400/50 bg-slate-900 text-amber-300 hover:border-amber-400"
                   }`}
                 >
-                  ✏️ Live Editing: {liveEditMode ? "ON" : "OFF"}
+                  Older layout tools: {liveEditMode ? "ON" : "OFF"}
                 </button>
+                {canUseVisualCms && !visualCmsEditMode && !liveEditMode && (
+                  <span id={`${menuId}-older-tools-why`} className="text-[11px] text-slate-400">
+                    Turn on Visual CMS first; the older layout tools work inside it.
+                  </span>
+                )}
 
                 <div className="inline-flex items-center rounded-xl border border-white/15 bg-slate-900 p-0.5 text-[11px] font-bold">
                   {(
@@ -1890,6 +1904,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
         </div>
       )}
+      <SectionBar />
     </header>
   );
 }

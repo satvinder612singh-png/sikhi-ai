@@ -1,0 +1,378 @@
+{
+ "about": "Gurbani lines displayed on LearnSikhi, copied exactly from the Shabad OS database (scripture data its publisher identifies as public domain) at revision 918c1d42d02e385e7ed48ef44994c75a2cb50293. Primary text only, no translations. tests/cms/gurbani-text.test.ts checks every Gurbani line in the site code against this list word for word.",
+ "source": "https://github.com/shabados/database/tree/918c1d42d02e385e7ed48ef44994c75a2cb50293/collections/lines",
+ "lines": [
+  {
+   "id": "021B",
+   "source": "Sri Dasam Granth",
+   "ang": null,
+   "text": "ਕੀਨੋ ਬਡੋ ਕਲੂ ਮਹਿ ਸਾਕਾ ॥"
+  },
+  {
+   "id": "1RW8",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 42,
+   "text": "ਸਿਰੀਰਾਗੁ ਮਹਲਾ ੫ ਘਰੁ ੧ ॥"
+  },
+  {
+   "id": "1WEV",
+   "source": "Sri Dasam Granth",
+   "ang": null,
+   "text": "ਤਿਲਕ ਜੰਞੂ ਰਾਖਾ ਪ੍ਰਭ ਤਾ ਕਾ ॥"
+  },
+  {
+   "id": "2J54",
+   "source": "Sri Dasam Granth",
+   "ang": null,
+   "text": "ਹਲਾਲ ਅਸਤ ਬੁਰਦਨ ਬ ਸ਼ਮਸ਼ੀਰ ਦਸਤ ॥੨੨॥"
+  },
+  {
+   "id": "2KBH",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 722,
+   "text": "ਜੈਸੀ ਮੈ ਆਵੈ, ਖਸਮ ਕੀ ਬਾਣੀ; ਤੈਸੜਾ ਕਰੀ ਗਿਆਨੁ. ਵੇ ਲਾਲੋ ॥"
+  },
+  {
+   "id": "2UEB",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 917,
+   "text": "ਅਨੰਦੁ ਭਇਆ ਮੇਰੀ ਮਾਏ; ਸਤਿਗੁਰੂ. ਮੈ ਪਾਇਆ ॥"
+  },
+  {
+   "id": "3DYC",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1226,
+   "text": "ਸਾਧਸੰਗਿ ਗਾਵਹਿ ਗੁਣ ਗੋਬਿੰਦ; ਪੂਰਨ ਬ੍ਰਹਮ ਗਿਆਨੁ ॥੧॥ ਰਹਾਉ ॥"
+  },
+  {
+   "id": "44WN",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 982,
+   "text": "ਬਾਣੀ ਗੁਰੂ. ਗੁਰੂ ਹੈ ਬਾਣੀ; ਵਿਚਿ ਬਾਣੀ. ਅੰਮ੍ਰਿਤੁ ਸਾਰੇ ॥"
+  },
+  {
+   "id": "45UM",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 473,
+   "text": "ਭੰਡਿ ਜੰਮੀਐ. ਭੰਡਿ ਨਿੰਮੀਐ; ਭੰਡਿ ਮੰਗਣੁ ਵੀਆਹੁ ॥"
+  },
+  {
+   "id": "49BB",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1075,
+   "text": "ਗੁਰਮੁਖਿ ਜਪੀਐ; ਲਾਇ ਧਿਆਨਾ ॥"
+  },
+  {
+   "id": "4RGG",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 12,
+   "text": "ਗੋਬਿੰਦ ਮਿਲਣ ਕੀ; ਇਹ ਤੇਰੀ ਬਰੀਆ ॥"
+  },
+  {
+   "id": "62FB",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 8,
+   "text": "ਪਵਣੁ ਗੁਰੂ, ਪਾਣੀ ਪਿਤਾ; ਮਾਤਾ ਧਰਤਿ ਮਹਤੁ ॥"
+  },
+  {
+   "id": "71GW",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 141,
+   "text": "ਹਕੁ ਪਰਾਇਆ. ਨਾਨਕਾ; ਉਸੁ ਸੂਅਰ. ਉਸੁ ਗਾਇ ॥"
+  },
+  {
+   "id": "7MBU",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1245,
+   "text": "ਨਾਨਕ; ਰਾਹੁ ਪਛਾਣਹਿ ਸੇਇ ॥੧॥"
+  },
+  {
+   "id": "83GC",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 62,
+   "text": "ਸਚਹੁ ਓਰੈ ਸਭੁ ਕੋ; ਉਪਰਿ ਸਚੁ ਆਚਾਰੁ ॥੫॥"
+  },
+  {
+   "id": "85Z8",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 262,
+   "text": "ਪ੍ਰਭ ਕੈ ਸਿਮਰਨਿ; ਗਰਭਿ ਨ ਬਸੈ ॥"
+  },
+  {
+   "id": "8D52",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 466,
+   "text": "ਹਉਮੈ ਦੀਰਘ ਰੋਗੁ ਹੈ; ਦਾਰੂ ਭੀ ਇਸੁ ਮਾਹਿ ॥"
+  },
+  {
+   "id": "9H5T",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 441,
+   "text": "ਮਨ. ਤੂੰ ਜੋਤਿ ਸਰੂਪੁ ਹੈ; ਆਪਣਾ ਮੂਲੁ ਪਛਾਣੁ ॥"
+  },
+  {
+   "id": "A5WD",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1299,
+   "text": "ਨਾ ਕੋ ਬੈਰੀ. ਨਹੀ ਬਿਗਾਨਾ; ਸਗਲ ਸੰਗਿ. ਹਮ ਕਉ ਬਨਿ ਆਈ ॥੧॥"
+  },
+  {
+   "id": "AZZJ",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 378,
+   "text": "ਭਈ ਪਰਾਪਤਿ; ਮਾਨੁਖ ਦੇਹੁਰੀਆ ॥"
+  },
+  {
+   "id": "BL70",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1,
+   "text": "ਸੋਚੈ. ਸੋਚਿ ਨ ਹੋਵਈ; ਜੇ ਸੋਚੀ ਲਖ ਵਾਰ ॥"
+  },
+  {
+   "id": "CB0V",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 730,
+   "text": "ਅੰਜਨ ਮਾਹਿ ਨਿਰੰਜਨਿ ਰਹੀਐ; ਜੋਗ ਜੁਗਤਿ ਇਵ ਪਾਈਐ ॥੧॥"
+  },
+  {
+   "id": "D7PD",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 819,
+   "text": "ਤਾਤੀ ਵਾਉ. ਨ ਲਗਈ; ਪਾਰਬ੍ਰਹਮ ਸਰਣਾਈ ॥"
+  },
+  {
+   "id": "DJB3",
+   "source": "Sri Dasam Granth",
+   "ang": null,
+   "text": "ਤਹੀ ਪ੍ਰਕਾਸ ਹਮਾਰਾ ਭਯੋ ॥"
+  },
+  {
+   "id": "DJHR",
+   "source": "Sri Dasam Granth",
+   "ang": null,
+   "text": "ਚੁਂ ਕਾਰ ਅਜ਼ ਹਮਾ ਹੀਲਤੇ ਦਰ ਗੁਜ਼ਸ਼ਤ ॥"
+  },
+  {
+   "id": "F1D9",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1245,
+   "text": "ਘਾਲਿ ਖਾਇ; ਕਿਛੁ ਹਥਹੁ ਦੇਇ ॥"
+  },
+  {
+   "id": "FJ21",
+   "source": "Vaaran Bhai Gurdas Ji",
+   "ang": null,
+   "text": "ਕਿਰਤਿ ਵਿਰਤਿ ਕਰਿ ਧਰਮ ਦੀ; ਹਥਹੁ ਦੇ ਕੈ ਭਲਾ ਮਨਾਵੈ ।"
+  },
+  {
+   "id": "FPJH",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1362,
+   "text": "ਡਿਠੇ ਸਭੇ ਥਾਵ; ਨਹੀ ਤੁਧੁ ਜੇਹਿਆ ॥"
+  },
+  {
+   "id": "GD8J",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 967,
+   "text": "ਬਲਵੰਡ. ਖੀਵੀ ਨੇਕ ਜਨ; ਜਿਸੁ ਬਹੁਤੀ ਛਾਉ ਪਤ੍ਰਾਲੀ ॥"
+  },
+  {
+   "id": "H0PC",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1,
+   "text": "ਹੁਕਮਿ ਰਜਾਈ ਚਲਣਾ; ਨਾਨਕ. ਲਿਖਿਆ ਨਾਲਿ ॥੧॥"
+  },
+  {
+   "id": "H1TW",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 967,
+   "text": "ਲੰਗਰੁ ਚਲੈ. ਗੁਰ ਸਬਦਿ ਹਰਿ; ਤੋਟਿ. ਨ ਆਵੀ, ਖਟੀਐ ॥"
+  },
+  {
+   "id": "JTVS",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 753,
+   "text": "ਗੁਰਮੁਖਿ ਗਾਵੈ ਗੁਰਮੁਖਿ ਬੂਝੈ; ਗੁਰਮੁਖਿ ਸਬਦੁ ਬੀਚਾਰੇ ॥"
+  },
+  {
+   "id": "KNE6",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 262,
+   "text": "ਪ੍ਰਭ ਕੈ ਸਿਮਰਨਿ; ਦੂਖੁ ਜਮੁ ਨਸੈ ॥"
+  },
+  {
+   "id": "L6WE",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1410,
+   "text": "ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ਨਿਰਭਉ ਨਿਰਵੈਰੁ ਅਕਾਲ ਮੂਰਤਿ ਅਜੂਨੀ ਸੈਭੰ ਗੁਰ ਪ੍ਰਸਾਦਿ ॥"
+  },
+  {
+   "id": "LKDZ",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1105,
+   "text": "ਸੂਰਾ. ਸੋ ਪਹਿਚਾਨੀਐ; ਜੁ ਲਰੈ. ਦੀਨ ਕੇ ਹੇਤ ॥"
+  },
+  {
+   "id": "LUJ7",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 97,
+   "text": "ਸਭੇ ਸਾਝੀਵਾਲ ਸਦਾਇਨਿ; ਤੂੰ. ਕਿਸੈ ਨ ਦਿਸਹਿ ਬਾਹਰਾ ਜੀਉ ॥੩॥"
+  },
+  {
+   "id": "MK1R",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1075,
+   "text": "ਕਲਜੁਗ ਮਹਿ ਕੀਰਤਨੁ ਪਰਧਾਨਾ ॥"
+  },
+  {
+   "id": "MX4P",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1,
+   "text": "ਹੁਕਮੈ ਅੰਦਰਿ. ਸਭੁ ਕੋ; ਬਾਹਰਿ ਹੁਕਮ. ਨ ਕੋਇ ॥"
+  },
+  {
+   "id": "N6C9",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 468,
+   "text": "ਸਚੁ. ਤਾ ਪਰੁ ਜਾਣੀਐ; ਜਾ ਰਿਦੈ ਸਚਾ ਹੋਇ ॥"
+  },
+  {
+   "id": "NB48",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1427,
+   "text": "ਭੈ ਕਾਹੂ ਕਉ ਦੇਤ ਨਹਿ; ਨਹਿ ਭੈ ਮਾਨਤ ਆਨ ॥"
+  },
+  {
+   "id": "QE7V",
+   "source": "Vaaran Bhai Gurdas Ji",
+   "ang": null,
+   "text": "ਵਾਹ ਵਾਹ ਗੋਬਿੰਦ ਸਿੰਘ; ਆਪੇ ਗੁਰ ਚੇਲਾ ।੯।"
+  },
+  {
+   "id": "T3EK",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 262,
+   "text": "ਸੁਖਮਨੀ ਸੁਖ; ਅੰਮ੍ਰਿਤ ਪ੍ਰਭ ਨਾਮੁ ॥"
+  },
+  {
+   "id": "TCD7",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1389,
+   "text": "ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥"
+  },
+  {
+   "id": "TVAN",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 26,
+   "text": "ਤਾ ਦਰਗਹ; ਬੈਸਣੁ ਪਾਈਐ ॥"
+  },
+  {
+   "id": "UAYR",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1226,
+   "text": "ਪੋਥੀ; ਪਰਮੇਸਰ ਕਾ ਥਾਨੁ ॥"
+  },
+  {
+   "id": "UNDR",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 6,
+   "text": "ਆਈ ਪੰਥੀ ਸਗਲ ਜਮਾਤੀ; ਮਨਿ ਜੀਤੈ ਜਗੁ ਜੀਤੁ ॥"
+  },
+  {
+   "id": "V6AR",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 305,
+   "text": "ਗੁਰ ਸਤਿਗੁਰ ਕਾ ਜੋ ਸਿਖੁ ਅਖਾਏ; ਸੁ ਭਲਕੇ ਉਠਿ. ਹਰਿ ਨਾਮੁ ਧਿਆਵੈ ॥"
+  },
+  {
+   "id": "VCRQ",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 141,
+   "text": "ਗੁਰੁ ਪੀਰੁ ਹਾਮਾ ਤਾ ਭਰੇ; ਜਾ. ਮੁਰਦਾਰੁ ਨ ਖਾਇ ॥"
+  },
+  {
+   "id": "VWSU",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 473,
+   "text": "ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ; ਜਿਤੁ ਜੰਮਹਿ ਰਾਜਾਨ ॥"
+  },
+  {
+   "id": "VX75",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1185,
+   "text": "ਹੋਇ ਇਕਤ੍ਰ ਮਿਲਹੁ ਮੇਰੇ ਭਾਈ; ਦੁਬਿਧਾ ਦੂਰਿ ਕਰਹੁ. ਲਿਵ ਲਾਇ ॥"
+  },
+  {
+   "id": "VYAQ",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 988,
+   "text": "ਸਭੈ ਘਟ ਰਾਮੁ ਬੋਲੈ; ਰਾਮਾ ਬੋਲੈ ॥"
+  },
+  {
+   "id": "X7P3",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 286,
+   "text": "ਤਿਸ ਕਉ; ਹੋਤ ਪਰਾਪਤਿ ਸੁਆਮੀ ॥"
+  },
+  {
+   "id": "XLVS",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 819,
+   "text": "ਚਉਗਿਰਦ ਹਮਾਰੈ ਰਾਮ ਕਾਰ; ਦੁਖੁ. ਲਗੈ ਨ, ਭਾਈ ॥੧॥"
+  },
+  {
+   "id": "XQU9",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 1349,
+   "text": "ਅਵਲਿ ਅਲਹ ਨੂਰੁ ਉਪਾਇਆ; ਕੁਦਰਤਿ ਕੇ ਸਭ ਬੰਦੇ ॥"
+  },
+  {
+   "id": "XR83",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 26,
+   "text": "ਵਿਚਿ ਦੁਨੀਆ; ਸੇਵ ਕਮਾਈਐ ॥"
+  },
+  {
+   "id": "Y0C8",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 2,
+   "text": "ਅੰਮ੍ਰਿਤ ਵੇਲਾ ਸਚੁ ਨਾਉ; ਵਡਿਆਈ ਵੀਚਾਰੁ ॥"
+  },
+  {
+   "id": "Y3Q1",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 262,
+   "text": "ਭਗਤ ਜਨਾ ਕੈ; ਮਨਿ ਬਿਸ੍ਰਾਮ ॥ ਰਹਾਉ ॥"
+  },
+  {
+   "id": "YS1X",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 286,
+   "text": "ਸੇਵਾ ਕਰਤ; ਹੋਇ ਨਿਹਕਾਮੀ ॥"
+  },
+  {
+   "id": "Z0QP",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 470,
+   "text": "ਮਿਠਤੁ ਨੀਵੀ ਨਾਨਕਾ; ਗੁਣ ਚੰਗਿਆਈਆ ਤਤੁ ॥"
+  },
+  {
+   "id": "Z4ZP",
+   "source": "NTHB",
+   "ang": null,
+   "text": "ਨਾਨਕ ਨਾਮ ਚੜ੍ਹਦੀ ਕਲਾ, ਤੇਰੇ ਭਾਣੇ ਸਰਬੱਤ ਦਾ ਭਲਾ ।"
+  },
+  {
+   "id": "ZK7N",
+   "source": "Sri Dasam Granth",
+   "ang": null,
+   "text": "ਪਟਨਾ ਸਹਰ ਬਿਖੈ ਭਵ ਲਯੋ ॥"
+  },
+  {
+   "id": "ZL53",
+   "source": "Sri Guru Granth Sahib Ji",
+   "ang": 601,
+   "text": "ਸੋ ਸਿਖੁ ਸਖਾ ਬੰਧਪੁ ਹੈ ਭਾਈ; ਜਿ ਗੁਰ ਕੇ ਭਾਣੇ ਵਿਚਿ ਆਵੈ ॥"
+  }
+ ]
+}

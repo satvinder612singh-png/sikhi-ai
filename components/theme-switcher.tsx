@@ -381,7 +381,7 @@ export function ThemeSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={t("a11y.appearance_selector")}
+        aria-label={`${currentObj.shortLabel}: ${t("a11y.appearance_selector")}`}
         title={`Theme: ${currentObj.name}`}
         style={{
           borderColor: "var(--border-subtle)",

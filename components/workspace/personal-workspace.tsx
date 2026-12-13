@@ -758,7 +758,7 @@ function WorkspaceForAccount() {
                 type="button"
                 aria-label={`Move ${meta.title} up`}
                 onClick={() => moveWidget(widgetId, -1)}
-                className="rounded-lg border p-1 hover:border-[#C59B27]"
+                className="rounded-lg border p-1 hover:border-gold"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
                 <ArrowUp className="w-3.5 h-3.5" />
@@ -767,7 +767,7 @@ function WorkspaceForAccount() {
                 type="button"
                 aria-label={`Move ${meta.title} down`}
                 onClick={() => moveWidget(widgetId, 1)}
-                className="rounded-lg border p-1 hover:border-[#C59B27]"
+                className="rounded-lg border p-1 hover:border-gold"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
                 <ArrowDown className="w-3.5 h-3.5" />
@@ -776,7 +776,7 @@ function WorkspaceForAccount() {
                 type="button"
                 aria-label={`Hide ${meta.title}`}
                 onClick={() => toggleWidgetVisibility(widgetId)}
-                className="rounded-lg border p-1 hover:border-[#C59B27]"
+                className="rounded-lg border p-1 hover:border-gold"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
                 <EyeOff className="w-3.5 h-3.5" />
@@ -790,7 +790,7 @@ function WorkspaceForAccount() {
             {workspace.reading_history.length === 0 ? (
               <div className="rounded-xl border border-dashed p-3 text-xs text-[var(--theme-text-muted)]" style={{ borderColor: "var(--border-subtle)" }}>
                 No recent reading entries yet. Open any Ang in the{" "}
-                <Link href="/granths" className="underline text-[#C59B27]">
+                <Link href="/granths" className="underline text-gold">
                   Granth Reader
                 </Link>{" "}
                 or bookmark items from Search (`Ctrl+K`).
@@ -801,7 +801,7 @@ function WorkspaceForAccount() {
                   <Link
                     key={item.id}
                     href={item.href}
-                    className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs hover:border-[#C59B27]"
+                    className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs hover:border-gold"
                     style={{
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
@@ -822,7 +822,7 @@ function WorkspaceForAccount() {
               <button
                 type="button"
                 onClick={() => setActiveTab("saved")}
-                className="w-full rounded-xl border border-dashed p-3 text-left text-xs text-[var(--theme-text-muted)] hover:border-[#C59B27]"
+                className="w-full rounded-xl border border-dashed p-3 text-left text-xs text-[var(--theme-text-muted)] hover:border-gold"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
                 Save articles, historical resources, and Q&amp;A threads in the Bookmarks &amp; Saved tab.
@@ -832,7 +832,7 @@ function WorkspaceForAccount() {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs hover:border-[#C59B27]"
+                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs hover:border-gold"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
@@ -873,7 +873,7 @@ function WorkspaceForAccount() {
             <button
               type="button"
               onClick={() => setActiveTab("kirtan")}
-              className="text-xs font-semibold text-[#C59B27] hover:underline"
+              className="text-xs font-semibold text-gold hover:underline"
             >
               Manage Kirtan playlists →
             </button>
@@ -903,7 +903,7 @@ function WorkspaceForAccount() {
               {workspace.learning_progress.last_ang_read && (
                 <Link
                   href={`/granths?ang=${workspace.learning_progress.last_ang_read}`}
-                  className="text-[#C59B27] font-semibold hover:underline"
+                  className="text-gold font-semibold hover:underline"
                 >
                   Ang {workspace.learning_progress.last_ang_read}
                 </Link>
@@ -922,7 +922,7 @@ function WorkspaceForAccount() {
               </span>
               <Link
                 href="/gurmukhi"
-                className="text-[#C59B27] font-semibold hover:underline"
+                className="text-gold font-semibold hover:underline"
               >
                 Open Academy →
               </Link>
@@ -944,13 +944,13 @@ function WorkspaceForAccount() {
               <div className="flex items-center gap-3">
                 <Link
                   href="/dictionary"
-                  className="text-[#C59B27] font-semibold hover:underline"
+                  className="text-gold font-semibold hover:underline"
                 >
                   Dictionary →
                 </Link>
                 <Link
                   href="/nitnem"
-                  className="text-[#C59B27] font-semibold hover:underline"
+                  className="text-gold font-semibold hover:underline"
                 >
                   Nitnem →
                 </Link>
@@ -965,7 +965,7 @@ function WorkspaceForAccount() {
                     key={t.id}
                     type="button"
                     onClick={() => toggleStudyTopic(t.id)}
-                    className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors hover:border-[#C59B27]"
+                    className="flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors hover:border-gold"
                     style={{
                       backgroundColor: done ? "var(--bg-tertiary)" : "transparent",
                       borderColor: "var(--border-subtle)",
@@ -992,7 +992,7 @@ function WorkspaceForAccount() {
             {savedEvents.length === 0 ? (
               <p className="text-xs text-[var(--theme-text-muted)]">
                 No saved Samagams yet. Save events in{" "}
-                <Link href="/news" className="underline text-[#C59B27]">
+                <Link href="/news" className="underline text-gold">
                   News &amp; Samagams
                 </Link>{" "}
                 or add an event in Bookmarks.
@@ -1002,7 +1002,7 @@ function WorkspaceForAccount() {
                 <Link
                   key={ev.id}
                   href={ev.href}
-                  className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs hover:border-[#C59B27]"
+                  className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs hover:border-gold"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
@@ -1059,14 +1059,14 @@ function WorkspaceForAccount() {
                 <Link
                   key={bm.id}
                   href={`/granths?ang=${bm.ang}`}
-                  className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs hover:border-[#C59B27]"
+                  className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs hover:border-gold"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
                     borderColor: "var(--border-subtle)",
                   }}
                 >
                   <div className="min-w-0">
-                    <span className="font-bold text-[#C59B27] mr-1.5">
+                    <span className="font-bold text-gold mr-1.5">
                       Ang {bm.ang}
                     </span>
                     <span className="truncate">{bm.label}</span>
@@ -1084,7 +1084,7 @@ function WorkspaceForAccount() {
               <button
                 type="button"
                 onClick={() => setActiveTab("notes")}
-                className="w-full rounded-xl border border-dashed p-3 text-left text-xs text-[var(--theme-text-muted)] hover:border-[#C59B27]"
+                className="w-full rounded-xl border border-dashed p-3 text-left text-xs text-[var(--theme-text-muted)] hover:border-gold"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
                 Create private personal notes linked to Gurbani Angs, Sikh history, or articles.
@@ -1137,7 +1137,7 @@ function WorkspaceForAccount() {
             >
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider mb-3" style={{ borderColor: "var(--border-subtle)", color: "#C59B27" }}>
+                  <div className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider mb-3" style={{ borderColor: "var(--border-subtle)", color: "var(--brand-gold)" }}>
                     <Lock className="w-3 h-3" />
                     Private Personal Workspace
                   </div>
@@ -1184,7 +1184,7 @@ function WorkspaceForAccount() {
                         backgroundColor: "var(--bg-tertiary)",
                         borderColor: "var(--border-subtle)",
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-gold"
                     >
                       Research Studio <ArrowUpRight className="w-3.5 h-3.5" />
                     </Link>
@@ -1206,7 +1206,7 @@ function WorkspaceForAccount() {
                 borderColor: "var(--border-subtle)",
               }}
             >
-              <Lock className="w-10 h-10 mx-auto text-[#C59B27]" />
+              <Lock className="w-10 h-10 mx-auto text-gold" />
               <h2 className="font-serif text-2xl font-bold">Sign in to access your Personal Workspace</h2>
               <p className="text-sm text-[var(--theme-text-muted)] max-w-md mx-auto">
                 Your Gurbani bookmarks, private notes, Kirtan playlists, learning milestones, and dashboard layout are encrypted to your Learn Sikhi account.
@@ -1348,7 +1348,7 @@ function WorkspaceForAccount() {
                                     "Updated card density."
                                   )
                                 }
-                                className="rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                                className="rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
                                 style={{ borderColor: "var(--border-subtle)" }}
                               >
                                 {workspace.dashboard_layout.compact_mode
@@ -1358,7 +1358,7 @@ function WorkspaceForAccount() {
                               <button
                                 type="button"
                                 onClick={resetDashboardLayout}
-                                className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+                                className="inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
                                 style={{ borderColor: "var(--border-subtle)" }}
                               >
                                 <RotateCcw className="w-3.5 h-3.5" />
@@ -1403,7 +1403,7 @@ function WorkspaceForAccount() {
                                       type="button"
                                       onClick={() => toggleWidgetVisibility(wid)}
                                       aria-label={isHidden ? `Show ${meta.title}` : `Hide ${meta.title}`}
-                                      className="p-1 rounded hover:bg-black/10 text-[#C59B27]"
+                                      className="p-1 rounded hover:bg-black/10 text-gold"
                                     >
                                       {isHidden ? (
                                         <EyeOff className="w-3.5 h-3.5" />
@@ -1429,7 +1429,7 @@ function WorkspaceForAccount() {
                             <button
                               type="button"
                               onClick={resetDashboardLayout}
-                              className="underline font-semibold text-[#C59B27]"
+                              className="underline font-semibold text-gold"
                             >
                               Reset Layout
                             </button>
@@ -1449,7 +1449,7 @@ function WorkspaceForAccount() {
                         }}
                       >
                         <div className="flex items-center gap-2 font-serif font-bold text-base">
-                          <Compass className="w-4 h-4 text-[#C59B27]" />
+                          <Compass className="w-4 h-4 text-gold" />
                           Study Goals &amp; Current SGGS Ang
                         </div>
                         <div className="grid gap-3 sm:grid-cols-3">
@@ -1501,7 +1501,7 @@ function WorkspaceForAccount() {
                           }}
                         >
                           <h2 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <BookOpen className="w-4 h-4 text-[#C59B27]" />
+                            <BookOpen className="w-4 h-4 text-gold" />
                             Bookmark Sri Guru Granth Sahib Ji Ang
                           </h2>
                           <div className="grid gap-3 sm:grid-cols-2">
@@ -1573,7 +1573,7 @@ function WorkspaceForAccount() {
                           }}
                         >
                           <h2 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <Bookmark className="w-4 h-4 text-[#C59B27]" />
+                            <Bookmark className="w-4 h-4 text-gold" />
                             Save Article, Historical Resource or Event
                           </h2>
                           <div className="grid gap-3 sm:grid-cols-2">
@@ -1665,7 +1665,7 @@ function WorkspaceForAccount() {
                                 <div className="min-w-0 space-y-1">
                                   <Link
                                     href={`/granths?ang=${bm.ang}`}
-                                    className="font-bold text-[#C59B27] hover:underline"
+                                    className="font-bold text-gold hover:underline"
                                   >
                                     Ang {bm.ang} — {bm.label}
                                   </Link>
@@ -1741,7 +1741,7 @@ function WorkspaceForAccount() {
                         }}
                       >
                         <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-                          <Users className="w-4 h-4 text-[#C59B27]" />
+                          <Users className="w-4 h-4 text-gold" />
                           Followed Sikh Researchers &amp; Contributors ({workspace.followed_researchers.length})
                         </h3>
                         {suggestedResearchers.length > 0 && (
@@ -1762,7 +1762,7 @@ function WorkspaceForAccount() {
                                       tagline: r.subtitle,
                                     })
                                   }
-                                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:border-[#C59B27]"
+                                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:border-gold"
                                   style={{
                                     backgroundColor: isFollowed
                                       ? "rgba(197,155,39,0.16)"
@@ -1770,7 +1770,7 @@ function WorkspaceForAccount() {
                                     borderColor: "var(--border-subtle)",
                                   }}
                                 >
-                                  <UserCheck className="w-3.5 h-3.5 text-[#C59B27]" />
+                                  <UserCheck className="w-3.5 h-3.5 text-gold" />
                                   <span>{r.title}</span>
                                   <span className="opacity-70">
                                     {isFollowed ? "Following" : "+ Follow"}
@@ -1799,7 +1799,7 @@ function WorkspaceForAccount() {
                           />
                           <button
                             type="submit"
-                            className="rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-[#C59B27]"
+                            className="rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-gold"
                             style={{ borderColor: "var(--border-subtle)" }}
                           >
                             Follow
@@ -1822,7 +1822,7 @@ function WorkspaceForAccount() {
                           }}
                         >
                           <h2 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <Music className="w-4 h-4 text-[#C59B27]" />
+                            <Music className="w-4 h-4 text-gold" />
                             Create Personal Kirtan Playlist
                           </h2>
                           <input
@@ -1937,7 +1937,7 @@ function WorkspaceForAccount() {
                           </h3>
                           <Link
                             href="/granths?tab=kirtan"
-                            className="text-xs font-semibold text-[#C59B27] hover:underline"
+                            className="text-xs font-semibold text-gold hover:underline"
                           >
                             Open Full Kirtan Library →
                           </Link>
@@ -1975,7 +1975,7 @@ function WorkspaceForAccount() {
                                       type="button"
                                       onClick={() => toggleFavKirtan(tr.id)}
                                       aria-label={`Favourite ${tr.title}`}
-                                      className="p-1.5 rounded-lg border hover:border-[#C59B27]"
+                                      className="p-1.5 rounded-lg border hover:border-gold"
                                       style={{ borderColor: "var(--border-subtle)" }}
                                     >
                                       <Heart
@@ -1990,7 +1990,7 @@ function WorkspaceForAccount() {
                                         onClick={() =>
                                           toggleTrackInPlaylist(activePl.id, tr.id)
                                         }
-                                        className="rounded-lg border px-2 py-1 text-[11px] font-semibold hover:border-[#C59B27]"
+                                        className="rounded-lg border px-2 py-1 text-[11px] font-semibold hover:border-gold"
                                         style={{ borderColor: "var(--border-subtle)" }}
                                       >
                                         {inPl ? "In Playlist" : "+ Playlist"}
@@ -2019,11 +2019,11 @@ function WorkspaceForAccount() {
                       >
                         <div className="flex items-center justify-between">
                           <h2 className="font-serif text-lg font-bold flex items-center gap-2">
-                            <StickyNote className="w-4 h-4 text-[#C59B27]" />
+                            <StickyNote className="w-4 h-4 text-gold" />
                             New Private Personal Note
                           </h2>
                           <span className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
-                            <Lock className="w-3 h-3 text-[#C59B27]" />
+                            <Lock className="w-3 h-3 text-gold" />
                             Private by default
                           </span>
                         </div>
@@ -2122,7 +2122,7 @@ function WorkspaceForAccount() {
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="font-bold text-sm flex items-center gap-1.5">
-                                  <Lock className="w-3 h-3 text-[#C59B27]" />
+                                  <Lock className="w-3 h-3 text-gold" />
                                   {note.title}
                                 </div>
                                 <button
@@ -2143,7 +2143,7 @@ function WorkspaceForAccount() {
                                 {note.target_href && (
                                   <Link
                                     href={note.target_href}
-                                    className="text-[#C59B27] font-semibold hover:underline"
+                                    className="text-gold font-semibold hover:underline"
                                   >
                                     Open Reference →
                                   </Link>
@@ -2168,7 +2168,7 @@ function WorkspaceForAccount() {
                         }}
                       >
                         <h2 className="font-serif text-lg font-bold flex items-center gap-2">
-                          <Sparkles className="w-4 h-4 text-[#C59B27]" />
+                          <Sparkles className="w-4 h-4 text-gold" />
                           Create Study Collection
                         </h2>
                         <p className="text-xs text-[var(--theme-text-muted)]">
@@ -2228,7 +2228,7 @@ function WorkspaceForAccount() {
                           </h3>
                           <Link
                             href="/research"
-                            className="text-xs font-semibold text-[#C59B27] hover:underline"
+                            className="text-xs font-semibold text-gold hover:underline"
                           >
                             Manage in Research Studio →
                           </Link>
@@ -2256,7 +2256,7 @@ function WorkspaceForAccount() {
                                 <span>{c.item_count} items</span>
                                 <Link
                                   href={`/research?collection=${encodeURIComponent(c.id)}`}
-                                  className="text-[#C59B27] font-semibold hover:underline"
+                                  className="text-gold font-semibold hover:underline"
                                 >
                                   Open Collection →
                                 </Link>
@@ -2279,7 +2279,7 @@ function WorkspaceForAccount() {
                         }}
                       >
                         <h2 className="font-serif text-lg font-bold flex items-center gap-2">
-                          <Shield className="w-4 h-4 text-[#C59B27]" />
+                          <Shield className="w-4 h-4 text-gold" />
                           Privacy &amp; History Tracking Controls
                         </h2>
                         <label className="flex items-center justify-between gap-3 rounded-xl border p-3 text-xs sm:text-sm cursor-pointer" style={{ borderColor: "var(--border-subtle)" }}>
@@ -2323,7 +2323,7 @@ function WorkspaceForAccount() {
                             type="button"
                             onClick={handleClearReadingHistory}
                             disabled={saving}
-                            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-gold"
                             style={{ borderColor: "var(--border-subtle)" }}
                           >
                             <History className="w-3.5 h-3.5" />
@@ -2332,7 +2332,7 @@ function WorkspaceForAccount() {
                           <button
                             type="button"
                             onClick={handleClearSearchHistory}
-                            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-[#C59B27]"
+                            className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold hover:border-gold"
                             style={{ borderColor: "var(--border-subtle)" }}
                           >
                             <Search className="w-3.5 h-3.5" />

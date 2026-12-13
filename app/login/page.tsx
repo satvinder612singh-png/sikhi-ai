@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/firebase/admin";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { LoginForm } from "@/components/login-form";
-import { Navbar } from "@/components/navbar";
+import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -20,7 +20,7 @@ export default async function LoginPage({
 
   return (
     <>
-      <Navbar solid />
+      <Header solid />
       <main className="flex min-h-[80vh] items-center justify-center px-5 py-28 sm:px-8">
         <LoginForm next={target} callbackError={error === "callback"} />
       </main>

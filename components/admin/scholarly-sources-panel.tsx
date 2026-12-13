@@ -118,7 +118,7 @@ export function ScholarlySourcesPanel({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
-            <BookMarked className="h-5 w-5 text-[#C59B27]" />
+            <BookMarked className="h-5 w-5 text-gold" />
             <span>Preferred Independent Scholarly Sources ({sources.length})</span>
           </h2>
           <p style={{ color: "var(--theme-text-muted)" }} className="text-xs mt-0.5">
@@ -134,7 +134,7 @@ export function ScholarlySourcesPanel({
             backgroundColor: "var(--bg-tertiary)",
             borderColor: "var(--border-subtle)",
           }}
-          className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-[#C59B27]"
+          className="min-h-[36px] inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold hover:border-gold"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           <span>Refresh</span>
@@ -214,7 +214,7 @@ export function ScholarlySourcesPanel({
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-bold text-xs">{src.name}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-[#C59B27] font-semibold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-gold font-semibold">
                   {src.category}
                 </span>
               </div>
@@ -225,7 +225,7 @@ export function ScholarlySourcesPanel({
                 href={src.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] text-[#C59B27] inline-flex items-center gap-1 hover:underline"
+                className="text-[11px] text-gold inline-flex items-center gap-1 hover:underline"
               >
                 <span>{src.domain}</span>
                 <ExternalLink className="h-3 w-3" />

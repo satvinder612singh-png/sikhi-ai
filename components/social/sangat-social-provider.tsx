@@ -10,16 +10,8 @@ import React, {
   useState,
 } from "react";
 import dynamic from "next/dynamic";
-import {
-  collection,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import { usePathname } from "next/navigation";
+import { isSocialRoute, railInitiallyOpen } from "@/lib/member-rail";
 import { useAuth } from "@/components/auth-provider";
 import {
   cancelFriendRequestDoc,
@@ -210,21 +202,18 @@ export function SangatSocialProvider({
   const [memberRailOpen, setMemberRailOpenState] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
+  const pathname = usePathname();
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let saved: string | null = null;
     try {
-      const saved = window.localStorage.getItem(MEMBER_RAIL_STORAGE_KEY);
-      if (saved === "open") {
-        setMemberRailOpenState(true);
-      } else if (saved === "closed") {
-        setMemberRailOpenState(false);
-      } else {
-        setMemberRailOpenState(window.innerWidth >= 1280);
-      }
+      saved = window.localStorage.getItem(MEMBER_RAIL_STORAGE_KEY);
     } catch {
-      setMemberRailOpenState(window.innerWidth >= 1280);
+      // storage unavailable: fall back to defaults
     }
-  }, []);
+    // Unrelated pages always start collapsed; social routes honour the saved choice.
+    setMemberRailOpenState(railInitiallyOpen({ pathname, saved, viewportWidth: window.innerWidth }));
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -248,6 +237,8 @@ export function SangatSocialProvider({
 
   const setMemberRailOpen = useCallback((open: boolean) => {
     setMemberRailOpenState(open);
+    // A choice made on an unrelated page is for that visit only.
+    if (!isSocialRoute(window.location.pathname)) return;
     try {
       window.localStorage.setItem(
         MEMBER_RAIL_STORAGE_KEY,
@@ -261,13 +252,15 @@ export function SangatSocialProvider({
   const toggleMemberRail = useCallback(() => {
     setMemberRailOpenState((prev) => {
       const next = !prev;
-      try {
-        window.localStorage.setItem(
-          MEMBER_RAIL_STORAGE_KEY,
-          next ? "open" : "closed"
-        );
-      } catch {
-        // ignore storage error
+      if (isSocialRoute(window.location.pathname)) {
+        try {
+          window.localStorage.setItem(
+            MEMBER_RAIL_STORAGE_KEY,
+            next ? "open" : "closed"
+          );
+        } catch {
+          // ignore storage error
+        }
       }
       return next;
     });
@@ -309,6 +302,15 @@ export function SangatSocialProvider({
     };
     setMyProfile(defaultSelf);
 
+    // The database library is only downloaded once someone is signed in (never for ordinary visitors).
+    let cancelled = false;
+    const unsubs: Array<() => void> = [];
+    void (async () => {
+    const [{ collection, doc, limit, onSnapshot, orderBy, query, where }, { getFirebaseDb }] = await Promise.all([
+      import("firebase/firestore"),
+      import("@/lib/firebase/client-db"),
+    ]);
+    if (cancelled) return;
     const db = getFirebaseDb();
     if (!db) return;
 
@@ -383,10 +385,12 @@ export function SangatSocialProvider({
       }
     );
 
+    unsubs.push(unsubProfile, unsubRequests, unsubThreads);
+    })();
+
     return () => {
-      unsubProfile();
-      unsubRequests();
-      unsubThreads();
+      cancelled = true;
+      unsubs.forEach((u) => u());
     };
   }, [user?.id]);
 

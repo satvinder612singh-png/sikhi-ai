@@ -1,21 +1,9 @@
 "use client";
 
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  increment,
-  limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-  writeBatch,
-} from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase/client";
+import type { Timestamp } from "firebase/firestore";
+/** The database library is downloaded only when one of these functions actually runs (never at page load). */
+const loadFirestore = () =>
+  Promise.all([import("firebase/firestore"), import("@/lib/firebase/client-db")]).then(([fs, c]) => ({ ...fs, db: c.getFirebaseDb() }));
 import type { AvatarPresetId } from "@/components/sangat/sikh-heritage-avatar";
 
 export type ProfileAccentId =
@@ -186,7 +174,7 @@ export function getSortedParticipants(uidA: string, uidB: string): [string, stri
 export function toIsoTimestamp(value: unknown): string {
   if (!value) return new Date().toISOString();
   if (typeof value === "string") return value;
-  if (value instanceof Timestamp) return value.toDate().toISOString();
+  if ((value !== null && typeof value === "object" && typeof (value as { toDate?: unknown }).toDate === "function")) return (value as { toDate: () => Date }).toDate().toISOString();
   if (
     typeof value === "object" &&
     value !== null &&
@@ -328,7 +316,7 @@ export async function fetchPublicProfile(
   const key = uidOrHandle.trim();
   if (!key) return null;
 
-  const db = getFirebaseDb();
+  const { db, doc, getDoc } = await loadFirestore();
   if (db && isSignedIn && !key.includes(" ") && key.length >= 12) {
     try {
       const snap = await getDoc(doc(db, "profiles", key));
@@ -408,39 +396,89 @@ export async function resolveUserAvatarMap(
   return out;
 }
 
+/** Directory snapshots are reused for this long, so typing in the Friends search costs one read of 25 profiles, not one per pause. */
+export const DIRECTORY_CACHE_MS = 60_000;
+
+// Scoped to the viewer who fetched it: a different account (or signing out and
+// in) never sees another session's snapshot. Firestore rules give every signed-in
+// user the same profile list reads, so this is isolation hygiene, not a rules bypass.
+let directoryCache: { at: number; viewer: string; list: SocialUserSummary[] } | null = null;
+
+/** Pure filter used by the directory search (exported for tests). */
+export function filterDirectoryProfiles(
+  list: SocialUserSummary[],
+  searchTerm: string,
+  excludeUid?: string
+): SocialUserSummary[] {
+  const needle = searchTerm.trim().toLowerCase();
+  return list.filter((p) => {
+    if (excludeUid && p.uid === excludeUid) return false;
+    if (!needle) return true;
+    const hay = `${p.displayName} ${p.handle} ${p.roleBadge} ${p.bio}`.toLowerCase();
+    return hay.includes(needle);
+  });
+}
+
+/** Returns the cached directory when still fresh, else null (exported for tests). */
+export function readDirectoryCache(
+  now: number,
+  viewer: string
+): SocialUserSummary[] | null {
+  if (
+    directoryCache &&
+    directoryCache.viewer === viewer &&
+    now - directoryCache.at < DIRECTORY_CACHE_MS
+  ) {
+    return directoryCache.list;
+  }
+  return null;
+}
+
+export function writeDirectoryCache(
+  list: SocialUserSummary[],
+  now: number,
+  viewer: string
+): void {
+  directoryCache = { at: now, viewer, list };
+}
+
+export function clearDirectoryCache(): void {
+  directoryCache = null;
+}
+
 /**
  * Searches public Sangat profiles (capped to 25) for signed-in users so members
  * can find and connect with friends directly inside the Sangat Inbox.
+ * The 25-profile snapshot is cached for DIRECTORY_CACHE_MS to cut Firestore reads;
+ * filtering happens locally on that snapshot, as before.
  */
 export async function searchSangatProfiles(
   searchTerm: string,
   excludeUid?: string
 ): Promise<SocialUserSummary[]> {
-  const db = getFirebaseDb();
+  const { db, collection, getDocs, limit, query, where } = await loadFirestore();
   if (!db) return [];
 
-  const q = query(collection(db, "profiles"), limit(25));
-  const snap = await getDocs(q);
-  const needle = searchTerm.trim().toLowerCase();
+  // Without a viewer id the result is never cached (and never served from cache).
+  const viewer = excludeUid || "";
+  let list = viewer ? readDirectoryCache(Date.now(), viewer) : null;
+  if (!list) {
+    // Only members who chose to be listed in the Sangat directory can be found.
+    const snap = await getDocs(query(collection(db, "profiles"), where("directory_listed", "==", true), limit(25)));
+    const fresh: SocialUserSummary[] = [];
+    snap.forEach((docSnap) => {
+      fresh.push(
+        normalizeFirestoreProfile(
+          docSnap.id,
+          docSnap.data() as Record<string, unknown>
+        )
+      );
+    });
+    if (viewer) writeDirectoryCache(fresh, Date.now(), viewer);
+    list = fresh;
+  }
 
-  const results: SocialUserSummary[] = [];
-  snap.forEach((docSnap) => {
-    if (excludeUid && docSnap.id === excludeUid) return;
-    const normalized = normalizeFirestoreProfile(
-      docSnap.id,
-      docSnap.data() as Record<string, unknown>
-    );
-    if (!needle) {
-      results.push(normalized);
-      return;
-    }
-    const hay = `${normalized.displayName} ${normalized.handle} ${normalized.roleBadge} ${normalized.bio}`.toLowerCase();
-    if (hay.includes(needle)) {
-      results.push(normalized);
-    }
-  });
-
-  return results;
+  return filterDirectoryProfiles(list, searchTerm, excludeUid);
 }
 
 /**
@@ -451,7 +489,7 @@ export async function sendFriendRequestDoc(
   fromProfile: SocialUserSnapshot,
   toProfile: SocialUserSnapshot
 ): Promise<{ pairId: string; status: FriendRequestStatus }> {
-  const db = getFirebaseDb();
+  const { db, doc, getDoc, serverTimestamp, setDoc, updateDoc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
 
   const pairId = getPairId(fromProfile.uid, toProfile.uid);
@@ -500,7 +538,7 @@ export async function cancelFriendRequestDoc(
   myUid: string,
   targetUid: string
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, deleteDoc, doc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
   const pairId = getPairId(myUid, targetUid);
   await deleteDoc(doc(db, "friend_requests", pairId));
@@ -511,7 +549,7 @@ export async function respondFriendRequestDoc(
   otherUid: string,
   decision: "accepted" | "declined"
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, doc, serverTimestamp, updateDoc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
   const pairId = getPairId(myUid, otherUid);
   await updateDoc(doc(db, "friend_requests", pairId), {
@@ -524,7 +562,7 @@ export async function removeFriendDoc(
   myUid: string,
   otherUid: string
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, deleteDoc, doc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
   const pairId = getPairId(myUid, otherUid);
   await deleteDoc(doc(db, "friend_requests", pairId));
@@ -538,7 +576,7 @@ export async function ensureDmThreadDoc(
   myProfile: SocialUserSnapshot,
   otherProfile: SocialUserSnapshot
 ): Promise<string> {
-  const db = getFirebaseDb();
+  const { db, doc, getDoc, serverTimestamp, setDoc } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
 
   const threadId = getPairId(myProfile.uid, otherProfile.uid);
@@ -579,7 +617,7 @@ export async function sendDmMessageDoc(
   otherProfile: SocialUserSnapshot,
   rawText: string
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, collection, doc, increment, serverTimestamp, writeBatch } = await loadFirestore();
   if (!db) throw new Error("Firebase is not configured.");
 
   const text = rawText.trim();
@@ -618,7 +656,7 @@ export async function markDmThreadReadDoc(
   threadId: string,
   myUid: string
 ): Promise<void> {
-  const db = getFirebaseDb();
+  const { db, doc, serverTimestamp, updateDoc } = await loadFirestore();
   if (!db || !threadId || !myUid) return;
   try {
     await updateDoc(doc(db, "dm_threads", threadId), {

@@ -182,7 +182,7 @@ function WordExplorerForAccount({
         >
           <div className="flex items-start justify-between gap-3 border-b pb-4" style={{ borderColor: "var(--border-subtle)" }}>
             <div className="space-y-1 min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#C59B27]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-gold">
                 {t("nav.dictionary")}
               </p>
               <h2 lang="pa" className="font-gurmukhi text-3xl font-bold leading-snug">
@@ -192,7 +192,7 @@ function WordExplorerForAccount({
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold">{entry.transliteration}</span>
                   <span style={{ color: "var(--theme-text-muted)" }} className="inline-flex items-center gap-1">
-                    <Volume2 className="h-3.5 w-3.5 text-[#C59B27]" /> /{entry.ipaPronunciation}/
+                    <Volume2 className="h-3.5 w-3.5 text-gold" /> /{entry.ipaPronunciation}/
                   </span>
                 </div>
               )}
@@ -205,7 +205,7 @@ function WordExplorerForAccount({
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
               }}
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border hover:border-[#C59B27]"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border hover:border-gold"
             >
               <X className="h-4 w-4" />
             </button>
@@ -232,7 +232,7 @@ function WordExplorerForAccount({
             <Link
               href={`/dictionary?word=${encodeURIComponent(cleanWord)}`}
               onClick={onClose}
-              className="text-xs font-semibold text-[#C59B27] hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-gold hover:underline inline-flex items-center gap-1"
             >
               Open Full Dictionary <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
@@ -254,7 +254,7 @@ function WordExplorerForAccount({
                 className="rounded-xl border p-4 space-y-2"
               >
                 <p className="font-semibold text-base">{entry.englishShort}</p>
-                <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-[#C59B27]">
+                <p lang="pa" className="font-gurmukhi text-sm leading-relaxed text-gold">
                   {entry.punjabiShort}
                 </p>
                 <div className="pt-1 text-xs" style={{ color: "var(--theme-text-muted)" }}>
@@ -264,7 +264,7 @@ function WordExplorerForAccount({
 
 
               <div className="space-y-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gold">
                   {t("dictionary.contextual_meaning")}
                 </h3>
                 <p style={{ color: "var(--theme-text-muted)" }} className="text-xs leading-relaxed">
@@ -273,7 +273,7 @@ function WordExplorerForAccount({
               </div>
 
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#C59B27]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-gold">
                   Further reading
                 </h3>
                 {entry.scholarlyNotes.map((s, idx) => (
@@ -302,7 +302,7 @@ function WordExplorerForAccount({
               className="rounded-xl border p-4 space-y-2 text-xs leading-relaxed"
             >
               <p className="font-bold flex items-center gap-1.5">
-                <ScrollText className="h-4 w-4 text-[#C59B27]" />
+                <ScrollText className="h-4 w-4 text-gold" />
                 Referenced Lexicon Notice
               </p>
               <p style={{ color: "var(--theme-text-muted)" }}>
@@ -318,7 +318,7 @@ function WordExplorerForAccount({
 
           {/* Related Gurbani Occurrences */}
           <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#C59B27] flex items-center gap-1.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5" />
               {t("dictionary.occurrences")}
             </h3>
@@ -331,9 +331,9 @@ function WordExplorerForAccount({
                   backgroundColor: "var(--bg-surface)",
                   borderColor: "var(--border-subtle)",
                 }}
-                className="block rounded-xl border p-3 hover:border-[#C59B27] transition space-y-1"
+                className="block rounded-xl border p-3 hover:border-gold transition space-y-1"
               >
-                <span className="text-[11px] font-semibold text-[#C59B27] inline-flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-gold inline-flex items-center gap-1">
                   Read Ang {occ.ang} <ArrowUpRight className="h-3 w-3" />
                 </span>
               </Link>

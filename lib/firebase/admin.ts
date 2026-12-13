@@ -1,5 +1,5 @@
-import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { isVisitorPreviewRequest } from "@/lib/visitor-preview";
 import {
   applicationDefault,
   cert,
@@ -156,12 +156,16 @@ export function getSafeAdminDb():
   try {
     return { db: getAdminDb(), error: null };
   } catch (err) {
+    // The raw error can contain project ids / config detail. Log it for
+    // operators, but hand callers a generic message that is safe to relay to
+    // browsers (many routes return `error` straight to the client).
+    console.error(
+      "[firebase-admin] Firestore initialization failed:",
+      err instanceof Error ? err.message : err
+    );
     return {
       db: null,
-      error:
-        err instanceof Error
-          ? err.message
-          : "Firebase Admin Firestore could not be initialized.",
+      error: "Service temporarily unavailable. Please try again shortly.",
     };
   }
 }
@@ -185,66 +189,21 @@ export function serializeTimestamp(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Admin Session Signing (ADMIN_SIGNING_SECRET & FOUNDER_ADMIN_PASSWORD)      */
+/* Founder identity                                                            */
+/*                                                                             */
+/* SECURITY: the legacy shared-password "admin token" (HMAC token minted from  */
+/* FOUNDER_ADMIN_PASSWORD + ADMIN_SIGNING_SECRET) has been RETIRED. Founder    */
+/* authority now comes only from a verified Firebase Authentication identity   */
+/* (verified email + isAdminEmail). Do not reintroduce shared-secret admin     */
+/* tokens; they cannot be revoked per-user, have no MFA and no audit trail.    */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * HMAC secret for server-issued, scoped automation-draft credentials
+ * (see lib/automation-store.ts). It no longer mints Founder sessions.
+ */
 export function getAdminSigningSecret(): string {
   return (process.env.ADMIN_SIGNING_SECRET || "").trim();
-}
-
-export function getFounderAdminPassword(): string {
-  return (process.env.FOUNDER_ADMIN_PASSWORD || "").trim();
-}
-
-export function verifyFounderAdminPassword(provided: string): boolean {
-  const expected = getFounderAdminPassword();
-  const cleanProvided = provided.trim();
-  if (!expected || !cleanProvided) return false;
-  const a = Buffer.from(cleanProvided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
-
-export function signAdminToken(email: string): string | null {
-  const secret = getAdminSigningSecret();
-  if (!secret || !isAdminEmail(email)) return null;
-  const payload = Buffer.from(
-    JSON.stringify({
-      email: email.toLowerCase(),
-      exp: Date.now() + 1000 * 60 * 60 * 24 * 7, // 7 days
-    })
-  ).toString("base64url");
-  const sig = crypto
-    .createHmac("sha256", secret)
-    .update(payload)
-    .digest("base64url");
-  return `${payload}.${sig}`;
-}
-
-export function verifyAdminToken(token: string): string | null {
-  const secret = getAdminSigningSecret();
-  if (!secret || !token) return null;
-  const parts = token.split(".");
-  if (parts.length !== 2) return null;
-  const [payload, sig] = parts;
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(payload)
-    .digest("base64url");
-  const sigBuf = Buffer.from(sig, "utf8");
-  const expBuf = Buffer.from(expected, "utf8");
-  if (sigBuf.length !== expBuf.length) return null;
-  if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
-  try {
-    const decoded = JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
-    ) as { email?: string; exp?: number };
-    if (!decoded.exp || decoded.exp < Date.now()) return null;
-    if (!decoded.email || !isAdminEmail(decoded.email)) return null;
-    return decoded.email.toLowerCase();
-  } catch {
-    return null;
-  }
 }
 
 export function isAdminEmail(email?: string | null): boolean {
@@ -267,17 +226,6 @@ export function isAdminEmail(email?: string | null): boolean {
   return effectiveList.includes(clean);
 }
 
-export function verifyFounderAdminHeader(req: Request): boolean {
-  const authHeader = req.headers.get("authorization") || "";
-  const xToken = (req.headers.get("x-admin-token") || "").trim();
-  const bearer = authHeader.toLowerCase().startsWith("bearer ")
-    ? authHeader.slice(7).trim()
-    : xToken;
-  if (!bearer) return false;
-  const verifiedEmail = verifyAdminToken(bearer);
-  return Boolean(verifiedEmail && isAdminEmail(verifiedEmail));
-}
-
 export interface VerifiedSessionUser {
   id: string;
   email: string | null;
@@ -285,24 +233,45 @@ export interface VerifiedSessionUser {
 }
 
 /**
+ * True when the request can change server state. Cookie sessions and ID tokens
+ * for such requests are checked against Firebase Auth revocation (disabled
+ * account, revoked refresh tokens, "sign out everywhere") so a stolen or stale
+ * session cannot keep mutating data. Read-only requests skip the extra Auth
+ * round-trip to keep public page loads cheap.
+ */
+function isStateChangingRequest(req?: Request): boolean {
+  if (!req) return false;
+  const method = (req.method || "GET").toUpperCase();
+  return !(method === "GET" || method === "HEAD" || method === "OPTIONS");
+}
+
+/**
  * Verifies the Firebase session from either an Authorization: Bearer <idToken> header
  * or the HTTP-only `__session` cookie.
+ *
+ * Revocation is enforced (fail closed) for every state-changing request and for
+ * every `bearerOnly` caller. If the revocation lookup itself fails the
+ * credential is rejected rather than trusted.
  */
 export async function getCurrentUser(
   req?: Request,
   bearerOnly = false
 ): Promise<VerifiedSessionUser | null> {
   try {
+    // Requests from a phone/tablet visitor preview frame are answered as a signed-out visitor, whatever cookie or
+    // token they carry. This can only remove access (see lib/visitor-preview.ts).
+    if (isVisitorPreviewRequest(req ? req.headers : await headers().catch(() => null))) return null;
     const adminAuth = getAdminAuth();
+    const checkRevoked = bearerOnly || isStateChangingRequest(req);
 
     // 1. Check Authorization: Bearer <Firebase ID Token> if req was provided
     if (req) {
       const authHeader = req.headers.get("authorization") || "";
       if (authHeader.toLowerCase().startsWith("bearer ")) {
         const token = authHeader.slice(7).trim();
-        if (token && !verifyAdminToken(token)) {
+        if (token) {
           try {
-            const decoded = await adminAuth.verifyIdToken(token, bearerOnly);
+            const decoded = await adminAuth.verifyIdToken(token, checkRevoked);
             return {
               id: decoded.uid,
               email: decoded.email ?? null,
@@ -323,7 +292,10 @@ export async function getCurrentUser(
     if (!sessionCookie) return null;
 
     try {
-      const decoded = await adminAuth.verifySessionCookie(sessionCookie, false);
+      const decoded = await adminAuth.verifySessionCookie(
+        sessionCookie,
+        checkRevoked
+      );
       return {
         id: decoded.uid,
         email: decoded.email ?? null,
@@ -332,7 +304,10 @@ export async function getCurrentUser(
     } catch {
       // Fallback: if __session holds a short-lived ID token
       try {
-        const decoded = await adminAuth.verifyIdToken(sessionCookie);
+        const decoded = await adminAuth.verifyIdToken(
+          sessionCookie,
+          checkRevoked
+        );
         return {
           id: decoded.uid,
           email: decoded.email ?? null,

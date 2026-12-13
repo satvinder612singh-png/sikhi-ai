@@ -68,7 +68,7 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
   root.setAttribute("data-site-default-bg", defaultBg);
   root.setAttribute(
     "data-watermark-pos",
-    settings.watermark_position || "center"
+    settings.watermark_position || "bottom_right"
   );
   root.setAttribute(
     "data-bg-intensity",

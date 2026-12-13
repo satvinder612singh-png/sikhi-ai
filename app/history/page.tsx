@@ -4,7 +4,7 @@ import { InteractiveHistoryExplorer } from "@/components/history/interactive-his
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: "Interactive Sikh History — Timeline, People & Primary Sources",
+  title: "Sikh history | LearnSikhi",
   description:
     "Explore chronological Sikh historical milestones, Guru Sahibaan, personalities, places, connected manuscripts, and historiographical interpretations.",
 };

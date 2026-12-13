@@ -5,7 +5,6 @@ import { reserveDailyAiQuota } from "@/lib/ai-quota";
 import {
   getVerifiedSessionUser,
   isAdminEmail,
-  verifyAdminToken,
 } from "@/lib/firebase/admin";
 import { generateWithSequentialFallback } from "@/lib/gemini-client";
 
@@ -45,19 +44,6 @@ async function verifyAdminRequest(
   const { user, isAdmin } = await getVerifiedSessionUser(req);
   if (user && isAdmin && user.email) {
     return { verified: true, email: user.email.toLowerCase() };
-  }
-
-  const authHeader = req.headers.get("authorization") || "";
-  const xAdminHeader = (req.headers.get("x-admin-token") || "").trim();
-  const bearer = authHeader.toLowerCase().startsWith("bearer ")
-    ? authHeader.slice(7).trim()
-    : xAdminHeader;
-
-  if (bearer) {
-    const localVerified = verifyAdminToken(bearer);
-    if (localVerified && isAdminEmail(localVerified)) {
-      return { verified: true, email: localVerified };
-    }
   }
 
   return { verified: false, email: null };

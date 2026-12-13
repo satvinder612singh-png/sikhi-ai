@@ -59,7 +59,8 @@ export async function GET() {
       db.collection("kirtan_tracks").where("status", "==", "published").limit(35).get(),
       db.collection("samagam_flyers").limit(30).get(),
       db.collection("puratan_library").where("status", "==", "approved").limit(30).get(),
-      db.collection("profiles").where("role", "in", ["scholar", "founder"]).limit(30).get(),
+      // Only members who opted into the Sangat directory can appear in search.
+      db.collection("profiles").where("directory_listed", "==", true).limit(60).get(),
       db.collection("study_circles").where("visibility", "==", "public").limit(25).get(),
     ]);
 
@@ -171,7 +172,7 @@ export async function GET() {
     for (const doc of researchersSnap.docs) {
       const d = doc.data() as Record<string, unknown>;
       const role = String(d.role || "");
-      if (role !== "scholar" && role !== "founder") continue;
+      if (d.directory_listed !== true || (role !== "scholar" && role !== "founder")) continue;
       const name = String(d.display_name || d.username || "Verified Researcher");
       items.push({
         id: `pub-res-${doc.id}`,

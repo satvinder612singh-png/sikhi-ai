@@ -9,7 +9,6 @@ import {
   slugifyArticleTitle,
   updateArticleFieldsByAuthor,
   upsertArticleRecord,
-  verifyFounderAdminHeader,
   wipeAllArticlesAndFeeds,
   type ArticleRecord,
   type ArticleStatus,
@@ -28,6 +27,8 @@ import {
   setEpochValidatedPublicCache,
 } from "@/lib/public-content-cache";
 import { sanitizeCitationsList } from "@/lib/citations";
+import { sanitizeImageUrl } from "@/lib/storage-safety";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
   const cursorParam = searchParams.get("cursor");
   const auth = await getVerifiedUserWithRole(req);
   const currentUser = auth.user;
-  const isAdmin = auth.isAdmin || verifyFounderAdminHeader(req);
+  const isAdmin = auth.isAdmin;
   const canReviewEditorial = auth.canReviewEditorial || isAdmin;
   const isOwnAuthorQuery = Boolean(
     authorId && currentUser && currentUser.id === authorId
@@ -122,16 +123,23 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const auth = await getVerifiedUserWithRole(req);
   const currentUser = auth.user;
-  const isHeaderAdmin = verifyFounderAdminHeader(req);
-  const isAdmin = auth.isAdmin || isHeaderAdmin;
-  if (!currentUser && !isHeaderAdmin) {
+  const isAdmin = auth.isAdmin;
+  if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to publish on SikhStacks." },
       { status: 401 }
     );
   }
 
-  if (currentUser && !isAdmin) {
+  const publishLimit = rateLimit(`articles:write:${currentUser.id}`, 20, 60_000);
+  if (!publishLimit.ok) {
+    return NextResponse.json(
+      { ok: false, error: "Too many article saves. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(publishLimit.retryAfter) } }
+    );
+  }
+
+  if (!isAdmin) {
     const sanction = await checkUserPostingAllowed(currentUser.id);
     if (!sanction.allowed) {
       return NextResponse.json(
@@ -204,6 +212,10 @@ export async function POST(req: Request) {
     }
   }
 
+  const requestedCustomSlug =
+    !existingArticle && typeof body.slug === "string" && body.slug.trim()
+      ? slugifyArticleTitle(body.slug)
+      : null;
   const rawSlug =
     existingArticle?.slug ||
     (typeof body.slug === "string" && body.slug.trim()
@@ -280,23 +292,28 @@ export async function POST(req: Request) {
         ? "independently_reviewed"
         : "unreviewed";
 
+  let coverImageForRecord: string | null = null;
+  if (typeof body.cover_image_url === "string" && body.cover_image_url.trim()) {
+    coverImageForRecord = sanitizeImageUrl(body.cover_image_url);
+    if (!coverImageForRecord) {
+      return NextResponse.json(
+        { ok: false, error: "Cover image must be a valid http(s) image URL." },
+        { status: 400 }
+      );
+    }
+  }
+
   const record: ArticleRecord = {
     id: existingArticle?.id || existingId || crypto.randomUUID(),
     slug: rawSlug,
     title,
     summary_short: summaryShort.slice(0, 420),
     content_markdown: contentMarkdown,
-    cover_image_url:
-      typeof body.cover_image_url === "string" && body.cover_image_url.trim()
-        ? body.cover_image_url.trim()
-        : null,
-    // Always preserve original authorship when updating an existing article
-    author_id:
-      existingArticle?.author_id ??
-      (currentUser?.id ||
-        (typeof body.author_id === "string" && body.author_id.trim()
-          ? body.author_id.trim()
-          : null)),
+    cover_image_url: coverImageForRecord,
+    // Always preserve original authorship when updating an existing article.
+    // The author of a new article is ALWAYS the verified caller, never a
+    // client-supplied id.
+    author_id: existingArticle?.author_id ?? currentUser.id,
     author_name:
       existingArticle?.author_name ||
       String(body.author_name || "").trim() ||
@@ -336,8 +353,21 @@ export async function POST(req: Request) {
 
   const result = await upsertArticleRecord(record);
   if (!result.ok) {
+    if (result.errorCode === "slug_taken") {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: requestedCustomSlug
+            ? "That article address (slug) is already in use. Please choose another."
+            : "Could not allocate an article address. Please try again.",
+          code: "slug_taken",
+        },
+        { status: 409 }
+      );
+    }
+    console.error("[/api/articles] save failed:", result.error);
     return NextResponse.json(
-      { ok: false, error: result.error || "Could not save article." },
+      { ok: false, error: "Could not save article. Please try again." },
       { status: 500 }
     );
   }
@@ -369,17 +399,16 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   const { user: currentUser, isAdmin: isSessionAdmin } =
     await getVerifiedSessionUser(req);
-  const isHeaderAdmin = verifyFounderAdminHeader(req);
-  const isAdmin = isSessionAdmin || isHeaderAdmin;
+  const isAdmin = isSessionAdmin;
 
-  if (!currentUser && !isHeaderAdmin) {
+  if (!currentUser) {
     return NextResponse.json(
       { ok: false, error: "Unauthorized: Sign in required to edit this article." },
       { status: 401 }
     );
   }
 
-  if (currentUser && !isAdmin) {
+  if (!isAdmin) {
     const sanction = await checkUserPostingAllowed(currentUser.id);
     if (!sanction.allowed) {
       return NextResponse.json(
@@ -429,15 +458,10 @@ export async function PATCH(req: Request) {
 
   let coverImageUrl: string | null = null;
   if (typeof body.cover_image_url === "string" && body.cover_image_url.trim()) {
-    const candidate = body.cover_image_url.trim();
-    try {
-      const parsed = new URL(candidate);
-      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-        coverImageUrl = parsed.toString().slice(0, 1000);
-      }
-    } catch {
+    coverImageUrl = sanitizeImageUrl(body.cover_image_url);
+    if (!coverImageUrl) {
       return NextResponse.json(
-        { ok: false, error: "Cover image must be a valid URL." },
+        { ok: false, error: "Cover image must be a valid http(s) image URL." },
         { status: 400 }
       );
     }
@@ -479,7 +503,7 @@ export async function PATCH(req: Request) {
 
   const result = await updateArticleFieldsByAuthor({
     id,
-    requesterUid: currentUser?.id ?? null,
+    requesterUid: currentUser.id,
     isAdmin,
     patch: {
       title,
@@ -518,22 +542,35 @@ export async function PATCH(req: Request) {
   );
 }
 
+/** Exact phrase the Founder must send to confirm a whole-collection wipe. */
+const WIPE_ARTICLES_CONFIRMATION = "DELETE-ALL-ARTICLES";
+
 export async function DELETE(req: Request) {
   const { searchParams } = new URL(req.url);
   const singleId = (searchParams.get("id") || "").trim();
 
   if (singleId) {
     const auth = await getVerifiedUserWithRole(req);
-    const isAllowed =
-      auth.isAdmin || auth.isModerator || verifyFounderAdminHeader(req);
-    if (!isAllowed) {
+    const isAllowed = Boolean(auth.user) && (auth.isAdmin || auth.isModerator);
+    if (!isAllowed || !auth.user) {
       return NextResponse.json(
         { ok: false, error: "Moderator or Admin authentication required." },
-        { status: 403 }
+        { status: auth.user ? 403 : 401 }
       );
     }
-    const delRes = await deleteArticleBySlugOrId(singleId);
+    const existing = await getArticleBySlug(singleId, true);
+    const delRes = await deleteArticleBySlugOrId(singleId, auth.user.id);
     if (delRes.ok) {
+      await writeServerModerationLog({
+        action: "delete_article",
+        targetType: "sikhstacks",
+        targetId: existing?.id || singleId,
+        reason: "Article moved to the recycle bin by moderator",
+        moderatorUid: auth.user.id,
+        moderatorName: auth.user.email?.split("@")[0] || "Moderator",
+        moderatorRole: auth.role,
+        reversible: true,
+      });
       await invalidatePublicContentCache("articles", "universal_search");
     }
     try {
@@ -543,25 +580,53 @@ export async function DELETE(req: Request) {
     } catch {
       // ignore
     }
-    return NextResponse.json(delRes, {
-      status: delRes.ok ? 200 : 500,
-      headers: { "Cache-Control": "no-store, max-age=0" },
-    });
+    return NextResponse.json(
+      delRes.ok ? delRes : { ok: false, error: "Could not delete article." },
+      {
+        status: delRes.ok ? 200 : 500,
+        headers: { "Cache-Control": "no-store, max-age=0" },
+      }
+    );
   }
 
   if (searchParams.get("wipe") !== "true") {
     return NextResponse.json(
-      { ok: false, error: "Specify ?id=<id> or ?wipe=true to delete articles." },
+      { ok: false, error: "Specify ?id=<id> to delete an article." },
       { status: 400 }
     );
   }
-  const { isAdmin: isSessionAdmin } = await getVerifiedSessionUser(req);
-  if (!isSessionAdmin && !verifyFounderAdminHeader(req)) {
+
+  // Whole-collection wipe: Founder only, fresh (revocation-checked) Firebase ID
+  // token in the Authorization header (cookies are NOT accepted, which also
+  // closes the CSRF path), explicit typed confirmation, and an audit record.
+  const { user: founderUser, isAdmin: isSessionAdmin } =
+    await getVerifiedSessionUser(req, true);
+  if (!founderUser || !isSessionAdmin) {
     return NextResponse.json(
       { ok: false, error: "Founder Admin authentication required." },
-      { status: 401 }
+      { status: founderUser ? 403 : 401 }
     );
   }
+  if (searchParams.get("confirm") !== WIPE_ARTICLES_CONFIRMATION) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Confirmation required: add confirm=${WIPE_ARTICLES_CONFIRMATION}.`,
+      },
+      { status: 400 }
+    );
+  }
+
+  await writeServerModerationLog({
+    action: "wipe_all_articles",
+    targetType: "sikhstacks",
+    targetId: "ALL",
+    reason: "Founder wiped articles, article_slugs and sangat_blogs collections",
+    moderatorUid: founderUser.id,
+    moderatorName: founderUser.email?.split("@")[0] || "Founder",
+    moderatorRole: "founder",
+    reversible: false,
+  });
 
   const res = await wipeAllArticlesAndFeeds();
   await invalidatePublicContentCache("articles", "comments_counts", "universal_search");
