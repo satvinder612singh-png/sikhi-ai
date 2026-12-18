@@ -876,19 +876,42 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
   };
 }
 
+/**
+ * Keys that record which editor made a change (for example `updatedBy`, which
+ * holds the editor's email). They are kept in the stored document and in the
+ * editor view for audit, and removed at any depth from what visitors receive.
+ */
+const EDITOR_IDENTITY_KEY =
+  /^(?:updated|created|saved|deleted|edited|published|restored|approved|reviewed|uploaded|modified|changed)By$|^(?:editor|author|actor|uploader|owner)(?:Email|Uid|Id)$/;
+
+function withoutEditorIdentity<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => withoutEditorIdentity(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (EDITOR_IDENTITY_KEY.test(key)) continue;
+      out[key] = withoutEditorIdentity(child);
+    }
+    return out as T;
+  }
+  return value;
+}
+
 export function toPublicVisualCmsState(
   state: VisualCmsState
 ): PublicVisualCmsState {
   const { editorPermissions: _perms, recycleBin: _bin, ...publicState } = state;
   void _perms;
   void _bin;
-  return {
+  return withoutEditorIdentity({
     ...publicState,
     // Hidden pages are not served to the public at all.
     pages: Object.fromEntries(
       Object.entries(state.pages || {}).filter(([, p]) => !p.hidden)
     ),
-  };
+  });
 }
 
 export function normalizeVisualCmsDraft(
