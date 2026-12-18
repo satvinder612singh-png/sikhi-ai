@@ -43,6 +43,7 @@ import {
   reserveKirtanPublication,
 } from "@/lib/kirtan-management";
 import { rateLimit } from "@/lib/rate-limit";
+import { toPublicKirtanTrack, type PublicKirtanTrack } from "@/lib/kirtan-public";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -249,9 +250,12 @@ export async function GET(req: NextRequest) {
   }
 
   if (!wantsStaff) {
+    // Visitors receive only the public allowlist (lib/kirtan-public.ts): never
+    // uploader identity, storage paths, file names or internal matching data.
+    // The shared cache holds the same public projection.
     const { hit, epoch } = await getEpochValidatedPublicCache<
-      KirtanCatalogTrackRecord[]
-    >("kirtan", "published_tracks");
+      PublicKirtanTrack[]
+    >("kirtan", "published_tracks_public");
 
     let allPublished = hit;
     if (!allPublished) {
@@ -272,8 +276,9 @@ export async function GET(req: NextRequest) {
       allPublished = snap.docs
         .map((d) => docToTrack(d.id, d.data() as Record<string, unknown>))
         .filter((t) => t.status === "published" && Boolean(t.audio_url))
-        .sort((a, b) => b.created_at.localeCompare(a.created_at));
-      setEpochValidatedPublicCache("kirtan", "published_tracks", allPublished, epoch);
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map(toPublicKirtanTrack);
+      setEpochValidatedPublicCache("kirtan", "published_tracks_public", allPublished, epoch);
     }
 
     const paged = allPublished.slice(offsetParam, offsetParam + limitParam);
