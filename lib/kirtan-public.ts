@@ -4,8 +4,10 @@
  * Built field by field (an allowlist), never by copying the stored record and
  * deleting things, so a field added to the database later stays private until
  * someone deliberately adds it here. Uploader identity (email, account ID),
- * storage paths, original file names, file fingerprints, upload keys and the
- * internal matching evidence are deliberately absent. Public credit is the
+ * storage paths, original file names, file fingerprints, upload keys and every
+ * internal matching field (match_confidence, match_evidence, match_candidates,
+ * manually_confirmed) are deliberately absent: the public player does not read
+ * them. Public credit is the
  * performer (`artist`), which is what the player shows.
  */
 import type { KirtanCatalogTrackRecord } from "@/app/api/kirtan-tracks/route";
@@ -31,7 +33,6 @@ export const PUBLIC_KIRTAN_TRACK_FIELDS = [
   "writer",
   "scripture_source",
   "is_multi_shabad",
-  "match_confidence",
 ] as const;
 
 export type PublicKirtanTrack = Pick<KirtanCatalogTrackRecord, (typeof PUBLIC_KIRTAN_TRACK_FIELDS)[number]>;
@@ -61,6 +62,5 @@ export function toPublicKirtanTrack(t: KirtanCatalogTrackRecord): PublicKirtanTr
     writer: str(t.writer),
     scripture_source: str(t.scripture_source),
     is_multi_shabad: Boolean(t.is_multi_shabad),
-    match_confidence: t.match_confidence,
   };
 }

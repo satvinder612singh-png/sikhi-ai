@@ -96,9 +96,10 @@ describe("public Kirtan catalogue", () => {
       prescribed_raag: "Synthetic Prescribed",
       ang: 42,
       shabad_id: 101,
-      match_confidence: "high",
       status: "published",
     });
+    // No internal matching or review field is public, including the confidence label.
+    expect(Object.keys(t).filter((k) => /^match_|manually_confirmed|rights_confirmed|uploaded_by|storage_path|file_name/.test(k))).toEqual([]);
   });
 
   it("caches only the public projection", async () => {
