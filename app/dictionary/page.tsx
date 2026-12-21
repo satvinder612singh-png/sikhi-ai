@@ -1,10 +1,11 @@
+import "./dictionary.css";
 import type { Metadata } from "next";
 import { GurbaniDictionaryExplorer } from "@/components/dictionary/gurbani-dictionary-explorer";
 
 export const metadata: Metadata = {
   title: "Gurbani Dictionary & Vocabulary | Learn Sikhi",
   description:
-    "Explore referenced Gurbani vocabulary grounded in Bhai Kahn Singh Nabha's Mahan Kosh and Prof. Sahib Singh's Gurbani grammar, with private Personal Workspace saving.",
+    "Explore Sikh vocabulary in Gurmukhi and English, compare spellings, read the referenced Angs and save words to your personal vocabulary.",
 };
 
 export const revalidate = 300;
