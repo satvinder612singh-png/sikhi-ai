@@ -139,6 +139,30 @@ export const PA_DICTIONARY: Partial<Record<TranslationKey, string>> = {
   "circles.subtitle":
     "ਗੁਰਬਾਣੀ, ਸਿੱਖ ਇਤਿਹਾਸ, ਗੁਰਮੁਖੀ, ਅਕਾਦਮਿਕ ਖੋਜ, ਯੂਨੀਵਰਸਿਟੀ ਸੁਸਾਇਟੀਆਂ ਅਤੇ ਰਾਗ ਕੀਰਤਨ ਲਈ ਸੁਰੱਖਿਅਤ ਅਧਿਐਨ ਸਮੂਹ।",
   "circles.create": "ਨਵਾਂ ਸਮੂਹ ਬਣਾਓ",
+
+  // Community feeds (Publications, SikhInterest): loading, empty and error states
+  "feed.retry": "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+  "feed.dismiss": "ਬੰਦ ਕਰੋ",
+  "feed.show_all": "ਸਭ ਦਿਖਾਓ",
+  "feed.error_body": "ਇਹ ਕਨੈਕਸ਼ਨ ਦੀ ਸਮੱਸਿਆ ਹੋ ਸਕਦੀ ਹੈ। ਤੁਹਾਡਾ ਸੰਭਾਲਿਆ ਕੁਝ ਵੀ ਗੁਆਚਿਆ ਨਹੀਂ।",
+  "feed.load_more_error": "ਪੁਰਾਣੀਆਂ ਚੀਜ਼ਾਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ।",
+  "feed.publications_loading": "ਲਿਖਤਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…",
+  "feed.publications_empty_title": "ਹਾਲੇ ਕੋਈ ਲਿਖਤ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੋਈ",
+  "feed.publications_empty_body":
+    "ਜਦੋਂ ਕੋਈ ਮੈਂਬਰ ਆਪਣੇ ਨਾਮ ਹੇਠ ਲੇਖ, ਗੁਰਮਤਿ ਵਿਚਾਰ, ਕਿਤਾਬਾਂ ਜਾਂ ਸੰਗਤੀ ਪ੍ਰੋਜੈਕਟ ਪ੍ਰਕਾਸ਼ਿਤ ਕਰਦਾ ਹੈ, ਉਹ ਇੱਥੇ ਦਿਖਾਈ ਦਿੰਦੇ ਹਨ।",
+  "feed.publications_write_first": "ਪਹਿਲੀ ਲਿਖਤ ਲਿਖੋ",
+  "feed.publications_filter_empty": "ਇਸ ਸ਼੍ਰੇਣੀ ਵਿੱਚ ਹਾਲੇ ਕੁਝ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੋਇਆ।",
+  "feed.publications_saved_empty": "ਤੁਸੀਂ ਇਸ ਡਿਵਾਈਸ 'ਤੇ ਹਾਲੇ ਕੋਈ ਲਿਖਤ ਨਹੀਂ ਸੰਭਾਲੀ।",
+  "feed.publications_error_title": "ਲਿਖਤਾਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ",
+  "feed.article_unavailable":
+    "ਇਹ ਲਿਖਤ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਸ਼ਾਇਦ ਇਹ ਹਟਾ ਦਿੱਤੀ ਗਈ ਹੈ, ਜਾਂ ਹਾਲੇ ਪ੍ਰਕਾਸ਼ਿਤ ਨਹੀਂ ਹੋਈ।",
+  "feed.save": "ਸੰਭਾਲੋ",
+  "feed.saved": "ਸੰਭਾਲਿਆ",
+  "feed.art_loading": "ਕਲਾ-ਕ੍ਰਿਤਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ…",
+  "feed.art_empty_title": "ਹਾਲੇ ਕੋਈ ਕਲਾ-ਕ੍ਰਿਤ ਸਾਂਝੀ ਨਹੀਂ ਕੀਤੀ ਗਈ",
+  "feed.art_empty_body":
+    "ਜਦੋਂ ਮੈਂਬਰ ਆਪਣੇ ਨਾਮ ਹੇਠ ਚਿੱਤਰ, ਸੁੰਦਰ ਲਿਖਾਈ ਜਾਂ ਤਸਵੀਰਾਂ ਅੱਪਲੋਡ ਕਰਦੇ ਹਨ, ਉਹ ਇੱਥੇ ਦਿਖਾਈ ਦਿੰਦੀਆਂ ਹਨ।",
+  "feed.art_error_title": "ਕਲਾ-ਕ੍ਰਿਤਾਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ",
 };
 
 /**
@@ -151,4 +175,24 @@ export const PA_STRINGS_REQUIRING_HUMAN_REVIEW = new Set<TranslationKey>([
   "nitnem.tradition_label",
   "dictionary.historical_meaning",
   "a11y.review_note",
+  // Community feed state messages: machine-assisted draft, awaiting a Panjabi reviewer.
+  "feed.retry",
+  "feed.dismiss",
+  "feed.show_all",
+  "feed.error_body",
+  "feed.load_more_error",
+  "feed.publications_loading",
+  "feed.publications_empty_title",
+  "feed.publications_empty_body",
+  "feed.publications_write_first",
+  "feed.publications_filter_empty",
+  "feed.publications_saved_empty",
+  "feed.publications_error_title",
+  "feed.article_unavailable",
+  "feed.save",
+  "feed.saved",
+  "feed.art_loading",
+  "feed.art_empty_title",
+  "feed.art_empty_body",
+  "feed.art_error_title",
 ]);

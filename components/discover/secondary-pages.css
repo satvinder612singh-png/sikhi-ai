@@ -1,0 +1,103 @@
+/* A preview session keeps the original tools, menus and CMS sections.
+   Limit colour changes to the default light theme and the page containing this header. */
+:where(html:not([data-theme]), html[data-theme="ivory"]):not(.dark) :has(> header[data-discover-shell]) {
+  --bg-primary: #fcfbf8;
+  --bg-surface: #fff;
+  --bg-secondary: #f7f6f2;
+  --bg-tertiary: #f3f1eb;
+  --card-bg: #fff;
+  --card-hover: #fcfbf8;
+  --card-border: rgba(20,26,63,.14);
+  --border-subtle: rgba(20,26,63,.11);
+  --text-primary: #141a3f;
+  --theme-text-primary: #141a3f;
+  --theme-text-muted: #525d75;
+  --accent-primary: #1842e6;
+  --accent-text: #1842e6;
+  --cta-from: #1842e6;
+  --cta-to: #173bca;
+  --ws-yellow: #fff1c4;
+  --ws-purple: #ede4ff;
+  --ws-green: #e6f1eb;
+  --ws-blue: #e5eeff;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+html[data-theme="ivory"] header[data-discover-shell] { --gold-rgb: 24 66 230; }
+header[data-discover-shell] .header-glass-shell {
+  font-family: var(--font-sans, system-ui), sans-serif;
+  background: var(--bg-primary);
+  box-shadow: none;
+}
+header[data-discover-shell] nav[aria-label="Primary"] { min-height: 64px; max-width: 1400px; }
+header[data-discover-shell] nav[aria-label="Primary"] > ul a { border-radius: 12px; }
+header[data-discover-shell] nav[aria-label="Primary"] :is(button, a[href="/ask"], a[href^="/login"]) { border-radius: 24px; }
+@media (min-width: 1440px) {
+  header[data-discover-shell] nav[aria-label="Primary"] > ul a { font-size: 14px; }
+}
+header[data-discover-shell] > nav { font-family: system-ui, sans-serif; }
+header[data-discover-shell] ~ main {
+  font-family: var(--font-sans, system-ui), sans-serif;
+  padding-top: clamp(20px, 3vw, 36px);
+}
+header[data-discover-shell] ~ main :is(h1, h2, h3).font-serif,
+header[data-discover-shell] ~ main [data-cms-section] h1 {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+header[data-discover-shell] ~ main [data-cms-section] h1 {
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1.1;
+  margin-top: 8px;
+}
+header[data-discover-shell] ~ main :is([data-cms-section="granths.hero"], [data-cms-section="sangat.intro"], [data-cms-section="history.hero"]) {
+  padding: clamp(20px, 3vw, 38px);
+  border-radius: 26px;
+  background: var(--ws-green, var(--bg-secondary));
+  border: 1px solid var(--border-subtle);
+}
+header[data-discover-shell] ~ main [data-cms-section="sangat.intro"] {
+  background: var(--ws-yellow, var(--bg-secondary));
+}
+/* The library gives selected tabs an absolutely positioned gradient and
+   a dark label. Use one solid, high-contrast surface across both tabs. */
+header[data-discover-shell] ~ main [data-cms-section="granths.hero"] [role="tab"][aria-selected="true"] {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+}
+header[data-discover-shell] ~ main [data-cms-section="granths.hero"] [role="tab"] > .bg-gradient-to-r {
+  display: none;
+}
+header[data-discover-shell] ~ main [data-cms-section="history.hero"] {
+  background: var(--ws-purple, var(--bg-secondary));
+}
+header[data-discover-shell] ~ main:has([data-cms-section="learn.start"]) { max-width: 68rem; }
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] ul {
+  border: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] li {
+  background: var(--ws-green, var(--bg-secondary));
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+}
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] li:nth-child(2) { background: var(--ws-purple, var(--bg-secondary)); }
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] li:nth-child(3) { background: var(--ws-yellow, var(--bg-secondary)); }
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] li:nth-child(4) { background: var(--ws-blue, var(--bg-secondary)); }
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] li a {
+  height: 100%;
+  padding: 22px 24px;
+  grid-template-columns: 1fr auto;
+  border-radius: inherit;
+}
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] h3 { font-size: 26px; }
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] p { grid-column: 1 / -1; }
+header[data-discover-shell] ~ main [data-cms-section="learn.start"] svg { display: block; grid-area: 1 / 2; }
+@media (max-width: 640px) {
+  header[data-discover-shell] ~ main [data-cms-section="learn.start"] ul { grid-template-columns: 1fr; gap: 10px; }
+  header[data-discover-shell] ~ main [data-cms-section="learn.start"] li a { padding: 14px 18px; }
+}

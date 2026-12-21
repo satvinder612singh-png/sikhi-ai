@@ -23,9 +23,14 @@ const SikhStacksHub = dynamic(
 );
 import { WelcomingSanctuaryStrip } from "@/components/home/welcoming-sanctuary-strip";
 import { EditorialHome } from "@/components/home/editorial-home";
-import { STARTER_SIKHINTEREST_PINS } from "@/lib/starter-community-content";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
+import { useLocale } from "@/components/locale-provider";
+import {
+  FeedEmptyState,
+  FeedErrorState,
+  FeedLoadingState,
+} from "@/components/community/feed-states";
 
 const ReshareModal = dynamic(
   () =>
@@ -306,6 +311,8 @@ type PinCategory =
 
 type SangatVisualPin = {
   id: string;
+  /** Firebase uid of the uploader, when the server knows it. Profile links use only this. */
+  authorId?: string | null;
   authorName: string;
   authorHandle: string;
   authorRole: string;
@@ -400,7 +407,65 @@ const UPLIFTING_SHABADS_LIBRARY = [
 
 const INITIAL_BLOGS: SangatBlogArticle[] = [];
 
-const INITIAL_PINS: SangatVisualPin[] = STARTER_SIKHINTEREST_PINS;
+// The public pinboard shows only artworks members have published. Pre-launch
+// sample pins (invented creators and fixed counts) are kept for editorial
+// review and are never shown here.
+const INITIAL_PINS: SangatVisualPin[] = [];
+
+type ApiPinRow = {
+  id?: string;
+  author_id?: string | null;
+  author_name?: string;
+  author_handle?: string | null;
+  title?: string;
+  description?: string;
+  category?: string;
+  gurmukhi_calligraphy?: string | null;
+  image_url?: string | null;
+  created_at?: string;
+};
+
+/** Maps a /api/sikhinterest row to a pin. No engagement counts are carried. */
+function mapApiPin(row: ApiPinRow & { id: string }): SangatVisualPin {
+  return {
+    id: row.id,
+    authorId: row.author_id || null,
+    authorName: row.author_name || "Sangat Artist",
+    authorHandle: row.author_handle || "sangat_artist",
+    authorRole: "Sangat Member",
+    authorBio: "",
+    authorInterests: [],
+    authorAvatarPreset: "lotus-amritsar",
+    title: row.title || "Untitled Artwork",
+    description: row.description || "",
+    category: (row.category as SangatVisualPin["category"]) || "Sikh Art & Miniature",
+    // Unchanged default (editorial review register, section 2b).
+    gurmukhiCalligraphy: row.gurmukhi_calligraphy || "ੴ",
+    visualPalette: "darbar-gold",
+    imageDataUrl: row.image_url || null,
+    availableToCoordinate: false,
+    artistContactNote: "",
+    savesCount: 0,
+    createdAt: row.created_at
+      ? new Date(row.created_at).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        })
+      : "Recent",
+    isUserCreated: true,
+  };
+}
+
+function mapApiPins(rows: unknown): SangatVisualPin[] {
+  if (!Array.isArray(rows)) return [];
+  return (rows as ApiPinRow[])
+    .filter((row): row is ApiPinRow & { id: string } => Boolean(row?.id))
+    .map(mapApiPin);
+}
+
+/** Pre-launch sample ids that may survive in older synced site data. */
+const isStarterId = (id?: string | null) => Boolean(id && id.startsWith("starter-"));
 
 const INITIAL_DIL_POSTS: DilDiBaatPost[] = [];
 
@@ -511,6 +576,9 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
 
   // Mode 2: SikhInterest Visual Pinboard State
   const [pins, setPins] = useState<SangatVisualPin[]>(INITIAL_PINS);
+  const [pinsStatus, setPinsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [pinsLoadMoreError, setPinsLoadMoreError] = useState(false);
+  const { t } = useLocale();
   const [pinsNextCursor, setPinsNextCursor] = useState<string | null>(null);
   const [hasMorePins, setHasMorePins] = useState(false);
   const [loadingMorePins, setLoadingMorePins] = useState(false);
@@ -683,64 +751,40 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
       // Ignore storage read errors
     }
 
-    // Fetch shared global posts from /api/sikhinterest and /api/site-frames (with 6s timeout)
+    void loadCommunityFeed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Fetch shared posts from /api/sikhinterest and /api/site-frames (8s timeout).
+  // A failed or timed-out pins request shows an error with "Try again"; it never
+  // falls back to sample pins.
+  const loadCommunityFeed = async () => {
+    setPinsStatus("loading");
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
-    void Promise.all([
-      fetch("/api/sikhinterest?limit=50", {
-        cache: "no-store",
-        signal: controller.signal,
-      }).then((r) => (r.ok ? r.json() : null)),
-      fetchSiteFramesOnce(),
-    ])
-      .then(([sikhInterestData, data]) => {
-        const dbPins: SangatVisualPin[] = Array.isArray(sikhInterestData?.posts)
-          ? (
-              sikhInterestData.posts as {
-                id?: string;
-                author_name?: string;
-                author_handle?: string;
-                title?: string;
-                description?: string;
-                category?: string;
-                gurmukhi_calligraphy?: string | null;
-                image_url?: string | null;
-                likes_count?: number;
-                created_at?: string;
-              }[]
-            )
-              .filter((row): row is NonNullable<typeof row> & { id: string } =>
-                Boolean(row?.id)
-              )
-              .map((row) => ({
-                id: row.id,
-                authorName: row.author_name || "Sangat Artist",
-                authorHandle: row.author_handle || "sangat_artist",
-                authorRole: "Sangat Member",
-                authorBio: "",
-                authorInterests: [],
-                authorAvatarPreset: "lotus-amritsar",
-                title: row.title || "Untitled Artwork",
-                description: row.description || "",
-                category:
-                  (row.category as SangatVisualPin["category"]) ||
-                  "Sikh Art & Miniature",
-                gurmukhiCalligraphy: row.gurmukhi_calligraphy || "ੴ",
-                visualPalette: "darbar-gold",
-                imageDataUrl: row.image_url || null,
-                availableToCoordinate: false,
-                artistContactNote: "",
-                savesCount: Number(row.likes_count || 0),
-                createdAt: row.created_at
-                  ? new Date(row.created_at).toLocaleDateString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : "Recent",
-                isUserCreated: true,
-              }))
-          : [];
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    const pinsPromise = fetch("/api/sikhinterest?limit=50", {
+      cache: "no-store",
+      signal: controller.signal,
+    }).then(async (r) => {
+      const body = r.ok ? await r.json().catch(() => null) : null;
+      // The API answers {ok:true, posts:[], warning} when it could not read the
+      // collection; that is a failure, not an empty gallery.
+      if (!body?.ok || !Array.isArray(body.posts) || body.warning) {
+        throw new Error("SikhInterest request failed");
+      }
+      return body as { posts: unknown; nextCursor?: unknown; hasMore?: unknown };
+    });
+    const framesPromise = fetchSiteFramesOnce().catch(() => null);
+    try {
+      const [pinsResult, data] = await Promise.all([
+        pinsPromise.then(
+          (value) => ({ ok: true as const, value }),
+          () => ({ ok: false as const, value: null })
+        ),
+        framesPromise,
+      ]);
+      const sikhInterestData = pinsResult.value;
+      const dbPins = mapApiPins(sikhInterestData?.posts);
 
         if (data && typeof data === "object") {
           if (
@@ -768,17 +812,20 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
           setBlogs(
             Array.isArray(cp.blogs) ? cp.blogs.filter((b) => Boolean(b?.id)) : []
           );
+          // Older pins synced through site settings: keep real ones, drop any
+          // pre-launch sample ids, and never carry a stored count.
           const legacyPins = Array.isArray(cp.pins)
-            ? cp.pins.filter((p) => Boolean(p?.id))
+            ? cp.pins
+                .filter((p) => Boolean(p?.id) && !isStarterId(p.id))
+                .map((p) => ({ ...p, savesCount: 0 }))
             : [];
           const seenPinIds = new Set(dbPins.map((p) => p?.id).filter(Boolean));
-          const mergedPins = [
+          setPins([
             ...dbPins,
-            ...legacyPins.filter((p) => Boolean(p?.id) && !seenPinIds.has(p.id)),
-          ];
-          setPins(mergedPins.length > 0 ? mergedPins : STARTER_SIKHINTEREST_PINS);
+            ...legacyPins.filter((p) => !seenPinIds.has(p.id)),
+          ]);
         } else {
-          setPins(dbPins.length > 0 ? dbPins : STARTER_SIKHINTEREST_PINS);
+          setPins(dbPins);
         }
         setPinsNextCursor(
           typeof sikhInterestData?.nextCursor === "string"
@@ -788,68 +835,30 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
         setHasMorePins(
           Boolean(sikhInterestData?.hasMore && sikhInterestData?.nextCursor)
         );
-      })
-      .catch(() => {
-        // Starter pins remain visible if offline or aborted
-      })
-      .finally(() => window.clearTimeout(timeoutId));
-  }, []);
+        setPinsLoadMoreError(false);
+        setPinsStatus(pinsResult.ok ? "ready" : "error");
+    } catch {
+      setPinsStatus("error");
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  };
 
   const loadMorePins = async () => {
     if (!pinsNextCursor || loadingMorePins) return;
     setLoadingMorePins(true);
+    setPinsLoadMoreError(false);
     try {
       const res = await fetch(
         `/api/sikhinterest?limit=50&cursor=${encodeURIComponent(pinsNextCursor)}`,
         { cache: "no-store" }
       );
-      const data = await res.json().catch(() => null);
-      if (data?.ok && Array.isArray(data.posts)) {
-        const incoming: SangatVisualPin[] = (
-          data.posts as {
-            id?: string;
-            author_name?: string;
-            author_handle?: string;
-            title?: string;
-            description?: string;
-            category?: string;
-            gurmukhi_calligraphy?: string | null;
-            image_url?: string | null;
-            likes_count?: number;
-            created_at?: string;
-          }[]
-        )
-          .filter((row): row is NonNullable<typeof row> & { id: string } =>
-            Boolean(row?.id)
-          )
-          .map((row) => ({
-            id: row.id,
-            authorName: row.author_name || "Sangat Artist",
-            authorHandle: row.author_handle || "sangat_artist",
-            authorRole: "Sangat Member",
-            authorBio: "",
-            authorInterests: [],
-            authorAvatarPreset: "lotus-amritsar",
-            title: row.title || "Untitled Artwork",
-            description: row.description || "",
-            category:
-              (row.category as SangatVisualPin["category"]) ||
-              "Sikh Art & Miniature",
-            gurmukhiCalligraphy: row.gurmukhi_calligraphy || "ੴ",
-            visualPalette: "darbar-gold",
-            imageDataUrl: row.image_url || null,
-            availableToCoordinate: false,
-            artistContactNote: "",
-            savesCount: Number(row.likes_count || 0),
-            createdAt: row.created_at
-              ? new Date(row.created_at).toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })
-              : "Recent",
-            isUserCreated: true,
-          }));
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      if (!data?.ok || !Array.isArray(data.posts) || data.warning) {
+        throw new Error("Older SikhInterest request failed");
+      }
+      {
+        const incoming = mapApiPins(data.posts);
         setPins((prev) => {
           const seen = new Set(prev.map((p) => p.id));
           const merged = [...prev];
@@ -867,7 +876,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
         setHasMorePins(Boolean(data.hasMore && data.nextCursor));
       }
     } catch {
-      // non-fatal
+      setPinsLoadMoreError(true);
     } finally {
       setLoadingMorePins(false);
     }
@@ -1866,18 +1875,15 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
       ? savedPinIds.filter((id) => id !== pinId)
       : [...savedPinIds, pinId];
     setSavedPinIds(nextSaved);
-    window.localStorage.setItem(
-      STORAGE_KEYS.SAVED_PIN_IDS,
-      JSON.stringify(nextSaved)
-    );
-
-    const nextPins = pins.map((p) =>
-      p.id === pinId
-        ? { ...p, savesCount: p.savesCount + (isSaved ? -1 : 1) }
-        : p
-    );
-    setPins(nextPins);
-    window.localStorage.setItem(STORAGE_KEYS.PINS, JSON.stringify(nextPins));
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.SAVED_PIN_IDS,
+        JSON.stringify(nextSaved)
+      );
+    } catch {
+      // Saving is a personal list on this device; storage can be unavailable.
+    }
+    // No count is changed or shown: a tally kept on one device is not a public total.
   };
 
   const handleCreatePin = async (e: React.FormEvent) => {
@@ -2261,12 +2267,11 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
-                    React.startTransition(() => {
-                      setHomeBubble(tab.id);
-                      if (tab.id === "sikhinterest") {
-                        setFeedTab("visuals");
-                      }
-                    });
+                    if (tab.id === "sikhinterest") {
+                      router.push("/sikhinterest");
+                      return;
+                    }
+                    React.startTransition(() => setHomeBubble(tab.id));
                   }}
                   style={{
                     color: active
@@ -2688,12 +2693,28 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
               </article>
             ) : (
               <div className="space-y-10">
-                {feedItems.length === 0 ? (
-                  <div className="rounded-2xl border border-gold/25 bg-[var(--bg-surface)] p-8 text-center">
-                    <p className="text-sm opacity-75">
-                      No dispatches in this category yet. Use &ldquo;+ Share Article or Link&rdquo; to publish one.
-                    </p>
-                  </div>
+                {pinsStatus === "error" && feedItems.length > 0 && (
+                  <FeedErrorState
+                    compact
+                    title={t("feed.art_error_title")}
+                    retryLabel={t("feed.retry")}
+                    onRetry={() => void loadCommunityFeed()}
+                  />
+                )}
+                {pinsStatus === "loading" && feedItems.length === 0 ? (
+                  <FeedLoadingState label={t("feed.art_loading")} cards={4} />
+                ) : pinsStatus === "error" && feedItems.length === 0 ? (
+                  <FeedErrorState
+                    title={t("feed.art_error_title")}
+                    body={t("feed.error_body")}
+                    retryLabel={t("feed.retry")}
+                    onRetry={() => void loadCommunityFeed()}
+                  />
+                ) : feedItems.length === 0 ? (
+                  <FeedEmptyState
+                    title={t("feed.art_empty_title")}
+                    body={t("feed.art_empty_body")}
+                  />
                 ) : (
                   <div className={`${resolveCmsGridClass(layoutCfg.feedLayout)} min-w-0 max-w-full`}>
                     {feedItems.map((item) => {
@@ -2833,17 +2854,19 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                               >
                                 <p className="text-xs font-semibold opacity-75">
                                   By{" "}
-                                  <Link
-                                    href={`/u/${encodeURIComponent(
-                                      item.kind === "visual"
-                                        ? item.pin.authorHandle || item.byline
-                                        : item.byline
-                                    )}`}
-                                    onClick={(e) => e.stopPropagation()}
-                                    className="hover:underline"
-                                  >
-                                    {displayContributor(item.byline)}
-                                  </Link>
+                                  {/* Profile links use the uploader's account id only, so they always open
+                                      the right person. Without one, the name is shown as plain text. */}
+                                  {item.kind === "visual" && item.pin.authorId && !isIdentityHidden ? (
+                                    <Link
+                                      href={`/u/${encodeURIComponent(item.pin.authorId)}`}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="hover:underline"
+                                    >
+                                      {displayContributor(item.byline)}
+                                    </Link>
+                                  ) : (
+                                    <span>{displayContributor(item.byline)}</span>
+                                  )}
                                 </p>
                               </SlidePresentationCanvas>
 
@@ -2890,14 +2913,18 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                                       e.stopPropagation();
                                       handleToggleSavePin(item.pin.id);
                                     }}
+                                    aria-pressed={savedPinIds.includes(item.pin.id)}
                                     className={`inline-flex items-center gap-1 font-semibold transition-colors ${
                                       savedPinIds.includes(item.pin.id)
                                         ? "text-rose-500"
                                         : "opacity-75 hover:opacity-100"
                                     }`}
                                   >
-                                    <Heart className="w-3.5 h-3.5" />
-                                    {item.pin.savesCount}
+                                    <Heart
+                                      aria-hidden="true"
+                                      className={`w-3.5 h-3.5 ${savedPinIds.includes(item.pin.id) ? "fill-current" : ""}`}
+                                    />
+                                    {savedPinIds.includes(item.pin.id) ? t("feed.saved") : t("feed.save")}
                                   </button>
                                 )}
                                 <button
@@ -3025,7 +3052,18 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 </GodModeBox>
               </div>
             )}
-            {hasMorePins && (
+            {pinsLoadMoreError && (
+              <div className="pt-4">
+                <FeedErrorState
+                  compact
+                  title={t("feed.load_more_error")}
+                  retryLabel={t("feed.retry")}
+                  retrying={loadingMorePins}
+                  onRetry={() => void loadMorePins()}
+                />
+              </div>
+            )}
+            {hasMorePins && !pinsLoadMoreError && (
               <div className="flex justify-center pt-4">
                 <button
                   type="button"

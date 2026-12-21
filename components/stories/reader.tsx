@@ -1,0 +1,81 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useAuth } from "@/components/auth-provider";
+import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
+import { ScholarReviewsPanel } from "@/components/articles/scholar-reviews-panel";
+import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
+import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { loginPath, ROOT, story } from "@/lib/story-feed";
+import { Actions, Byline, Failure, Pending, useResource, useText } from "./shared";
+
+export function Reader({ slug, focus }: { slug: string; focus: boolean }) {
+  const t = useText();
+  const { user, authReady } = useAuth();
+  const { value: a, failed, retry } = useResource(useCallback((signal: AbortSignal) => story(slug, signal), [slug]));
+  const discussion = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (a && !location.hash) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [a]);
+
+  useEffect(() => {
+    if (!a || !authReady || focus || location.hash !== "#discussion") return;
+    discussion.current?.focus({ preventScroll: true });
+    discussion.current?.scrollIntoView();
+  }, [a, authReady, focus]);
+
+  if (failed) return <Failure retry={retry} />;
+  if (a === undefined) return <Pending />;
+  if (!a) return <div className="ss-empty">
+    <h1>{t("This story is unavailable", "ਇਹ ਲੇਖ ਉਪਲਬਧ ਨਹੀਂ ਹੈ")}</h1>
+    <Link className="ss-action" href={ROOT}>{t("Back to stories", "ਲੇਖਾਂ ’ਤੇ ਵਾਪਸ ਜਾਓ")}</Link>
+  </div>;
+
+  const source = sanitizeSafeExternalUrl(a.source_url);
+  const reviewed = a.review_status === "independently_reviewed";
+  return <div className="ss-reader">
+    <article>
+      <header>
+        <div className="ss-kicker">
+          {a.publication_tier === "scholarly" ? t("Scholarly article", "ਖੋਜ ਲੇਖ") : t("Community writing", "ਸੰਗਤ ਦੀ ਲਿਖਤ")}
+          {a.category && <> · {a.category}</>}
+        </div>
+        <h1 dir="auto">{a.title}</h1>
+        {a.summary_short && <p dir="auto">{a.summary_short}</p>}
+        <Byline a={a} />
+        <div className="ss-tools">
+          {!focus && <Actions a={a} reader />}
+          <span className={reviewed ? "ss-reviewed" : ""}>
+            {reviewed ? t("Independently reviewed", "ਸੁਤੰਤਰ ਸਮੀਖਿਆ ਹੋਈ") :
+              a.review_status === "pending_review" ? t("Awaiting review", "ਸਮੀਖਿਆ ਦੀ ਉਡੀਕ") :
+              t("Not independently reviewed", "ਸੁਤੰਤਰ ਸਮੀਖਿਆ ਨਹੀਂ ਹੋਈ")}
+            {reviewed && a.reviewed_by_name && " · " + a.reviewed_by_name}
+          </span>
+        </div>
+      </header>
+      <ArticleMarkdownRenderer content={a.content_markdown} />
+      {(a.source_name || source) && <footer>
+        <strong>{t("Source", "ਸਰੋਤ")}</strong>{" "}
+        {source ? <a target="_blank" rel="noreferrer noopener" href={source}>
+          {a.source_name || source} <ArrowUpRight size={16} />
+        </a> : a.source_name}
+      </footer>}
+    </article>
+    {(!focus || !!a.citations?.length) && <ScholarReviewsPanel
+      articleSlug={a.slug} articleAuthorId={a.author_id} citations={a.citations || []}
+      currentRevision={a.current_revision_number || 1} />}
+    <section hidden={focus} id="discussion" ref={discussion} tabIndex={-1}
+      className={user ? "ss-discussion" : "ss-discussion ss-guest"}>
+      <h2>{t("Join the conversation", "ਗੱਲਬਾਤ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ")}</h2>
+      {authReady && !user && <Link className="ss-action" href={loginPath(slug)}>
+        {t("Sign in to reply", "ਜਵਾਬ ਦੇਣ ਲਈ ਸਾਈਨ ਇਨ ਕਰੋ")} <ArrowUpRight />
+      </Link>}
+      {authReady && <ThreadedComments key={user?.id ?? "guest"} postId={a.id} />}
+    </section>
+  </div>;
+}

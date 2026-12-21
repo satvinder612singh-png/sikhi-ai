@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { DiscoveryLink } from "@/components/discover/discovery-link";
 import { usePathname } from "next/navigation";
 import { groupForPath } from "@/lib/site-structure";
 
@@ -21,14 +21,14 @@ export function SectionBar() {
         <ul className="flex min-w-0 items-center gap-1">
           {group.items.map((i) => (
             <li key={i.href} className="shrink-0">
-              <Link
+              <DiscoveryLink
                 href={i.href}
                 aria-current={current(i.href) ? "page" : undefined}
                 className="inline-flex min-h-[40px] items-center border-b-2 px-3 text-sm font-medium transition hover:opacity-100"
                 style={{ borderColor: current(i.href) ? "var(--accent-primary)" : "transparent", color: current(i.href) ? "var(--text-primary)" : "var(--theme-text-muted)" }}
               >
                 {i.label}
-              </Link>
+              </DiscoveryLink>
             </li>
           ))}
         </ul>

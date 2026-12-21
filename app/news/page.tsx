@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
-import { CURATED_SIKHI_NEWS_ITEMS } from "@/lib/samagam-flyers";
 import { getNanakshahiDate } from "@/lib/sikhi-foundations-data";
 import { FUTURISTIC_EASE } from "@/lib/motion-presets";
 import type { SikhiNewsItem } from "@/app/api/sikhi-news/route";
@@ -77,6 +76,7 @@ export default function ExploreNewsPage() {
   const [liveNews, setLiveNews] = useState<SikhiNewsItem[]>([]);
   const [newsUpdatedAt, setNewsUpdatedAt] = useState<string | null>(null);
   const [newsLoading, setNewsLoading] = useState(true);
+  const [newsError, setNewsError] = useState(false);
 
   const [nsToday, setNsToday] = useState<ReturnType<typeof getNanakshahiDate> | null>(null);
 
@@ -86,6 +86,7 @@ export default function ExploreNewsPage() {
 
   const loadNews = useCallback(async () => {
     setNewsLoading(true);
+    setNewsError(false);
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 4500);
     try {
@@ -96,12 +97,14 @@ export default function ExploreNewsPage() {
       const json = await res.json().catch(() => null);
       if (json?.ok && Array.isArray(json.items)) {
         setLiveNews(json.items as SikhiNewsItem[]);
+      } else {
+        setNewsError(true);
       }
       if (typeof json?.updatedAt === "string") {
         setNewsUpdatedAt(json.updatedAt);
       }
     } catch {
-      // Fallback curated news items remain seamlessly populated
+      setNewsError(true);
     } finally {
       window.clearTimeout(timer);
       setNewsLoading(false);
@@ -112,14 +115,9 @@ export default function ExploreNewsPage() {
     void loadNews();
   }, [loadNews]);
 
-  const combinedNews = useMemo(() => {
-    if (liveNews.length === 0) return CURATED_SIKHI_NEWS_ITEMS;
-    const seen = new Set(liveNews.map((n) => n.id));
-    return [
-      ...liveNews,
-      ...CURATED_SIKHI_NEWS_ITEMS.filter((c) => !seen.has(c.id)),
-    ];
-  }, [liveNews]);
+  // Only collected stories from named sources are shown. The pre-launch sample
+  // headlines (invented desks) are kept for editorial review, not displayed.
+  const combinedNews = liveNews;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -295,6 +293,7 @@ export default function ExploreNewsPage() {
             <SikhNewsBriefingDeck
               items={combinedNews}
               loading={newsLoading && combinedNews.length === 0}
+              error={newsError && combinedNews.length === 0}
               updatedAt={newsUpdatedAt}
               surface="theme"
               onRefresh={() => void loadNews()}

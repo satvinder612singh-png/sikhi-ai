@@ -12,6 +12,7 @@ import {
   LogIn,
   MessageSquare,
   Pencil,
+  RefreshCw,
   Send,
   ShieldCheck,
   Smile,
@@ -48,7 +49,6 @@ import {
   deleteVichaarDoc,
   docToVichaar,
   MAX_LOUNGE_IMAGE_BYTES,
-  STARTER_VICHAAR_MESSAGES,
   toggleVichaarReactionDoc,
   updateVichaarBodyDoc,
   uploadLoungeImage,
@@ -158,6 +158,8 @@ export function SangatLounge({
   );
   const [messages, setMessages] = useState<VichaarRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [feedError, setFeedError] = useState(false);
+  const [feedReloadKey, setFeedReloadKey] = useState(0);
   const [composerText, setComposerText] = useState("");
   const [replyTarget, setReplyTarget] = useState<VichaarRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -225,6 +227,7 @@ export function SangatLounge({
   // Real-time Firestore listener for the selected `#channel`
   useEffect(() => {
     setLoading(true);
+    setFeedError(false);
     setErrorMsg(null);
     setReplyTarget(null);
     setEditingId(null);
@@ -232,6 +235,7 @@ export function SangatLounge({
     const db = getFirebaseDb();
     if (!db) {
       setMessages([]);
+      setFeedError(true);
       setLoading(false);
       return;
     }
@@ -255,6 +259,7 @@ export function SangatLounge({
           );
         });
         setMessages(list);
+        setFeedError(false);
         setLoading(false);
       },
       async () => {
@@ -277,7 +282,10 @@ export function SangatLounge({
             );
           setMessages(list);
         } catch {
-          if (!cancelled) setMessages([]);
+          if (!cancelled) {
+            setMessages([]);
+            setFeedError(true);
+          }
         } finally {
           if (!cancelled) setLoading(false);
         }
@@ -288,7 +296,7 @@ export function SangatLounge({
       cancelled = true;
       unsub();
     };
-  }, [activeChannel]);
+  }, [activeChannel, feedReloadKey]);
 
   const channelInfo = useMemo(
     () =>
@@ -297,10 +305,9 @@ export function SangatLounge({
     [activeChannel]
   );
 
-  const displayMessages = useMemo(() => {
-    if (messages.length > 0) return messages;
-    return STARTER_VICHAAR_MESSAGES[activeChannel] || [];
-  }, [messages, activeChannel]);
+  // Only real members' messages are shown. The pre-launch sample messages are
+  // kept for editorial review in lib/editorial-review and never displayed.
+  const displayMessages = messages;
 
   const { roots, repliesByParent } = useMemo(() => {
     const parentSet = new Set(displayMessages.map((m) => m.id));
@@ -966,7 +973,7 @@ export function SangatLounge({
                 {channelInfo.description}
               </p>
             </div>
-            {messages.length === 0 && !loading && (
+            {messages.length === 0 && !loading && !feedError && (
               <span
                 style={{
                   backgroundColor: "var(--bg-tertiary)",
@@ -976,7 +983,7 @@ export function SangatLounge({
                 className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
               >
                 <Sparkles className="h-3 w-3" />
-                Open Topic Starter
+                New channel
               </span>
             )}
           </div>
@@ -1420,6 +1427,56 @@ export function SangatLounge({
                     <div className="h-3.5 w-full rounded bg-current opacity-10" />
                   </div>
                 ))}
+              </div>
+            ) : feedError && roots.length === 0 ? (
+              <div
+                role="alert"
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--card-border)",
+                }}
+                className="rounded-2xl border p-6 sm:p-8 text-center space-y-3"
+              >
+                <p className="font-serif text-lg font-bold">
+                  Messages in #{channelInfo.label} could not load
+                </p>
+                <p
+                  style={{ color: "var(--theme-text-muted)" }}
+                  className="text-xs sm:text-sm max-w-sm mx-auto"
+                >
+                  This is usually a brief connection problem. Check your
+                  connection and try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setFeedReloadKey((k) => k + 1)}
+                  style={{ borderColor: "var(--accent-primary)", color: "var(--accent-text, var(--accent-primary))" }}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Try again
+                </button>
+              </div>
+            ) : roots.length === 0 ? (
+              <div
+                style={{
+                  backgroundColor: "var(--bg-tertiary)",
+                  borderColor: "var(--card-border)",
+                }}
+                className="rounded-2xl border border-dashed p-6 sm:p-8 text-center space-y-2"
+              >
+                <Hash className="mx-auto h-6 w-6 text-gold" aria-hidden="true" />
+                <p className="font-serif text-lg font-bold">
+                  No messages in #{channelInfo.label} yet
+                </p>
+                <p
+                  style={{ color: "var(--theme-text-muted)" }}
+                  className="text-xs sm:text-sm max-w-sm mx-auto"
+                >
+                  {user
+                    ? "Start the conversation: share a question or reflection with the Sangat."
+                    : "Sign in to start the conversation with a question or reflection."}
+                </p>
               </div>
             ) : (
               <div key={activeChannel} className="space-y-3.5">

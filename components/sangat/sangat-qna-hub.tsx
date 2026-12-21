@@ -32,6 +32,8 @@ export function SangatQnaHub() {
   const { isScholar, isModerator, isAdmin } = useCurrentUserRole();
   const searchParams = useSearchParams();
   const draftTitleParam = searchParams.get("draftTitle") || "";
+  const askParam = searchParams.get("ask") || "";
+  const questionParam = searchParams.get("question") || "";
 
   const [questions, setQuestions] = useState<SangatQuestionRecord[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -44,7 +46,9 @@ export function SangatQnaHub() {
   const [searchText, setSearchText] = useState("");
 
   // Ask composer state
-  const [showAskForm, setShowAskForm] = useState(Boolean(draftTitleParam));
+  const [showAskForm, setShowAskForm] = useState(
+    Boolean(draftTitleParam || askParam === "1" || askParam === "true")
+  );
   const [askTitle, setAskTitle] = useState(draftTitleParam);
   const [askBody, setAskBody] = useState("");
   const [askCategory, setAskCategory] = useState<string>(QNA_CATEGORIES[0]);
@@ -106,6 +110,15 @@ export function SangatQnaHub() {
   useEffect(() => {
     void loadQuestions(null);
   }, [loadQuestions]);
+
+  const initialQuestionOpenedRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!questionParam || initialQuestionOpenedRef.current === questionParam) {
+      return;
+    }
+    initialQuestionOpenedRef.current = questionParam;
+    void openQuestion(questionParam);
+  }, [questionParam]);
 
   const openQuestion = async (qid: string) => {
     setDetailLoading(true);

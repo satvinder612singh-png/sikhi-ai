@@ -1,0 +1,140 @@
+/* Scoped visual design tokens for / so / and the rest of the site remain unaffected. */
+
+.discover-preview-root {
+  --dp-bg: #fcfbf8;
+  --dp-surface: #ffffff;
+  --dp-panel-surface: #ffffff;
+  --dp-surface-subtle: #f3f1eb;
+  --dp-border: rgba(20, 26, 63, 0.11);
+  --dp-border-strong: rgba(20, 26, 63, 0.22);
+  --dp-ink: #141a3f;
+  --dp-ink-muted: #525d75;
+  --dp-link: #1842e6;
+  --dp-link-hover: #1233b8;
+  --dp-nav-underline: #1842e6;
+  --dp-pill-active-bg: #141a3f;
+  --dp-pill-active-fg: #ffffff;
+  --dp-marigold-bg: #fff1c4;
+  --dp-marigold-border: #f2dd96;
+  --dp-marigold-stroke: #df8216;
+  --dp-lilac-bg: #ede4ff;
+  --dp-lilac-border: #dbcbf9;
+  --dp-lilac-paper: #fcfaff;
+  --dp-sage-bg: #e6f1eb;
+  --dp-sage-border: #c5ded1;
+  --dp-kirtan-bg: #f8e5b8;
+  --dp-kirtan-border: #ead08d;
+  --dp-kirtan-crimson: #9e1b30;
+  --dp-kirtan-play-bg: #7f1223;
+  --dp-kirtan-play-fg: #ffffff;
+  --dp-save-bg: rgba(255, 255, 255, 0.94);
+  --dp-save-fg: #141a3f;
+  --dp-shadow: 0 2px 10px rgba(20, 26, 63, 0.045);
+
+  background-color: var(--dp-bg);
+  color: var(--dp-ink);
+}
+
+html.dark .discover-preview-root {
+  --dp-bg: var(--bg-primary, #0f1115);
+  --dp-surface: var(--bg-surface, #171b24);
+  --dp-panel-surface: #151926;
+  --dp-surface-subtle: #1f2533;
+  --dp-border: rgba(255, 255, 255, 0.12);
+  --dp-border-strong: rgba(255, 255, 255, 0.24);
+  --dp-ink: #f5f2eb;
+  --dp-ink-muted: #c2c8d6;
+  --dp-link: #8fb0ff;
+  --dp-link-hover: #b4cbff;
+  --dp-nav-underline: #8fb0ff;
+  --dp-pill-active-bg: #f5f2eb;
+  --dp-pill-active-fg: #11152b;
+  --dp-marigold-bg: #2e240f;
+  --dp-marigold-border: #634d1d;
+  --dp-marigold-stroke: #f6b74c;
+  --dp-lilac-bg: #251d3a;
+  --dp-lilac-border: #4f3d7a;
+  --dp-lilac-paper: #1c162c;
+  --dp-sage-bg: #182b23;
+  --dp-sage-border: #2f5444;
+  --dp-kirtan-bg: #2c2111;
+  --dp-kirtan-border: #6c4f24;
+  --dp-kirtan-crimson: #f28496;
+  --dp-kirtan-play-bg: #a31d32;
+  --dp-kirtan-play-fg: #ffffff;
+  --dp-save-bg: rgba(23, 27, 36, 0.92);
+  --dp-save-fg: #f5f2eb;
+  --dp-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+.discover-focus-ring:focus-visible {
+  outline: 2px solid var(--dp-link);
+  outline-offset: 2px;
+}
+
+/* Allow room for the full six-link menu at laptop widths. */
+.discover-search {
+  width: 12rem;
+  padding-inline: 0.875rem;
+}
+@media (max-width: 767px), (min-width: 1280px) and (max-width: 1399px) {
+  .discover-search {
+    width: 2.5rem;
+    padding-inline: 0;
+    justify-content: center;
+  }
+  .discover-search span { display: none; }
+}
+
+/* Ensure Discover editorial headings render in genuine bundled Cormorant Garamond serif
+   even when site theme sets html[data-heading-font="sans"]. */
+html .discover-preview-root :is(h1, h2, h3, .dp-editorial-serif):not(.font-gurmukhi):not([lang="pa"]) {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif !important;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.discover-card {
+  background-color: var(--dp-surface);
+  border: 1px solid var(--dp-border);
+  border-radius: 20px;
+  box-shadow: var(--dp-shadow);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.discover-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--dp-border-strong);
+}
+
+@keyframes dpWavePulse {
+  0%,
+  100% {
+    transform: scaleY(0.75);
+  }
+  50% {
+    transform: scaleY(1.18);
+  }
+}
+
+.dp-wave-bar-playing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dpWavePulse 950ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discover-card,
+  .dp-wave-bar-playing {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+html[data-reduced-motion="true"] .discover-card,
+html[data-reduced-motion="true"] .dp-wave-bar-playing {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+}

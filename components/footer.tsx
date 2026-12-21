@@ -5,6 +5,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { CmsText } from "@/components/cms/editable-text";
 import { CmsEditPill } from "@/components/cms/edit-pill";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
+import { discoveryHref } from "@/lib/discovery-links";
 
 export function Footer() {
   const { navigation } = useVisualCms();
@@ -12,7 +13,7 @@ export function Footer() {
     .filter((item) => item.visible && (item.location === "footer" || item.location === "both"))
     .sort((a, b) => a.order - b.order)
     .map((item) => ({
-      href: item.href,
+      href: discoveryHref(item.href),
       label: item.sub && item.id === "home" ? `${item.label} — ${item.sub}` : item.label,
     }));
   const footerPages = cmsFooterLinks; // CMS list only: no hardcoded fallback

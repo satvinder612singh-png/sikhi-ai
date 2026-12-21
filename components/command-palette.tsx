@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { discoveryHref } from "@/lib/discovery-links";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
@@ -187,7 +188,18 @@ export function CommandPalette({
     };
   }, [isOpen]);
 
-  const staticItems = useMemo(() => buildStaticUniversalSearchIndex(), []);
+  const staticItems = useMemo<UniversalSearchItem[]>(() => {
+    const items = buildStaticUniversalSearchIndex();
+    const pages: UniversalSearchItem[] = [
+      { id: "page-home", title: "Discover", subtitle: "LearnSikhi", href: "/", keywords: "home", category: "pages" },
+      { id: "page-sikhinterest", title: "SikhInterest", subtitle: "Art & Heritage", href: "/sangat?tab=sikhinterest", category: "pages" },
+      { id: "page-sikhstacks", title: "SikhStacks", subtitle: "Publications", href: "/publications", category: "pages" },
+      { id: "page-dictionary", title: "Sikh Dictionary", subtitle: "Gurbani vocabulary", href: "/dictionary", keywords: "glossary", category: "pages" },
+    ];
+    return [...pages, ...items.filter(item =>
+      !pages.some(page => page.href === item.href) && !item.id.startsWith("art-")
+    )];
+  }, []);
 
   const allItems = useMemo<UniversalSearchItem[]>(() => {
     const driveTracks: UniversalSearchItem[] = store.kirtanTracks.map((tr) => ({
@@ -314,7 +326,7 @@ export function CommandPalette({
     if (queryText.trim()) saveRecentSearchTerm(queryText);
     onClose();
     if (item.href) {
-      router.push(item.href);
+      router.push(discoveryHref(item.href));
     }
   };
 

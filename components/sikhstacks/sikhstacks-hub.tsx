@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowBigUp,
   ArrowLeft,
   ArrowUpRight,
   Bookmark,
@@ -33,10 +32,12 @@ import {
   resolveUserAvatarMap,
   type ResolvedAvatarInfo,
 } from "@/lib/sangat-social";
+import { useLocale } from "@/components/locale-provider";
 import {
-  STARTER_SIKHSTACKS_ARTICLES,
-  STARTER_UPVOTE_COUNTS,
-} from "@/lib/starter-community-content";
+  FeedEmptyState,
+  FeedErrorState,
+  FeedLoadingState,
+} from "@/components/community/feed-states";
 import {
   compressSikhStacksCover,
   uploadSikhStacksCoverImage,
@@ -50,7 +51,7 @@ import { ReportContentButton } from "@/components/social/report-content-button";
 import { checkContentWithAiModeration } from "@/lib/admin-command";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 import type { ArticleRecord } from "@/lib/articles-store";
-import { CmsMagneticCard, CmsText } from "@/components/cms/editable-text";
+import { CmsMagneticCard } from "@/components/cms/editable-text";
 
 const ThreadedComments = dynamic(
   () =>
@@ -133,7 +134,8 @@ function formatShortDate(iso: string): string {
   });
 }
 
-const UPVOTES_STORAGE_KEY = "learnsikhi_sikhstacks_upvotes_v1";
+// Saves are a personal reading list on this device. There is no public vote
+// count: the site has no server-side tally, so none is shown.
 const BOOKMARKS_STORAGE_KEY = "learnsikhi_sikhstacks_bookmarks_v1";
 
 function EditorialCoverImage({
@@ -210,9 +212,9 @@ interface SikhStackPostCardProps {
   avatarInfo?: ResolvedAvatarInfo;
   commentCount: number;
   isExpandedSummary: boolean;
-  isUpvoted: boolean;
-  upvoteCount: number;
   isBookmarked: boolean;
+  saveLabel: string;
+  savedLabel: string;
   canEdit: boolean;
   canDelete: boolean;
   isDeleting: boolean;
@@ -225,7 +227,6 @@ interface SikhStackPostCardProps {
     customAvatarUrl: string | null;
   }) => void;
   onToggleSummary: (postId: string, e: React.MouseEvent) => void;
-  onToggleUpvote: (postId: string, e: React.MouseEvent) => void;
   onToggleBookmark: (postId: string, e: React.MouseEvent) => void;
   onReshare: (target: ReshareTarget) => void;
   onStartEdit: (post: ArticleRecord, e: React.MouseEvent) => void;
@@ -237,9 +238,9 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
   avatarInfo,
   commentCount,
   isExpandedSummary,
-  isUpvoted,
-  upvoteCount,
   isBookmarked,
+  saveLabel,
+  savedLabel,
   canEdit,
   canDelete,
   isDeleting,
@@ -247,7 +248,6 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
   onSelectPost,
   onOpenProfile,
   onToggleSummary,
-  onToggleUpvote,
   onToggleBookmark,
   onReshare,
   onStartEdit,
@@ -395,25 +395,9 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
           <div className="flex items-center gap-2.5">
             <button
               type="button"
-              onClick={(e) => onToggleUpvote(post.id, e)}
-              aria-pressed={isUpvoted}
-              title="Upvote article"
-              style={
-                isUpvoted
-                  ? { color: "var(--accent-text, var(--accent-primary))" }
-                  : undefined
-              }
-              className="inline-flex items-center gap-1 font-semibold hover:text-[var(--accent-text)] transition-colors"
-            >
-              <ArrowBigUp
-                className={`w-4 h-4 ${isUpvoted ? "fill-current" : ""}`}
-              />
-              <span>{upvoteCount}</span>
-            </button>
-            <button
-              type="button"
               onClick={(e) => onToggleBookmark(post.id, e)}
               aria-pressed={isBookmarked}
+              aria-label={isBookmarked ? savedLabel : saveLabel}
               title={isBookmarked ? "Remove bookmark" : "Save for later"}
               style={
                 isBookmarked
@@ -509,9 +493,12 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
   const [dbPosts, setDbPosts] = useState<ArticleRecord[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [avatarMap, setAvatarMap] = useState<Record<string, ResolvedAvatarInfo>>({});
-  const [upvotedIds, setUpvotedIds] = useState<Record<string, boolean>>({});
   const [bookmarkedIds, setBookmarkedIds] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const [unavailableArticle, setUnavailableArticle] = useState<string | null>(null);
+  const { t } = useLocale();
   const [activeType, setActiveType] = useState<string>("All");
   const [selectedPost, setSelectedPost] = useState<ArticleRecord | null>(null);
   const [reshareTarget, setReshareTarget] = useState<ReshareTarget | null>(null);
@@ -559,29 +546,14 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
     []
   );
 
-  // Hydrate persisted upvotes & bookmarks
+  // Hydrate this device's saved (bookmarked) publications
   useEffect(() => {
     try {
-      const upRaw = window.localStorage.getItem(UPVOTES_STORAGE_KEY);
-      if (upRaw) setUpvotedIds(JSON.parse(upRaw) as Record<string, boolean>);
       const bmRaw = window.localStorage.getItem(BOOKMARKS_STORAGE_KEY);
       if (bmRaw) setBookmarkedIds(JSON.parse(bmRaw) as Record<string, boolean>);
     } catch {
       // ignore storage errors
     }
-  }, []);
-
-  const toggleUpvote = useCallback((postId: string, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    setUpvotedIds((prev) => {
-      const next = { ...prev, [postId]: !prev[postId] };
-      try {
-        window.localStorage.setItem(UPVOTES_STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
   }, []);
 
   const toggleBookmark = useCallback((postId: string, e?: React.MouseEvent) => {
@@ -596,12 +568,6 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
       return next;
     });
   }, []);
-
-  const getUpvoteCount = useCallback(
-    (postId: string) =>
-      (STARTER_UPVOTE_COUNTS[postId] || 1) + (upvotedIds[postId] ? 1 : 0),
-    [upvotedIds]
-  );
 
   // Auto-open composer when returning from sign-in with ?compose=1
   useEffect(() => {
@@ -670,51 +636,62 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
 
   const loadPostsAndCounts = useCallback(async () => {
     setLoading(true);
+    setLoadError(false);
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    // Comment counts are optional decoration: if they fail, the feed still shows.
+    const countsPromise = fetch("/api/post-comments?counts=true", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
     try {
-      const [articlesRes, countsRes] = await Promise.all([
-        fetch("/api/articles?limit=50", { cache: "no-store", signal: controller.signal }),
-        fetch("/api/post-comments?counts=true", {
-          cache: "no-store",
-          signal: controller.signal,
-        }),
-      ]);
-      const articlesData = await articlesRes.json().catch(() => null);
-      const countsData = await countsRes.json().catch(() => null);
-
-      if (articlesData?.ok && Array.isArray(articlesData.articles)) {
-        setDbPosts(
-          (articlesData.articles as ArticleRecord[]).filter((p) =>
-            Boolean(p?.id)
-          )
-        );
-        setArticlesNextCursor(
-          typeof articlesData.nextCursor === "string" ? articlesData.nextCursor : null
-        );
-        setHasMoreArticles(Boolean(articlesData.hasMore && articlesData.nextCursor));
+      const articlesRes = await fetch("/api/articles?limit=50", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      const articlesData = articlesRes.ok
+        ? await articlesRes.json().catch(() => null)
+        : null;
+      if (!articlesData?.ok || !Array.isArray(articlesData.articles)) {
+        throw new Error("Publications request failed");
       }
-      if (countsData?.ok && countsData.counts && typeof countsData.counts === "object") {
-        setCommentCounts(countsData.counts as Record<string, number>);
-      }
+      // Only records the server returned are shown. There is no sample fallback.
+      setDbPosts(
+        (articlesData.articles as ArticleRecord[]).filter((p) => Boolean(p?.id))
+      );
+      setArticlesNextCursor(
+        typeof articlesData.nextCursor === "string" ? articlesData.nextCursor : null
+      );
+      setHasMoreArticles(Boolean(articlesData.hasMore && articlesData.nextCursor));
+      setLoadMoreError(false);
     } catch {
-      // ignore transient or aborted error — curated starters remain displayed
+      setLoadError(true);
     } finally {
       window.clearTimeout(timeoutId);
       setLoading(false);
+    }
+    const countsData = await countsPromise;
+    if (countsData?.ok && countsData.counts && typeof countsData.counts === "object") {
+      setCommentCounts(countsData.counts as Record<string, number>);
     }
   }, []);
 
   const loadMoreArticles = useCallback(async () => {
     if (!articlesNextCursor || loadingMoreArticles) return;
     setLoadingMoreArticles(true);
+    setLoadMoreError(false);
     try {
       const res = await fetch(
         `/api/articles?limit=50&cursor=${encodeURIComponent(articlesNextCursor)}`,
         { cache: "no-store" }
       );
-      const data = await res.json().catch(() => null);
-      if (data?.ok && Array.isArray(data.articles)) {
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      if (!data?.ok || !Array.isArray(data.articles)) {
+        throw new Error("Older publications request failed");
+      }
+      {
         const incoming = (data.articles as ArticleRecord[]).filter((p) =>
           Boolean(p?.id)
         );
@@ -735,7 +712,7 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
         setHasMoreArticles(Boolean(data.hasMore && data.nextCursor));
       }
     } catch {
-      // non-fatal
+      setLoadMoreError(true);
     } finally {
       setLoadingMoreArticles(false);
     }
@@ -751,23 +728,39 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
     );
   }, []);
 
-  const allPosts = useMemo(
-    () => (dbPosts.length > 0 ? dbPosts : STARTER_SIKHSTACKS_ARTICLES),
-    [dbPosts]
-  );
+  // Only published records from the server. No sample articles are mixed in.
+  const allPosts = dbPosts;
 
+  // Shared links (/publications?article=<id or slug>) open that exact record.
+  // If it is not in the first page, it is fetched directly; if the server does
+  // not have it, the visitor is told plainly instead of being shown another post.
   const handledArticleQueryRef = useRef<string | null>(null);
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || loading || loadError) return;
     const params = new URLSearchParams(window.location.search);
     const articleId = params.get("article");
     if (!articleId || handledArticleQueryRef.current === articleId) return;
+    handledArticleQueryRef.current = articleId;
     const match = allPosts.find((p) => p.id === articleId || p.slug === articleId);
     if (match) {
-      handledArticleQueryRef.current = articleId;
       setSelectedPost(match);
+      return;
     }
-  }, [allPosts]);
+    void fetch(`/api/articles/${encodeURIComponent(articleId)}`, { cache: "no-store" })
+      .then(async (r) => {
+        if (r.status === 404) {
+          setUnavailableArticle(articleId);
+          return;
+        }
+        const data = r.ok ? await r.json().catch(() => null) : null;
+        const record = data?.ok ? (data.article as ArticleRecord | undefined) : undefined;
+        if (record?.id) setSelectedPost(record);
+        else handledArticleQueryRef.current = null; // let a later retry try again
+      })
+      .catch(() => {
+        handledArticleQueryRef.current = null;
+      });
+  }, [allPosts, loading, loadError]);
 
   // Resolve real Firebase Storage author avatars for published posts
   useEffect(() => {
@@ -1290,31 +1283,6 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => toggleUpvote(selectedPost.id)}
-                    aria-pressed={Boolean(upvotedIds[selectedPost.id])}
-                    style={{
-                      backgroundColor: upvotedIds[selectedPost.id]
-                        ? "rgba(197, 155, 39, 0.16)"
-                        : "var(--bg-tertiary)",
-                      borderColor: upvotedIds[selectedPost.id]
-                        ? "var(--accent-primary)"
-                        : "var(--border-subtle)",
-                      color: upvotedIds[selectedPost.id]
-                        ? "var(--accent-text, var(--accent-primary))"
-                        : "var(--text-primary)",
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                  >
-                    <ArrowBigUp
-                      className={`w-3.5 h-3.5 ${
-                        upvotedIds[selectedPost.id] ? "fill-current" : ""
-                      }`}
-                    />
-                    <span>{getUpvoteCount(selectedPost.id)}</span>
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => toggleBookmark(selectedPost.id)}
                     aria-pressed={Boolean(bookmarkedIds[selectedPost.id])}
                     style={{
@@ -1336,7 +1304,7 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
                       }`}
                     />
                     <span>
-                      {bookmarkedIds[selectedPost.id] ? "Saved" : "Save"}
+                      {bookmarkedIds[selectedPost.id] ? t("feed.saved") : t("feed.save")}
                     </span>
                   </button>
 
@@ -2075,48 +2043,40 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
         </ModalPortal>
       )}
 
+      {unavailableArticle && !selectedPost && (
+        <div
+          role="status"
+          data-feed-state="article-unavailable"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+          className="rounded-xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+        >
+          <p>{t("feed.article_unavailable")}</p>
+          <button
+            type="button"
+            onClick={() => setUnavailableArticle(null)}
+            style={{ borderColor: "var(--border-subtle)" }}
+            className="min-h-[44px] rounded-lg border px-3 py-1.5 text-xs font-semibold hover:border-gold"
+          >
+            {t("feed.dismiss")}
+          </button>
+        </div>
+      )}
+
       {/* Substack-Style Editorial Feed */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[0, 1].map((idx) => (
-            <div
-              key={idx}
-              style={{
-                backgroundColor: "var(--bg-surface)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="rounded-xl border p-6 space-y-3 animate-pulse"
-            >
-              <div className="h-3.5 w-28 rounded bg-current opacity-10" />
-              <div className="h-6 w-3/4 rounded bg-current opacity-10" />
-              <div className="h-4 w-full rounded bg-current opacity-10" />
-            </div>
-          ))}
-        </div>
-      ) : filteredPosts.length === 0 ? (
-        <div
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-          }}
-          className="rounded-2xl border p-8 sm:p-10 text-center space-y-3"
-        >
-          <CmsText
-            slotKey="home.sikhstacks.emptytitle"
-            label="SikhStacks Empty State Title"
-            as="p"
-            defaultText="No posts yet — click Start Writing to create the first one"
-            className="font-serif text-xl font-bold"
-          />
-          <CmsText
-            slotKey="home.sikhstacks.emptydesc"
-            label="SikhStacks Empty State Description"
-            as="p"
-            defaultText="Share an essay, Gurmat vichaar, book showcase, or Sikh community initiative directly with the Sangat."
-            style={{ color: "var(--theme-text-muted)" }}
-            className="text-sm max-w-md mx-auto"
-          />
-          <div className="pt-2">
+        <FeedLoadingState label={t("feed.publications_loading")} />
+      ) : loadError ? (
+        <FeedErrorState
+          title={t("feed.publications_error_title")}
+          body={t("feed.error_body")}
+          retryLabel={t("feed.retry")}
+          onRetry={() => void loadPostsAndCounts()}
+        />
+      ) : allPosts.length === 0 ? (
+        <FeedEmptyState
+          title={t("feed.publications_empty_title")}
+          body={t("feed.publications_empty_body")}
+          action={
             <button
               type="button"
               onClick={handleOpenComposer}
@@ -2124,13 +2084,31 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
                 backgroundColor: "var(--accent-primary)",
                 color: "var(--cta-text)",
               }}
-              className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold"
             >
               <PenLine className="w-4 h-4" />
-              + Contribute / Write on SikhStacks
+              {t("feed.publications_write_first")}
             </button>
-          </div>
-        </div>
+          }
+        />
+      ) : filteredPosts.length === 0 ? (
+        <FeedEmptyState
+          title={
+            activeType === "Saved"
+              ? t("feed.publications_saved_empty")
+              : t("feed.publications_filter_empty")
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => React.startTransition(() => setActiveType("All"))}
+              style={{ borderColor: "var(--border-subtle)", color: "var(--text-primary)" }}
+              className="inline-flex min-h-[44px] items-center rounded-lg border px-4 py-2 text-sm font-semibold hover:border-gold"
+            >
+              {t("feed.show_all")}
+            </button>
+          }
+        />
       ) : (
         <EditableCardGrid
           pageSlug="home"
@@ -2148,9 +2126,9 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
               avatarInfo={post.author_id ? avatarMap[post.author_id] : undefined}
               commentCount={commentCounts[post.id] || 0}
               isExpandedSummary={Boolean(expandedCardSummaries[post.id])}
-              isUpvoted={Boolean(upvotedIds[post.id])}
-              upvoteCount={getUpvoteCount(post.id)}
               isBookmarked={Boolean(bookmarkedIds[post.id])}
+              saveLabel={t("feed.save")}
+              savedLabel={t("feed.saved")}
               canEdit={canEditPost(post)}
               canDelete={canDeletePost(post)}
               isDeleting={deletingId === post.id}
@@ -2158,7 +2136,6 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
               onSelectPost={setSelectedPost}
               onOpenProfile={openProfileCard}
               onToggleSummary={toggleCardSummary}
-              onToggleUpvote={toggleUpvote}
               onToggleBookmark={toggleBookmark}
               onReshare={setReshareTarget}
               onStartEdit={handleStartEditPost}
@@ -2168,7 +2145,7 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
         />
       )}
 
-      {featured && !loading && filteredPosts.length > 0 && (
+      {featured && !loading && !loadError && filteredPosts.length > 0 && (
         <div className="flex justify-center pt-2">
           <Link
             href="/publications"
@@ -2180,7 +2157,17 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
         </div>
       )}
 
-      {!featured && !loading && hasMoreArticles && (
+      {!featured && !loading && !loadError && loadMoreError && (
+        <FeedErrorState
+          compact
+          title={t("feed.load_more_error")}
+          retryLabel={t("feed.retry")}
+          retrying={loadingMoreArticles}
+          onRetry={() => void loadMoreArticles()}
+        />
+      )}
+
+      {!featured && !loading && !loadError && hasMoreArticles && !loadMoreError && (
         <div className="flex justify-center pt-2">
           <button
             type="button"

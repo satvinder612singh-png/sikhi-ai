@@ -1,0 +1,85 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Bookmark, Clock3, PenLine, Compass, Maximize2, MessagesSquare, Minimize2 } from "lucide-react";
+import { DiscoverHeader } from "@/components/discover/discover-header";
+import { useDiscoverSaves } from "@/components/discover/use-discover-saves";
+import { useLocale } from "@/components/locale-provider";
+import { articleSaves, discussionPath, ROOT, savedPath } from "@/lib/story-feed";
+import { Author, Feed } from "./feed";
+import { Reader } from "./reader";
+import { Failure, Pending, Saves, useText } from "./shared";
+
+type Props = { slug?: string; author?: string; saved?: boolean; discussions?: boolean };
+
+function Navigation({ author, saved, discussions }: Props) {
+  const t = useText();
+  return <div className="ss-left">
+    <h1 className="ss-mast" lang="en"><Link href={ROOT}>Sikh<span>Stacks</span></Link></h1>
+    <nav className="ss-tabs" aria-label={t("Stories", "ਲੇਖ")}>
+      <Link href={ROOT} aria-current={!author && !saved && !discussions ? "page" : undefined}>
+        <Clock3 />{t("Latest", "ਨਵੇਂ ਲੇਖ")}
+      </Link>
+      <Link href={savedPath} aria-current={saved ? "page" : undefined}>
+        <Bookmark />{t("Saved", "ਸੰਭਾਲੇ ਹੋਏ")}
+      </Link>
+      <Link href={discussionPath} aria-current={discussions ? "page" : undefined}>
+        <MessagesSquare />{t("Discussions", "ਵਿਚਾਰਾਂ")}
+      </Link>
+      <Link href="/studio"><PenLine />{t("Write", "ਲਿਖੋ")}</Link>
+      <Link href="/" aria-label={t("Discover", "ਖੋਜੋ")}>
+        <Compass /><span>{t("Discover", "ਖੋਜੋ")}</span>
+      </Link>
+    </nav>
+  </div>;
+}
+
+export function Stacks({ slug, author, saved, discussions }: Props) {
+  const { locale } = useLocale();
+  const t = useText();
+  const router = useRouter();
+  const saves = useDiscoverSaves();
+  const items = useMemo(() => articleSaves(saves.savedItems), [saves.savedItems]);
+  const [focus, setFocus] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!focus) return;
+    function escape(e: KeyboardEvent) { if (e.key === "Escape") setFocus(false); }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [focus]);
+  useEffect(() => {
+    setNotice(saves.statusMessage ?? "");
+    const timer = setTimeout(() => setNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [saves.statusMessage]);
+
+  return <Saves.Provider value={saves}>
+    <div lang={locale} className="discover-preview-root ss-root">
+      {!focus && <DiscoverHeader activeSection="sikhstacks" savedCount={items.length} onOpenSaved={() => router.push(savedPath)} />}
+      <main className={slug ? "ss-main" : "ss-main ss-home"}>
+        {slug ? <nav className="ss-bar ss-column">
+          <Link href={ROOT} className="ss-action"><ArrowLeft /> SikhStacks</Link>
+          <button className="ss-action" aria-pressed={focus} onClick={() => setFocus(!focus)}>
+            {focus ? <Minimize2 /> : <Maximize2 />}
+            {focus ? t("Exit focus", "ਧਿਆਨ ਮੋਡ ਬੰਦ ਕਰੋ") : t("Focus mode", "ਧਿਆਨ ਮੋਡ")}
+          </button>
+        </nav> : <Navigation author={author} saved={saved} discussions={discussions} />}
+        <div className="ss-content">
+        {saves.loadState === "error" && <Failure retry={saves.retryLoad} />}
+        {saves.capacityMessage && <div role="alert" className="ss-note">{saves.capacityMessage}{" "}
+          <Link className="ss-action" href="/#saved">{t("Manage in Discover", "ਖੋਜੋ ਵਿੱਚ ਪ੍ਰਬੰਧ ਕਰੋ")}</Link>
+        </div>}
+        {slug ? <Reader slug={slug} focus={focus} /> :
+          saved ? saves.loadingSaves ? <Pending /> : saves.loadState === "ready" &&
+            <Feed key={JSON.stringify(items.map(i => [i.id, i.href]))} savedItems={items} /> :
+          author ? <Author key={author} id={author} /> :
+            <Feed key={discussions ? "discussions" : "latest"} discussions={discussions} />}
+        </div>
+        <div role="status" className="ss-toast">{notice}</div>
+      </main>
+    </div>
+  </Saves.Provider>;
+}

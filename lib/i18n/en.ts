@@ -139,6 +139,30 @@ export const EN_DICTIONARY = {
   "circles.subtitle":
     "Join or host moderated study circles for Gurbani, Sikh history, Gurmukhi learning, academic research, university societies, and Raag Kirtan.",
   "circles.create": "Create Study Circle",
+
+  // Community feeds (Publications, SikhInterest): loading, empty and error states
+  "feed.retry": "Try again",
+  "feed.dismiss": "Dismiss",
+  "feed.show_all": "Show all",
+  "feed.error_body": "This may be a connection problem. Nothing you saved has been lost.",
+  "feed.load_more_error": "Older items could not be loaded.",
+  "feed.publications_loading": "Loading publications…",
+  "feed.publications_empty_title": "No publications yet",
+  "feed.publications_empty_body":
+    "Essays, Gurmat vichaar, book showcases and community projects appear here once a member publishes them under their own name.",
+  "feed.publications_write_first": "Write the first publication",
+  "feed.publications_filter_empty": "Nothing has been published in this category yet.",
+  "feed.publications_saved_empty": "You have not saved any publications on this device yet.",
+  "feed.publications_error_title": "Publications could not be loaded",
+  "feed.article_unavailable":
+    "That publication is not available. It may have been removed, or it has not been published yet.",
+  "feed.save": "Save",
+  "feed.saved": "Saved",
+  "feed.art_loading": "Loading artworks…",
+  "feed.art_empty_title": "No artworks shared yet",
+  "feed.art_empty_body":
+    "Paintings, calligraphy and photographs appear here when members upload them under their own name.",
+  "feed.art_error_title": "Artworks could not be loaded",
 } as const;
 
 export type TranslationKey = keyof typeof EN_DICTIONARY;

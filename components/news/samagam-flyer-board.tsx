@@ -12,6 +12,7 @@ import {
   Check,
   Clock,
   Eye,
+  CalendarDays,
   EyeOff,
   Globe2,
   ImagePlus,
@@ -19,6 +20,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
   Share2,
@@ -62,7 +64,6 @@ import {
   isOfficialAdminEmail,
   MAX_FLYER_BYTES,
   normalizeFlyerTimestamp,
-  STARTER_SAMAGAM_FLYERS,
   SUGGESTED_FLYER_TAGS,
   toggleFlyerVerifiedDoc,
   updateSamagamFlyerDoc,
@@ -386,6 +387,8 @@ export function SamagamFlyerBoard() {
 
   const [dbFlyers, setDbFlyers] = useState<SamagamFlyerRecord[]>([]);
   const [flyersLoaded, setFlyersLoaded] = useState(false);
+  const [flyersError, setFlyersError] = useState(false);
+  const [flyersReloadKey, setFlyersReloadKey] = useState(0);
   const [organizerRequestOpen, setOrganizerRequestOpen] = useState(false);
 
   // Filter state
@@ -465,8 +468,10 @@ export function SamagamFlyerBoard() {
 
   // Real-time Firestore listener on `samagam_flyers`
   useEffect(() => {
+    setFlyersError(false);
     const db = getFirebaseDb();
     if (!db) {
+      setFlyersError(true);
       setFlyersLoaded(true);
       return;
     }
@@ -487,26 +492,23 @@ export function SamagamFlyerBoard() {
           );
         });
         setDbFlyers(items);
+        setFlyersError(false);
         setFlyersLoaded(true);
       },
       () => {
+        setFlyersError(true);
         setFlyersLoaded(true);
       }
     );
 
     return () => unsub();
-  }, []);
+  }, [flyersReloadKey]);
 
-  // Merge live Firestore flyers + curated samples + live Edit Mode overrides/order
+  // Live Firestore flyers + live Edit Mode overrides/order. Only real, posted
+  // flyers are shown: the pre-launch sample flyers are kept for editorial
+  // review in lib/editorial-review and never displayed as real events.
   const { allFlyers, hiddenFlyersCount } = useMemo(() => {
-    const seenIds = new Set(dbFlyers.map((f) => f.id));
-    const combined =
-      dbFlyers.length === 0
-        ? STARTER_SAMAGAM_FLYERS
-        : [
-            ...dbFlyers,
-            ...STARTER_SAMAGAM_FLYERS.filter((s) => !seenIds.has(s.id)),
-          ];
+    const combined = dbFlyers;
 
     let hiddenCount = 0;
     const withOverrides = combined
@@ -1379,6 +1381,72 @@ export function SamagamFlyerBoard() {
               className="h-96 rounded-2xl border animate-pulse"
             />
           ))}
+        </div>
+      ) : allFlyers.length === 0 && flyersError ? (
+        <div
+          role="alert"
+          style={{
+            backgroundColor: "var(--bg-tertiary)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-2xl border p-8 sm:p-10 text-center space-y-3"
+        >
+          <p className="font-serif text-xl font-bold">
+            Samagam listings could not load
+          </p>
+          <p
+            style={{ color: "var(--theme-text-muted)" }}
+            className="text-xs sm:text-sm max-w-md mx-auto"
+          >
+            This is usually a brief connection problem. Check your connection
+            and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setFlyersLoaded(false);
+              setFlyersReloadKey((k) => k + 1);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-gold/50 px-4 py-2 text-xs font-bold text-gold hover:bg-gold/10"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Try again
+          </button>
+        </div>
+      ) : allFlyers.length === 0 ? (
+        <div
+          style={{
+            backgroundColor: "var(--bg-tertiary)",
+            borderColor: "var(--border-subtle)",
+          }}
+          className="rounded-2xl border p-8 sm:p-10 text-center space-y-4"
+        >
+          <span
+            aria-hidden="true"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-gold/40 text-gold"
+          >
+            <CalendarDays className="h-5 w-5" />
+          </span>
+          <p className="font-serif text-xl font-bold">
+            No upcoming Samagams are listed yet
+          </p>
+          <p
+            style={{ color: "var(--theme-text-muted)" }}
+            className="text-xs sm:text-sm max-w-md mx-auto"
+          >
+            When a Gurdwara or organiser shares a programme, its flyer, date
+            and venue will appear here. Organisers can share a flyer for
+            review.
+          </p>
+          <button
+            type="button"
+            onClick={handleOpenUpload}
+            style={{ color: "var(--on-gold)" }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-gold to-saffron px-4 py-2 text-xs font-semibold shadow-sm hover:brightness-105"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            Share a programme
+          </button>
         </div>
       ) : filteredFlyers.length === 0 ? (
         <div

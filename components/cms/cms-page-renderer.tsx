@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
-import Link from "next/link";
+import { DiscoveryLink as Link } from "@/components/discover/discovery-link";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import type { CmsBlock, CmsPage } from "@/lib/cms-pages";
 

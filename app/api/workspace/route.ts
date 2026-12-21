@@ -8,6 +8,7 @@ import {
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import {
+  MAX_SAVED_ITEMS,
   MAX_WORKSPACE_BYTES,
   normalizeWorkspaceDoc,
   sanitizeEducationalInterests,
@@ -25,6 +26,7 @@ import {
   sanitizeSavedItems,
   sanitizeSavedVocabulary,
   sanitizeWidgetOrder,
+  type SavedWorkspaceItem,
   type UserWorkspaceRecord,
 } from "@/lib/user-workspace";
 
@@ -133,6 +135,56 @@ export async function PATCH(req: NextRequest) {
         topics.some(topic => typeof topic !== "string" || !isTopic(topic)))) {
       return NextResponse.json({ error: "Invalid learning progress operation." }, { status: 400 });
     }
+
+    const savedItemOpRaw = body.saved_item_operation;
+    let parsedSavedItemOp:
+      | { action: "add"; item: SavedWorkspaceItem }
+      | { action: "remove"; id: string }
+      | { action: "move"; id: string; folder: string }
+      | null = null;
+    if (savedItemOpRaw !== undefined) {
+      if (body.saved_items !== undefined) {
+        return NextResponse.json(
+          { error: "Cannot combine saved_items and saved_item_operation in one request." },
+          { status: 400 }
+        );
+      }
+      if (!savedItemOpRaw || typeof savedItemOpRaw !== "object" || Array.isArray(savedItemOpRaw)) {
+        return NextResponse.json({ error: "Invalid saved item operation." }, { status: 400 });
+      }
+      const opObj = savedItemOpRaw as Record<string, unknown>;
+      if (opObj.action === "add") {
+        const rawItem = opObj.item;
+        if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) {
+          return NextResponse.json({ error: "Invalid saved item payload." }, { status: 400 });
+        }
+        const rawId = String((rawItem as Record<string, unknown>).id || "").trim();
+        const sanitized = sanitizeSavedItems([rawItem])[0];
+        if (!rawId || !sanitized) {
+          return NextResponse.json({ error: "Saved item requires a valid id, title, and link." }, { status: 400 });
+        }
+        parsedSavedItemOp = { action: "add", item: sanitized };
+      } else if (opObj.action === "remove") {
+        const targetId = String(opObj.id || "").trim().slice(0, 120);
+        if (!targetId) {
+          return NextResponse.json({ error: "Saved item id is required for removal." }, { status: 400 });
+        }
+        parsedSavedItemOp = { action: "remove", id: targetId };
+      } else if (opObj.action === "move") {
+        const targetId = String(opObj.id || "").trim().slice(0, 120);
+        const targetFolder = String(opObj.folder || "").trim().replace(/\s+/g, " ").slice(0, 50);
+        if (!targetId || !targetFolder) {
+          return NextResponse.json(
+            { error: "Saved item id and target board folder are required." },
+            { status: 400 }
+          );
+        }
+        parsedSavedItemOp = { action: "move", id: targetId, folder: targetFolder };
+      } else {
+        return NextResponse.json({ error: "Unsupported saved item action." }, { status: 400 });
+      }
+    }
+
     const docRef = db.collection("user_workspaces").doc(uid);
     return await db.runTransaction(async transaction => {
       const snap = await transaction.get(docRef);
@@ -250,6 +302,52 @@ export async function PATCH(req: NextRequest) {
             : current.saved_vocabulary,
         updated_at: new Date().toISOString(),
       };
+      if (parsedSavedItemOp) {
+        if (parsedSavedItemOp.action === "add") {
+          const alreadyExists = current.saved_items.some(
+            (entry) => entry.id === parsedSavedItemOp.item.id
+          );
+          if (!alreadyExists) {
+            if (current.saved_items.length >= MAX_SAVED_ITEMS) {
+              return NextResponse.json(
+                {
+                  ok: false,
+                  code: "SAVED_ITEMS_LIMIT_REACHED",
+                  limit: MAX_SAVED_ITEMS,
+                  count: current.saved_items.length,
+                  error: `Saved limit reached (${MAX_SAVED_ITEMS} items). Remove a saved item first to add another.`,
+                  workspace: current,
+                },
+                { status: 409 }
+              );
+            }
+            updatedRecord.saved_items = [
+              parsedSavedItemOp.item,
+              ...current.saved_items,
+            ];
+          }
+        } else if (parsedSavedItemOp.action === "remove") {
+          updatedRecord.saved_items = current.saved_items.filter(
+            (entry) => entry.id !== parsedSavedItemOp.id
+          );
+        } else if (parsedSavedItemOp.action === "move") {
+          const found = current.saved_items.some(
+            (entry) => entry.id === parsedSavedItemOp.id
+          );
+          if (!found) {
+            return NextResponse.json(
+              { ok: false, error: "Saved item not found." },
+              { status: 404 }
+            );
+          }
+          updatedRecord.saved_items = current.saved_items.map((entry) =>
+            entry.id === parsedSavedItemOp.id
+              ? { ...entry, folder: parsedSavedItemOp.folder }
+              : entry
+          );
+        }
+      }
+
       if (operation && Array.isArray(topics)) {
         const currentTopics = current.learning_progress.completed_topics;
         const nextTopics = operation.action === "add"

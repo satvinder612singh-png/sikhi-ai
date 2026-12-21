@@ -1,6 +1,8 @@
 ﻿"use client";
 
 import { SectionBar } from "@/components/layout/section-bar";
+import { BrandLogo } from "@/components/brand-logo";
+import "./discover/secondary-pages.css";
 import { CmsEditPill } from "@/components/cms/edit-pill";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,6 +31,7 @@ import {
   usePageLayout,
 } from "@/lib/page-layout-store";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
+import { discoveryHref } from "@/lib/discovery-links";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
@@ -100,6 +103,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
   } = useSangatSocial();
   const { locale, setLocale, t } = useLocale();
   const translatedNavTitle = (href: string, fallback: string) => {
+    if (href === "/" && fallback === "Home") return locale === "pa" ? "ਖੋਜੋ" : "Discover";
+    if (href === "/publications" && fallback === "Publications") return locale === "pa" ? "ਲੇਖ ਤੇ ਕਥਾਵਾਂ" : "SikhStacks";
     if (locale !== "pa") return fallback;
     // Never override a label the Founder has renamed.
     const original = DEFAULT_CMS_NAVIGATION.find((n) => n.href === href)?.label;
@@ -136,16 +141,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
     setEditMode: setVisualCmsEditMode,
     canEdit: canUseVisualCms,
   } = useVisualCms();
+  const pathname = usePathname();
+  const discoverShell = !isRoleAdmin && !isPageEditor &&
+    !/^\/(admin|login|auth|granths\/read)(\/|$)/.test(pathname);
   const headerLinks = (() => {
     const mapped = cmsNavigation
       .filter((item) => item.visible && (item.location === "header" || item.location === "both"))
       .sort((a, b) => a.order - b.order)
       .map((item) => ({ href: item.href, title: item.label, sub: item.sub }));
+    if (discoverShell && mapped[0]?.href === "/" && !mapped.some(item => item.href.includes("sikhinterest"))) {
+      mapped.splice(1, 0, { href: "/sikhinterest", title: locale === "pa" ? "ਸਿੱਖ ਇੰਟਰਸਟ" : "SikhInterest", sub: undefined });
+    }
     // The CMS list is the single source of truth. There is deliberately no
     // hardcoded fallback here, so removed menu items cannot come back.
     return mapped;
   })();
-  const pathname = usePathname();
   const activePageSlug = normalizePageSlug(pathname);
   // Signing in returns to the page you were on (never loops back to the sign-in page itself).
   const loginHref = pathname && pathname !== "/" && !pathname.startsWith("/login") && !pathname.startsWith("/auth") ? `/login?next=${encodeURIComponent(pathname)}` : "/login";
@@ -637,6 +647,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
   return (
     <header
       ref={headerRef}
+      data-discover-shell={discoverShell ? "" : undefined}
       style={{
         color: "var(--text-primary)",
       }}
@@ -830,10 +841,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
           className="mx-auto flex w-full max-w-[1440px] min-w-0 items-center justify-between gap-2 px-2.5 py-2 sm:px-4 lg:px-5"
         >
           <div className="shrink-0">
-            <AdaptiveBrandPill
+            {discoverShell ? (
+              <Link id="learnsikhi-header-brand-pill" href="/" aria-label="LearnSikhi Discover"
+                className="inline-flex items-center gap-2 font-serif text-xl font-bold tracking-tight sm:text-2xl">
+                <BrandLogo size="sm" adaptiveBackdrop={false} />LearnSikhi
+              </Link>
+            ) : <AdaptiveBrandPill
               compact={isScrolled}
               scrollProgress={scrollYProgress}
-            />
+            />}
           </div>
 
         <ul className="hidden xl:flex items-center gap-0.5 2xl:gap-1 shrink-0">
@@ -842,7 +858,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             return (
               <li key={l.href} className="shrink-0">
                 <Link
-                  href={l.href}
+                  href={discoveryHref(l.href)}
                   title={l.sub}
                   aria-current={active ? "page" : undefined}
                   className={`relative block whitespace-nowrap rounded-lg px-1.5 2xl:px-2 py-1.5 text-[11.5px] 2xl:text-[13px] transition hover:bg-black/5 dark:hover:bg-white/5 ${
@@ -1144,7 +1160,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           {headerLinks.map((l) => (
             <li key={l.href}>
               <Link
-                href={l.href}
+                  href={discoveryHref(l.href)}
                 onClick={() => setOpen(false)}
                 className="flex min-h-[44px] items-center justify-between gap-3 rounded-lg px-3 py-2.5 hover:bg-black/5"
               >

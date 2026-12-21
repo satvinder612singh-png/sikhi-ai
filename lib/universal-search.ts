@@ -9,12 +9,6 @@ import {
 import { SGGS_31_RAAGS } from "@/lib/raags-data";
 import { SIKHI_SOURCES } from "@/lib/deepseek";
 import { DEFAULT_PURATAN_WORKS } from "@/lib/puratan-library";
-import {
-  CURATED_SIKHI_NEWS_ITEMS,
-  STARTER_SAMAGAM_FLYERS,
-  formatEventDateLabel,
-} from "@/lib/samagam-flyers";
-import { STARTER_SIKHSTACKS_ARTICLES } from "@/lib/starter-community-content";
 
 export type UniversalSearchCategory =
   | "gurbani"
@@ -255,45 +249,8 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
     });
   }
 
-  for (const starter of STARTER_SIKHSTACKS_ARTICLES) {
-    items.push({
-      id: `art-${starter.id}`,
-      category: "research",
-      title: starter.title,
-      author: starter.author_name,
-      subtitle: `${starter.category} · ${starter.author_name} — ${starter.summary_short}`,
-      href: `/publications?article=${encodeURIComponent(starter.id)}`,
-      sourceType: starter.publication_tier === "scholarly" ? "primary" : "secondary",
-      keywords: (starter.tags || []).join(" "),
-      badge: starter.category,
-    });
-  }
-
-  for (const flyer of STARTER_SAMAGAM_FLYERS) {
-    items.push({
-      id: `flyer-${flyer.id}`,
-      category: "news",
-      title: flyer.title,
-      subtitle: `${formatEventDateLabel(flyer.event_date)} · ${flyer.venue}, ${flyer.city}, ${flyer.country}`,
-      href: `/news?flyer=${encodeURIComponent(flyer.id)}`,
-      sourceType: "community",
-      keywords: `${flyer.category} ${flyer.organizer_name} ${(flyer.tags || []).join(" ")}`,
-      badge: "Event",
-    });
-  }
-
-  for (const news of CURATED_SIKHI_NEWS_ITEMS) {
-    items.push({
-      id: `news-${news.id}`,
-      category: "news",
-      title: news.title,
-      subtitle: `${news.sourceName} · ${news.summary}`,
-      href: "/news#global-news",
-      sourceType: "secondary",
-      keywords: `${news.category} panthic news`,
-      badge: "Dispatch",
-    });
-  }
+  // Pre-launch sample articles, event flyers and news headlines are under
+  // editorial review (lib/editorial-review) and are not offered as results.
 
   return items;
 }

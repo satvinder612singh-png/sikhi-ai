@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { DiscoveryLink as Link } from "@/components/discover/discovery-link";
 import { ArrowRight } from "lucide-react";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import { SITE_GROUPS } from "@/lib/site-structure";

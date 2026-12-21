@@ -1,0 +1,312 @@
+/* Scoped Phase 2 visual polish for /sikhinterest only.
+   Warm ivory, navy typography, cobalt actions, and marigold/sage/lilac/peach accents.
+   Keeps shared headers, Discover, SikhStacks, auth, and live homepage untouched. */
+
+.sikhinterest-scope {
+  --si-marigold-bg: #fff1c4;
+  --si-marigold-border: #efd78d;
+  --si-marigold-fg: #3b2a06;
+
+  --si-sage-bg: #e5f1ea;
+  --si-sage-border: #bfd9ca;
+  --si-sage-fg: #143326;
+
+  --si-lilac-bg: #efe6ff;
+  --si-lilac-border: #d7c4f7;
+  --si-lilac-fg: #2b1f54;
+
+  --si-peach-bg: #ffe9df;
+  --si-peach-border: #f5c7b2;
+  --si-peach-fg: #4a2013;
+
+  --si-warm-tint: #fff6e2;
+  --si-warm-border: #ebd7a5;
+  --si-gallery-mat: #f6f2e8;
+
+  --si-chip-count-bg: rgba(20, 26, 63, 0.08);
+  --si-chip-count-active-bg: rgba(255, 255, 255, 0.22);
+  --si-scrim-top: linear-gradient(180deg, rgba(16, 20, 42, 0.44) 0%, rgba(16, 20, 42, 0) 64%);
+  --si-scrim-bottom: linear-gradient(0deg, rgba(16, 20, 42, 0.5) 0%, rgba(16, 20, 42, 0) 58%);
+  --si-save-glass: rgba(255, 252, 244, 0.96);
+  --si-save-glass-fg: #141a3f;
+  --si-save-glass-border: rgba(20, 26, 63, 0.14);
+  --si-shimmer-a: #f0ece2;
+  --si-shimmer-b: #f8f5ee;
+  --si-pin-shadow: 0 2px 10px rgba(20, 26, 63, 0.05);
+  --si-pin-shadow-hover: 0 14px 32px rgba(20, 26, 63, 0.13);
+}
+
+html.dark .sikhinterest-scope {
+  --si-marigold-bg: #2e240f;
+  --si-marigold-border: #665020;
+  --si-marigold-fg: #f8e5b4;
+
+  --si-sage-bg: #162a22;
+  --si-sage-border: #2f5746;
+  --si-sage-fg: #cfeadf;
+
+  --si-lilac-bg: #251d3b;
+  --si-lilac-border: #514080;
+  --si-lilac-fg: #e6ddfd;
+
+  --si-peach-bg: #352019;
+  --si-peach-border: #704233;
+  --si-peach-fg: #ffd9c9;
+
+  --si-warm-tint: #251f14;
+  --si-warm-border: #5c4b27;
+  --si-gallery-mat: #1c2131;
+
+  --si-chip-count-bg: rgba(255, 255, 255, 0.13);
+  --si-chip-count-active-bg: rgba(17, 21, 43, 0.22);
+  --si-scrim-top: linear-gradient(180deg, rgba(8, 10, 22, 0.62) 0%, rgba(8, 10, 22, 0) 68%);
+  --si-scrim-bottom: linear-gradient(0deg, rgba(8, 10, 22, 0.68) 0%, rgba(8, 10, 22, 0) 62%);
+  --si-save-glass: rgba(21, 25, 38, 0.94);
+  --si-save-glass-fg: #f5f2eb;
+  --si-save-glass-border: rgba(255, 255, 255, 0.2);
+  --si-shimmer-a: #1a2030;
+  --si-shimmer-b: #232b40;
+  --si-pin-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --si-pin-shadow-hover: 0 16px 34px rgba(0, 0, 0, 0.5);
+}
+
+.si-hero-band {
+  background: linear-gradient(
+    135deg,
+    var(--si-warm-tint) 0%,
+    var(--dp-surface) 58%,
+    var(--si-lilac-bg) 100%
+  );
+  border: 1px solid var(--dp-border);
+  border-radius: 26px;
+}
+
+.si-topic-chip[data-tone="marigold"]:not([aria-selected="true"]) {
+  background-color: var(--si-marigold-bg);
+  border-color: var(--si-marigold-border);
+  color: var(--si-marigold-fg);
+}
+
+.si-topic-chip[data-tone="sage"]:not([aria-selected="true"]) {
+  background-color: var(--si-sage-bg);
+  border-color: var(--si-sage-border);
+  color: var(--si-sage-fg);
+}
+
+.si-topic-chip[data-tone="lilac"]:not([aria-selected="true"]) {
+  background-color: var(--si-lilac-bg);
+  border-color: var(--si-lilac-border);
+  color: var(--si-lilac-fg);
+}
+
+.si-topic-chip[data-tone="peach"]:not([aria-selected="true"]) {
+  background-color: var(--si-peach-bg);
+  border-color: var(--si-peach-border);
+  color: var(--si-peach-fg);
+}
+
+.si-topic-chip[data-tone="neutral"]:not([aria-selected="true"]) {
+  background-color: var(--dp-surface);
+  border-color: var(--dp-border-strong);
+  color: var(--dp-ink);
+}
+
+.si-topic-chip[aria-selected="true"] {
+  background-color: var(--dp-pill-active-bg);
+  border-color: var(--dp-pill-active-bg);
+  color: var(--dp-pill-active-fg);
+}
+
+.si-pin-card {
+  background-color: var(--dp-surface);
+  border: 1px solid var(--dp-border);
+  border-radius: 20px;
+  box-shadow: var(--si-pin-shadow);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.si-pin-card:hover,
+.si-pin-card:focus-within {
+  transform: translateY(-3px);
+  box-shadow: var(--si-pin-shadow-hover);
+  border-color: var(--dp-border-strong);
+}
+
+.si-pin-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: 19px 19px 0 0;
+  background-color: var(--si-shimmer-a);
+}
+
+@keyframes siShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.si-media-loading {
+  background-image: linear-gradient(
+    90deg,
+    var(--si-shimmer-a) 25%,
+    var(--si-shimmer-b) 50%,
+    var(--si-shimmer-a) 75%
+  );
+  background-size: 220% 100%;
+  animation: siShimmer 1.4s ease-in-out infinite;
+}
+
+.si-pin-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transition: opacity 280ms ease,
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.si-pin-image[data-loaded="true"] {
+  opacity: 1;
+}
+
+.si-pin-card:hover .si-pin-image[data-loaded="true"],
+.si-pin-card:focus-within .si-pin-image[data-loaded="true"] {
+  transform: scale(1.022);
+}
+
+.si-pin-scrim {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: var(--si-scrim-top), var(--si-scrim-bottom);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.si-pin-card:hover .si-pin-scrim,
+.si-pin-card:focus-within .si-pin-scrim {
+  opacity: 1;
+}
+
+.si-pin-inspect-cue {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .si-pin-card:hover .si-pin-inspect-cue,
+  .si-pin-card:focus-within .si-pin-inspect-cue {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.si-pin-save {
+  background-color: var(--si-save-glass);
+  color: var(--si-save-glass-fg);
+  border-color: var(--si-save-glass-border);
+  transition: transform 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    opacity 180ms ease,
+    box-shadow 160ms ease;
+}
+
+.si-pin-save[data-saved="true"] {
+  background-color: var(--dp-link);
+  color: #ffffff;
+  border-color: var(--dp-link);
+}
+
+.si-pin-save:hover {
+  transform: scale(1.04);
+  box-shadow: 0 4px 12px rgba(20, 26, 63, 0.18);
+}
+
+.si-board-card {
+  background-color: var(--dp-surface);
+  border: 1px solid var(--dp-border);
+  border-radius: 22px;
+  box-shadow: var(--si-pin-shadow);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease;
+}
+
+.si-board-card:hover,
+.si-board-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: var(--si-pin-shadow-hover);
+  border-color: var(--dp-border-strong);
+}
+
+.si-related-card {
+  background-color: var(--dp-surface-subtle);
+  border: 1px solid var(--dp-border);
+  border-radius: 16px;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.si-related-card:hover,
+.si-related-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--dp-border-strong);
+  box-shadow: var(--si-pin-shadow);
+}
+
+.si-detail-mat {
+  background-color: var(--si-gallery-mat);
+  border: 1px solid var(--dp-border);
+}
+
+.si-search-kbd {
+  background-color: var(--dp-surface-subtle);
+  border: 1px solid var(--dp-border);
+  color: var(--dp-ink-muted);
+}
+
+.si-empty-card {
+  background: linear-gradient(
+    145deg,
+    var(--si-marigold-bg) 0%,
+    var(--dp-surface) 52%,
+    var(--si-peach-bg) 100%
+  );
+  border: 1px solid var(--si-marigold-border);
+  border-radius: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .si-pin-card,
+  .si-pin-image,
+  .si-pin-scrim,
+  .si-pin-inspect-cue,
+  .si-pin-save,
+  .si-board-card,
+  .si-related-card,
+  .si-media-loading {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+html[data-reduced-motion="true"] .si-pin-card,
+html[data-reduced-motion="true"] .si-pin-image,
+html[data-reduced-motion="true"] .si-pin-scrim,
+html[data-reduced-motion="true"] .si-pin-inspect-cue,
+html[data-reduced-motion="true"] .si-pin-save,
+html[data-reduced-motion="true"] .si-board-card,
+html[data-reduced-motion="true"] .si-related-card,
+html[data-reduced-motion="true"] .si-media-loading {
+  transition: none !important;
+  animation: none !important;
+  transform: none !important;
+}

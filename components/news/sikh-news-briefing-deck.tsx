@@ -279,6 +279,8 @@ function SlideVisualPanel({
 export interface SikhNewsBriefingDeckProps {
   items: SikhiNewsItem[];
   loading?: boolean;
+  /** True when the latest news request failed. */
+  error?: boolean;
   updatedAt?: string | null;
   surface?: "dark" | "theme";
   keyboardActive?: boolean;
@@ -295,6 +297,7 @@ export interface SikhNewsBriefingDeckProps {
 export function SikhNewsBriefingDeck({
   items,
   loading = false,
+  error = false,
   updatedAt = null,
   surface = "theme",
   keyboardActive = true,
@@ -429,6 +432,48 @@ export function SikhNewsBriefingDeck({
             </div>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div
+        role={error ? "alert" : undefined}
+        style={
+          isDark
+            ? undefined
+            : {
+                backgroundColor: "var(--card-bg)",
+                borderColor: "var(--card-border)",
+              }
+        }
+        className={`rounded-[var(--radius-card)] border border-dashed p-8 sm:p-10 text-center space-y-3 ${
+          isDark ? "border-amber-400/25 bg-white/[0.04]" : ""
+        }`}
+      >
+        <p className="font-serif text-xl font-bold">
+          {error ? "News could not load" : "No news stories yet"}
+        </p>
+        <p
+          style={{ color: "var(--theme-text-muted)" }}
+          className="text-xs sm:text-sm max-w-md mx-auto"
+        >
+          {error
+            ? "This is usually a brief connection problem. Check your connection and try again."
+            : "Stories from named Sikh news sources appear here once they are collected. Each story links to its original source."}
+        </p>
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            style={{ borderColor: "var(--accent-primary)", color: "var(--accent-text, var(--accent-primary))" }}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 py-2 text-xs font-bold disabled:opacity-50"
+          >
+            {loading ? "Checking…" : error ? "Try again" : "Check for news"}
+          </button>
+        )}
       </div>
     );
   }

@@ -7,7 +7,6 @@ const KIRTAN_PREFIXES = ["/granths", "/nitnem", "/admin", "/workspace", "/profil
 
 export function routeNeedsKirtanData(pathname: string | null | undefined): boolean {
   const p = (pathname || "").split("?")[0];
-  if (p === "/" || p === "") return true; // homepage shows "Kirtan of the day"
   return KIRTAN_PREFIXES.some((x) => {
     const base = x.replace(/\/$/, "");
     return p === base || p.startsWith(base + "/");

@@ -1,8 +1,13 @@
-import { CommunityHub } from "@/components/community/community-hub";
+import type { Metadata } from "next";
+import { DiscoverFeed } from "@/components/discover/discover-feed";
 
-export const revalidate = 300;
+export const dynamic = "force-dynamic";
 
-/** The homepage. The community itself lives at /sangat and the full article list at /publications. */
-export default function HomePage() {
-  return <CommunityHub variant="home" />;
+export const metadata: Metadata = {
+  title: "Discover | LearnSikhi",
+  description: "Explore Sikhi together through art, stories, questions and Gurmukhi practice.",
+};
+
+export default function DiscoverPage() {
+  return <DiscoverFeed />;
 }

@@ -25,7 +25,6 @@ import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import type { ArticleRecord } from "@/lib/articles-store";
 import { appendGuestReadingHistory } from "@/lib/daily-sikhi-content";
-import { STARTER_SIKHSTACKS_ARTICLES } from "@/lib/starter-community-content";
 import {
   QuoteCardModal,
   type QuoteCardPayload,
@@ -60,6 +59,7 @@ function ArticleReader() {
   const [allArticles, setAllArticles] = useState<ArticleRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [fontSize, setFontSize] = useState<ReaderFontSize>("standard");
   const [quoteModal, setQuoteModal] = useState<QuoteCardPayload | null>(null);
@@ -77,6 +77,7 @@ function ArticleReader() {
     let active = true;
     setLoading(true);
     setError(null);
+    setNotFound(false);
 
     void Promise.all([
       fetch(`/api/articles/${encodeURIComponent(slug)}${user ? "?preview=true" : ""}`, {
@@ -92,6 +93,7 @@ function ArticleReader() {
         } | null;
         if (!active) return;
         if (!articleRes.ok || !data?.ok || !data.article) {
+          if (articleRes.status === 404) setNotFound(true);
           setError(data?.error || "Article not found.");
           setArticle(null);
         } else {
@@ -173,8 +175,8 @@ function ArticleReader() {
   // Deterministic related recommendations using shared tags/category (zero AI)
   const relatedArticles = useMemo(() => {
     if (!article) return [];
-    const pool =
-      allArticles.length > 0 ? allArticles : STARTER_SIKHSTACKS_ARTICLES;
+    // Only published articles. Pre-launch samples are under editorial review.
+    const pool = allArticles;
     const targetTags = new Set((article.tags || []).map((t) => t.toLowerCase()));
     return pool
       .filter((candidate) => candidate.slug !== article.slug)
@@ -339,29 +341,35 @@ function ArticleReader() {
               }}
               className="sanctuary-glass rounded-[var(--radius-card)] border p-10 text-center space-y-4"
             >
-              <h1 className="font-serif text-3xl font-bold">
-                {error || "Article Not Found"}
+              <h1 className="font-serif text-3xl font-bold text-balance">
+                {notFound || !error
+                  ? "This article is not available"
+                  : "The article could not load"}
               </h1>
-              <p style={{ color: "var(--theme-text-muted)" }} className="text-base">
-                This essay may have moved, be waiting for publication, or experienced a temporary connection issue.
+              <p style={{ color: "var(--theme-text-muted)" }} className="text-base max-w-lg mx-auto">
+                {notFound || !error
+                  ? "It may not be published yet, or the link may be out of date. Every published article is listed in Publications."
+                  : "This is usually a brief connection problem. Check your connection and try again."}
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    loadArticle();
-                  }}
-                  style={{ borderColor: "var(--border-subtle)" }}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-gold"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  Retry
-                </button>
+                {!notFound && error && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loadArticle();
+                    }}
+                    style={{ borderColor: "var(--border-subtle)" }}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-semibold hover:border-gold"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Try again
+                  </button>
+                )}
                 <Link
-                  href="/"
-                  className="sanctuary-interactive rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-2.5 text-sm font-extrabold text-on-gold"
+                  href="/publications"
+                  className="sanctuary-interactive inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-2.5 text-sm font-extrabold text-on-gold"
                 >
-                  Return Home
+                  Browse publications
                 </Link>
               </div>
             </div>
