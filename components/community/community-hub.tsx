@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { KhojPaths } from "@/components/discover/khoj-paths";
 import { legacyDestination } from "@/lib/legacy-links";
 import { useSearchParams, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -2230,6 +2231,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
             <CmsText slotKey="sangat.intro.eyebrow" label="Sangat eyebrow" as="p" defaultText="Community" className="text-xs font-semibold uppercase tracking-[0.22em]" style={{ color: "var(--accent-text)" }} />
             <CmsText slotKey="sangat.intro.title" label="Sangat title" as="h1" defaultText="Sangat" className="mt-3 font-serif text-5xl font-semibold tracking-tight sm:text-6xl" />
             <CmsText slotKey="sangat.intro.body" label="Sangat text" as="p" defaultText="A place to talk, share and learn together. Be kind and keep the conversation respectful. Questions are welcome." className="mt-4 max-w-2xl text-lg leading-relaxed" style={{ color: "var(--theme-text-muted)" }} />
+            <KhojPaths section="sangat" />
           </CmsSection>
         )}
 

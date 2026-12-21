@@ -1,3 +1,4 @@
+import { KhojPaths } from "@/components/discover/khoj-paths";
 import type { Metadata } from "next";
 import { LearnHub } from "@/components/learn/learn-hub";
 import { LearnPageIntro } from "@/components/learn/learn-page-intro";
@@ -13,6 +14,7 @@ export default function LearnPage() {
     <PageShell width="reading">
       <div className="space-y-12">
         <LearnPageIntro />
+        <KhojPaths section="learn" />
         <LearnHub />
       </div>
     </PageShell>

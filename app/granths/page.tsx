@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { KhojPaths } from "@/components/discover/khoj-paths";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createSectionGlideVariants } from "@/lib/motion-presets";
 import Header from "@/components/header";
@@ -606,12 +607,23 @@ const RaagCard = React.memo(function RaagCard({
 });
 
 export default function GranthsAndKirtanPage() {
+  return <React.Suspense fallback={<main className="min-h-screen" aria-busy="true" />}><GranthsLibrary /></React.Suspense>;
+}
+
+function GranthsLibrary() {
   const prefersReducedMotion = useReducedMotion();
   const tabVariants = useMemo(
     () => createSectionGlideVariants(Boolean(prefersReducedMotion), "x", 24),
     [prefersReducedMotion]
   );
-  const [activeTab, setActiveTab] = useState<"kirtan" | "granths">("kirtan");
+  const params = useSearchParams();
+  const activeTab = params.get("tab") === "kirtan" ? "kirtan" : "granths";
+  const setActiveTab = (tab: "kirtan" | "granths") => {
+    if (tab === activeTab) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.pushState(null, "", url.pathname + url.search + url.hash);
+  };
   const [kirtanCollectionFilter, setKirtanCollectionFilter] = useState<string>("All");
   const [kirtanQuery, setKirtanQuery] = useState("");
   const [raagFilterPehar, setRaagFilterPehar] = useState<string>("All");
@@ -636,17 +648,12 @@ export default function GranthsAndKirtanPage() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const sp = new URLSearchParams(window.location.search);
-    const tabParam = sp.get("tab");
-    const angParam = Number(sp.get("ang"));
+    const angParam = Number(params.get("ang"));
     if (Number.isInteger(angParam) && angParam >= 1 && angParam <= 1430) {
       router.replace(`/granths/read/sggs-darpan?mode=ang&ang=${angParam}`);
       return;
     }
-    if (tabParam === "granths") {
-      setActiveTab("granths");
-    }
-  }, [router]);
+  }, [params, router]);
 
   // Remote Kirtan Vault, Edits, Frames & Approval Queue Submission State
   const [remoteKirtanTracks, setRemoteKirtanTracks] = useState<RemoteKirtanTrack[]>([]);
@@ -1348,6 +1355,7 @@ export default function GranthsAndKirtanPage() {
                   />
                 </div>
 
+                <KhojPaths section="gurbani" />
                 {/* Unified Tab Switcher + Quick Pehar & Shuffle Controls */}
                 <div className="flex flex-wrap items-center justify-between gap-3 w-full min-w-0">
                   <div
@@ -1359,31 +1367,6 @@ export default function GranthsAndKirtanPage() {
                     }}
                     className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border w-full sm:w-fit max-w-full"
                   >
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === "kirtan"}
-                      onClick={() => setActiveTab("kirtan")}
-                      className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
-                        activeTab === "kirtan"
-                          ? "text-[#18181B]"
-                          : "text-[var(--theme-text-muted)] hover:text-[var(--text-primary)]"
-                      }`}
-                    >
-                      {activeTab === "kirtan" && (
-                        <span
-                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-gold to-saffron shadow-sm transition-opacity duration-150"
-                        />
-                      )}
-                      <span className="relative z-10">
-                        <CmsText
-                          slotKey="granths.tab.kirtan"
-                          label="Kirtan Library Tab Label"
-                          as="span"
-                          defaultText="Kirtan"
-                        />
-                      </span>
-                    </button>
                     <button
                       type="button"
                       role="tab"
@@ -1406,6 +1389,31 @@ export default function GranthsAndKirtanPage() {
                           label="Granth Library Tab Label"
                           as="span"
                           defaultText="Read the Granths"
+                        />
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === "kirtan"}
+                      onClick={() => setActiveTab("kirtan")}
+                      className={`relative flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                        activeTab === "kirtan"
+                          ? "text-[#18181B]"
+                          : "text-[var(--theme-text-muted)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {activeTab === "kirtan" && (
+                        <span
+                          className="absolute inset-0 rounded-xl bg-gradient-to-r from-gold to-saffron shadow-sm transition-opacity duration-150"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        <CmsText
+                          slotKey="granths.tab.kirtan"
+                          label="Kirtan Library Tab Label"
+                          as="span"
+                          defaultText="Kirtan"
                         />
                       </span>
                     </button>

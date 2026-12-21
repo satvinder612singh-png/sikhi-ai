@@ -1,4 +1,4 @@
-/* A preview session keeps the original tools, menus and CMS sections.
+/* Keep secondary page styles scoped to the shared navigation.
    Limit colour changes to the default light theme and the page containing this header. */
 :where(html:not([data-theme]), html[data-theme="ivory"]):not(.dark) :has(> header[data-discover-shell]) {
   --bg-primary: #fcfbf8;
@@ -100,4 +100,41 @@ header[data-discover-shell] ~ main [data-cms-section="learn.start"] svg { displa
 @media (max-width: 640px) {
   header[data-discover-shell] ~ main [data-cms-section="learn.start"] ul { grid-template-columns: 1fr; gap: 10px; }
   header[data-discover-shell] ~ main [data-cms-section="learn.start"] li a { padding: 14px 18px; }
+}
+
+header[data-discover-shell] > nav { border-block: 1px solid var(--border-subtle); }
+header[data-discover-shell] > nav > div { gap: 0; }
+header[data-discover-shell] > nav span { display: none; }
+header[data-discover-shell] > nav ul { padding-block: 6px; gap: 4px; }
+header[data-discover-shell] > nav li a { min-height: 34px; border: 0; border-radius: 22px; }
+header[data-discover-shell] > nav li a:is(:hover, [aria-current]) { background: var(--ws-blue, var(--bg-secondary)); }
+.khoj-paths {
+  background: var(--ws-purple, var(--bg-secondary));
+  border: 1px solid var(--border-subtle); border-radius: 22px;
+  padding: clamp(18px, 3vw, 30px);
+}
+.khoj-paths h2 {
+  font: 700 1.65rem/1.25 var(--font-serif), Georgia, serif;
+  display: flex; align-items: center; gap: 10px;
+}
+.khoj-paths p { margin-top: 5px; color: var(--theme-text-muted); }
+.khoj-paths > div, .khoj-actions {
+  margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px;
+}
+.khoj-actions a, .khoj-paths a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px; font-weight: 600;
+  font-size: .9rem; padding: 9px 16px; border-radius: 26px; color: var(--text-primary);
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+}
+.khoj-paths a { flex: 1; min-width: 160px; border-radius: 16px; padding: 14px 16px; }
+.khoj-paths a span { font-size: 1.25rem; }
+.khoj-paths a svg { margin-left: auto; }
+.khoj-actions a:hover, .khoj-paths a:hover { color: var(--accent-text); border-color: currentColor; }
+@media (max-width: 640px) {
+  .khoj-paths > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .khoj-paths a { min-width: 0; flex-wrap: wrap; padding: 10px 12px; gap: 4px 8px; }
+  .khoj-paths a span { width: 100%; }
+  .khoj-actions a { font-size: .82rem; padding: 8px 12px; }
+  header[data-discover-shell] ~ main [data-cms-section] h1 { font-size: 32px; }
+  header[data-discover-shell] ~ main [data-cms-section] h1 + p { font-size: 16px; margin-top: 8px; }
 }

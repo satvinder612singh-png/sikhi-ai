@@ -13,15 +13,19 @@ import { useCurrentUserRole } from "@/lib/admin-command";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 
 interface DiscoverHeaderProps {
+  embedded?: boolean;
+  moreLinks?: React.ReactNode;
   savedCount: number;
   onOpenSaved: () => void;
-  activeSection?: "discover" | "sikhinterest" | "sikhstacks" | "dictionary";
+  activeSection?: "discover" | "sikhinterest" | "sikhstacks" | "dictionary" | "learn" | "sangat" | "gurbani" | "other";
 }
 
 export function DiscoverHeader({
   savedCount,
   onOpenSaved,
   activeSection = "discover",
+  embedded = false,
+  moreLinks,
 }: DiscoverHeaderProps) {
   const pathname = usePathname();
   const loginHref = "/login?next=" + encodeURIComponent(pathname);
@@ -58,6 +62,18 @@ export function DiscoverHeader({
     };
   }, [accountMenuOpen]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+        document.getElementById(mobileMenuId + "-button")?.focus();
+      }
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobileMenuOpen, mobileMenuId]);
+
   const primaryLinks = [
     {
       href: "/",
@@ -81,19 +97,19 @@ export function DiscoverHeader({
       href: "/learn",
       labelEn: "Learn",
       labelPa: t("nav.learn"),
-      active: false,
+      active: activeSection === "learn" || activeSection === "dictionary",
     },
     {
       href: "/granths",
       labelEn: "Gurbani",
       labelPa: "ਗੁਰਬਾਣੀ",
-      active: false,
+      active: activeSection === "gurbani",
     },
     {
       href: "/sangat",
       labelEn: "Sangat",
       labelPa: "ਸੰਗਤ",
-      active: false,
+      active: activeSection === "sangat",
     },
   ];
 
@@ -102,13 +118,14 @@ export function DiscoverHeader({
   const searchLabel = locale === "pa" ? "LearnSikhi ਖੋਜੋ" : "Search LearnSikhi";
   const signInLabel = locale === "pa" ? t("nav.sign_in") : "Sign in";
 
+  const Frame = embedded ? "div" : "header";
   return (
-    <header
+    <Frame
       style={{
         backgroundColor: "var(--dp-bg)",
         borderColor: "var(--dp-border)",
       }}
-      className="sticky top-0 z-40 w-full border-b backdrop-blur-md"
+      className={embedded ? "discover-preview-root dp-embedded w-full" : "sticky top-0 z-40 w-full border-b backdrop-blur-md"}
     >
       <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         {/* Left: Emblem + Primary Nav */}
@@ -129,7 +146,7 @@ export function DiscoverHeader({
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden xl:flex items-center gap-4">
+          <nav aria-label="Primary navigation" className="dp-primary hidden xl:flex items-center gap-4">
             {primaryLinks.map((item) => {
               const label = locale === "pa" ? item.labelPa : item.labelEn;
               return (
@@ -217,7 +234,7 @@ export function DiscoverHeader({
           </Link>
 
           {/* Desktop Punjabi switch + Theme/Accessibility + Account */}
-          <div className="hidden xl:flex items-center gap-2">
+          <div className="dp-account hidden xl:flex items-center gap-2">
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "pa" : "en")}
@@ -241,7 +258,7 @@ export function DiscoverHeader({
               <div ref={accountMenuRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setAccountMenuOpen((v) => !v)}
+                  onClick={() => { setMobileMenuOpen(false); setAccountMenuOpen((v) => !v); }}
                   aria-expanded={accountMenuOpen}
                   aria-controls={accountMenuId}
                   aria-label="Account menu"
@@ -359,8 +376,9 @@ export function DiscoverHeader({
           {/* Mobile / Tablet Menu Button */}
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
+            onClick={() => { setAccountMenuOpen(false); setMobileMenuOpen((v) => !v); }}
             aria-expanded={mobileMenuOpen}
+            id={mobileMenuId + "-button"}
             aria-controls={mobileMenuId}
             aria-label={mobileMenuOpen ? t("nav.close") : t("nav.menu")}
             style={{
@@ -368,7 +386,7 @@ export function DiscoverHeader({
               borderColor: "var(--dp-border)",
               color: "var(--dp-ink)",
             }}
-            className="discover-focus-ring inline-flex xl:hidden h-10 w-10 items-center justify-center rounded-full border"
+            className={"discover-focus-ring dp-menu-button inline-flex h-10 w-10 items-center justify-center rounded-full border" + (moreLinks ? "" : " xl:hidden")}
           >
             {mobileMenuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -388,10 +406,12 @@ export function DiscoverHeader({
           borderColor: "var(--dp-border)",
           color: "var(--dp-ink)",
         }}
-        className="border-t px-4 py-4 xl:hidden"
+        className={"dp-menu-panel max-h-[65dvh] overflow-y-auto overscroll-contain border-t px-4 py-4" + (moreLinks ? "" : " xl:hidden")}
       >
-        <div className="mx-auto max-w-2xl space-y-4">
-          <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-2">
+        <div className="mx-auto max-w-2xl space-y-4" onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a")) setMobileMenuOpen(false);
+        }}>
+          <nav aria-label="Mobile navigation" className="dp-drawer-primary grid grid-cols-2 gap-2">
             {primaryLinks.map((item) => {
               const label = locale === "pa" ? item.labelPa : item.labelEn;
               return (
@@ -415,7 +435,9 @@ export function DiscoverHeader({
               );
             })}
           </nav>
+          {moreLinks}
 
+          <div className="dp-drawer-controls space-y-4">
           <Link
             href="/qna?ask=1"
             onClick={() => setMobileMenuOpen(false)}
@@ -505,8 +527,15 @@ export function DiscoverHeader({
               </Link>
             )}
           </div>
+          </div>
         </div>
       </div>
-    </header>
+      {!mobileMenuOpen && <nav aria-label="Quick navigation" className="dp-shortcuts xl:hidden">
+        {primaryLinks.map(item => <Link key={item.href} href={item.href}
+          aria-current={item.active ? "page" : undefined} className="discover-focus-ring">
+          {locale === "pa" ? item.labelPa : item.labelEn}
+        </Link>)}
+      </nav>}
+    </Frame>
   );
 }

@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { SectionNavigation } from "@/components/discover/section-navigation";
 import { SectionBar } from "@/components/layout/section-bar";
 import { BrandLogo } from "@/components/brand-logo";
 import "./discover/secondary-pages.css";
@@ -142,7 +143,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
     canEdit: canUseVisualCms,
   } = useVisualCms();
   const pathname = usePathname();
-  const discoverShell = !isRoleAdmin && !isPageEditor &&
+  const discoverShell =
     !/^\/(admin|login|auth|granths\/read)(\/|$)/.test(pathname);
   const headerLinks = (() => {
     const mapped = cmsNavigation
@@ -812,6 +813,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
         </div>
       )}
+      {discoverShell && !liveEditMode && !visualCmsEditMode ? (
+        <SectionNavigation links={headerLinks} />
+      ) : (<>
       <motion.div
         data-scrolled={isFloatingGlass ? "true" : "false"}
         animate={
@@ -1286,6 +1290,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </ul>
       </div>
 
+      </>)}
       {/* Collapsible Tabbed Admin Studio Inspector */}
       {hasAdminAccess && isAdminBarOpen && (
         <div

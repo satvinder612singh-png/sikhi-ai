@@ -1,4 +1,4 @@
-/* Scoped visual design tokens for / so / and the rest of the site remain unaffected. */
+/* Shared Discover palette. Keep reader and editorial controls outside this scope. */
 
 .discover-preview-root {
   --dp-bg: #fcfbf8;
@@ -137,4 +137,37 @@ html[data-reduced-motion="true"] .dp-wave-bar-playing {
   transition: none !important;
   animation: none !important;
   transform: none !important;
+}
+
+/* Match the space within the page, including when the Sangat directory is open. */
+.dp-embedded { container: section-nav / inline-size; }
+.dp-shortcuts { text-align: center; padding: 0 12px 7px; }
+.dp-shortcuts a {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32%; min-height: 38px; font-size: 14px; border-radius: 20px;
+  font-weight: 600; color: var(--dp-ink-muted);
+}
+.dp-shortcuts a[aria-current] { background: var(--dp-lilac-bg); color: var(--dp-ink); }
+.dp-shortcuts a:hover { color: var(--dp-link); }
+@container section-nav (width < 1430px) {
+  .dp-embedded .discover-search { width: 40px; padding-inline: 0; justify-content: center; }
+  .dp-embedded .discover-search span { display: none; }
+}
+@container section-nav (width < 1190px) {
+  .dp-embedded :is(.dp-primary, .dp-account) { display: none; }
+  .dp-embedded .dp-shortcuts { display: block; }
+}
+@container section-nav (width >= 1190px) {
+  .dp-embedded :is(.dp-primary, .dp-account) { display: flex; }
+  .dp-embedded .dp-shortcuts { display: none; }
+  .dp-menu-panel :is(.dp-drawer-primary, .dp-drawer-controls) { display: none; }
+}
+
+
+
+@media (max-width: 679px) {
+  .dp-shortcuts a:nth-child(-n+3) { display: none; }
+}
+@media (min-width: 680px) {
+  .dp-shortcuts a { width: 16%; max-width: 148px; }
 }
