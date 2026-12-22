@@ -43,6 +43,9 @@ jobs:
       - name: No email addresses in the browser bundle
         run: node scripts/ops/check-bundle-identities.mjs
 
+      - name: No unpublished research in the repository or build
+        run: node scripts/ops/check-private-content.mjs
+
       - name: Static security regression audit
         run: |
           # The shared-password Founder login and its HMAC "admin token" were retired.

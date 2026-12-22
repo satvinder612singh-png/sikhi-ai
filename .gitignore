@@ -10,3 +10,6 @@ next-env.d.ts
 migrate-storage-files.mjs
 migrate-to-firebase.mjs
 storage-migration-manifest.json
+
+# Unpublished research and editorial drafts never belong in this repository
+data/private/

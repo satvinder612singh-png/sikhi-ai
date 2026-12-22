@@ -7,6 +7,9 @@ const nextConfig = {
   // Pin tracing to this project so an ancestor package-lock.json (monorepo, CI
   // checkout, nested folder) can never move server.js into a sub-folder.
   outputFileTracingRoot: path.dirname(fileURLToPath(import.meta.url)),
+  // Unpublished research is kept outside this repository. If someone has a local copy,
+  // it must still never be copied into a deployment.
+  outputFileTracingExcludes: { "/**": ["./data/private/**"] },
   reactStrictMode: true,
   poweredByHeader: false,
   images: {
