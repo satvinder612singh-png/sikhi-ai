@@ -43,12 +43,11 @@ import {
   uploadSikhStacksCoverImage,
 } from "@/lib/sikhstacks-media";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
-import { isStealthAdminEmail } from "@/components/editable-heritage-image";
 import { EditableCardGrid } from "@/components/admin/editable-card-wrapper";
 import type { CardOverride } from "@/lib/page-layout-store";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ReportContentButton } from "@/components/social/report-content-button";
-import { checkContentWithAiModeration } from "@/lib/admin-command";
+import { checkContentWithAiModeration, useCurrentUserRole } from "@/lib/admin-command";
 import type { ReshareTarget } from "@/components/social/reshare-modal";
 import type { ArticleRecord } from "@/lib/articles-store";
 import { CmsMagneticCard } from "@/components/cms/editable-text";
@@ -489,6 +488,7 @@ const SikhStackPostCard = React.memo(function SikhStackPostCard({
 /** `featured`: show only that many articles with a link to the full list (used on the homepage). */
 export function SikhStacksHub({ featured }: { featured?: number } = {}) {
   const { user } = useAuth();
+  const { isAdmin: isVerifiedFounder } = useCurrentUserRole();
   const { openProfileCard } = useSangatSocial();
   const [dbPosts, setDbPosts] = useState<ArticleRecord[]>([]);
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -822,10 +822,10 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
   const canDeletePost = useCallback(
     (post: ArticleRecord) => {
       if (post.id.startsWith("starter-")) return false;
-      if (isStealthAdminEmail(user?.email)) return true;
+      if (isVerifiedFounder) return true;
       return Boolean(user?.id && post.author_id && user.id === post.author_id);
     },
-    [user]
+    [user, isVerifiedFounder]
   );
 
   const handleDeletePost = useCallback(async (post: ArticleRecord, e?: React.MouseEvent) => {

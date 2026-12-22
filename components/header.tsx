@@ -38,6 +38,7 @@ import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
 import { isCmsEditSessionActive } from "@/lib/cms-edit-session";
 import { useCurrentUserRole } from "@/lib/admin-command";
+import { useVerifiedServerRole } from "@/lib/verified-role-client";
 import { DEFAULT_CMS_NAVIGATION } from "@/lib/visual-cms";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
@@ -49,7 +50,6 @@ import {
   checkVerifiedAdminStatus,
   clearAdminAuthTokens,
   getVerifiedAdminToken,
-  isStealthAdminEmail,
   type CmsFontFamily,
   type CmsFontScale,
   type CmsPageTransition,
@@ -88,6 +88,7 @@ const focusRing =
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const { user, signOut } = useAuth();
+  const serverRole = useVerifiedServerRole(user?.id ?? null);
   const {
     isAdmin: isRoleAdmin,
     isPageEditor,
@@ -203,7 +204,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
     const next = latest > 40;
     setIsScrolled((prev) => (prev === next ? prev : next));
   });
-  const [isStealthAdmin, setIsStealthAdmin] = useState(false);
+  const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
   const [isAdminBarOpen, setIsAdminBarOpen] = useState(false);
   const [isHiddenDrawerOpen, setIsHiddenDrawerOpen] = useState(false);
   const [confirmDrawerDeleteId, setConfirmDrawerDeleteId] = useState<string | null>(null);
@@ -259,7 +260,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
     if (canUseVisualCms && !visualCmsEditMode && liveEditMode && !isCmsEditSessionActive()) setLiveEditMode(false);
   }, [canUseVisualCms, visualCmsEditMode, liveEditMode, setLiveEditMode]);
 
-  const hasFullAdminAccess = Boolean(user && (isStealthAdmin || isRoleAdmin));
+  const hasFullAdminAccess = Boolean(user && (isVerifiedAdmin || isRoleAdmin));
   const hasPageEditorAccess = Boolean(
     user && !hasFullAdminAccess && isPageEditor
   );
@@ -565,30 +566,17 @@ export function Header({ solid = false }: { solid?: boolean }) {
     const syncAdminState = async () => {
       if (!user) {
         if (active) {
-          setIsStealthAdmin(false);
+          setIsVerifiedAdmin(false);
           setIsAdminBarOpen(false);
           setIsHiddenDrawerOpen(false);
           setLiveEditMode(false);
         }
         return;
       }
-      if (isStealthAdminEmail(user.email)) {
-        // Stay consistent with /admin, firestore.rules, and server APIs:
-        // require verified email before enabling Admin Studio controls.
-        const verified = Boolean(user.emailVerified);
-        if (active) {
-          setIsStealthAdmin(verified);
-          if (!verified) {
-            setIsAdminBarOpen(false);
-            setIsHiddenDrawerOpen(false);
-            setLiveEditMode(false);
-          }
-        }
-        return;
-      }
+      // Admin Studio controls follow the verified server role only (see /api/auth/role).
       const ok = await checkVerifiedAdminStatus();
       if (active) {
-        setIsStealthAdmin(ok);
+        setIsVerifiedAdmin(ok);
         if (!ok) {
           setIsAdminBarOpen(false);
           setIsHiddenDrawerOpen(false);
@@ -630,7 +618,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
   const handleSignOut = async () => {
     clearAdminAuthTokens();
-    setIsStealthAdmin(false);
+    setIsVerifiedAdmin(false);
     setIsAdminBarOpen(false);
     setIsHiddenDrawerOpen(false);
     setLiveEditMode(false);
@@ -658,7 +646,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           : "sticky top-0 z-[35]"
       }
     >
-      {user && isStealthAdminEmail(user.email) && !user.emailVerified && !canShowEditStrip && (
+      {user && serverRole.founderNeedsEmailVerification && !canShowEditStrip && (
         <div className="border-b border-amber-400/40 bg-[#090D16] text-amber-200 px-3 sm:px-6 py-1.5 text-[11px]">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">

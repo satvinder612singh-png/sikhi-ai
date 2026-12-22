@@ -87,10 +87,10 @@ import type {
   AdminOverviewStats,
   DashboardStatMetric,
 } from "@/app/api/admin/overview/route";
+import { getVerifiedServerRole } from "@/lib/verified-role-client";
 import {
   deleteSamagamFlyerDoc,
   formatEventDateLabel,
-  isOfficialAdminEmail,
   normalizeFlyerTimestamp,
   toggleFlyerVerifiedDoc,
   type SamagamFlyerRecord,
@@ -390,8 +390,10 @@ export default function AdminCommandCenterPage() {
         return;
       }
 
-      const emailAdmin = isOfficialAdminEmail(user.email);
-      let verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
+      // Founder status comes only from the server; the browser holds no admin email list.
+      const roleInfo = await getVerifiedServerRole({ force: true });
+      const emailAdmin = roleInfo.isFounder || roleInfo.founderNeedsEmailVerification;
+      let verifiedEmailAdmin = roleInfo.isFounder;
       let resolvedRole: SangatRole = verifiedEmailAdmin ? "founder" : "member";
       let managementAllowed = false;
       let automationAllowed = false;

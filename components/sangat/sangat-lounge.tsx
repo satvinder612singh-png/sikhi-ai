@@ -42,7 +42,6 @@ import {
   useCurrentUserRole,
   type SangatRole,
 } from "@/lib/admin-command";
-import { isOfficialAdminEmail } from "@/lib/samagam-flyers";
 import {
   ALLOWED_LOUNGE_IMAGE_TYPES,
   createVichaarDoc,
@@ -151,7 +150,7 @@ export function SangatLounge({
   const prefersReducedMotion = useReducedMotion();
   const { myProfile, openProfileCard } = useSangatSocial();
   const { role: myOfficialRole, isModerator } = useCurrentUserRole();
-  const isStaff = isModerator || isOfficialAdminEmail(user?.email);
+  const isStaff = isModerator;
 
   const [activeChannel, setActiveChannel] = useState<VichaarChannelId>(() =>
     resolveValidChannel(initialChannel)

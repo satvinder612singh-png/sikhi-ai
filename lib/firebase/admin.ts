@@ -212,11 +212,8 @@ export function isAdminEmail(email?: string | null): boolean {
   // When FOUNDER_ADMIN_EMAIL is explicitly configured in secure environment config,
   // it is the sole authoritative list so Founder identities can be deliberately
   // changed or revoked without leaving a permanent hardcoded identity.
-  const rawConfigured = (
-    process.env.FOUNDER_ADMIN_EMAIL ||
-    process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL ||
-    ""
-  ).trim();
+  // Server-only setting. A NEXT_PUBLIC_ variable would be copied into the browser bundle.
+  const rawConfigured = (process.env.FOUNDER_ADMIN_EMAIL || "").trim();
   const effectiveList = rawConfigured
     ? rawConfigured
         .split(",")

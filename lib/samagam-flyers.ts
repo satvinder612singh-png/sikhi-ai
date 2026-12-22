@@ -14,8 +14,8 @@ const loadFirebase = async () => {
   return { ...fs, ...st, getFirebaseDb: dbm.getFirebaseDb, getFirebaseStorage: stm.getFirebaseStorage };
 };
 import { compressUploadImage } from "@/lib/client-image-compress";
-import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/admin-identity";
-export { isOfficialAdminEmail, normalizeFlyerTimestamp };
+import { normalizeFlyerTimestamp } from "@/lib/admin-identity";
+export { normalizeFlyerTimestamp };
 
 export const FLYER_COUNTRIES = [
   "UK",

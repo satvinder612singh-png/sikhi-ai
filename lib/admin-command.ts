@@ -7,7 +7,8 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 const loadFirestore = () =>
   Promise.all([import("firebase/firestore"), import("@/lib/firebase/client-db")]).then(([fs, c]) => ({ ...fs, db: c.getFirebaseDb() }));
 import { useAuth } from "@/components/auth-provider";
-import { isOfficialAdminEmail, normalizeFlyerTimestamp } from "@/lib/admin-identity";
+import { normalizeFlyerTimestamp } from "@/lib/admin-identity";
+import { useVerifiedServerRole } from "@/lib/verified-role-client";
 
 export const SANGAT_ROLES = [
   "founder",
@@ -314,7 +315,9 @@ function attachSingletonRoleListener(uid: string | null, emailAdmin: boolean) {
 export function useCurrentUserRole(): CurrentUserRoleState {
   const { user } = useAuth();
   const uid = user?.id ?? null;
-  const emailAdmin = Boolean(user && isOfficialAdminEmail(user.email));
+  // Founder status comes only from the server (verified sign-in), never from an email list in the browser.
+  const serverRole = useVerifiedServerRole(uid);
+  const emailAdmin = Boolean(user && serverRole.isFounder);
 
   const [storeSnap, setStoreSnap] = useState<RoleStoreState>(() => {
     if (!uid) {
@@ -369,12 +372,12 @@ export function useCurrentUserRole(): CurrentUserRoleState {
     };
   }
 
-  const verifiedEmailAdmin = emailAdmin && Boolean(user.emailVerified);
-  const resolvedRole: SangatRole = verifiedEmailAdmin
+  const verifiedFounder = serverRole.isFounder;
+  const resolvedRole: SangatRole = verifiedFounder
     ? "founder"
     : storeSnap.profileRole;
-  // Never grant Founder privileges on an unverified email or client-editable profile alone
-  const isAdmin = verifiedEmailAdmin;
+  // Never grant Founder privileges from client-editable data: the server decides.
+  const isAdmin = verifiedFounder;
   const isModerator = isAdmin || resolvedRole === "sevadar";
   const isScholar = !isAdmin && resolvedRole === "scholar";
   const canReviewEditorial = isModerator || isScholar;
@@ -394,7 +397,7 @@ export function useCurrentUserRole(): CurrentUserRoleState {
     isPageEditor,
     canLiveEdit,
     canManageFlyers,
-    loaded: storeSnap.loaded,
+    loaded: storeSnap.loaded && serverRole.loaded,
   };
 }
 

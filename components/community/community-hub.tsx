@@ -1,5 +1,7 @@
 "use client";
 
+import { useCurrentUserRole } from "@/lib/admin-command";
+import { clearLegacyAdminKeys } from "@/lib/verified-role-client";
 import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -106,13 +108,7 @@ type VichaarComment = {
   createdAt: string;
 };
 
-const ADMIN_STORAGE_KEY = "learnsikhi_founder_admin_v1";
-const ADMIN_EMAIL_STORAGE_KEY = "learnsikhi_active_email_v1";
 const DEFAULT_HERO_BANNER = "/images/puratan-darbar.jpg";
-
-function isStealthAdminEmail(email?: string | null): boolean {
-  return Boolean(email && email.trim().toLowerCase().endsWith("student1313@learnsikhi.com"));
-}
 
 const HERITAGE_EMBLEM_ARTWORKS: { id: string; label: string; src: string; objectPos: string }[] = [
   { id: "art-puratan-darbar", label: "Puratan Darbar Sahib", src: "/images/puratan-darbar.jpg", objectPos: "object-center" },
@@ -670,7 +666,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
     () => createSectionGlideVariants(Boolean(prefersReducedMotion), "x", 24),
     [prefersReducedMotion]
   );
-  const [isStealthAdmin, setIsStealthAdmin] = useState(false);
+  const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
   const [heroBannerUrl, setHeroBannerUrl] = useState<string>(DEFAULT_HERO_BANNER);
   const [vichaarMap, setVichaarMap] = useState<Record<string, VichaarComment[]>>({});
   const [vichaarInput, setVichaarInput] = useState("");
@@ -681,46 +677,22 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
 
   // Minimal Edit Profile modal drafts
   const [draftName, setDraftName] = useState("");
-  const [draftEmail, setDraftEmail] = useState("");
   const [draftRole, setDraftRole] = useState<string>("Sangat Member");
   const [draftAvatar, setDraftAvatar] = useState<AvatarPresetId>("khanda-crest");
   const [draftCustomAvatar, setDraftCustomAvatar] = useState<string | null>(null);
   const [showCustomUpload, setShowCustomUpload] = useState(false);
 
+  // Founder-only controls follow the verified server role. Nothing typed into this page or
+  // stored in the browser can unlock them (the old email-based "stealth admin" unlock is gone).
+  const { isAdmin: verifiedFounder } = useCurrentUserRole();
   useEffect(() => {
-    const syncAdmin = () => {
-      try {
-        const storedEmail = window.localStorage.getItem(ADMIN_EMAIL_STORAGE_KEY);
-        const unlocked = isStealthAdminEmail(user?.email) || isStealthAdminEmail(storedEmail);
-        if (unlocked) {
-          window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
-          setIsStealthAdmin(true);
-        } else {
-          setIsStealthAdmin(false);
-        }
-      } catch {
-        setIsStealthAdmin(isStealthAdminEmail(user?.email));
-      }
-    };
-    syncAdmin();
-    window.addEventListener("storage", syncAdmin);
-    window.addEventListener("focus", syncAdmin);
-    window.addEventListener("learnsikhi-admin-change", syncAdmin);
-    return () => {
-      window.removeEventListener("storage", syncAdmin);
-      window.removeEventListener("focus", syncAdmin);
-      window.removeEventListener("learnsikhi-admin-change", syncAdmin);
-    };
-  }, [user?.email]);
+    clearLegacyAdminKeys();
+    setIsVerifiedAdmin(Boolean(user && verifiedFounder));
+  }, [user, verifiedFounder]);
 
   useEffect(() => {
     if (!isStudioOpen) return;
     setDraftName(profile.displayName);
-    try {
-      setDraftEmail(user?.email || window.localStorage.getItem(ADMIN_EMAIL_STORAGE_KEY) || "");
-    } catch {
-      setDraftEmail(user?.email || "");
-    }
     setDraftRole(profile.roleBadge);
     setDraftAvatar(profile.avatarPreset);
     setDraftCustomAvatar(profile.customAvatarDataUrl);
@@ -927,7 +899,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
   const secCfg = cms.securityConfig || {};
   const isIdentityHidden = Boolean(secCfg.hideSubmitterIdentity);
   const isMaintenancePaused =
-    !isStealthAdmin && Boolean(secCfg.readOnlyMaintenanceMode);
+    !isVerifiedAdmin && Boolean(secCfg.readOnlyMaintenanceMode);
   const displayContributor = (name: string) =>
     isIdentityHidden ? "Sangat Contributor" : name;
 
@@ -945,7 +917,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
       setAuthGateActionLabel(actionLabel);
       return;
     }
-    if (secCfg.requireEmailVerification && !emailVerified && !isStealthAdmin) {
+    if (secCfg.requireEmailVerification && !emailVerified && !isVerifiedAdmin) {
       setShareToast(
         "Email verification is required by the Admin. Please verify your email inbox first."
       );
@@ -1164,7 +1136,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
     }
 
     if (
-      !isStealthAdmin &&
+      !isVerifiedAdmin &&
       (secCfg.requireSignInForSubmissions || secCfg.requireEmailVerification) &&
       !user
     ) {
@@ -1174,7 +1146,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
     }
 
     if (
-      !isStealthAdmin &&
+      !isVerifiedAdmin &&
       secCfg.requireEmailVerification &&
       user &&
       !emailVerified
@@ -1360,24 +1332,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
   const handleSaveMinimalProfile = (e: React.FormEvent) => {
     e.preventDefault();
     const name = draftName.trim() || DEFAULT_SANGAT_PROFILE.displayName;
-    const trimmedEmail = draftEmail.trim();
-    try {
-      if (trimmedEmail) {
-        window.localStorage.setItem(ADMIN_EMAIL_STORAGE_KEY, trimmedEmail);
-      } else {
-        window.localStorage.removeItem(ADMIN_EMAIL_STORAGE_KEY);
-      }
-      if (isStealthAdminEmail(trimmedEmail) || isStealthAdminEmail(user?.email)) {
-        window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
-        setIsStealthAdmin(true);
-      } else {
-        window.localStorage.removeItem(ADMIN_STORAGE_KEY);
-        setIsStealthAdmin(false);
-      }
-      window.dispatchEvent(new Event("learnsikhi-admin-change"));
-    } catch {
-      // ignore storage errors
-    }
+
 
     saveProfileToStorage({
       ...profile,
@@ -2374,7 +2329,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                   <button
                     type="button"
                     onClick={() => {
-                      if (!user && !isStealthAdmin) {
+                      if (!user && !isVerifiedAdmin) {
                         setAuthGateActionLabel("Upload Art to SikhInterest");
                         return;
                       }
@@ -2961,7 +2916,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                               </div>
                             </div>
 
-                            {isStealthAdmin && (
+                            {isVerifiedAdmin && (
                               <div className="pt-2 border-t border-gold/15 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                                 <label className="cursor-pointer px-2 py-1 rounded-lg border border-gold/40 hover:border-gold transition">
                                   <span>Edit / Replace Image</span>
@@ -3270,7 +3225,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                             </p>
                             <p className="text-xs sm:text-sm leading-relaxed">{c.body}</p>
                           </div>
-                          {isStealthAdmin && (
+                          {isVerifiedAdmin && (
                             <button
                               type="button"
                               onClick={() => handleAdminDeleteVichaar(key, c.id)}
@@ -3358,7 +3313,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
             </div>
 
             <form onSubmit={handlePublishShare} className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
-              {!isStealthAdmin && secCfg.requireEmailVerification && user && !emailVerified && (
+              {!isVerifiedAdmin && secCfg.requireEmailVerification && user && !emailVerified && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Verified email required by the Admin before submitting. Please confirm your email address via Firebase Auth.
                 </div>
@@ -4520,22 +4475,6 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold mb-1.5">
-                  Account Email (Optional)
-                </label>
-                <input
-                  type="email"
-                  value={draftEmail}
-                  onChange={(e) => setDraftEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  style={{
-                    backgroundColor: "var(--bg-primary)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                  className="w-full rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none focus:border-gold"
-                />
-              </div>
 
               <div>
                 <label className="block text-xs font-bold mb-1.5">

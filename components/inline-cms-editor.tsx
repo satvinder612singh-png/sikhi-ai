@@ -8,7 +8,6 @@ import {
   useAdminEditMode,
   useCmsSiteState,
   checkVerifiedAdminStatus,
-  isStealthAdminEmail,
   pushAdminCmsPatch,
   resolveCmsFontFamily,
   type CmsCardAlignMode,
@@ -199,7 +198,8 @@ export function useVerifiedLiveEdit(): boolean {
         }
         return;
       }
-      if (isStealthAdminEmail(user.email) || canLiveEdit) {
+      // canLiveEdit already reflects the verified server role (Founder or page editor).
+      if (canLiveEdit) {
         if (active) setIsAdmin((prev) => (prev ? prev : true));
         return;
       }

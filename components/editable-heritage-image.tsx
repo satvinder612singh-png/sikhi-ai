@@ -8,6 +8,7 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { SlidePresentationCanvas } from "@/components/inline-cms-editor";
 import { getFreshAuthHeaders, useCurrentUserRole } from "@/lib/admin-command";
 import { isVisitorPreviewFrame } from "@/lib/visitor-preview";
+import { getVerifiedServerRole } from "@/lib/verified-role-client";
 
 export const APPROVED_HERITAGE_IMAGES: {
   label: string;
@@ -650,21 +651,6 @@ const ADMIN_EMAIL_STORAGE_KEY = "learnsikhi_active_email_v1";
 export const ADMIN_VERIFIED_TOKEN_KEY = "learnsikhi_admin_token_v1";
 const FRAME_UPDATED_EVENT = "learnsikhi-frame-updated";
 
-export function isStealthAdminEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const normalized = email.trim().toLowerCase();
-  const rawConfigured = (
-    process.env.NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL || ""
-  ).trim();
-  const list = rawConfigured
-    ? rawConfigured
-        .split(",")
-        .map((e) => e.trim().toLowerCase())
-        .filter(Boolean)
-    : ["satvinder612singh@gmail.com", "student1313@learnsikhi.com"];
-  return list.includes(normalized);
-}
-
 let cachedTokenVerification: {
   uid: string;
   ok: boolean;
@@ -699,7 +685,9 @@ export async function getVerifiedAdminToken(): Promise<string | null> {
     const auth = getFirebaseAuth();
     const fbUser = auth?.currentUser;
     if (!fbUser) return null;
-    if (isStealthAdminEmail(fbUser.email)) {
+    // The server decides who is the Founder or a page editor; no email list lives in the browser.
+    const serverRole = await getVerifiedServerRole();
+    if (serverRole.isFounder || serverRole.isPageEditor) {
       const idToken = await fbUser.getIdToken();
       if (idToken) return idToken;
     }
@@ -750,7 +738,8 @@ export async function checkVerifiedAdminStatus(): Promise<boolean> {
         return false;
       }
 
-      if (isStealthAdminEmail(fbUser.email)) {
+      const serverRole = await getVerifiedServerRole();
+      if (serverRole.isFounder || serverRole.isPageEditor) {
         try {
           window.localStorage.setItem(ADMIN_STORAGE_KEY, "true");
         } catch {
@@ -1173,7 +1162,7 @@ export function EditableHeritageImage({
   const [naturalRatio, setNaturalRatio] = useState<number | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
   const { canLiveEdit } = useCurrentUserRole();
-  const [isStealthAdmin, setIsStealthAdmin] = useState(false);
+  const [isVerifiedAdmin, setIsVerifiedAdmin] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [urlDraft, setUrlDraft] = useState("");
   const [dragOrigin, setDragOrigin] = useState<{
@@ -1184,14 +1173,14 @@ export function EditableHeritageImage({
   } | null>(null);
   const [syncStatus, setSyncStatus] = useState<"idle" | "syncing" | "synced" | "error">("idle");
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  const canEdit = isStealthAdmin || canLiveEdit || allowUserEdit;
+  const canEdit = isVerifiedAdmin || canLiveEdit || allowUserEdit;
 
   // Sync verified admin status from Firebase Auth or signed server token
   useEffect(() => {
     let active = true;
     const syncAdmin = async () => {
       const verified = await checkVerifiedAdminStatus();
-      if (active) setIsStealthAdmin(verified);
+      if (active) setIsVerifiedAdmin(verified);
     };
     void syncAdmin();
 
@@ -1370,7 +1359,7 @@ export function EditableHeritageImage({
       formData.append("file", uploadBlob);
       formData.append(
         "folder",
-        allowUserEdit && !canLiveEdit && !isStealthAdmin
+        allowUserEdit && !canLiveEdit && !isVerifiedAdmin
           ? "uploads"
           : "heritage-frames"
       );

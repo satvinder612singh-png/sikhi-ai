@@ -40,6 +40,9 @@ jobs:
       - name: Verify deployed OCR artifact
         run: node scripts/verify-ocr-deployment.cjs
 
+      - name: No email addresses in the browser bundle
+        run: node scripts/ops/check-bundle-identities.mjs
+
       - name: Static security regression audit
         run: |
           # The shared-password Founder login and its HMAC "admin token" were retired.

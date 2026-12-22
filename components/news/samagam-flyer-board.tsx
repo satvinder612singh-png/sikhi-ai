@@ -61,7 +61,6 @@ import {
   FLYER_CATEGORIES,
   FLYER_COUNTRIES,
   formatEventDateLabel,
-  isOfficialAdminEmail,
   MAX_FLYER_BYTES,
   normalizeFlyerTimestamp,
   SUGGESTED_FLYER_TAGS,
@@ -382,7 +381,7 @@ export function SamagamFlyerBoard() {
     usePageLayout("news");
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
-  const isAdmin = isOfficialAdminEmail(user?.email) || isRoleAdmin;
+  const isAdmin = isRoleAdmin;
   const isAdminOrEditor = Boolean(isAdmin || isPageEditor);
 
   const [dbFlyers, setDbFlyers] = useState<SamagamFlyerRecord[]>([]);
