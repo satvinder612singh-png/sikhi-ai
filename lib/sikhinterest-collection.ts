@@ -119,7 +119,7 @@ export const SIKHINTEREST_MUSEUM_ARTWORKS: CuratedMuseumArtworkSeed[] = [
     sourceCredit:
       "Photographer unknown · Published in Mahan Kosh (1930) · Wikimedia Commons",
     licence: "Public domain reproduction (Wikimedia Commons)",
-    dateLabel: "Circa 1880 (dating held for review)",
+    dateLabel: "Circa 1880 (date not confirmed)",
     provenancePlace: "Nanded, Maharashtra",
     captionReviewHeld: true,
     category: "photography",
@@ -190,8 +190,8 @@ export const SIKHINTEREST_MUSEUM_ARTWORKS: CuratedMuseumArtworkSeed[] = [
     sourceCredit:
       "Unknown scribe and illuminator · Archival reproduction · Wikimedia Commons",
     licence: "Public domain reproduction (Wikimedia Commons)",
-    dateLabel: "Circa early-to-mid 19th century (dating held for review)",
-    provenancePlace: "Punjab (specific collection held for review)",
+    dateLabel: "Circa early-to-mid 19th century (date not confirmed)",
+    provenancePlace: "Punjab (collection not confirmed)",
     captionReviewHeld: true,
     category: "manuscript",
     subjects: ["manuscript", "gurmukhi", "calligraphy", "naqqashi", "19th-century"],

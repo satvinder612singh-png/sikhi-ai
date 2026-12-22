@@ -652,7 +652,7 @@ export function SangatQnaHub() {
             </form>
           ) : (
             <p className="text-xs">
-              <Link href="/auth?next=/qna" className="font-bold text-gold underline">
+              <Link href="/login?next=/qna" className="font-bold text-gold underline">
                 Sign in
               </Link>{" "}
               to answer questions or bookmark discussions.
@@ -726,7 +726,7 @@ export function SangatQnaHub() {
           {!user ? (
             <p className="text-xs">
               Please{" "}
-              <Link href="/auth?next=/qna" className="font-bold text-gold underline">
+              <Link href="/login?next=/qna" className="font-bold text-gold underline">
                 sign in
               </Link>{" "}
               to post a question to the Sangat.

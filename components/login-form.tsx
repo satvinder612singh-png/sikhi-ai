@@ -61,9 +61,9 @@ function getFriendlyAuthError(err: unknown, fallback: string): string {
     case "auth/cancelled-popup-request":
       return "";
     case "auth/operation-not-allowed":
-      return "Google sign-in is not enabled yet in Firebase Authentication. Please sign in with email and password or contact the Founder.";
+      return "Google sign-in is not available right now. Please sign in with your email and password.";
     case "auth/unauthorized-domain":
-      return "This domain is not yet authorised for Google sign-in in Firebase Authentication.";
+      return "Google sign-in is not available on this address. Please sign in with your email and password.";
     case "auth/credential-already-in-use":
       return "That Google account is already linked to another Learn Sikhi account.";
     case "auth/email-already-in-use":
@@ -201,7 +201,7 @@ export function LoginForm({
     if (busy || googleBusy) return;
     const auth = getFirebaseAuth();
     if (!auth) {
-      setError("Sign-in is not configured yet.");
+      setError("Sign-in is not available right now. Please try again later.");
       return;
     }
 
@@ -249,7 +249,7 @@ export function LoginForm({
 
     const auth = getFirebaseAuth();
     if (!auth) {
-      setError("Sign-in is not configured yet.");
+      setError("Sign-in is not available right now. Please try again later.");
       return;
     }
 
@@ -305,7 +305,7 @@ export function LoginForm({
   async function handlePasswordReset() {
     const auth = getFirebaseAuth();
     if (!auth) {
-      setError("Sign-in is not configured yet.");
+      setError("Sign-in is not available right now. Please try again later.");
       return;
     }
     const cleanEmail = email.trim();
@@ -388,8 +388,7 @@ export function LoginForm({
           role="alert"
           className="mt-5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-[var(--accent-text,var(--accent-primary))]"
         >
-          Authentication is not configured. Add your{" "}
-          <code>NEXT_PUBLIC_FIREBASE_*</code> keys to <code>.env.local</code>.
+          Sign-in is not available right now. Please try again later.
         </p>
       )}
 

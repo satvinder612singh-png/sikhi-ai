@@ -352,7 +352,7 @@ function StudyCirclesForAccount() {
               </button>
             ) : (
               <Link
-                href="/auth"
+                href="/login?next=/circles"
                 style={{
                   backgroundColor: "var(--accent-primary)",
                   color: "var(--cta-text)",

@@ -2125,9 +2125,8 @@ export function GoogleDriveKirtanTracklist() {
               Kirtan Library Is Being Prepared
             </p>
             <p className="max-w-md mx-auto leading-relaxed text-[#AEABA3]">
-              No Kirtan tracks are published in the Sanctuary archive yet.
-              Sevadars and Founders can add curated recordings from the Admin
-              Kirtan Manager, or members can suggest a Shabad below.
+              No Kirtan recordings are available yet. You can suggest a Shabad
+              below.
             </p>
             <button
               type="button"

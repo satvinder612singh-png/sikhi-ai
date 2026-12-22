@@ -145,7 +145,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
   } = useVisualCms();
   const pathname = usePathname();
   const discoverShell =
-    !/^\/(admin|login|auth|granths\/read)(\/|$)/.test(pathname);
+    !/^\/(admin|granths\/read)(\/|$)/.test(pathname);
   const headerLinks = (() => {
     const mapped = cmsNavigation
       .filter((item) => item.visible && (item.location === "header" || item.location === "both"))

@@ -2450,7 +2450,7 @@ function GranthsLibrary() {
 
                   {isMaintenancePaused ? (
                     <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                      Community submissions are temporarily paused by the Admin.
+                      Community posts are paused for a short time. Please try again later.
                     </div>
                   ) : needsSignInForSub ? (
                     <div className="space-y-3 rounded-xl border border-gold/40 bg-gold/10 p-4 text-xs">
@@ -2458,7 +2458,7 @@ function GranthsLibrary() {
                         The Admin requires account sign-in before submitting a Shabad or PDF resource.
                       </p>
                       <Link
-                        href="/auth?next=/granths"
+                        href="/login?next=/granths"
                         className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold font-semibold"
                       >
                         Sign In / Sign Up →
@@ -2466,7 +2466,7 @@ function GranthsLibrary() {
                     </div>
                   ) : needsEmailVerificationForSub ? (
                     <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                      Verified email is required by the Admin before submitting. Please confirm your email address via your verification inbox link.
+                      Please confirm your email address before posting, using the link we sent you.
                     </div>
                   ) : (
                     <form

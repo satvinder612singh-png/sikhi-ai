@@ -685,7 +685,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                   Canonical Gurbani Protection &amp; Browser-Local Upload Privacy
                 </p>
                 <p className="opacity-80">
-                  Draft transcriptions here never alter canonical Sri Guru Granth Sahib Ji Gurbani. Any local image file you open stays strictly inside your browser (`URL.createObjectURL`) and is never uploaded to Firebase Storage.
+                  Draft transcriptions here never alter canonical Sri Guru Granth Sahib Ji Gurbani. Any local image file you open stays on your device and is never uploaded.
                 </p>
               </div>
             </div>
@@ -1001,7 +1001,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                 {imageError || !activeImageSrc ? (
                   <div className="text-center p-6 space-y-2 max-w-sm">
                     <p className="text-sm font-bold">
-                      Remote folio preview could not load offline or behind firewall.
+                      This folio image could not be loaded.
                     </p>
                     <p className="text-xs opacity-75">
                       You can still select a local image file above or practise manual Gurmukhi transcription in the editor.

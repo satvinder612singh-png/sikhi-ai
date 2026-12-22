@@ -28,7 +28,7 @@ export function DiscoverHeader({
   moreLinks,
 }: DiscoverHeaderProps) {
   const pathname = usePathname();
-  const loginHref = "/login?next=" + encodeURIComponent(pathname);
+  const loginHref = pathname === "/login" ? "/login" : "/login?next=" + encodeURIComponent(pathname);
   const { locale, setLocale, t } = useLocale();
   const { user, signOut } = useAuth();
   const { isAdmin, isPageEditor } = useCurrentUserRole();
@@ -38,6 +38,7 @@ export function DiscoverHeader({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const shortcutsRef = useRef<HTMLElement>(null);
   const mobileMenuId = useId();
   const accountMenuId = useId();
 
@@ -73,6 +74,14 @@ export function DiscoverHeader({
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [mobileMenuOpen, mobileMenuId]);
+
+  // On phones the six links scroll sideways: keep the current page's link in view.
+  useEffect(() => {
+    const nav = shortcutsRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+  }, [activeSection, locale, mobileMenuOpen]);
 
   const primaryLinks = [
     {
@@ -530,7 +539,7 @@ export function DiscoverHeader({
           </div>
         </div>
       </div>
-      {!mobileMenuOpen && <nav aria-label="Quick navigation" className="dp-shortcuts xl:hidden">
+      {!mobileMenuOpen && <nav ref={shortcutsRef} aria-label="Quick navigation" className="dp-shortcuts xl:hidden">
         {primaryLinks.map(item => <Link key={item.href} href={item.href}
           aria-current={item.active ? "page" : undefined} className="discover-focus-ring">
           {locale === "pa" ? item.labelPa : item.labelEn}

@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 /*
  * Every statement here describes what the code actually does (see
  * docs/PRIVACY_DATA_INVENTORY.md). Update both together when data practices change.
- * The draft notice and the bracketed decisions must be settled by the Founder
- * before this page is published.
+ * Still to be supplied by the Founder: who is responsible for the data, a contact
+ * address for requests, and how long data is kept after an account is closed. Until
+ * then the page says plainly that these are being finalised.
  */
-const DRAFT = true;
 
 const sections: { title: string; body: React.ReactNode }[] = [
   {
@@ -79,7 +79,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
         <li>Edit or remove profile details at any time from your profile.</li>
         <li>Choose whether you appear in the Sangat directory.</li>
         <li>Clear what is kept in your browser by clearing this site’s data in your browser settings.</li>
-        <li>To get a copy of your data or have your account deleted, contact us at [contact to be confirmed by the Founder]. [How long we keep data after an account is closed: to be confirmed.]</li>
+        <li>You can ask for a copy of your data or for your account to be deleted. We are finalising the contact address for these requests, who is responsible for your data, and how long we keep data after an account is closed. We will add them here.</li>
       </ul>
     ),
   },
@@ -90,15 +90,10 @@ export default function PrivacyPage() {
     <div className="min-h-screen flex flex-col" style={{ color: "var(--text-primary)" }}>
       <Header solid />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6">
-        {DRAFT && (
-          <p role="note" className="mb-6 rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "#b45309", background: "rgba(180,83,9,0.07)" }}>
-            Draft for the Founder’s review. Items in square brackets need a decision before this page is published.
-          </p>
-        )}
         <p className="text-sm font-semibold" style={{ color: "var(--accent-text)" }}>LearnSikhi</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold sm:text-5xl">Privacy</h1>
         <p className="mt-4 text-lg leading-relaxed" style={{ color: "var(--theme-text-muted)" }}>
-          What we store about you, why, who else is involved, and the choices you have. [Who is responsible for your data: the Founder’s name or organisation, to be confirmed.]
+          What we store about you, why, who else is involved, and the choices you have.
         </p>
         <div className="mt-10 space-y-9">
           {sections.map((s) => (
@@ -109,7 +104,7 @@ export default function PrivacyPage() {
           ))}
         </div>
         <p className="mt-12 text-sm" style={{ color: "var(--theme-text-muted)" }}>
-          Last updated: [date of publication]. <Link className="underline" href="/">Back to LearnSikhi</Link>
+          Last updated: 22 December 2026. <Link className="underline" href="/">Back to LearnSikhi</Link>
         </p>
       </main>
       <Footer />

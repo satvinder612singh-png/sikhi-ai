@@ -211,7 +211,7 @@ const CLEARED_EXHIBIT_OVERRIDES: Record<string, ClearedExhibitOverride> = {
     modificationNote: "Resized to 1200 px width via Wikimedia Special:FilePath; uncropped.",
     captionReviewHeld: true,
     summary:
-      "Architectural view of Sri Harmandir Sahib set at the centre of the Amrit Sarovar, connected via the Darshani Deori causeway. Additional historical tradition details are held for human review.",
+      "Architectural view of Sri Harmandir Sahib set at the centre of the Amrit Sarovar, connected via the Darshani Deori causeway.",
     transcriptionNote: null,
   },
   "ex-kartarpur-folio": {
@@ -243,10 +243,10 @@ const CLEARED_EXHIBIT_OVERRIDES: Record<string, ClearedExhibitOverride> = {
       "Artist unknown · House of Nanak, Davinder Singh Toor / UKPHA · Wikimedia Commons",
     licence: "Public domain reproduction (Wikimedia Commons)",
     modificationNote: "Resized to 1200 px width via Wikimedia Special:FilePath; uncropped.",
-    dateLabel: "Attributed c. 1680 CE (dating held for review)",
+    dateLabel: "Attributed c. 1680 CE (date not confirmed)",
     captionReviewHeld: true,
     summary:
-      "Historical miniature painting depicting Guru Nanak Dev Ji listening to musicians. Detailed dating and musician attribution held for human review.",
+      "Historical miniature painting depicting Guru Nanak Dev Ji listening to musicians. The date and the names of the musicians are not confirmed.",
     transcriptionNote: null,
   },
   "ex-guru-arjan-painting": {

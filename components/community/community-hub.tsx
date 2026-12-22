@@ -221,7 +221,7 @@ type FeedItem =
   | { kind: "visual"; id: string; title: string; byline: string; preview: string; pin: SangatVisualPin }
   | { kind: "link"; id: string; title: string; byline: string; preview: string; link: CuratedLink };
 
-/** Real, verifiable organisations only â€” each card links to its original source. */
+/** Real, verifiable organisations only — each card links to its original source. */
 const CURATED_LINK_SEED: CuratedLink[] = [];
 
 const PROFILE_ROLE_CHOICES = [
@@ -332,10 +332,10 @@ type SangatVisualPin = {
 };
 
 type DilMoodTag =
-  | "ðŸŒ± Seeking Strength / In Pain"
-  | "âœ¨ Sharing Happiness / Gratitude"
-  | "ðŸ“š Researcher Note"
-  | "ðŸ¤ Sangat Advice";
+  | "🌱 Seeking Strength / In Pain"
+  | "✨ Sharing Happiness / Gratitude"
+  | "📚 Researcher Note"
+  | "🤝 Sangat Advice";
 
 type DilSupportReply = {
   id: string;
@@ -373,32 +373,32 @@ type DilDiBaatPost = {
 
 const UPLIFTING_SHABADS_LIBRARY = [
   {
-    label: "Ang 628 â€¢ Raag Sorath M:5 (Tati Vao Na Lagai)",
-    gurmukhi: "à¨¤à¨¾à¨¤à©€ à¨µà¨¾à¨‰ à¨¨ à¨²à¨—à¨ˆ à¨ªà¨¾à¨°à¨¬à©à¨°à¨¹à¨® à¨¸à¨°à¨£à¨¾à¨ˆ à¥¥ à¨šà¨‰à¨—à¨¿à¨°à¨¦ à¨¹à¨®à¨¾à¨°à©ˆ à¨°à¨¾à¨® à¨•à¨¾à¨° à¨¦à©à¨–à© à¨²à¨—à©ˆ à¨¨ à¨­à¨¾à¨ˆ à¥¥à©§à¥¥",
+    label: "Ang 819 • Raag Bilaval M:5 (Tati Vao Na Lagai)",
+    gurmukhi: "ਤਾਤੀ ਵਾਉ ਨ ਲਗਈ ਪਾਰਬ੍ਰਹਮ ਸਰਣਾਈ ॥ ਚਉਗਿਰਦ ਹਮਾਰੈ ਰਾਮ ਕਾਰ ਦੁਖੁ ਲਗੈ ਨ ਭਾਈ ॥੧॥",
     english:
-      "Not even a hot wind touches one who takes shelter in the Supreme Lord; all around us is the Divine Circle of Protectionâ€”pain cannot overwhelm us, O Siblings of Destiny.",
-    ang: "Sri Guru Granth Sahib Ji â€¢ Ang 628",
+      "Not even a hot wind touches one who takes shelter in the Supreme Lord; all around us is the Divine Circle of Protection—pain cannot overwhelm us, O Siblings of Destiny.",
+    ang: "Sri Guru Granth Sahib Ji • Ang 819",
   },
   {
-    label: "Ang 1366 â€¢ Salok Kabir Ji (Kabeer Jis Marne Te Jag Darai)",
-    gurmukhi: "à¨•à¨¬à©€à¨° à¨œà¨¿à¨¸à© à¨®à¨°à¨¨à©‡ à¨¤à©‡ à¨œà¨—à© à¨¡à¨°à©ˆ à¨®à©‡à¨°à©‡ à¨®à¨¨à¨¿ à¨†à¨¨à©°à¨¦à© à¥¥ à¨®à¨°à¨¨à©‡ à¨¹à©€ à¨¤à©‡ à¨ªà¨¾à¨ˆà¨ à¨ªà©‚à¨°à¨¨à© à¨ªà¨°à¨®à¨¾à¨¨à©°à¨¦à© à¥¥",
+    label: "Ang 1365 • Salok Bhagat Kabir Ji (Kabeer Jis Marne Te Jag Darai)",
+    gurmukhi: "ਕਬੀਰ ਜਿਸੁ ਮਰਨੇ ਤੇ ਜਗੁ ਡਰੈ ਮੇਰੇ ਮਨਿ ਆਨੰਦੁ ॥ ਮਰਨੇ ਹੀ ਤੇ ਪਾਈਐ ਪੂਰਨੁ ਪਰਮਾਨੰਦੁ ॥",
     english:
       "Kabeer, that dissolution of ego which the world fears brings bliss to my mind; only by dissolving self-will does one merge into Supreme Bliss.",
-    ang: "Sri Guru Granth Sahib Ji â€¢ Ang 1366",
+    ang: "Sri Guru Granth Sahib Ji • Ang 1365",
   },
   {
-    label: "Ang 457 â€¢ Raag Asa M:5 (Tu Mera Pita Tu Hai Mera Mata)",
-    gurmukhi: "à¨¤à©‚à©° à¨®à©‡à¨°à¨¾ à¨ªà¨¿à¨¤à¨¾ à¨¤à©‚à©°à¨¹à©ˆ à¨®à©‡à¨°à¨¾ à¨®à¨¾à¨¤à¨¾ à¥¥ à¨¤à©‚à©° à¨®à©‡à¨°à¨¾ à¨¬à©°à¨§à¨ªà© à¨¤à©‚à©° à¨®à©‡à¨°à¨¾ à¨­à©à¨°à¨¾à¨¤à¨¾ à¥¥ à¨¤à©‚à©° à¨®à©‡à¨°à¨¾ à¨°à¨¾à¨–à¨¾ à¨¸à¨­à¨¨à©€ à¨¥à¨¾à¨ˆ à¨¤à¨¾ à¨­à¨‰ à¨•à©‡à¨¹à¨¾ à¨•à¨¾à©œà¨¾ à¨œà©€à¨‰ à¥¥à©§à¥¥",
+    label: "Ang 103 • Raag Majh M:5 (Tu Mera Pita Tu Hai Mera Mata)",
+    gurmukhi: "ਤੂੰ ਮੇਰਾ ਪਿਤਾ ਤੂੰਹੈ ਮੇਰਾ ਮਾਤਾ ॥ ਤੂੰ ਮੇਰਾ ਬੰਧਪੁ ਤੂੰ ਮੇਰਾ ਭ੍ਰਾਤਾ ॥ ਤੂੰ ਮੇਰਾ ਰਾਖਾ ਸਭਨੀ ਥਾਈ ਤਾ ਭਉ ਕੇਹਾ ਕਾੜਾ ਜੀਉ ॥੧॥",
     english:
       "You are my Father, and You are my Mother; You are my Relative, and You are my Brother. When You are my Protector everywhere, what fear or anxiety can touch me?",
-    ang: "Sri Guru Granth Sahib Ji â€¢ Ang 457",
+    ang: "Sri Guru Granth Sahib Ji • Ang 103",
   },
   {
-    label: "Ang 962 â€¢ Raag Ramkali M:5 (Jis Ke Sir Upar Tu Swami)",
-    gurmukhi: "à¨œà¨¿à¨¸ à¨•à©‡ à¨¸à¨¿à¨° à¨Šà¨ªà¨°à¨¿ à¨¤à©‚à©° à¨¸à©à¨†à¨®à©€ à¨¸à©‹ à¨¦à©à¨–à© à¨•à©ˆà¨¸à¨¾ à¨ªà¨¾à¨µà©ˆ à¥¥",
+    label: "Ang 749 • Raag Suhi M:5 (Jis Ke Sir Upar Tu Swami)",
+    gurmukhi: "ਜਿਸ ਕੇ ਸਿਰ ਊਪਰਿ ਤੂੰ ਸੁਆਮੀ ਸੋ ਦੁਖੁ ਕੈਸਾ ਪਾਵੈ ॥",
     english:
-      "One above whose head You stand, O Sovereign Lordâ€”how could sorrow ever overpower them?",
-    ang: "Sri Guru Granth Sahib Ji â€¢ Ang 962",
+      "One above whose head You stand, O Sovereign Lord—how could sorrow ever overpower them?",
+    ang: "Sri Guru Granth Sahib Ji • Ang 749",
   },
 ];
 
@@ -611,7 +611,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
 
   // Dil Composer Inputs
   const [newDilMood, setNewDilMood] = useState<DilMoodTag>(
-    "âœ¨ Sharing Happiness / Gratitude"
+    "✨ Sharing Happiness / Gratitude"
   );
   const [newDilTitle, setNewDilTitle] = useState("");
   const [newDilBody, setNewDilBody] = useState("");
@@ -909,7 +909,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
    */
   const requireSignedIn = (actionLabel: string, callback: () => void) => {
     if (isMaintenancePaused) {
-      setShareToast("Community submissions are temporarily paused by the Admin.");
+      setShareToast("Community posts are paused for a short time. Please try again later.");
       window.setTimeout(() => setShareToast(null), 3500);
       return;
     }
@@ -919,7 +919,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
     }
     if (secCfg.requireEmailVerification && !emailVerified && !isVerifiedAdmin) {
       setShareToast(
-        "Email verification is required by the Admin. Please verify your email inbox first."
+        "Please confirm your email address first, using the link we sent you."
       );
       window.setTimeout(() => setShareToast(null), 4000);
       return;
@@ -1131,7 +1131,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
     setShareError(null);
 
     if (isMaintenancePaused) {
-      setShareError("Community submissions are temporarily paused by the Admin.");
+      setShareError("Community posts are paused for a short time. Please try again later.");
       return;
     }
 
@@ -1152,7 +1152,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
       !emailVerified
     ) {
       setShareError(
-        "Verified email required by the Admin. Please verify your email address before submitting."
+        "Please confirm your email address first, using the link we sent you."
       );
       return;
     }
@@ -1732,13 +1732,13 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
         newBlogSubtitle.trim() ||
         "Published in the SikhInterest & Vichaar Research Sanctuary",
       gurmukhiHeader:
-        newBlogGurmukhi.trim() || "à¨—à©à¨° à¨ªà¨°à¨¸à¨¾à¨¦à©€ à¨µà¨¿à¨¦à¨¿à¨† à¨µà©€à¨šà¨¾à¨°à©ˆ à¨ªà©œà¨¿ à¨ªà©œà¨¿ à¨ªà¨¾à¨µà©ˆ à¨®à¨¾à¨¨à© à¥¥",
+        newBlogGurmukhi.trim() || "ਗੁਰ ਪਰਸਾਦੀ ਵਿਦਿਆ ਵੀਚਾਰੈ ਪੜਿ ਪੜਿ ਪਾਵੈ ਮਾਨੁ ॥",
       topicTag: newBlogTopic,
       readingTime: `${estMinutes} min read`,
       createdAt: "Just now",
       pullQuote: newBlogPullQuote.trim() || paragraphs[0] || "",
       paragraphs,
-      likesCount: 1,
+      likesCount: 0,
       comments: [],
       isUserCreated: true,
     };
@@ -1774,7 +1774,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
         authorCustomAvatar: profile.customAvatarDataUrl,
         body: commentInput.trim(),
         createdAt: "Just now",
-        likes: 1,
+        likes: 0,
         replies: [],
       };
       const next = blogs.map((b) =>
@@ -1957,7 +1957,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
       shabadGurmukhi: shabad.gurmukhi,
       shabadEnglish: shabad.english,
       shabadAng: shabad.ang,
-      ardasCount: 1,
+      ardasCount: 0,
       createdAt: "Just now",
       replies: [],
       isUserCreated: true,
@@ -2385,7 +2385,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                     onClick={() => setActiveBlogId(null)}
                     className="px-4 py-2 rounded-xl border border-gold/45 text-xs font-bold text-gold hover:border-gold"
                   >
-                    â† Back to All Research Essays
+                    ← Back to All Research Essays
                   </button>
                   <div className="flex items-center gap-2">
                     <span className="px-3 py-1 rounded-full bg-gold/15 border border-gold/40 text-xs font-bold text-gold">
@@ -2471,14 +2471,14 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                           : "border-gold/45 text-gold"
                       }`}
                     >
-                      ðŸ™ Waheguru / Chardi Kala ({activeBlog.likesCount})
+                      🙏 Waheguru / Chardi Kala ({activeBlog.likesCount})
                     </button>
                     <button
                       type="button"
                       onClick={() => handleShareBlog(activeBlog)}
                       className="px-3.5 py-2 rounded-xl border border-gold/45 text-xs font-bold hover:border-gold"
                     >
-                      â†— Share Article
+                      ↗ Share Article
                     </button>
                   </div>
                 </div>
@@ -2532,7 +2532,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                         type="submit"
                         className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold uppercase tracking-wider"
                       >
-                        Post Comment â†’
+                        Post Comment →
                       </button>
                     </div>
                   </form>
@@ -3315,7 +3315,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
             <form onSubmit={handlePublishShare} className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
               {!isVerifiedAdmin && secCfg.requireEmailVerification && user && !emailVerified && (
                 <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                  Verified email required by the Admin before submitting. Please confirm your email address via Firebase Auth.
+                  Please confirm your email address before posting, using the link we sent you.
                 </div>
               )}
               {isIdentityHidden && (
@@ -3836,10 +3836,10 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
             <div className="flex flex-col gap-2.5 pt-2">
               <button
                 type="button"
-                onClick={() => router.push("/auth?next=/sangat")}
+                onClick={() => router.push("/login?next=/sangat")}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold uppercase tracking-wider shadow-sm hover:brightness-105 transition"
               >
-                Continue to Sign In / Sign Up (/auth) â†’
+                Sign in or create an account →
               </button>
               <button
                 type="button"
@@ -3880,7 +3880,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 onClick={() => setIsBlogComposerOpen(false)}
                 className="px-3 py-1 rounded-xl border border-gold/40 text-xs font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3952,7 +3952,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                     type="text"
                     value={newBlogGurmukhi}
                     onChange={(e) => setNewBlogGurmukhi(e.target.value)}
-                    placeholder="à¨ªà¨µà¨£à© à¨—à©à¨°à©‚ à¨ªà¨¾à¨£à©€ à¨ªà¨¿à¨¤à¨¾..."
+                    placeholder="ਪਵਣੁ ਗੁਰੂ ਪਾਣੀ ਪਿਤਾ..."
                     style={{
                       backgroundColor: "var(--bg-primary)",
                       borderColor: "var(--border-subtle)",
@@ -4000,7 +4000,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 type="submit"
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold uppercase tracking-wider"
               >
-                Publish Research Essay â†’
+                Publish Research Essay →
               </button>
             </form>
           </div>
@@ -4034,7 +4034,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 onClick={() => setIsPinComposerOpen(false)}
                 className="px-3 py-1 rounded-xl border border-gold/40 text-xs font-bold"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -4100,7 +4100,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                     type="text"
                     value={newPinCalligraphy}
                     onChange={(e) => setNewPinCalligraphy(e.target.value)}
-                    placeholder="à©´ à¨¸à¨¤à¨¿à¨—à©à¨° à¨ªà©à¨°à¨¸à¨¾à¨¦à¨¿ à¥¥"
+                    placeholder="ੴ ਸਤਿਗੁਰ ਪ੍ਰਸਾਦਿ ॥"
                     style={{
                       backgroundColor: "var(--bg-primary)",
                       borderColor: "var(--border-subtle)",
@@ -4340,14 +4340,14 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                   }}
                   className="w-full rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm"
                 >
-                  <option value="ðŸŒ± Seeking Strength / In Pain">
-                    ðŸŒ± Seeking Strength / In Pain
+                  <option value="🌱 Seeking Strength / In Pain">
+                    🌱 Seeking Strength / In Pain
                   </option>
-                  <option value="âœ¨ Sharing Happiness / Gratitude">
-                    âœ¨ Sharing Happiness / Gratitude
+                  <option value="✨ Sharing Happiness / Gratitude">
+                    ✨ Sharing Happiness / Gratitude
                   </option>
-                  <option value="ðŸ“š Researcher Note">ðŸ“š Researcher Note</option>
-                  <option value="ðŸ¤ Sangat Advice">ðŸ¤ Sangat Advice</option>
+                  <option value="📚 Researcher Note">📚 Researcher Note</option>
+                  <option value="🤝 Sangat Advice">🤝 Sangat Advice</option>
                 </select>
               </div>
 
@@ -4412,7 +4412,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 type="submit"
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-gold to-saffron text-on-gold text-xs font-bold uppercase tracking-wider"
               >
-                Share with the Sangat â†’
+                Share with the Sangat →
               </button>
             </form>
           </div>
@@ -4451,7 +4451,7 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                 className="px-3 py-1.5 rounded-xl border text-xs font-bold hover:border-gold"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
-                âœ• Close
+                ✕ Close
               </button>
             </div>
 

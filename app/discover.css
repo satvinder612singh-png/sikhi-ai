@@ -141,6 +141,8 @@ html[data-reduced-motion="true"] .dp-wave-bar-playing {
 
 /* Match the space within the page, including when the Sangat directory is open. */
 .dp-embedded { container: section-nav / inline-size; }
+/* Some pages set a serif font on their wrapper; the shared menu keeps one typeface everywhere. */
+.dp-embedded { font-family: var(--font-sans, system-ui), sans-serif; }
 .dp-shortcuts { text-align: center; padding: 0 12px 7px; }
 .dp-shortcuts a {
   display: inline-flex; align-items: center; justify-content: center;
@@ -165,8 +167,15 @@ html[data-reduced-motion="true"] .dp-wave-bar-playing {
 
 
 
+/* Phones: all six destinations in one row that scrolls sideways. */
 @media (max-width: 679px) {
-  .dp-shortcuts a:nth-child(-n+3) { display: none; }
+  .dp-shortcuts {
+    display: flex; gap: 2px; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; scroll-padding-inline: 12px;
+  }
+  .dp-embedded .dp-shortcuts { display: flex; }
+  .dp-shortcuts::-webkit-scrollbar { display: none; }
+  .dp-shortcuts a { flex: 0 0 auto; width: auto; min-height: 44px; padding-inline: 13px; }
 }
 @media (min-width: 680px) {
   .dp-shortcuts a { width: 16%; max-width: 148px; }
