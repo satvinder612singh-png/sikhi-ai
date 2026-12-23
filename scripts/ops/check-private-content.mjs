@@ -17,6 +17,8 @@ const problems = [];
 const PRIVATE_PATH = /(^|\/)(data\/private|private-notes|foundations-preview|home-preview)(\/|$)|PRIVATE-editorial-notes/;
 const UNPUBLISHED = /\\?"review\\?"\s*:\s*\\?"(?:draft|held)\\?"/;
 
+const RESEARCH_PACKAGE = /"format"\s*:\s*"learnsikhi-khoji-research"/;
+
 let tracked = [];
 try {
   tracked = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean);
@@ -25,6 +27,7 @@ try {
 }
 for (const f of tracked) {
   if (PRIVATE_PATH.test(f)) problems.push(`Private path in the repository: ${f}`);
+  else if (f.endsWith(".json") && RESEARCH_PACKAGE.test(readFileSync(path.join(root, f), "utf8"))) problems.push(`Research package in the repository: ${f}`);
   else if (f.endsWith(".json") && UNPUBLISHED.test(readFileSync(path.join(root, f), "utf8"))) {
     problems.push(`Unapproved record in the repository: ${f}`);
   }

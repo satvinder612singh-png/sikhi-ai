@@ -16,6 +16,7 @@ export const SITE_GROUPS: SiteGroup[] = [
     id: "learn", label: "Learn", home: "/learn", title: "Learning Academy",
     items: [
       { href: "/learn", label: "Lessons & quizzes", blurb: "Lessons, flashcards and quizzes. Each is published only after a reviewer approves it." },
+      { href: "/khoji", label: "Khoji", blurb: "The living history of Sikhi: people, places and events, with their sources." },
       { href: "/foundations", label: "Foundations", blurb: "Who is a Sikh, and the foundations of Sikhi, step by step." },
       { href: "/gurmukhi", label: "Gurmukhi", blurb: "The alphabet, vowel signs, tracing and reading." },
       { href: "/dictionary", label: "Dictionary", blurb: "Gurbani vocabulary with its references." },

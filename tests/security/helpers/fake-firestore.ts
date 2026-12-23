@@ -164,6 +164,9 @@ export class FakeFirestore {
     return new FakeDocRef(this, path);
   }
   settings() {}
+  async getAll(...refs: FakeDocRef[]) {
+    return Promise.all(refs.map((ref) => ref.get()));
+  }
 
   seed(path: string, data: Data) {
     this.docs.set(path, data);

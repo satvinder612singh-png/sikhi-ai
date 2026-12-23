@@ -8,10 +8,10 @@ describe("site structure", () => {
     const hrefs = SITE_GROUPS.flatMap((g) => g.items.map((i) => i.href));
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
-  it("keeps the eight heritage pages under Heritage and the five learning pages under Learn", () => {
+  it("keeps the eight heritage pages under Heritage and the six learning pages under Learn", () => {
     const g = (id: string) => SITE_GROUPS.find((x) => x.id === id)!.items.map((i) => i.href);
     expect(g("heritage")).toEqual(["/history", "/matriarchs", "/library", "/sources", "/exhibitions", "/knowledge-graph", "/digitisation", "/research"]);
-    expect(g("learn")).toEqual(["/learn", "/foundations", "/gurmukhi", "/dictionary", "/games"]);
+    expect(g("learn")).toEqual(["/learn", "/khoji", "/foundations", "/gurmukhi", "/dictionary", "/games"]);
   });
   it("finds the group for a path, including deep links", () => {
     expect(groupForPath("/gurmukhi")?.id).toBe("learn");

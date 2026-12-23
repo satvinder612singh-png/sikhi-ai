@@ -167,4 +167,14 @@ d("firestore.rules — Lane A hardening", () => {
       await assertFails(setDoc(doc(member("f", FOUNDER), "site_state", "x"), { a: 1 }));
     });
   });
+
+  it("research collections cannot be read or written from a browser, even by the Founder's own account", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), "khoji_items", "record--a"), { status: "published" }); });
+    const founder = env.authenticatedContext("founder", { email: FOUNDER, email_verified: true }).firestore();
+    for (const db of [env.unauthenticatedContext().firestore(), env.authenticatedContext("m1").firestore(), founder]) {
+      await assertFails(getDoc(doc(db, "khoji_items", "record--a")));
+      await assertFails(getDocs(query(collection(db, "khoji_items"), where("status", "==", "published"), limit(5))));
+      for (const name of ["khoji_items", "khoji_texts", "khoji_log"]) await assertFails(setDoc(doc(db, name, "x"), { status: "published" }));
+    }
+  });
 });

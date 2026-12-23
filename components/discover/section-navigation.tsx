@@ -25,7 +25,7 @@ export function SectionNavigation({ links }: { links: PageLink[] }) {
   // Keep editor-configured destinations accessible alongside the shared primary links.
   const pages = new Map<string, string>();
   const primary = new Set(["/", "/sikhinterest", "/sikhstacks", "/learn", "/sangat", "/granths"]);
-  for (const link of [ ...links, { href: "/ask", title: "Khoj AI" }, { href: "/dictionary", title: locale === "pa" ? "ਕੋਸ਼" : "Dictionary" } ]) {
+  for (const link of [ ...links, { href: "/khoji", title: locale === "pa" ? "ਖੋਜੀ" : "Khoji" }, { href: "/ask", title: "Khoj AI" }, { href: "/dictionary", title: locale === "pa" ? "ਕੋਸ਼" : "Dictionary" } ]) {
     const target = discoveryHref(link.href);
     if (!primary.has(target) && !pages.has(target)) pages.set(target, link.title);
   }

@@ -5,7 +5,8 @@ import { useAuth } from "@/components/auth-provider";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { LEARNING_PATHWAYS } from "@/lib/learning-pathways";
 
-type Scope = "academy" | "pathways";
+type Scope = "academy" | "pathways" | "khoji";
+const PREFIX: Record<Scope, string> = { academy: "gurmukhi:", pathways: "", khoji: "khoji:" };
 const topics = LEARNING_PATHWAYS.flatMap(pathway => pathway.lessons.map(item => item.id));
 
 function read(key: string): string[] {
@@ -27,7 +28,8 @@ export function useLearningProgress(scope: Scope) {
 
   function select(value: unknown): string[] {
     if (!Array.isArray(value)) return [];
-    return scope === "academy" ? value.filter(id => typeof id === "string" && id.startsWith("gurmukhi:")).map(id => id.slice(9))
+    const prefix = PREFIX[scope];
+    return prefix ? value.filter(id => typeof id === "string" && id.startsWith(prefix)).map(id => id.slice(prefix.length))
       : value.filter(id => typeof id === "string" && topics.includes(id));
   }
 
@@ -40,7 +42,7 @@ export function useLearningProgress(scope: Scope) {
       method: action ? "PATCH" : "GET", credentials: "omit", cache: "no-store", signal,
       headers: { Authorization: "Bearer " + token, ...(action ? { "Content-Type": "application/json" } : {}) },
       body: action ? JSON.stringify({ topic_operation: { scope, action,
-        topics: scope === "academy" ? selected.map(id => "gurmukhi:" + id) : selected } }) : undefined,
+        topics: selected.map(id => PREFIX[scope] + id) } }) : undefined,
     });
     if (!response.ok || getFirebaseAuth()?.currentUser?.uid !== uid) throw new Error("Progress unavailable");
     return select((await response.json()).workspace?.learning_progress?.completed_topics);

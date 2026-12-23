@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
+import { KhojiPanel } from "./khoji-panel";
 import { useAuth } from "@/components/auth-provider";
 import { DiscoverHeader } from "@/components/discover/discover-header";
 import { renderDiscoverCard } from "@/components/discover/discover-cards";
@@ -378,6 +379,8 @@ export function DiscoverFeed({
             </div>
           </div>
         </section>
+
+        <KhojiPanel className="mb-6" />
 
         {/* Non-blocking articles error banner (never substitutes starter articles) */}
         {articlesStatus === "error" && (

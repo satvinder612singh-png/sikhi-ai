@@ -8,6 +8,7 @@ import {
   writeServerModerationLog,
 } from "@/lib/firebase/admin";
 import {
+  MAX_COMPLETED_TOPICS,
   MAX_SAVED_ITEMS,
   MAX_WORKSPACE_BYTES,
   normalizeWorkspaceDoc,
@@ -126,10 +127,12 @@ export async function PATCH(req: NextRequest) {
     const pathwayIds = LEARNING_PATHWAYS.flatMap(pathway => pathway.lessons.map(lesson => lesson.id));
     const isTopic = (topic: string) => operation?.scope === "academy"
       ? /^gurmukhi:[a-z0-9_-]{1,50}$/i.test(topic)
-      : pathwayIds.includes(topic);
+      : operation?.scope === "khoji"
+        ? /^khoji:[a-z0-9-]{1,80}$/.test(topic)
+        : pathwayIds.includes(topic);
     const topics = operation?.topics;
     if (operation !== undefined && (!operation ||
-        !["academy", "pathways"].includes(String(operation.scope)) ||
+        !["academy", "pathways", "khoji"].includes(String(operation.scope)) ||
         !["add", "remove", "reset"].includes(String(operation.action)) ||
         !Array.isArray(topics) || topics.length > 100 ||
         topics.some(topic => typeof topic !== "string" || !isTopic(topic)))) {
@@ -353,7 +356,7 @@ export async function PATCH(req: NextRequest) {
         const nextTopics = operation.action === "add"
           ? Array.from(new Set([...currentTopics, ...topics]))
           : currentTopics.filter(topic => operation.action === "reset" ? !isTopic(topic) : !topics.includes(topic));
-        updatedRecord.learning_progress.completed_topics = nextTopics.slice(0, 100);
+        updatedRecord.learning_progress.completed_topics = nextTopics.slice(0, MAX_COMPLETED_TOPICS);
       }
 
       const persistedBytes = Buffer.byteLength(JSON.stringify(updatedRecord), "utf8");

@@ -331,7 +331,7 @@ export const MAX_FAV_KIRTAN = 100;
 export const MAX_FOLLOWED_RESEARCHERS = 100;
 export const MAX_PERSONAL_NOTES = 100;
 export const MAX_READING_HISTORY = 100;
-export const MAX_COMPLETED_TOPICS = 100;
+export const MAX_COMPLETED_TOPICS = 400;
 export const MAX_VOCABULARY_ITEMS = 120;
 export const MAX_NITNEM_COLLECTIONS = 15;
 
