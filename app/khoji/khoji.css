@@ -16,7 +16,9 @@ html.dark .khoji {
   --journey: #f0ae7c; --journey-bg: #3a2514; --bani: #f7a1ad; --bani-bg: #3d1820; --manuscript: #ccb0fa; --manuscript-bg: #2d2048; --idea: #f3a5d2; --idea-bg: #3b1a2e;
   --tradition: #b5c8de; --tradition-bg: #222e3c; --world: #c0ccd4; --world-bg: #262e34;
 }
-.khoji :is(h1, h2, h3, h4, h5) { font-family: var(--font-serif, Georgia, serif); font-weight: 600; line-height: 1.2; color: var(--kj-ink); text-wrap: balance; }
+/* The site-wide heading rule names a typeface that is not bundled, so Khoji sets its own unless the Founder chooses plain headings. */
+html:not([data-heading-font="sans"]):not([data-cms-heading-font="sans"]) .khoji :is(h1, h2, h3, h4, h5) { font-family: var(--font-serif, Georgia, serif); }
+.khoji :is(h1, h2, h3, h4, h5) { font-weight: 600; line-height: 1.2; color: var(--kj-ink); text-wrap: balance; }
 .khoji button { font: inherit; color: inherit; cursor: pointer; }
 .khoji button:disabled { cursor: default; opacity: 0.5; }
 .khoji :is(button, a, input, select, textarea, summary, [tabindex="0"]):focus-visible { outline: 3px solid var(--kj-link); outline-offset: 2px; }
