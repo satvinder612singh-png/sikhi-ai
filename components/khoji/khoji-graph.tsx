@@ -28,7 +28,8 @@ export function useIsPhone() {
 export function KhojiGraph({ library, focusId, trail, onFocus, onBack, onReset, pa }: {
   library: KhojiLibrary; focusId: string; trail: string[]; onFocus: (id: string) => void; onBack: () => void; onReset: () => void; pa: boolean;
 }) {
-  const phone = useIsPhone();
+  // The number of entries on the ring follows the room there is, so names never sit on top of each other.
+  const [room, setRoom] = useState(800);
   const byId = useMemo(() => new Map(library.records.map((r) => [r.id, r])), [library]);
   const focus = byId.get(focusId) ?? byId.get(KHOJI_CENTRE)!;
   const all = useMemo(() => neighboursOf(library, focus.id), [library, focus.id]);
@@ -38,10 +39,18 @@ export function KhojiGraph({ library, focusId, trail, onFocus, onBack, onReset, 
   const [asList, setAsList] = useState(false);
   const { ref, view, setView, zoomAt, pan, handlers } = usePanZoom({ min: 0.45, max: 2.6, initial: HOME });
   useEffect(() => { setKind(null); setPage(0); setOpen(null); setView(HOME); }, [focus.id, setView]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => setRoom(el.clientWidth));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [ref, asList]);
+  const phone = room < 560;
 
   const kinds = useMemo(() => KIND_ORDER.map((k) => [k, all.filter((n) => n.record.kind === k).length] as const).filter(([, n]) => n), [all]);
   const chosen = kind ? all.filter((n) => n.record.kind === kind) : all;
-  const size = phone ? 7 : 12;
+  const size = room < 345 ? 6 : phone ? 7 : room < 680 ? 9 : 11;
   // With many connections, take turns between kinds so the first ring shows variety rather than twelve places.
   const ordered = useMemo(() => {
     if (kind || chosen.length <= size) return chosen;
