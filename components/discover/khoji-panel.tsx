@@ -15,7 +15,7 @@ export function KhojiPanel({ className = "" }: { className?: string }) {
         <circle cx="235" cy="100" r="17" fill="#f0b64a" />
         {[[145, 58, "#bfe3d6"], [330, 52, "#cfc0ff"], [366, 128, "#f7c5a8"], [160, 150, "#bcd0ff"], [262, 172, "#f5b9cf"], [92, 112, "#bfe3d6"]].map(([x, y, c]) => <circle key={`${x}`} cx={x} cy={y} r="8" fill={String(c)} />)}
       </svg>
-      <span className="max-w-xl md:max-w-[27rem] xl:max-w-xl">
+      <span className="max-w-xl sm:max-w-[21rem] md:max-w-[27rem] xl:max-w-xl">
         <span className="block font-serif text-2xl font-semibold leading-tight sm:text-[1.75rem]">{pa ? "ਖੋਜੀ: ਸਿੱਖੀ ਦਾ ਜੀਵੰਤ ਇਤਿਹਾਸ" : "Khoji: The Living History of Sikhi"}</span>
         <span className="mt-1 block text-[0.95rem] leading-relaxed text-[#e4e1ee]">{pa ? "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ ਤੇ ਲੋਕਾਂ, ਅਸਥਾਨਾਂ ਤੇ ਘਟਨਾਵਾਂ ਨੂੰ ਨਕਸ਼ੇ ਤੇ ਸਮਾਂ-ਰੇਖਾ ਉੱਤੇ ਖੋਜੋ।" : "Start with Guru Nanak Dev Ji and follow the people, places and events on a map and a timeline."}</span>
       </span>
