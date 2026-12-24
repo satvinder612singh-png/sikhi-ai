@@ -63,8 +63,8 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Western Punjab",
     personalities: ["Guru Nanak Dev Ji", "Mata Tripta Ji"],
     connectedManuscripts: [
-      { title: "Janamsakhi Literature & Foundations", href: "/foundations" },
-      { title: "Japji Sahib (SGGS Ang 1)", href: "/granths?ang=1" },
+      { title: "Janamsakhi Literature & Sources", href: "/sources" },
+      { title: "Japji Sahib (SGGS Ang 1 reference)", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Bhai Gurdas Ji, Vaar 1 (Pauris 23–44)" },
@@ -88,8 +88,8 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Punjab",
     personalities: ["Guru Nanak Dev Ji", "Guru Angad Dev Ji (Bhai Lehna)"],
     connectedManuscripts: [
-      { title: " Kartarpur Heritage & Foundations", href: "/foundations" },
-      { title: "Sri Guru Granth Sahib Ji", href: "/granths" },
+      { title: "Kartarpur Heritage & Sources", href: "/sources" },
+      { title: "Sri Guru Granth Sahib Ji (catalogue)", href: "/library" },
     ],
     references: [
       { kind: "primary", citation: "Bhai Gurdas Ji, Vaar 1 (Pauri 38)" },
@@ -111,7 +111,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Majha (Punjab)",
     personalities: ["Guru Angad Dev Ji", "Mata Khivi Ji"],
     connectedManuscripts: [
-      { title: "SGGS Ang 967 (Balwand & Satta)", href: "/granths?ang=967" },
+      { title: "SGGS Ang 967 (Balwand & Satta reference)", href: "/sources" },
       { title: "Gurmukhi Learning Academy", href: "/gurmukhi" },
       { title: "Sikh Matriarchs Profile", href: "/matriarchs" },
     ],
@@ -136,7 +136,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Arjan Dev Ji", "Bhai Gurdas Ji", "Baba Buddha Ji"],
     connectedManuscripts: [
       { title: "Kartarpur Pothi Exhibition", href: "/exhibitions" },
-      { title: "31 Raags & Granths Library", href: "/granths" },
+      { title: "Historical Catalogue & Archives", href: "/library" },
     ],
     references: [
       { kind: "primary", citation: "Kartarpur Pothi Colophon (Samvat 1661 / 1604 CE)" },
@@ -183,7 +183,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "North India",
     personalities: ["Guru Tegh Bahadur Ji", "Bhai Mati Das Ji", "Bhai Sati Das Ji", "Bhai Dayala Ji"],
     connectedManuscripts: [
-      { title: "Salok Mahalla 9 (SGGS Ang 1426)", href: "/granths?ang=1426" },
+      { title: "Salok Mahalla 9 (SGGS Ang 1426 reference)", href: "/sources" },
       { title: "Bachitra Natak Accounts", href: "/sources" },
     ],
     references: [
@@ -207,7 +207,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Gobind Singh Ji", "Mata Sahib Kaur Ji", "Bhai Daya Singh Ji"],
     connectedManuscripts: [
       { title: "Sri Gur Sobha & Khalsa Painting", href: "/exhibitions" },
-      { title: "Five Ks & Rehat Studies", href: "/foundations" },
+      { title: "Five Ks & Rehat Studies", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Kavi Sainapati, Sri Gur Sobha (c. 1711 CE); Hukamnamas" },
@@ -232,7 +232,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Mai Bhago Ji", "Guru Gobind Singh Ji", "Bhai Mahan Singh Ji"],
     connectedManuscripts: [
       { title: "Sikh Matriarchs Exhibition", href: "/matriarchs" },
-      { title: "Foundations — Today in Sikhi", href: "/foundations" },
+      { title: "Historical Timeline & Context", href: "/history" },
     ],
     references: [
       { kind: "primary", citation: "Ardas Panthic Remembrance; Bhat Vahis" },
@@ -254,7 +254,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Deccan (Maharashtra)",
     personalities: ["Guru Gobind Singh Ji", "Bhai Mani Singh Ji"],
     connectedManuscripts: [
-      { title: "Sri Guru Granth Sahib Ji Explorer", href: "/granths" },
+      { title: "Sri Guru Granth Sahib Ji Catalogue", href: "/library" },
       { title: "Primary Sources Concordance", href: "/sources" },
     ],
     references: [
@@ -299,7 +299,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Punjab",
     personalities: ["Bhai Mani Singh Ji"],
     connectedManuscripts: [
-      { title: "Shaheeds & Sikh Scribes", href: "/foundations" },
+      { title: "Shaheeds & Sikh Scribes", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Ratan Singh Bhangu, Sri Gur Panth Prakash; Bhat Vahis" },

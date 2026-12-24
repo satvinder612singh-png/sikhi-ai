@@ -5,7 +5,20 @@ import { ArrowRight } from "lucide-react";
 import { CmsImage, CmsSection, CmsText } from "@/components/cms/editable-text";
 import { SITE_GROUPS } from "@/lib/site-structure";
 
-const heritage = SITE_GROUPS.find((g) => g.id === "heritage")!;
+const heritage = SITE_GROUPS.find((g) => g.id === "research") ?? SITE_GROUPS[0];
+const heritageItems = [
+  ...heritage.items,
+  {
+    href: "/exhibitions",
+    label: "Exhibitions",
+    blurb: "Curated digital heritage exhibitions with attribution.",
+  },
+  {
+    href: "/matriarchs",
+    label: "The Spirit of Kaur",
+    blurb: "Gratitude and recognition for the women of the Panth.",
+  },
+];
 const muted = { color: "var(--theme-text-muted)" } as const;
 
 /**
@@ -33,7 +46,7 @@ export function HeritageHub() {
 
       <CmsSection sectionKey="heritage.list" label="Heritage pages" defaultOrder={1}>
         <ul className="divide-y border-y" style={{ borderColor: "var(--card-border)" }}>
-          {heritage.items.map((i) => {
+          {heritageItems.map((i) => {
             const id = i.href.slice(1);
             return (
               <li key={i.href} style={{ borderColor: "var(--card-border)" }}>

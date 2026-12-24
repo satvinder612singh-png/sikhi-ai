@@ -17,7 +17,7 @@ interface DiscoverHeaderProps {
   moreLinks?: React.ReactNode;
   savedCount: number;
   onOpenSaved: () => void;
-  activeSection?: "discover" | "sikhinterest" | "sikhstacks" | "dictionary" | "learn" | "sangat" | "gurbani" | "other";
+  activeSection?: "discover" | "research" | "sikhinterest" | "sikhstacks" | "publications" | "dictionary" | "learn" | "sangat" | "other";
 }
 
 export function DiscoverHeader({
@@ -91,33 +91,27 @@ export function DiscoverHeader({
       active: activeSection === "discover",
     },
     {
-      href: "/sikhinterest",
-      labelEn: "SikhInterest",
-      labelPa: "ਸਿੱਖ ਇੰਟਰਸਟ",
-      active: activeSection === "sikhinterest",
-    },
-    {
-      href: "/sikhstacks",
-      labelEn: "SikhStacks",
-      labelPa: "ਲੇਖ ਤੇ ਕਥਾਵਾਂ",
-      active: activeSection === "sikhstacks",
+      href: "/khoji",
+      labelEn: "Research",
+      labelPa: "ਖੋਜ",
+      active: activeSection === "research",
     },
     {
       href: "/learn",
-      labelEn: "Learn",
-      labelPa: t("nav.learn"),
+      labelEn: "Education",
+      labelPa: "ਸਿੱਖਿਆ",
       active: activeSection === "learn" || activeSection === "dictionary",
     },
     {
-      href: "/granths",
-      labelEn: "Gurbani",
-      labelPa: "ਗੁਰਬਾਣੀ",
-      active: activeSection === "gurbani",
+      href: "/sikhstacks",
+      labelEn: "Publishing",
+      labelPa: "ਪ੍ਰਕਾਸ਼ਨ",
+      active: activeSection === "sikhstacks" || activeSection === "publications" || activeSection === "sikhinterest",
     },
     {
       href: "/sangat",
-      labelEn: "Sangat",
-      labelPa: "ਸੰਗਤ",
+      labelEn: "Collaboration",
+      labelPa: "ਸਹਿਯੋਗ",
       active: activeSection === "sangat",
     },
   ];

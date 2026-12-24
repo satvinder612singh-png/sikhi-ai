@@ -48,24 +48,16 @@ async function loadDynamicSearchStore(): Promise<CachedPaletteStore> {
 
   inFlightSearchFetch = (async () => {
     try {
-      const [searchRes, kirtanRes] = await Promise.all([
-        fetch("/api/search", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-        fetch("/api/kirtan-list", { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-      ]);
+      const searchRes = await fetch("/api/search", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
 
       const next: CachedPaletteStore = {
         dynamicItems:
           searchRes?.ok && Array.isArray(searchRes.items)
             ? (searchRes.items as UniversalSearchItem[])
             : [],
-        kirtanTracks:
-          kirtanRes?.ok && Array.isArray(kirtanRes.tracks)
-            ? (kirtanRes.tracks as { id: string; title: string; ragi: string }[])
-            : [],
+        kirtanTracks: [],
       };
       return next;
     } finally {
@@ -202,21 +194,9 @@ export function CommandPalette({
   }, []);
 
   const allItems = useMemo<UniversalSearchItem[]>(() => {
-    const driveTracks: UniversalSearchItem[] = store.kirtanTracks.map((tr) => ({
-      id: `drive-${tr.id}`,
-      category: "kirtan",
-      title: tr.title,
-      author: tr.ragi,
-      subtitle: `Puratan Kirtan Recording · ${tr.ragi}`,
-      href: "/granths#granths-playlist-canvas",
-      sourceType: "primary",
-      keywords: `kirtan recording ${tr.ragi}`,
-      badge: "Kirtan Audio",
-    }));
-
     const seenTitleHrefs = new Set<string>();
     const combined: UniversalSearchItem[] = [];
-    for (const item of [...store.dynamicItems, ...driveTracks, ...staticItems]) {
+    for (const item of [...store.dynamicItems, ...staticItems]) {
       const sig = `${item.title.toLowerCase()}::${item.href}`;
       if (seenTitleHrefs.has(sig)) continue;
       seenTitleHrefs.add(sig);
@@ -259,9 +239,7 @@ export function CommandPalette({
           "gurbani",
           "history",
           "research",
-          "kirtan",
           "qna",
-          "news",
           "researchers",
         ] as const) {
           picks.push(...filteredPool.filter((i) => i.category === cat).slice(0, 3));

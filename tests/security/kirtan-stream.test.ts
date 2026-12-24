@@ -52,11 +52,18 @@ const call = (mod: Awaited<ReturnType<typeof load>>, id: string, headers: Record
   return (method === "GET" ? mod.GET : mod.HEAD)(req, { params: Promise.resolve({ fileId: id }) });
 };
 
+const prevKirtanPublic = process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+
 beforeEach(() => {
+  process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = "1";
   process.env.KIRTAN_DRIVE_API_KEY = KEY;
   process.env.KIRTAN_DRIVE_FOLDER_ID = FOLDER;
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  if (prevKirtanPublic === undefined) delete process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+  else process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = prevKirtanPublic;
+  vi.unstubAllGlobals();
+});
 
 describe("S5 — Google Drive streaming restricted to approved audio", () => {
   it("guest can still stream audio from the Kirtan folder; Content-Type comes from verified metadata", async () => {

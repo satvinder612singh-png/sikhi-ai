@@ -8,6 +8,7 @@ import {
   type DriveFileMeta,
 } from "@/lib/kirtan-stream-policy";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { isPublicKirtanEnabled } from "@/lib/public-feature-gates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -113,6 +114,12 @@ async function proxyDriveAudio(
   context: { params: Promise<{ fileId: string }> },
   isHead: boolean
 ): Promise<Response> {
+  if (!isPublicKirtanEnabled()) {
+    return new Response("Audio not available", {
+      status: 404,
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  }
   const { fileId } = await context.params;
   const cleanId = (fileId || "").trim();
 

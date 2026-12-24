@@ -166,13 +166,12 @@ function WorkspaceForAccount() {
     setErrorMessage(null);
     try {
       const headers = await getFreshAuthHeaders();
-      const [wsRes, colRes, kirtanRes, searchRes] = await Promise.all([
+      const [wsRes, colRes, searchRes] = await Promise.all([
         fetch("/api/workspace", { headers, cache: "no-store" }),
         fetch("/api/research/collections?scope=mine&limit=50", {
           headers,
           cache: "no-store",
         }),
-        fetch("/api/kirtan-list", { cache: "no-store" }).catch(() => null),
         fetch("/api/search", { cache: "no-store" }).catch(() => null),
       ]);
 
@@ -197,11 +196,8 @@ function WorkspaceForAccount() {
         setCollections(Array.isArray(colData?.collections) ? colData.collections : []);
       }
 
-      if (kirtanRes && kirtanRes.ok) {
-        const kData = await kirtanRes.json();
-        const tracks = Array.isArray(kData?.tracks) ? kData.tracks : [];
-        setKirtanTracks(tracks.slice(0, 60));
-      }
+      // Public Kirtan API is retired for the research-first release; keep saved IDs intact without fetching.
+      setKirtanTracks([]);
 
       if (searchRes && searchRes.ok) {
         const sData = await searchRes.json();
@@ -789,9 +785,9 @@ function WorkspaceForAccount() {
           <div className="space-y-2">
             {workspace.reading_history.length === 0 ? (
               <div className="rounded-xl border border-dashed p-3 text-xs text-[var(--theme-text-muted)]" style={{ borderColor: "var(--border-subtle)" }}>
-                No recent reading entries yet. Open any Ang in the{" "}
-                <Link href="/granths" className="underline text-gold">
-                  Granth Reader
+                No recent reading entries yet. Browse primary references in{" "}
+                <Link href="/sources" className="underline text-gold">
+                  Sources
                 </Link>{" "}
                 or bookmark items from Search (`Ctrl+K`).
               </div>
@@ -902,7 +898,7 @@ function WorkspaceForAccount() {
               </span>
               {workspace.learning_progress.last_ang_read && (
                 <Link
-                  href={`/granths?ang=${workspace.learning_progress.last_ang_read}`}
+                  href={`/dictionary?ang=${workspace.learning_progress.last_ang_read}`}
                   className="text-gold font-semibold hover:underline"
                 >
                   Ang {workspace.learning_progress.last_ang_read}
@@ -949,10 +945,10 @@ function WorkspaceForAccount() {
                   Dictionary →
                 </Link>
                 <Link
-                  href="/nitnem"
+                  href="/sources"
                   className="text-gold font-semibold hover:underline"
                 >
-                  Nitnem →
+                  Sources →
                 </Link>
               </div>
             </div>
@@ -991,11 +987,11 @@ function WorkspaceForAccount() {
           <div className="space-y-2">
             {savedEvents.length === 0 ? (
               <p className="text-xs text-[var(--theme-text-muted)]">
-                No saved Samagams yet. Save events in{" "}
-                <Link href="/news" className="underline text-gold">
-                  News &amp; Samagams
+                No saved items yet. Browse{" "}
+                <Link href="/sikhstacks" className="underline text-gold">
+                  SikhStacks
                 </Link>{" "}
-                or add an event in Bookmarks.
+                or add an item in Bookmarks.
               </p>
             ) : (
               savedEvents.slice(0, 4).map((ev) => (
@@ -1058,7 +1054,7 @@ function WorkspaceForAccount() {
               workspace.gurbani_bookmarks.slice(0, 4).map((bm) => (
                 <Link
                   key={bm.id}
-                  href={`/granths?ang=${bm.ang}`}
+                  href={`/dictionary?ang=${bm.ang}`}
                   className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs hover:border-gold"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
@@ -1611,7 +1607,7 @@ function WorkspaceForAccount() {
                             type="text"
                             value={savedHref}
                             onChange={(e) => setSavedHref(e.target.value)}
-                            placeholder="Link path (e.g. /explore or /news)"
+                            placeholder="Link path (e.g. /khoji or /sikhstacks)"
                             className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
                             style={{ borderColor: "var(--border-subtle)" }}
                           />
@@ -1664,7 +1660,7 @@ function WorkspaceForAccount() {
                               >
                                 <div className="min-w-0 space-y-1">
                                   <Link
-                                    href={`/granths?ang=${bm.ang}`}
+                                    href={`/dictionary?ang=${bm.ang}`}
                                     className="font-bold text-gold hover:underline"
                                   >
                                     Ang {bm.ang} — {bm.label}
@@ -1933,18 +1929,15 @@ function WorkspaceForAccount() {
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <h3 className="font-serif text-base font-bold">
-                            Public Kirtan Recordings ({kirtanTracks.length})
+                            Saved Kirtan Archive ({kirtanTracks.length})
                           </h3>
-                          <Link
-                            href="/granths?tab=kirtan"
-                            className="text-xs font-semibold text-gold hover:underline"
-                          >
-                            Open Full Kirtan Library →
-                          </Link>
+                          <span className="text-xs text-[var(--theme-text-muted)]">
+                            Removed from public access
+                          </span>
                         </div>
                         {kirtanTracks.length === 0 ? (
                           <p className="text-xs text-[var(--theme-text-muted)]">
-                            Open Kirtan Library anytime to listen and sync tracks.
+                            Saved Kirtan metadata is preserved privately in your account.
                           </p>
                         ) : (
                           <div className="grid gap-2 sm:grid-cols-2">

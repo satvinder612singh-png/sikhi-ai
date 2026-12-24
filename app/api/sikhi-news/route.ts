@@ -4,6 +4,7 @@ import { getSafeAdminDb } from "@/lib/firebase/admin";
 import { automationExpired } from "@/lib/automation-input";
 import { filterPublishedFeedPermissions, listPublishedAutomation } from "@/lib/automation-store";
 import { BoundedTtlCache } from "@/lib/bounded-cache";
+import { isPublicNewsEnabled } from "@/lib/public-feature-gates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -127,6 +128,12 @@ async function automationNews(): Promise<SikhiNewsItem[]> {
 }
 
 export async function GET() {
+  if (!isPublicNewsEnabled()) {
+    return NextResponse.json(
+      { ok: false, error: "News section is archived." },
+      { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
   try {
     const [{ articles }, automationItems] = await Promise.all([listArticles({ status: "published" }), automationNews()]);
     const items = [...automationItems.slice(0, 12), ...articles.slice(0, 12).map(mapArticleToNewsItem)];

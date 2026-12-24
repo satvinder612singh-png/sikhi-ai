@@ -654,25 +654,12 @@ export function UniversalDigitalLibrary() {
                       )}
                     </div>
 
-                    {/* 8-Action Scholarly & Visitor Toolbar */}
+                    {/* Scholarly & Visitor Toolbar */}
                     <div
                       style={{ borderColor: "var(--border-subtle)" }}
                       className="border-t pt-3 flex flex-wrap gap-2 text-xs"
                     >
-                      {/* 1. Open in Shared Full-Page Premium Reader */}
-                      {canOpenSharedReader && (
-                        <Link
-                          href={`/granths/read/${encodeURIComponent(work.id)}?from=library`}
-                          style={{
-                            backgroundColor: "var(--accent-primary)",
-                            color: "var(--cta-text)",
-                          }}
-                          className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-3 font-bold hover:brightness-105"
-                        >
-                          <BookOpen className="h-3.5 w-3.5" />
-                          Open Reader
-                        </Link>
-                      )}
+                      {/* Inline PDF/Granth reader removed for research-first release; link to credited external archive. */}
                       {work.source_url && (
                         <a
                           href={work.source_url}

@@ -280,10 +280,10 @@ export function GurmukhiAcademy() {
                   Gurmukhi Games →
                 </Link>
                 <Link
-                  href="/foundations#pathways"
+                  href="/learn"
                   className="inline-flex items-center gap-1 font-bold text-gold hover:underline"
                 >
-                  Learning Pathways →
+                  Education Hub →
                 </Link>
               </div>
             </div>

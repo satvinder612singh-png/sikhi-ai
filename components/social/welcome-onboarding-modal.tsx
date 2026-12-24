@@ -99,7 +99,7 @@ export function WelcomeOnboardingModal() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <Link
-            href="/granths"
+            href="/khoji"
             onClick={handleDismiss}
             style={{
               backgroundColor: "var(--bg-tertiary)",
@@ -109,14 +109,13 @@ export function WelcomeOnboardingModal() {
           >
             <div className="flex items-center gap-2 text-xs font-bold">
               <BookOpen className="w-4 h-4 text-gold" />
-              Learn & Read Gurbani
+              Explore Sikh History on Khoji
             </div>
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="text-[11px] leading-snug"
             >
-              Read Sri Guru Granth Sahib Ji Ang-by-Ang and explore Puratan
-              literature.
+              Trace historical people, places, events, and primary sources.
             </p>
           </Link>
 

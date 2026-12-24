@@ -2975,16 +2975,16 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                   />
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                     <a
-                      href="/foundations"
+                      href="/khoji"
                       className="px-3 py-1.5 rounded-lg border border-gold/30 hover:border-gold transition"
                     >
-                      Foundations of Sikhi →
+                      Khoji History →
                     </a>
                     <a
-                      href="/granths"
+                      href="/research"
                       className="px-3 py-1.5 rounded-lg border border-gold/30 hover:border-gold transition"
                     >
-                      Granths &amp; Kirtan →
+                      Research Studio →
                     </a>
                     <a
                       href="/matriarchs"
@@ -2997,12 +2997,6 @@ function SangatHubContent({ variant }: { variant: "home" | "sangat" }) {
                       className="px-3 py-1.5 rounded-lg border border-gold/30 hover:border-gold transition"
                     >
                       Sikhi Games →
-                    </a>
-                    <a
-                      href="/news"
-                      className="px-3 py-1.5 rounded-lg border border-gold/30 hover:border-gold transition"
-                    >
-                      Explore &amp; News →
                     </a>
                   </div>
                 </section>

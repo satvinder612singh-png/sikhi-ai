@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { cpSync, existsSync } = require("node:fs");
+const { cpSync, existsSync, rmSync } = require("node:fs");
 const { resolve } = require("node:path");
 
 const root = resolve(__dirname, "..");
@@ -10,3 +10,8 @@ assert.ok(existsSync(resolve(output, "server.js")), "The Next.js standalone serv
 // App Hosting's adapter can safely skip a directory already present in its bundle.
 cpSync(resolve(root, "public"), resolve(output, "public"), { recursive: true });
 cpSync(resolve(root, ".next/static"), resolve(output, ".next/static"), { recursive: true });
+// Security: strip private unpublished research and draft corpora from standalone bundles.
+const standalonePrivate = resolve(output, "data", "private");
+if (existsSync(standalonePrivate)) {
+  rmSync(standalonePrivate, { recursive: true, force: true });
+}

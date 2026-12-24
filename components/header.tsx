@@ -33,6 +33,7 @@ import {
 } from "@/lib/page-layout-store";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { discoveryHref } from "@/lib/discovery-links";
+import { isRemovedPublicHref } from "@/lib/public-feature-gates";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
@@ -148,7 +149,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
     !/^\/(admin|granths\/read)(\/|$)/.test(pathname);
   const headerLinks = (() => {
     const mapped = cmsNavigation
-      .filter((item) => item.visible && (item.location === "header" || item.location === "both"))
+      .filter(
+        (item) =>
+          item.visible &&
+          (item.location === "header" || item.location === "both") &&
+          !isRemovedPublicHref(item.href)
+      )
       .sort((a, b) => a.order - b.order)
       .map((item) => ({ href: item.href, title: item.label, sub: item.sub }));
     if (discoverShell && mapped[0]?.href === "/" && !mapped.some(item => item.href.includes("sikhinterest"))) {
@@ -789,12 +795,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       <span>Restore Hidden ({hiddenLayoutCards.length})</span>
                     </button>
                   )}
-                  <Link
-                    href="/news#samagam-board"
-                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/5 px-2.5 py-0.5 font-bold text-cyan-200 hover:border-cyan-400"
-                  >
-                    Flyer Board
-                  </Link>
                 </>
               )}
             </div>

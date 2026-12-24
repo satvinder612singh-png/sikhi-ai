@@ -30,7 +30,7 @@ export function ExploreHub() {
             <CmsText slotKey="explore.hero.eyebrow" label="Explore eyebrow" as="span" defaultText="Explore LearnSikhi" />
           </p>
           <CmsText slotKey="explore.hero.title" label="Explore title" as="h1" defaultText="Find your way around" className="mt-2 font-serif text-3xl font-bold tracking-tight sm:text-5xl" />
-          <CmsText slotKey="explore.hero.subtitle" label="Explore subtitle" as="p" defaultText="Scripture, Kirtan, history, language and learning, all in one place. Pick a path or browse everything below." className="mt-3 max-w-2xl text-sm leading-relaxed sm:text-base" style={{ color: "var(--theme-text-muted)" }} />
+          <CmsText slotKey="explore.hero.subtitle" label="Explore subtitle" as="p" defaultText="Research, Sikh history, language, publications and collaboration, all in one place." className="mt-3 max-w-2xl text-sm leading-relaxed sm:text-base" style={{ color: "var(--theme-text-muted)" }} />
         </CmsSection>
 
         <CmsSection sectionKey="explore.featured" label="Explore featured cards (repeat the list below)" defaultOrder={1}>
@@ -46,13 +46,13 @@ export function ExploreHub() {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
               </span>
             </Link>
-            <Link href="/news" className={card} style={cardStyle}>
+            <Link href="/khoji" className={card} style={cardStyle}>
               <div>
-                <CmsText slotKey="explore.featured.news.title" label="News card title" as="h3" defaultText="News and samagams" className="font-serif text-xl font-semibold" />
-                <CmsText slotKey="explore.featured.news.body" label="News card text" as="p" defaultText="Community events, Gurpurab dates and curated Sikhi dispatches." className="mt-1 text-sm" style={{ color: "var(--theme-text-muted)" }} />
+                <CmsText slotKey="explore.featured.khoji.title" label="Khoji card title" as="h3" defaultText="Khoji: The Living History of Sikhi" className="font-serif text-xl font-semibold" />
+                <CmsText slotKey="explore.featured.khoji.body" label="Khoji card text" as="p" defaultText="Explore connected people, places, texts and historical sources." className="mt-1 text-sm" style={{ color: "var(--theme-text-muted)" }} />
               </div>
               <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold" style={{ color: "var(--accent-text)" }}>
-                <CmsText slotKey="explore.featured.news.cta" label="News card button" as="span" defaultText="See what is on" />
+                <CmsText slotKey="explore.featured.khoji.cta" label="Khoji card button" as="span" defaultText="Open Khoji" />
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none" aria-hidden="true" />
               </span>
             </Link>

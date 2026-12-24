@@ -127,12 +127,12 @@ export function getPublicKhojiLibrary(): KhojiLibrary {
   add({
     id: "bani-japji", kind: "bani", title: "Japji Sahib", titlePa: "ਜਪੁ", ang: 1, evidence: "documented",
     summary: "The opening composition of Sri Guru Granth Sahib Ji, on Ang 1.",
-    citations: [{ text: "Sri Guru Granth Sahib Ji, Ang 1", kind: "primary" }], href: "/granths?ang=1", hrefLabel: "Read Ang 1",
+    citations: [{ text: "Sri Guru Granth Sahib Ji, Ang 1", kind: "primary" }], href: "/sources", hrefLabel: "Primary sources (Ang 1)",
   });
   add({
     id: "bani-balwand-satta", kind: "bani", title: "Ramkali Ki Vaar (Balwand and Satta)", ang: 967, evidence: "documented",
     summary: "The passage on Ang 967 of Sri Guru Granth Sahib Ji that names Mata Khivi Ji and the langar.",
-    citations: [{ text: "Sri Guru Granth Sahib Ji, Ang 967", kind: "primary" }], href: "/granths?ang=967", hrefLabel: "Read Ang 967",
+    citations: [{ text: "Sri Guru Granth Sahib Ji, Ang 967", kind: "primary" }], href: "/sources", hrefLabel: "Primary sources (Ang 967)",
   });
 
   for (const r of ATLAS_JOURNEY_ROUTES) {

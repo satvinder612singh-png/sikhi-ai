@@ -190,7 +190,7 @@ function SanctuaryForAccount() {
               combined.push({
                 id: String(b.id || b.ang),
                 title: String(b.label || `Ang ${b.ang}`),
-                href: `/granths?ang=${b.ang}`,
+                href: `/dictionary?ang=${b.ang}`,
                 label: `Ang ${b.ang}`,
               });
             }
@@ -411,7 +411,7 @@ function SanctuaryForAccount() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2">
             <Link
-              href="/foundations#pathways"
+              href="/khoji"
               style={{
                 backgroundColor: "var(--accent-primary)",
                 color: "var(--cta-text)",
@@ -422,7 +422,7 @@ function SanctuaryForAccount() {
               <span>{t("home.cta_learning_path")}</span>
             </Link>
             <Link
-              href="/nitnem"
+              href="/sources"
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
@@ -430,7 +430,7 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <BookOpen className="h-4 w-4 text-gold shrink-0" />
-              <span>{t("home.cta_nitnem")}</span>
+              <span>Sources</span>
             </Link>
             <Link
               href="/gurmukhi"
@@ -798,10 +798,10 @@ function SanctuaryForAccount() {
                     className="border-t pt-2.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <Link
-                      href={`/granths?ang=${dailyGurbani.ang}`}
+                      href={`/dictionary?ang=${dailyGurbani.ang}`}
                       className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
-                      Read Ang {dailyGurbani.ang} <ArrowUpRight className="h-3.5 w-3.5" />
+                      Vocabulary Ang {dailyGurbani.ang} <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                     <button
                       type="button"
@@ -913,10 +913,10 @@ function SanctuaryForAccount() {
                       </span>
                     )}
                     <Link
-                      href="/granths?tab=kirtan"
+                      href="/sources"
                       className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
-                      Open Library <ArrowUpRight className="h-3.5 w-3.5" />
+                      Explore Sources <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </CmsMagneticCard>

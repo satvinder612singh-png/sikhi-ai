@@ -962,36 +962,6 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
                   style={{ borderColor: "var(--border-subtle)" }}
                   className="pt-3 border-t flex flex-wrap items-center gap-2"
                 >
-                  {hasBookReader && (
-                    <Link
-                      href={`/granths/read/${encodeURIComponent(work.id)}`}
-                      style={{
-                        backgroundColor: "var(--accent-primary)",
-                        color: "var(--cta-text)",
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold hover:brightness-105"
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      Open Full-Page Reader →
-                    </Link>
-                  )}
-                  {(work.chapters.length > 0 || work.supports_live_ang_reader) && (
-                    <Link
-                      href={`/granths/read/${encodeURIComponent(work.id)}?mode=${
-                        work.supports_live_ang_reader ? "ang" : "chapters"
-                      }`}
-                      style={{
-                        backgroundColor: "var(--bg-tertiary)",
-                        borderColor: "var(--border-subtle)",
-                        color: "var(--text-primary)",
-                      }}
-                      className="rounded-xl border px-3 py-2 text-xs font-semibold hover:border-[var(--accent-primary)]"
-                    >
-                      {work.supports_live_ang_reader
-                        ? "Live Ang Reader"
-                        : "Sample Chapters"}
-                    </Link>
-                  )}
                   {work.source_url && (
                     <a
                       href={work.source_url}

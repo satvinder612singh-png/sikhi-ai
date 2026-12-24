@@ -17,8 +17,8 @@ describe("site structure update (existing sites)", () => {
     const plan = planStructureUpdate({ navigation: OLD_UNTOUCHED, sections: {} });
     expect(plan.upToDate).toBe(false);
     const header = plan.after.filter((n) => n.location === "header").map((n) => n.label);
-    expect(header).toEqual(["Home", "Learn", "Heritage", "Gurbani", "Sangat", "Publications", "Questions & answers"].filter((l) => l !== "Questions & answers"));
-    expect(plan.changes.filter((c) => c.kind === "add").map((c) => c.id).sort()).toEqual(["heritage", "publications", "sangat"]);
+    expect(header).toEqual(["Discover", "Research", "Publishing", "Collaboration"]);
+    expect(plan.changes.filter((c) => c.kind === "add").map((c) => c.id).sort()).toEqual(["publications", "research", "sangat"]);
     // Explore was never in this menu: it is reported, not silently added
     expect(plan.changes.find((c) => c.id === "explore")?.kind).toBe("not-added");
   });
@@ -38,7 +38,7 @@ describe("site structure update (existing sites)", () => {
     expect(byId.home.location).toBe("header"); // "both" was a default location, so it is updated
     expect(byId.qna.location).toBe("both");
     expect(byId.granths.visible).toBe(false);
-    expect(byId.granths.label).toBe("Gurbani");
+    expect(byId.granths.label).toBe("Scriptures & Kirtan");
     expect(byId["my-camp"]).toMatchObject({ label: "Summer camp", href: "/p/camp", location: "header", visible: true });
     // relative order of the Founder's own item is preserved
     const ids = plan.after.map((n) => n.id);
@@ -55,7 +55,7 @@ describe("site structure update (existing sites)", () => {
     const ids = plan.after.map((n) => n.id);
     expect(ids).not.toContain("sangat");
     expect(ids).not.toContain("games");
-    expect(ids).toEqual(["home", "foundations", "heritage", "publications"]);
+    expect(ids).toEqual(["home", "research", "publications", "foundations"]);
     expect(plan.changes.find((c) => c.id === "sangat")?.kind).toBe("not-added");
   });
 
@@ -83,8 +83,8 @@ describe("site structure update (existing sites)", () => {
 
   it("lists every change, including short descriptions (subtitles)", () => {
     const plan = planStructureUpdate({ navigation: OLD_UNTOUCHED, sections: {} });
-    const heritage = plan.changes.find((c) => c.id === "heritage")!;
-    expect(heritage.detail).toMatch(/short description "History, people, books and sources"/);
+    const research = plan.changes.find((c) => c.id === "research")!;
+    expect(research.detail).toMatch(/short description "Khoji, sources, history, manuscripts and catalogue"/);
     const home = plan.changes.find((c) => c.id === "home")!;
     expect(home.kind).toBe("update");
     expect(home.detail).toMatch(/short description "Start here"/);

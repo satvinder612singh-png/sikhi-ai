@@ -72,26 +72,40 @@ describe("S11 — public endpoints do not disclose staff identity, config names 
   });
 
   it("kirtan-list, when unconfigured, does not name server environment variables", async () => {
+    const prev = process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+    process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = "1";
     delete process.env.KIRTAN_DRIVE_FOLDER_ID;
     delete process.env.GOOGLE_DRIVE_FOLDER_ID;
     delete process.env.NEXT_PUBLIC_KIRTAN_DRIVE_FOLDER_ID;
     delete process.env.KIRTAN_DRIVE_API_KEY;
     delete process.env.GOOGLE_DRIVE_API_KEY;
     delete process.env.NEXT_PUBLIC_GOOGLE_DRIVE_API_KEY;
-    const body = await (await kirtanList.GET()).json();
-    const text = JSON.stringify(body);
-    expect(text).not.toMatch(/DRIVE_API_KEY|DRIVE_FOLDER_ID|environment variable/i);
-    expect(body.tracks).toEqual([]);
+    try {
+      const body = await (await kirtanList.GET()).json();
+      const text = JSON.stringify(body);
+      expect(text).not.toMatch(/DRIVE_API_KEY|DRIVE_FOLDER_ID|environment variable/i);
+      expect(body.tracks).toEqual([]);
+    } finally {
+      if (prev === undefined) delete process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+      else process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = prev;
+    }
   });
 
   it("kirtan-list hides raw Google API errors", async () => {
+    const prev = process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+    process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = "1";
     process.env.KIRTAN_DRIVE_FOLDER_ID = "folderIdAAAAAAAA";
     process.env.KIRTAN_DRIVE_API_KEY = "synthetic-key";
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: { message: "API key not valid for project 1234567890 (key=synthetic-key)" } }), { status: 403 })));
-    const res = await kirtanList.GET();
-    const text = JSON.stringify(await res.json());
-    expect(res.status).toBe(502);
-    expect(text).not.toMatch(/1234567890|synthetic-key|API key/);
+    try {
+      const res = await kirtanList.GET();
+      const text = JSON.stringify(await res.json());
+      expect(res.status).toBe(502);
+      expect(text).not.toMatch(/1234567890|synthetic-key|API key/);
+    } finally {
+      if (prev === undefined) delete process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+      else process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = prev;
+    }
   });
 });
 

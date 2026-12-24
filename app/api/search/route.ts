@@ -120,37 +120,11 @@ export async function GET() {
       });
     }
 
-    for (const doc of kirtanSnap.docs) {
-      const d = doc.data() as Record<string, unknown>;
-      if (d.is_hidden === true || d.status !== "published") continue;
-      const ragi = String(d.ragi || d.artist || "Puratan Kirtan");
-      items.push({
-        id: `pub-kirtan-${doc.id}`,
-        category: "kirtan",
-        title: String(d.title || "Shabad Kirtan"),
-        author: ragi,
-        subtitle: `Kirtan Recording · ${ragi}${d.raag ? ` · Raag ${String(d.raag)}` : ""}`,
-        href: "/granths#granths-playlist-canvas",
-        sourceType: "primary",
-        keywords: `${String(d.raag || "")} kirtan recording ${ragi}`,
-        badge: "Kirtan",
-      });
-    }
+    // Kirtan Library is removed from public access for the research-first release.
+    void kirtanSnap;
 
-    for (const doc of flyersSnap.docs) {
-      const x = doc.data() as Partial<SamagamFlyerRecord> & Record<string, unknown>;
-      items.push({
-        id: `pub-flyer-${doc.id}`,
-        category: "news",
-        title: String(x.title || "Samagam Event"),
-        author: String(x.organizer_name || ""),
-        subtitle: `${formatEventDateLabel(String(x.event_date || ""))} · ${String(x.venue || "")}, ${String(x.city || "")}, ${String(x.country || "")}`,
-        href: `/news?flyer=${encodeURIComponent(String(x.id || doc.id))}`,
-        sourceType: "community",
-        keywords: Array.isArray(x.tags) ? x.tags.map(String).join(" ") : "",
-        badge: String(x.category || "Samagam"),
-      });
-    }
+    // News & Samagam flyers are archived from public access for the research-first release.
+    void flyersSnap;
 
     for (const doc of librarySnap.docs) {
       const d = doc.data() as Record<string, unknown>;
@@ -162,10 +136,10 @@ export async function GET() {
         gurmukhi: typeof d.title_gurmukhi === "string" ? d.title_gurmukhi : undefined,
         author: String(d.author || ""),
         subtitle: `${String(d.author || "Classical Attribution")} · ${String(d.composition_date || "")}`,
-        href: d.supports_live_ang_reader && d.default_ang ? `/granths?ang=${Number(d.default_ang)}` : "/granths",
+        href: "/library",
         sourceType: "primary",
         keywords: `${String(d.category || "")} ${String(d.language_script || "")}`,
-        badge: "Granth Library",
+        badge: "Catalogue",
       });
     }
 

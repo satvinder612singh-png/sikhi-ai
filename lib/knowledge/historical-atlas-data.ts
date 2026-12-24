@@ -1,0 +1,453 @@
+/**
+ * Grounded Historical Atlas metadata for Khoji Phase 2 (1469–1539).
+ *
+ * Epistemological discipline:
+ * - Uses Natural Earth physical landmasses ONLY (zero modern political borders).
+ * - Approximate c. 1469–1539 historical polities are translucent regional spheres
+ *   with explicit pre-modern frontier caveats — never exact survey borders.
+ * - Udasi routes are strictly marked `traditional_schematic` or `disputed_corridor`,
+ *   never presented as exact verified travel paths.
+ */
+
+import type {
+  GeoCoordinate,
+  HistoricalAtlasRoute,
+  HistoricalPolityZone,
+} from "@/lib/knowledge/schema";
+
+/** Grounded historical coordinates for the 13 canonical Udasi & Himalayan place hubs. */
+export const UDASI_HUB_COORDINATES: Record<string, GeoCoordinate> = {
+  "udasi-achal-batala": {
+    lat: 31.77,
+    lon: 75.23,
+    precision: "exact_site",
+    modernName: "Achal Sahib, Batala, Punjab, India",
+    uncertaintyNote: "Ancient Achaleshwar fairground documented; exact year of visit c. 1520s–1530s unestablished.",
+  },
+  "udasi-pakpattan": {
+    lat: 30.34,
+    lon: 73.39,
+    precision: "exact_site",
+    modernName: "Pakpattan (Ajodhan), Punjab, Pakistan",
+    uncertaintyNote: "Historic shrine town attested; open Ang 1384 Salok 119/120 erratum pending check.",
+  },
+  "udasi-multan": {
+    lat: 30.2,
+    lon: 71.47,
+    precision: "exact_site",
+    modernName: "Multan, Punjab, Pakistan",
+    uncertaintyNote: "Major Sufi city documented in Bhai Gurdas Vaar 1; visit chronology debated across Janamsakhis.",
+  },
+  "udasi-mecca": {
+    lat: 21.4225,
+    lon: 39.8262,
+    precision: "approximate_region",
+    modernName: "Mecca, Hejaz, Saudi Arabia",
+    uncertaintyNote: "Attested in early Sikh literary tradition (Bhai Gurdas Vaar 1); no contemporary Arabic chronicle confirmed.",
+  },
+  "udasi-baghdad": {
+    lat: 33.3152,
+    lon: 44.3661,
+    precision: "approximate_region",
+    modernName: "Baghdad, Iraq",
+    uncertaintyNote: "Historical slab lost in 2003; inscription reading contested (Tekin vs Ménage 1979).",
+  },
+  "udasi-jagannath-puri": {
+    lat: 19.8049,
+    lon: 85.8179,
+    precision: "exact_site",
+    modernName: "Puri, Odisha, India",
+    uncertaintyNote: "Historic pilgrimage centre; association with Gagan mein thaal derives from Puratan Janamsakhi tradition.",
+  },
+  "udasi-bengal": {
+    lat: 23.81,
+    lon: 90.41,
+    precision: "approximate_region",
+    modernName: "Dhaka / Historic Bengal",
+    uncertaintyNote: "Regional marker for eastern Bengal corridor; 17th-c. institutional sangats distinct from 16th-c. passage.",
+  },
+  "udasi-assam": {
+    lat: 26.02,
+    lon: 89.99,
+    precision: "approximate_region",
+    modernName: "Dhubri / Kamrup, Assam, India",
+    uncertaintyNote: "Historic Brahmaputra gateway; absent from Bhai Gurdas Vaar 1, recorded in Puratan & B40 Janamsakhis.",
+  },
+  "udasi-sumer-kailash": {
+    lat: 31.0675,
+    lon: 81.3119,
+    precision: "disputed_location",
+    modernName: "Mount Kailash (traditionally linked with Sumer Parbat)",
+    uncertaintyNote: "DISPUTED: Cosmological Sumeru vs physical Mount Kailash; Audit 01 holds 12 findings & 6 assertions for review.",
+  },
+  "udasi-tibet-ladakh": {
+    lat: 34.195,
+    lon: 77.335,
+    precision: "disputed_location",
+    modernName: "Pathar Sahib / Leh, Ladakh",
+    uncertaintyNote: "Modern commemorative site; 16th-century travel route across high passes remains unverified (Audit 02 planned).",
+  },
+  "udasi-sikkim": {
+    lat: 28.02,
+    lon: 88.71,
+    precision: "disputed_location",
+    modernName: "Gurudongmar / Chungthang, Sikkim, India",
+    uncertaintyNote: "Regional oral tradition & 20th-c. shrines; no contemporary 16th-c. documentary corroboration.",
+  },
+  "udasi-nepal": {
+    lat: 27.7253,
+    lon: 85.3053,
+    precision: "approximate_region",
+    modernName: "Nanak Math, Kathmandu, Nepal",
+    uncertaintyNote: "Kathmandu Nanak Math records attested later (Malla-era grants); 16th-c. passage traditional.",
+  },
+  "udasi-uttarakhand": {
+    lat: 28.95,
+    lon: 79.8,
+    precision: "approximate_region",
+    modernName: "Nanakmatta (Gorakhmata), Uttarakhand, India",
+    uncertaintyNote: "Traditional Nath centre associated with Guru Nanak Dev Ji & later Udasi heritage.",
+  },
+};
+
+/** Schematic waypoints mapped to the 11 Himalayan Route Confidence rows (`H05F-R001`–`R011`). */
+export const HIMALAYAN_ROUTE_WAYPOINTS: Record<
+  string,
+  { lat: number; lon: number; label: string; entityId?: string | null }[]
+> = {
+  "route-h05f-r001": [
+    { lat: 32.09, lon: 75.03, label: "Kartarpur / Batala", entityId: "loc-kartarpur-ravi" },
+    { lat: 32.27, lon: 75.65, label: "Pathankot Foothills" },
+    { lat: 32.1, lon: 76.27, label: "Kangra" },
+    { lat: 31.88, lon: 76.32, label: "Jwalamukhi" },
+  ],
+  "route-h05f-r002": [
+    { lat: 29.95, lon: 78.16, label: "Haridwar" },
+    { lat: 29.22, lon: 78.96, label: "Kashipur" },
+    { lat: 28.95, lon: 79.8, label: "Gorakhmata (Nanakmatta)", entityId: "udasi-uttarakhand" },
+  ],
+  "route-h05f-r003": [
+    { lat: 28.95, lon: 79.8, label: "Nanakmatta", entityId: "udasi-uttarakhand" },
+    { lat: 29.29, lon: 79.96, label: "Reetha Sahib (Deyuri)" },
+    { lat: 29.34, lon: 80.09, label: "Champawat / Kali River" },
+    { lat: 27.72, lon: 85.31, label: "Kathmandu Valley", entityId: "udasi-nepal" },
+  ],
+  "route-h05f-r004": [
+    { lat: 26.73, lon: 85.92, label: "Mithila / Janakpur Terai" },
+    { lat: 27.55, lon: 85.15, label: "Chisapani / Chandragiri Pass" },
+    { lat: 27.72, lon: 85.31, label: "Kathmandu", entityId: "udasi-nepal" },
+  ],
+  "route-h05f-r005": [
+    { lat: 23.81, lon: 90.41, label: "Bengal (Dhaka corridor)", entityId: "udasi-bengal" },
+    { lat: 26.02, lon: 89.99, label: "Dhubri / Kamrup", entityId: "udasi-assam" },
+  ],
+  "route-h05f-r006": [
+    { lat: 27.33, lon: 88.61, label: "Sikkim borderlands", entityId: "udasi-sikkim" },
+    { lat: 27.47, lon: 89.63, label: "Bhutan trails" },
+    { lat: 27.59, lon: 91.87, label: "Tawang / Arunachal borderlands" },
+  ],
+  "route-h05f-r007": [
+    { lat: 27.72, lon: 85.31, label: "Kathmandu", entityId: "udasi-nepal" },
+    { lat: 28.4, lon: 85.38, label: "Rasuwa / Kyirong Pass" },
+    { lat: 29.65, lon: 91.11, label: "Southern Tibet Corridor" },
+  ],
+  "route-h05f-r008": [
+    { lat: 31.07, lon: 81.31, label: "Kailash / Mansarovar", entityId: "udasi-sumer-kailash" },
+    { lat: 31.48, lon: 79.8, label: "Tholing / Guge" },
+    { lat: 34.15, lon: 77.58, label: "Leh, Ladakh", entityId: "udasi-tibet-ladakh" },
+  ],
+  "route-h05f-r009": [
+    { lat: 34.15, lon: 77.58, label: "Leh, Ladakh", entityId: "udasi-tibet-ladakh" },
+    { lat: 34.28, lon: 75.47, label: "Zoji La Pass" },
+    { lat: 34.08, lon: 74.8, label: "Kashmir Valley" },
+  ],
+  "route-h05f-r010": [
+    { lat: 31.77, lon: 75.23, label: "Batala / Punjab", entityId: "udasi-achal-batala" },
+    { lat: 32.1, lon: 76.27, label: "Kangra" },
+    { lat: 31.71, lon: 76.93, label: "Mandi" },
+    { lat: 32.03, lon: 77.35, label: "Manikaran (Kullu)" },
+  ],
+  "route-h05f-r011": [
+    { lat: 32.03, lon: 77.35, label: "Kullu" },
+    { lat: 32.57, lon: 77.03, label: "Lahaul–Spiti" },
+    { lat: 34.15, lon: 77.58, label: "Ladakh", entityId: "udasi-tibet-ladakh" },
+  ],
+};
+
+/** Documented c. 1469–1539 historical trade & mobility networks referenced in 05h. */
+export const HISTORICAL_TRADE_ROUTES: HistoricalAtlasRoute[] = [
+  {
+    id: "trade-uttarapatha",
+    name: "Uttarapatha / Northern Indian Caravan Trunk",
+    routeKind: "historical_trade_route",
+    periodLabel: "c. 1469–1539 CE (ancient–Mughal)",
+    startYear: 1469,
+    endYear: 1539,
+    confidence: "documented_corridor",
+    uncertaintyNote: "Major documented land corridor linking Kabul, Punjab, Delhi, and Bengal (exact local branch paths varied seasonally).",
+    citation: "batch_03b_05h_parallel_world_history_1469_1539.md (CMP-10)",
+    sourceDocumentSlug: "batch-03b-05h-parallel-world-history-1469-1539",
+    waypoints: [
+      { lat: 34.55, lon: 69.21, label: "Kabul" },
+      { lat: 31.55, lon: 74.34, label: "Lahore / Punjab" },
+      { lat: 28.61, lon: 77.21, label: "Delhi / Agra" },
+      { lat: 25.59, lon: 85.23, label: "Patna", entityId: "loc-patna" },
+      { lat: 23.81, lon: 90.41, label: "Bengal" },
+    ],
+  },
+  {
+    id: "trade-silk-road",
+    name: "Central Asian Silk & Caravan Road",
+    routeKind: "historical_trade_route",
+    periodLabel: "c. 1469–1539 CE",
+    startYear: 1469,
+    endYear: 1539,
+    confidence: "documented_corridor",
+    uncertaintyNote: "Schematic representation of multi-branch Eurasian overland caravan networks (not a single highway).",
+    citation: "batch_03b_05h_parallel_world_history_1469_1539.md (Level 3 §3 & §7)",
+    sourceDocumentSlug: "batch-03b-05h-parallel-world-history-1469-1539",
+    waypoints: [
+      { lat: 33.32, lon: 44.37, label: "Baghdad" },
+      { lat: 38.08, lon: 46.29, label: "Tabriz" },
+      { lat: 34.35, lon: 62.2, label: "Herat" },
+      { lat: 39.65, lon: 66.96, label: "Samarkand" },
+      { lat: 39.47, lon: 75.99, label: "Kashgar" },
+      { lat: 39.9, lon: 116.4, label: "Beijing" },
+    ],
+  },
+  {
+    id: "trade-indian-ocean",
+    name: "Indian Ocean Monsoon Maritime Network",
+    routeKind: "historical_trade_route",
+    periodLabel: "c. 1469–1539 CE",
+    startYear: 1469,
+    endYear: 1539,
+    confidence: "documented_corridor",
+    uncertaintyNote: "Seasonal monsoon sailing corridors linking Gulf/Red Sea ports with Malabar, Gujarat, and Melaka.",
+    citation: "batch_03b_05h_parallel_world_history_1469_1539.md (Level 3 §8, H05G-W020/W031)",
+    sourceDocumentSlug: "batch-03b-05h-parallel-world-history-1469-1539",
+    waypoints: [
+      { lat: 21.49, lon: 39.19, label: "Jeddah / Red Sea" },
+      { lat: 27.07, lon: 56.45, label: "Hormuz" },
+      { lat: 11.25, lon: 75.78, label: "Calicut (Kerala)" },
+      { lat: 2.19, lon: 102.25, label: "Melaka" },
+    ],
+  },
+  {
+    id: "trade-trans-saharan",
+    name: "Trans-Saharan Gold, Salt & Manuscript Corridor",
+    routeKind: "historical_trade_route",
+    periodLabel: "c. 1469–1539 CE",
+    startYear: 1469,
+    endYear: 1539,
+    confidence: "documented_corridor",
+    uncertaintyNote: "Schematic caravan axis linking Timbuktu/Songhai with North Africa and Cairo (pilgrimage & scholarship).",
+    citation: "batch_03b_05h_parallel_world_history_1469_1539.md (Level 3 §6, H05G-W017/W019)",
+    sourceDocumentSlug: "batch-03b-05h-parallel-world-history-1469-1539",
+    waypoints: [
+      { lat: 16.77, lon: -3.01, label: "Timbuktu" },
+      { lat: 31.63, lon: -8.0, label: "Marrakesh / North Africa" },
+      { lat: 30.04, lon: 31.24, label: "Cairo" },
+      { lat: 21.42, lon: 39.83, label: "Mecca" },
+    ],
+  },
+];
+
+/**
+ * Approximate c. 1469–1539 historical polities & empires.
+ * Strictly translucent spheres of influence — NEVER modern nation-state borders.
+ */
+export const HISTORICAL_POLITIES_1469_1539: HistoricalPolityZone[] = [
+  {
+    id: "polity-lodi-sultanate",
+    name: "Delhi (Lodi) Sultanate",
+    region: "punjab-south-asia",
+    startYear: 1469,
+    endYear: 1526,
+    periodLabel: "1451–1526 CE",
+    summary: "Afghan Lodi dynasty administering Punjab, Delhi, and the Gangetic plain during Guru Nanak Dev Ji's youth and early adult life.",
+    uncertaintyNote: "Approximate sphere of tributary influence; frontier authority shifted frequently across Punjab and Bihar.",
+    sourceNote: "05h (H05G-W001, W014, W040) — Draft reference",
+    colorLight: "#b5840e",
+    colorDark: "#e5b84b",
+    polygon: [
+      [33.2, 71.0], [32.8, 75.5], [29.5, 81.5], [25.5, 84.5], [24.2, 79.0], [26.8, 72.5], [30.5, 70.5],
+    ],
+  },
+  {
+    id: "polity-early-mughal",
+    name: "Early Mughal Empire (Babur & Humayun)",
+    region: "punjab-south-asia",
+    startYear: 1526,
+    endYear: 1539,
+    periodLabel: "1526–1539 CE",
+    summary: "Established after the First Battle of Panipat (1526); context of Guru Nanak Dev Ji's Babarvani compositions.",
+    uncertaintyNote: "Highly fluid early imperial zone; contested in eastern India by Sher Shah Suri (Chausa, 1539).",
+    sourceNote: "05h (H05G-W040, W046) — Draft reference",
+    colorLight: "#9c4a2d",
+    colorDark: "#e07a5f",
+    polygon: [
+      [35.2, 68.5], [34.0, 74.5], [30.5, 79.5], [26.0, 84.5], [24.5, 78.5], [27.5, 71.0], [32.0, 67.5],
+    ],
+  },
+  {
+    id: "polity-vijayanagara",
+    name: "Vijayanagara Empire",
+    region: "punjab-south-asia",
+    startYear: 1469,
+    endYear: 1539,
+    periodLabel: "1336–1646 CE (peak c. 1509–1529)",
+    summary: "Major southern Indian kingdom flourishing at Hampi under Krishnadevaraya (r. 1509–1529).",
+    uncertaintyNote: "Approximate Deccan and southern peninsular sphere; coastal ports held fluctuating autonomy.",
+    sourceNote: "05h (H05G-W028) — Draft reference",
+    colorLight: "#7c5f3b",
+    colorDark: "#c79e6a",
+    polygon: [
+      [17.5, 74.5], [17.0, 81.0], [10.0, 79.8], [9.0, 76.2], [14.5, 74.0],
+    ],
+  },
+  {
+    id: "polity-bengal-sultanate",
+    name: "Bengal Sultanate (Hussain Shahi)",
+    region: "punjab-south-asia",
+    startYear: 1469,
+    endYear: 1538,
+    periodLabel: "1352–1576 CE (Hussain Shahi 1494–1538)",
+    summary: "Prosperous deltaic sultanate fostering vernacular Bengali literature and devotional currents.",
+    uncertaintyNote: "Approximate deltaic extent; frontier with Assam/Kamrup fluctuated.",
+    sourceNote: "05h (H05G-W018) — Draft reference",
+    colorLight: "#3b7a5e",
+    colorDark: "#70b897",
+    polygon: [
+      [26.2, 87.2], [25.8, 92.2], [21.8, 92.0], [21.5, 87.0],
+    ],
+  },
+  {
+    id: "polity-guge-tibet",
+    name: "Kingdom of Guge (Western Tibet)",
+    region: "east-southeast-asia",
+    startYear: 1469,
+    endYear: 1539,
+    periodLabel: "c. 10th–17th c. (Rinpungpa overlordship 1499)",
+    summary: "Western Tibetan Buddhist polity encompassing Tholing, Tsaparang, and the Kailash–Sutlej region.",
+    uncertaintyNote: "Approximate high-plateau sphere; village-level tribute boundaries unmapped.",
+    sourceNote: "05h (H05G-W021) — Draft reference",
+    colorLight: "#6d6885",
+    colorDark: "#aaa4c4",
+    polygon: [
+      [33.8, 78.2], [33.2, 84.5], [29.8, 84.2], [30.2, 78.4],
+    ],
+  },
+  {
+    id: "polity-safavid",
+    name: "Safavid Persia",
+    region: "middle-east-central-asia",
+    startYear: 1501,
+    endYear: 1539,
+    periodLabel: "1501–1736 CE",
+    summary: "Founded by Shah Ismail I at Tabriz (1501), establishing Twelver Shi'ism across Iran and contesting Mesopotamia and Khorasan.",
+    uncertaintyNote: "Approximate frontier zone between Ottoman Anatolia and Uzbek Transoxiana.",
+    sourceNote: "05h (H05G-W024, W030, W033) — Draft reference",
+    colorLight: "#3f6a82",
+    colorDark: "#7cb4d4",
+    polygon: [
+      [39.5, 45.0], [39.0, 58.0], [34.5, 62.5], [27.0, 61.0], [29.0, 48.0], [34.0, 44.5],
+    ],
+  },
+  {
+    id: "polity-ottoman",
+    name: "Ottoman Empire",
+    region: "middle-east-central-asia",
+    startYear: 1469,
+    endYear: 1539,
+    periodLabel: "1299–1922 CE (expanded 1517, 1534)",
+    summary: "Expanding across Anatolia, the Balkans, Levant, Egypt (1517), Hejaz, and Baghdad (1534) under Selim I and Suleiman I.",
+    uncertaintyNote: "Approximate pre-modern imperial expanse; desert/nomadic margins were indirect.",
+    sourceNote: "05h (H05G-W015, W034, W043, W046) — Draft reference",
+    colorLight: "#2e5c4d",
+    colorDark: "#67b099",
+    polygon: [
+      [45.5, 16.5], [44.5, 30.0], [41.5, 42.5], [33.5, 44.5], [21.0, 41.0], [25.0, 32.0], [31.5, 29.0], [40.0, 19.0],
+    ],
+  },
+  {
+    id: "polity-ming",
+    name: "Ming Dynasty China",
+    region: "east-southeast-asia",
+    startYear: 1469,
+    endYear: 1539,
+    periodLabel: "1368–1644 CE",
+    summary: "Major agrarian, commercial, and print-culture power ruled from Beijing, contemporary with Wang Yangming's Neo-Confucianism.",
+    uncertaintyNote: "Approximate core agrarian heartland; outer tributary frontiers fluctuated.",
+    sourceNote: "05h (H05G-W012, W042) — Draft reference",
+    colorLight: "#8c4646",
+    colorDark: "#d47c7c",
+    polygon: [
+      [42.0, 102.0], [42.0, 122.0], [31.0, 122.5], [21.5, 114.0], [22.0, 102.0], [32.0, 99.0],
+    ],
+  },
+  {
+    id: "polity-songhai",
+    name: "Songhai Empire",
+    region: "africa",
+    startYear: 1469,
+    endYear: 1539,
+    periodLabel: "c. 1464–1591 CE (Askia Muhammad I)",
+    summary: "West African Sahelian empire centring Gao and Timbuktu as hubs of trans-Saharan trade and Arabic manuscript scholarship.",
+    uncertaintyNote: "Approximate Niger Bend sphere; southern forest kingdoms remained autonomous.",
+    sourceNote: "05h (H05G-W017, W019) — Draft reference",
+    colorLight: "#a6761f",
+    colorDark: "#e3b659",
+    polygon: [
+      [20.5, -10.5], [21.5, 5.5], [13.5, 8.5], [11.0, -3.5], [13.5, -11.0],
+    ],
+  },
+  {
+    id: "polity-inca",
+    name: "Inca Empire (Tawantinsuyu)",
+    region: "americas",
+    startYear: 1469,
+    endYear: 1533,
+    periodLabel: "c. 1438–1533 CE",
+    summary: "Andean highland empire unified under Topa Inca Yupanqui and Huayna Capac with extensive highway and khipu systems until 1532–33.",
+    uncertaintyNote: "Approximate Andean highland corridor; eastern Amazonian margins outside direct control.",
+    sourceNote: "05h (H05G-W004, W045) — Draft reference",
+    colorLight: "#7e557d",
+    colorDark: "#c797c6",
+    polygon: [
+      [0.5, -78.5], [-10.0, -73.0], [-24.0, -67.5], [-33.0, -71.5], [-20.0, -71.0], [-5.0, -81.0],
+    ],
+  },
+  {
+    id: "polity-aztec",
+    name: "Aztec Triple Alliance (Mexica)",
+    region: "americas",
+    startYear: 1469,
+    endYear: 1521,
+    periodLabel: "1428–1521 CE",
+    summary: "Mesoamerican tributary confederation centred on island capital Tenochtitlan until the Spanish-led siege of 1521.",
+    uncertaintyNote: "Approximate tributary network zone; Tlaxcala and Maya polities remained independent.",
+    sourceNote: "05h (H05G-W037) — Draft reference",
+    colorLight: "#3b7a75",
+    colorDark: "#70b8b2",
+    polygon: [
+      [21.5, -101.0], [20.5, -96.0], [16.5, -94.0], [16.8, -100.5],
+    ],
+  },
+  {
+    id: "polity-europe-christendom",
+    name: "Western & Central European Kingdoms",
+    region: "europe",
+    startYear: 1469,
+    endYear: 1539,
+    periodLabel: "c. 1469–1539 CE (Renaissance & Reformation)",
+    summary: "Patchwork of Iberian, Italian, French, English, and Holy Roman polities undergoing print expansion, Renaissance humanism, and the Reformation.",
+    uncertaintyNote: "Collective cultural/regional indicator only — Europe was sharply divided among dozens of kingdoms, republics, and principalities.",
+    sourceNote: "05h (H05G-W003, W010, W032, W035, W039) — Draft reference",
+    colorLight: "#4c6b8a",
+    colorDark: "#88a9cc",
+    polygon: [
+      [56.0, -6.0], [56.0, 19.0], [44.0, 20.0], [37.5, 16.0], [36.5, -9.5], [48.0, -5.0],
+    ],
+  },
+];

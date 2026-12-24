@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { isPublicKirtanEnabled } from "@/lib/public-feature-gates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +67,12 @@ async function scanAudioDir(
 }
 
 export async function GET() {
+  if (!isPublicKirtanEnabled()) {
+    return Response.json(
+      { ok: false, error: "Kirtan Library is not publicly available." },
+      { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
   const audioRoot = path.join(process.cwd(), "public", "audio");
   const files = await scanAudioDir(audioRoot);
 

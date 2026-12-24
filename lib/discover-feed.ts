@@ -15,7 +15,6 @@ export type DiscoverFilterId =
   | "new"
   | "stories"
   | "heritage"
-  | "kirtan"
   | "discussions";
 
 export type DiscoverFilterOption = {
@@ -29,7 +28,6 @@ export const DISCOVER_FILTER_ORDER: DiscoverFilterOption[] = [
   { id: "new", labelEn: "New to Sikhi", labelPa: "ਸਿੱਖੀ ਦੀ ਸ਼ੁਰੂਆਤ" },
   { id: "stories", labelEn: "Stories", labelPa: "ਲੇਖ ਤੇ ਕਥਾਵਾਂ" },
   { id: "heritage", labelEn: "Art & Heritage", labelPa: "ਕਲਾ ਤੇ ਵਿਰਾਸਤ" },
-  { id: "kirtan", labelEn: "Kirtan", labelPa: "ਕੀਰਤਨ" },
   { id: "discussions", labelEn: "Discussions", labelPa: "ਵਿਚਾਰ-ਚਰਚਾ" },
 ];
 
@@ -493,25 +491,7 @@ export function buildDiscoverFeed(input: BuildDiscoverFeedInput): DiscoverFeedIt
     isBeginnerFriendly: true,
   });
 
-  items.push({
-    id: "practice-foundations",
-    kind: "practice",
-    filterCategories: ["new"],
-    variant: "foundations",
-    titleEn: "Sikhi Foundations & Pathways",
-    titlePa: "ਸਿੱਖੀ ਬੁਨਿਆਦ ਤੇ ਅਧਿਐਨ ਮਾਰਗ",
-    subtitleEn:
-      "Clear introductory lessons, core vocabulary, and structured beginner study paths.",
-    subtitlePa: "ਸ਼ੁਰੂਆਤੀ ਪਾਠ, ਮੂਲ ਸ਼ਬਦਾਵਲੀ ਅਤੇ ਕ੍ਰਮਵਾਰ ਅਧਿਐਨ।",
-    letterChar: null,
-    letterName: null,
-    ctaLabelEn: "Explore Foundations",
-    ctaLabelPa: "ਬੁਨਿਆਦ ਖੋਲ੍ਹੋ",
-    href: "/foundations",
-    saveKind: "other",
-    isBeginnerFriendly: true,
-  });
-
+  // Foundations & Kirtan are removed from public discovery for the research-first release.
   // Include approved published beginner lesson if available from /api/learning
   const publishedBeginnerLessons = (input.learningItems || []).filter(
     (item) =>
@@ -587,22 +567,8 @@ export function buildDiscoverFeed(input: BuildDiscoverFeedInput): DiscoverFeedIt
 
   items.push(...sikhInterestArt, ...exhibitArt);
 
-  // 5. Kirtan (kept empty when isolated; only populated when caller supplies verified playable tracks)
-  const playableTracks = (input.playableKirtanTracks || []).filter(
-    (t) => Boolean(t.audioUrl && t.audioUrl.trim())
-  );
-  for (const track of playableTracks.slice(0, 3)) {
-    items.push({
-      id: `kirtan-${track.id}`,
-      kind: "kirtan",
-      filterCategories: ["kirtan"],
-      track,
-      eyebrowEn: "Kirtan of the day",
-      eyebrowPa: "ਅੱਜ ਦਾ ਕੀਰਤਨ",
-      href: "/granths?tab=kirtan",
-      saveKind: "other",
-    });
-  }
+  // Kirtan Library is removed from public access for the research-first release.
+  void input.playableKirtanTracks;
 
   // 6. Additional real Discussions (remaining public Q&A + public Study Circles)
   for (const q of publicQuestions.slice(1, 4)) {

@@ -146,11 +146,11 @@ export function ExploreActivitiesStrip() {
         </div>
 
         <Link
-          href="/foundations"
+          href="/khoji"
           style={{ color: "var(--accent-text, var(--accent-primary))" }}
           className="inline-flex items-center gap-1.5 text-xs font-bold hover:underline"
         >
-          <span>View Full Nanakshahi Calendar in Foundations</span>
+          <span>Explore Sikh History on Khoji</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>

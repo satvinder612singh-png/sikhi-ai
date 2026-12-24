@@ -431,32 +431,32 @@ export function DiscoverFeed({
                 className={`font-serif text-lg sm:text-xl font-bold leading-snug ${gurmukhiClass}`}
               >
                 {locale === "pa"
-                  ? "ਸਿੱਖੀ ਦੀ ਸ਼ੁਰੂਆਤ ਲਈ ਸਿੱਧੇ ਅਭਿਆਸ"
-                  : "Begin with Gurmukhi and Foundations"}
+                  ? "ਸਿੱਖ ਇਤਿਹਾਸ ਤੇ ਖੋਜ ਦੀ ਸ਼ੁਰੂਆਤ"
+                  : "Begin with Sikh History, Gurmukhi and the Dictionary"}
               </h2>
               <p
                 style={{ color: "var(--dp-ink-muted)" }}
                 className={`mt-0.5 text-sm ${gurmukhiClass}`}
               >
                 {locale === "pa"
-                  ? "ਅੱਖਰ ਅਭਿਆਸ, ਮੂਲ ਸਿਧਾਂਤ ਅਤੇ ਪ੍ਰਮਾਣਿਤ ਪਾਠ ਖੋਲ੍ਹੋ।"
-                  : "Explore the Painti Akhar alphabet, core concepts, and calm daily reading."}
+                  ? "ਖੋਜੀ, ਗੁਰਮੁਖੀ ਅੱਖਰ ਅਭਿਆਸ ਅਤੇ ਪ੍ਰਮਾਣਿਤ ਸ਼ਬਦ ਕੋਸ਼ ਵੇਖੋ।"
+                  : "Explore credited historical records, the Painti Akhar alphabet, and bilingual vocabulary."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
-                href="/gurmukhi"
+                href="/khoji"
                 style={{
                   backgroundColor: "var(--dp-link)",
                   color: "#ffffff",
                 }}
                 className={`discover-focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold ${gurmukhiClass}`}
               >
-                <span>{locale === "pa" ? "ਗੁਰਮੁਖੀ" : "Gurmukhi"}</span>
+                <span>{locale === "pa" ? "ਖੋਜੀ" : "Explore Khoji"}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
-                href="/foundations"
+                href="/gurmukhi"
                 style={{
                   backgroundColor: "var(--dp-surface)",
                   color: "var(--dp-ink)",
@@ -464,11 +464,11 @@ export function DiscoverFeed({
                 }}
                 className={`discover-focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-semibold ${gurmukhiClass}`}
               >
-                <span>{locale === "pa" ? "ਬੁਨਿਆਦ" : "Foundations"}</span>
+                <span>{locale === "pa" ? "ਗੁਰਮੁਖੀ" : "Gurmukhi"}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
               <Link
-                href="/nitnem"
+                href="/dictionary"
                 style={{
                   backgroundColor: "var(--dp-surface)",
                   color: "var(--dp-ink)",
@@ -476,7 +476,7 @@ export function DiscoverFeed({
                 }}
                 className={`discover-focus-ring inline-flex min-h-[40px] items-center rounded-full border px-4 py-2 text-sm font-medium ${gurmukhiClass}`}
               >
-                <span>{locale === "pa" ? "ਨਿਤਨੇਮ" : "Nitnem"}</span>
+                <span>{locale === "pa" ? "ਸ਼ਬਦ ਕੋਸ਼" : "Dictionary"}</span>
               </Link>
             </div>
           </section>
@@ -534,17 +534,17 @@ export function DiscoverFeed({
               {locale === "pa" ? "ਪਰਦੇਦਾਰੀ" : "Privacy"}
             </Link>
             <Link
-              href="/granths?tab=kirtan"
+              href="/khoji"
               style={{ color: "var(--dp-link)" }}
               className="discover-focus-ring rounded font-semibold hover:underline underline-offset-4"
             >
-              {locale === "pa" ? "ਕੀਰਤਨ" : "Kirtan"}
+              {locale === "pa" ? "ਖੋਜੀ" : "Khoji"}
             </Link>
             <Link
-              href="/granths"
+              href="/research"
               className="discover-focus-ring rounded hover:underline underline-offset-4"
             >
-              {locale === "pa" ? "ਗੁਰਬਾਣੀ ਪਾਠਕ" : "Gurbani reader"}
+              {locale === "pa" ? "ਖੋਜ ਸਟੂਡੀਓ" : "Research Studio"}
             </Link>
             <Link
               href="/sources"

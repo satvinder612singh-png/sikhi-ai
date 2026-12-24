@@ -605,11 +605,11 @@ function ArticleReader() {
                   <span>Related Readings &amp; Next Steps</span>
                 </h2>
                 <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                  <Link href="/foundations#pathways" className="text-gold hover:underline">
-                    Learning Pathways →
+                  <Link href="/learn" className="text-gold hover:underline">
+                    Education Hub →
                   </Link>
-                  <Link href="/granths" className="text-gold hover:underline">
-                    Granths &amp; Kirtan →
+                  <Link href="/sources" className="text-gold hover:underline">
+                    Primary Sources →
                   </Link>
                 </div>
               </div>

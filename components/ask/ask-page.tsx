@@ -21,12 +21,12 @@ function GurbaniPanel({ g }: { g: GurbaniLookup }) {
         {g.reason === "unavailable" ? (
           <p>
             The exact Gurbani {g.ang ? `for Ang ${g.ang} ` : ""}couldn’t be loaded just now, so Khoj AI hasn’t quoted it.{" "}
-            {g.ang && <Link className="font-semibold underline" href={`/granths?ang=${g.ang}`}>Open Ang {g.ang} in the Gurbani reader</Link>}
+            {g.ang && <Link className="font-semibold underline" href={`/dictionary?ang=${g.ang}`}>Explore vocabulary for Ang {g.ang}</Link>}
           </p>
         ) : (
           <p>
             Khoj couldn’t find that line in Sri Guru Granth Sahib Ji. Check the spelling, or{" "}
-            <Link className="font-semibold underline" href="/granths">search in the Gurbani reader</Link>.
+            <Link className="font-semibold underline" href="/sources">browse primary sources</Link>.
           </p>
         )}
       </div>

@@ -6,11 +6,17 @@ import { CmsText } from "@/components/cms/editable-text";
 import { CmsEditPill } from "@/components/cms/edit-pill";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { discoveryHref } from "@/lib/discovery-links";
+import { isRemovedPublicHref } from "@/lib/public-feature-gates";
 
 export function Footer() {
   const { navigation } = useVisualCms();
   const cmsFooterLinks = navigation
-    .filter((item) => item.visible && (item.location === "footer" || item.location === "both"))
+    .filter(
+      (item) =>
+        item.visible &&
+        (item.location === "footer" || item.location === "both") &&
+        !isRemovedPublicHref(item.href)
+    )
     .sort((a, b) => a.order - b.order)
     .map((item) => ({
       href: discoveryHref(item.href),

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { detectRaagFromTrackName, type PeharId } from "@/lib/raag-pehar";
+import { isPublicKirtanEnabled } from "@/lib/public-feature-gates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -87,6 +88,12 @@ function isAudioFile(file: DriveFileItem): boolean {
 }
 
 export async function GET() {
+  if (!isPublicKirtanEnabled()) {
+    return NextResponse.json(
+      { ok: false, error: "Kirtan Library is not publicly available." },
+      { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
   const folderId = extractDriveFolderId(
     process.env.KIRTAN_DRIVE_FOLDER_ID ||
       process.env.NEXT_PUBLIC_KIRTAN_DRIVE_FOLDER_ID ||

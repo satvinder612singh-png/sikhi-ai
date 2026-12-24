@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { groupForPath } from "@/lib/site-structure";
 import { discoveryHref } from "@/lib/discovery-links";
+import { isRemovedPublicHref } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { useLocale } from "@/components/locale-provider";
 import { DiscoverHeader } from "./discover-header";
@@ -19,14 +20,27 @@ export function SectionNavigation({ links }: { links: PageLink[] }) {
   const { memberRailOpen, toggleMemberRail } = useSangatSocial();
   const { savedItems } = useDiscoverSaves();
   const group = groupForPath(path)?.id;
-  const section = group === "learn" || group === "gurbani" || group === "sangat"
-    ? group : group === "publications" || path.startsWith("/articles/") ? "sikhstacks" : "other";
+  const section =
+    group === "research" || group === "learn" || group === "sangat"
+      ? group
+      : group === "publications" || path.startsWith("/articles/")
+      ? "sikhstacks"
+      : "other";
 
-  // Keep editor-configured destinations accessible alongside the shared primary links.
+  // Keep editor-configured destinations accessible alongside the shared primary links,
+  // while filtering out any removed public routes left in older CMS documents.
   const pages = new Map<string, string>();
-  const primary = new Set(["/", "/sikhinterest", "/sikhstacks", "/learn", "/sangat", "/granths"]);
-  for (const link of [ ...links, { href: "/khoji", title: locale === "pa" ? "ਖੋਜੀ" : "Khoji" }, { href: "/ask", title: "Khoj AI" }, { href: "/dictionary", title: locale === "pa" ? "ਕੋਸ਼" : "Dictionary" } ]) {
+  const primary = new Set(["/", "/khoji", "/learn", "/sikhstacks", "/sangat"]);
+  for (const link of [
+    ...links,
+    { href: "/research", title: locale === "pa" ? "ਖੋਜ ਸਟੂਡੀਓ" : "Research Studio" },
+    { href: "/sources", title: locale === "pa" ? "ਸਰੋਤ" : "Sources" },
+    { href: "/dictionary", title: locale === "pa" ? "ਕੋਸ਼" : "Dictionary" },
+    { href: "/sikhinterest", title: locale === "pa" ? "ਸਿੱਖ ਇੰਟਰਸਟ" : "SikhInterest" },
+    { href: "/ask", title: "Khoj AI" },
+  ]) {
     const target = discoveryHref(link.href);
+    if (isRemovedPublicHref(target)) continue;
     if (!primary.has(target) && !pages.has(target)) pages.set(target, link.title);
   }
   return (

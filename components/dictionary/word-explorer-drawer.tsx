@@ -325,7 +325,7 @@ function WordExplorerForAccount({
             {entry?.occurrences.map((occ, idx) => (
               <Link
                 key={`cur-${idx}`}
-                href={`/granths?ang=${occ.ang}`}
+                href={`/dictionary?ang=${occ.ang}`}
                 onClick={onClose}
                 style={{
                   backgroundColor: "var(--bg-surface)",

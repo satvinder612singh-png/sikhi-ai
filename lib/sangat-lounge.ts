@@ -36,13 +36,6 @@ export const VICHAAR_CHANNELS = [
       "Explore Puratan manuscripts, Vaaran, Ghadar heritage, and lively historical scholarship.",
   },
   {
-    id: "kirtan-raags",
-    label: "kirtan-raags",
-    title: "Kirtan, Tanti Saaj & 31 Raags",
-    description:
-      "Compare compositions, Rabab/Dilruba practice notes, Pehar timings, and Partaal rhythms.",
-  },
-  {
     id: "diaspora-talk",
     label: "diaspora-talk",
     title: "Global Sangat & Diaspora",

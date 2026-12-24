@@ -1,0 +1,266 @@
+@import "../discover.css";
+
+.khoji-preview-root {
+  --kp-canvas-bg: #faf8f3;
+  --kp-canvas-grid: rgba(181, 132, 14, 0.055);
+  --kp-edge: rgba(20, 26, 63, 0.14);
+  --kp-edge-active: rgba(181, 132, 14, 0.78);
+  --kp-edge-disputed: rgba(180, 83, 9, 0.48);
+  --kp-label: #1c244b;
+  --kp-label-muted: rgba(28, 36, 75, 0.72);
+  --kp-cta-bg: #1842e6;
+  --kp-cta-fg: #ffffff;
+  --kp-badge-draft-bg: #fff3d6;
+  --kp-badge-draft-border: #e6be6a;
+  --kp-badge-draft-fg: #6b4504;
+  --kp-badge-held-bg: #fdece8;
+  --kp-badge-held-border: #e4a395;
+  --kp-badge-held-fg: #6b2013;
+  --kp-badge-ok-bg: #e2f2e9;
+  --kp-badge-ok-border: #8dc4a4;
+  --kp-badge-ok-fg: #124028;
+  --kp-reader-bg: #fcfaf6;
+  --kp-reader-paper: #ffffff;
+
+  background-color: var(--dp-bg);
+  background-image: none;
+  color: var(--dp-ink);
+  overflow-x: clip;
+}
+
+html.dark .khoji-preview-root {
+  --kp-canvas-bg: #0c1019;
+  --kp-canvas-grid: rgba(242, 201, 76, 0.045);
+  --kp-edge: rgba(226, 232, 240, 0.16);
+  --kp-edge-active: rgba(242, 201, 76, 0.85);
+  --kp-edge-disputed: rgba(251, 191, 36, 0.58);
+  --kp-label: #f8f5ec;
+  --kp-label-muted: rgba(226, 232, 240, 0.74);
+  --kp-cta-bg: #2f5cf0;
+  --kp-cta-fg: #ffffff;
+  --kp-badge-draft-bg: #35270f;
+  --kp-badge-draft-border: #806127;
+  --kp-badge-draft-fg: #ffd982;
+  --kp-badge-held-bg: #331b18;
+  --kp-badge-held-border: #7d3e34;
+  --kp-badge-held-fg: #ffc2b8;
+  --kp-badge-ok-bg: #162f23;
+  --kp-badge-ok-border: #367858;
+  --kp-badge-ok-fg: #b4f0cf;
+  --kp-reader-bg: #0f141e;
+  --kp-reader-paper: #161d2b;
+}
+
+/* Dotted texture strictly scoped to the interactive Knowledge Map canvas only */
+.kp-graph-surface {
+  background-color: var(--kp-canvas-bg);
+  background-image: radial-gradient(var(--kp-canvas-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Calm, dot-free encyclopaedia reading surface */
+.kp-reader-surface {
+  background-color: var(--kp-reader-bg);
+  background-image: none;
+}
+
+.kp-measure {
+  max-width: 68ch;
+}
+
+.kp-gurmukhi {
+  font-family: "Noto Sans Gurmukhi", "Raavi", "Gurmukhi MN", system-ui, sans-serif;
+  line-height: 1.85;
+  font-size: 1.04em;
+  letter-spacing: 0.005em;
+}
+
+.kp-citation-chip {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72em;
+  font-weight: 700;
+  padding: 0.08rem 0.34rem;
+  margin: 0 0.1rem;
+  border-radius: 6px;
+  border: 1px solid var(--dp-border);
+  background-color: var(--dp-surface-subtle);
+  color: var(--dp-link);
+  text-decoration: none;
+  line-height: 1.3;
+  transition: opacity 0.15s ease;
+}
+
+.kp-citation-chip:hover {
+  opacity: 0.8;
+  text-decoration: underline;
+}
+
+.kp-markdown h1,
+.kp-markdown h2,
+.kp-markdown h3,
+.kp-markdown h4 {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  color: var(--dp-ink);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.24;
+  scroll-margin-top: 6rem;
+}
+
+.kp-markdown h1 {
+  font-size: 1.9rem;
+  margin-top: 1.8rem;
+  margin-bottom: 0.8rem;
+}
+
+.kp-markdown h2 {
+  font-size: 1.5rem;
+  margin-top: 1.75rem;
+  margin-bottom: 0.7rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--dp-border);
+}
+
+.kp-markdown h3 {
+  font-size: 1.22rem;
+  margin-top: 1.45rem;
+  margin-bottom: 0.5rem;
+}
+
+.kp-markdown h4 {
+  font-size: 1.06rem;
+  margin-top: 1.15rem;
+  margin-bottom: 0.4rem;
+}
+
+.kp-markdown p {
+  line-height: 1.82;
+  margin-bottom: 1rem;
+  max-width: 72ch;
+}
+
+.kp-markdown blockquote {
+  border-left: 3px solid var(--dp-marigold-stroke);
+  background-color: var(--dp-surface-subtle);
+  padding: 0.85rem 1.1rem;
+  border-radius: 0 14px 14px 0;
+  margin: 1.15rem 0;
+  font-size: 0.96rem;
+  max-width: 68ch;
+}
+
+.kp-markdown ul,
+.kp-markdown ol {
+  margin: 0.55rem 0 1.05rem 1.35rem;
+  max-width: 70ch;
+}
+
+.kp-markdown ul {
+  list-style-type: disc;
+}
+
+.kp-markdown ol {
+  list-style-type: decimal;
+}
+
+.kp-markdown li {
+  line-height: 1.74;
+  margin-bottom: 0.4rem;
+}
+
+.kp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--dp-border);
+  border-radius: 16px;
+  margin: 1.15rem 0;
+  background-color: var(--dp-surface);
+}
+
+.kp-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  line-height: 1.52;
+}
+
+.kp-table-wrap th,
+.kp-table-wrap td {
+  text-align: left;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--dp-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.kp-table-wrap th {
+  background-color: var(--dp-surface-subtle);
+  font-weight: 700;
+  color: var(--dp-ink);
+  white-space: nowrap;
+}
+
+.kp-table-wrap tr:nth-child(even) td {
+  background-color: rgba(127, 127, 127, 0.03);
+}
+
+.kp-table-wrap tr:last-child td {
+  border-bottom: none;
+}
+
+.kp-wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .khoji-preview-root * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+html[data-reduced-motion="true"] .khoji-preview-root * {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* Leaflet Historical World Atlas theme harmonization (zero modern borders) */
+.kp-leaflet-host {
+  font-family: inherit;
+  z-index: 1;
+}
+
+.kp-leaflet-host .leaflet-control-zoom a {
+  background-color: var(--dp-surface);
+  color: var(--dp-ink);
+  border-color: var(--dp-border);
+}
+
+.kp-leaflet-host .leaflet-control-zoom a:hover {
+  background-color: var(--dp-surface-subtle);
+}
+
+.kp-leaflet-host .leaflet-control-attribution {
+  background-color: var(--dp-surface) !important;
+  color: var(--dp-ink-muted) !important;
+  font-size: 10px;
+  padding: 2px 6px;
+  opacity: 0.92;
+}
+
+.kp-leaflet-host .leaflet-tooltip {
+  background-color: var(--dp-surface);
+  color: var(--dp-ink);
+  border: 1px solid var(--dp-border);
+  border-radius: 10px;
+  padding: 6px 9px;
+  font-size: 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.kp-leaflet-host .leaflet-tooltip-top::before {
+  border-top-color: var(--dp-border);
+}

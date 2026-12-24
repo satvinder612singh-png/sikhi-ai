@@ -6,7 +6,7 @@ import { PageShell } from "@/components/layout/page-shell";
 
 export const metadata: Metadata = {
   title: "Learn | LearnSikhi",
-  description: "Start with the foundations of Sikhi, learn to read Gurmukhi, and practise with reviewed lessons, flashcards and quizzes.",
+  description: "Learn to read Gurmukhi, compare vocabulary in the bilingual dictionary, explore exhibitions, and study reviewed lessons.",
 };
 
 export default function LearnPage() {

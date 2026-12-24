@@ -36,8 +36,8 @@ const PREVIOUS_DEFAULTS: Record<string, { labels: string[]; hrefs: string[]; loc
   explore: { labels: ["Explore"], hrefs: ["/explore"], locations: ["footer"] },
 };
 
-/** Destinations introduced by this update; only these are ever added. */
-const NEW_IN_THIS_UPDATE = new Set(["heritage", "sangat", "publications"]);
+/** Destinations introduced by the research-first structure update; only these are ever added. */
+const NEW_IN_THIS_UPDATE = new Set(["research", "sangat", "publications"]);
 
 /** Plain names for the sections the simplified design hides (keys: SIMPLIFIED_HIDDEN_SECTIONS). */
 export const SECTION_NAMES: Record<(typeof SIMPLIFIED_HIDDEN_SECTIONS)[number], string> = {

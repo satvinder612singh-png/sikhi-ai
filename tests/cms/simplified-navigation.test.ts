@@ -1,21 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CMS_NAVIGATION } from "@/lib/visual-cms";
 
-describe("default menus are simple and do not repeat each other", () => {
+describe("default menus are simple, research-first, and do not repeat each other", () => {
   const visible = DEFAULT_CMS_NAVIGATION.filter((n) => n.visible);
   const header = visible.filter((n) => n.location === "header" || n.location === "both");
   const footer = visible.filter((n) => n.location === "footer" || n.location === "both");
 
-  it("the header holds the six main destinations", () => {
-    expect(header.map((n) => n.href)).toEqual(["/", "/learn", "/heritage", "/granths", "/sangat", "/publications"]);
+  it("the header holds Discover plus the four research-first pillars", () => {
+    expect(header.map((n) => n.href)).toEqual(["/", "/khoji", "/learn", "/sikhstacks", "/sangat"]);
   });
   it("the footer never repeats a header link", () => {
     const headerHrefs = new Set(header.map((n) => n.href));
     expect(footer.filter((n) => headerHrefs.has(n.href))).toEqual([]);
   });
-  it("nothing was deleted: every earlier destination is still in the list and reachable", () => {
+  it("removed public sections do not appear in default menus", () => {
     const hrefs = new Set(visible.map((n) => n.href));
-    for (const h of ["/", "/learn", "/heritage", "/granths", "/sangat", "/publications", "/qna", "/news", "/matriarchs", "/games", "/explore"]) expect(hrefs.has(h), h).toBe(true);
+    for (const h of ["/granths", "/nitnem", "/foundations"]) expect(hrefs.has(h), h).toBe(false);
+    for (const h of ["/", "/khoji", "/learn", "/sikhstacks", "/sangat", "/research", "/sources", "/dictionary", "/sikhinterest", "/qna", "/circles", "/studio", "/explore"]) expect(hrefs.has(h), h).toBe(true);
   });
   it("ids and hrefs are unique", () => {
     expect(new Set(DEFAULT_CMS_NAVIGATION.map((n) => n.id)).size).toBe(DEFAULT_CMS_NAVIGATION.length);

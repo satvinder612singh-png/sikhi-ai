@@ -95,6 +95,21 @@ export function getFirebaseAdminApp(): App {
       : {}),
   };
 
+  const isLocalEmulator =
+    !isRunningOnAppHostingOrGcp() &&
+    Boolean(
+      process.env.FIRESTORE_EMULATOR_HOST ||
+        process.env.FIREBASE_AUTH_EMULATOR_HOST
+    );
+
+  if (isLocalEmulator && !explicitCreds) {
+    options.projectId =
+      projectId && !projectId.startsWith("REPLACE_WITH_")
+        ? projectId
+        : "demo-learnsikhi";
+    return initializeApp(options);
+  }
+
   if (useAdc) {
     options.credential = applicationDefault();
   } else if (explicitCreds) {

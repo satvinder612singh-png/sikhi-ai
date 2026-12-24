@@ -1,12 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { Timestamp } from "firebase-admin/firestore";
-import {
-  getSafeAdminDb,
-  getVerifiedUserWithRole,
-  serializeTimestamp,
-  type VerifiedUserWithRole,
-} from "@/lib/firebase/admin";
+import { getSafeAdminDb, getVerifiedUserWithRole, serializeTimestamp, type VerifiedUserWithRole } from "@/lib/firebase/admin";
 import {
   addCacheEpochBumpToBatch,
   clearLocalPublicContentCache,
@@ -31,6 +26,7 @@ import {
   verifyStagedKirtanObject,
 } from "@/lib/kirtan-storage";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { isPublicKirtanEnabled } from "@/lib/public-feature-gates";
 import {
   addKirtanAudit,
   canDeleteKirtan,
@@ -250,6 +246,12 @@ export async function GET(req: NextRequest) {
   }
 
   if (!wantsStaff) {
+    if (!isPublicKirtanEnabled()) {
+      return NextResponse.json(
+        { ok: false, error: "Kirtan Library is not publicly available." },
+        { status: 404, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
     // Visitors receive only the public allowlist (lib/kirtan-public.ts): never
     // uploader identity, storage paths, file names or internal matching data.
     // The shared cache holds the same public projection.

@@ -280,8 +280,8 @@ export function LearnHub() {
           <p className="font-semibold">{err ? "Lessons can’t be shown right now." : "Lessons are on their way."}</p>
           <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--theme-text-muted)" }}>
             {err
-              ? "Please try again a little later. Foundations, Gurmukhi and the Dictionary above work as usual."
-              : "Every lesson and quiz is checked by a reviewer before it appears here. Until then, Foundations, Gurmukhi and the Dictionary above are ready to use."}
+              ? "Please try again a little later. Gurmukhi, the Dictionary and Exhibitions above work as usual."
+              : "Every lesson and quiz is checked by a reviewer before it appears here. Until then, Gurmukhi, the Dictionary and Exhibitions above are ready to use."}
           </p>
         </div>
       )}

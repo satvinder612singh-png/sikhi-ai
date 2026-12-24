@@ -94,13 +94,13 @@ describe("site structure update on an existing site", () => {
   it("refuses to undo (changing nothing) when something the update changed was edited since", async () => {
     expect((await apply()).status).toBe(200);
     const applied = await live();
-    const renamed = applied.navigation.map((n) => (n.id === "heritage" ? { ...n, label: "Our heritage" } : n));
+    const renamed = applied.navigation.map((n) => (n.id === "research" ? { ...n, label: "Our research" } : n));
     expect((await post({ action: "publish", expectedVersion: 8, expectedDraftRevision: null, slots: applied.slots, navigation: renamed, sections: applied.sections, pages: [] })).status).toBe(200);
     const before = await live();
     const res = await undo(9);
     expect(res.status).toBe(409);
     const body = (await res.json()) as { error: string; conflicts: string[] };
-    expect(body.conflicts.join(" ")).toMatch(/Our heritage/);
+    expect(body.conflicts.join(" ")).toMatch(/Our research/);
     expect(body.error).toMatch(/Nothing was changed/);
     expect(await live()).toEqual(before);
   });

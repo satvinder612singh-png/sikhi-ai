@@ -278,8 +278,8 @@ function DictionaryForAccount() {
                     {word.occurrences.length > 0 && (
                       <div className="ws-links">
                         {word.occurrences.map(({ ang }) => (
-                          <Link key={ang} href={`/granths?ang=${ang}`}>
-                            {t("Read Ang", "ਅੰਗ ਪੜ੍ਹੋ")} {ang}
+                          <Link key={ang} href="/sources">
+                            {t("Source Ang", "ਸਰੋਤ ਅੰਗ")} {ang}
                             <ArrowUpRight size={16} />
                           </Link>
                         ))}

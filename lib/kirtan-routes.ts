@@ -3,7 +3,7 @@
  * local audio list and submissions are NOT fetched at startup (saves API calls
  * and Firestore reads). Once any such page is visited the data stays loaded.
  */
-const KIRTAN_PREFIXES = ["/granths", "/nitnem", "/admin", "/workspace", "/profile", "/u/", "/sangat", "/library"];
+const KIRTAN_PREFIXES = ["/admin"];
 
 export function routeNeedsKirtanData(pathname: string | null | undefined): boolean {
   const p = (pathname || "").split("?")[0];

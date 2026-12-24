@@ -3,7 +3,7 @@
  * synthetic: every private value contains a recognisable marker so a leak at any
  * depth (including nested objects and fields added later) fails the test.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { FOUNDER_EMAIL, resetState, signInAs, state } from "./helpers/mock-admin";
 import { _resetRateLimitBucketsForTests } from "@/lib/rate-limit";
@@ -64,12 +64,20 @@ const privateTrack = {
 
 const get = (q = "") => tracksRoute.GET(new NextRequest(`https://site.test/api/kirtan-tracks${q}`));
 
+const prevKirtanPublic = process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+
 beforeEach(() => {
+  process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = "1";
   resetState();
   _resetRateLimitBucketsForTests();
   cacheWrites.length = 0;
   state.db.seed("kirtan_tracks/synthetic-1", privateTrack);
   state.db.seed("kirtan_tracks/synthetic-hidden", { ...privateTrack, title: "Hidden synthetic", status: "hidden" });
+});
+
+afterEach(() => {
+  if (prevKirtanPublic === undefined) delete process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC;
+  else process.env.LEARNSIKHI_ENABLE_KIRTAN_PUBLIC = prevKirtanPublic;
 });
 
 describe("public Kirtan catalogue", () => {

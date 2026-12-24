@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { NitnemSanctuary } from "@/components/nitnem/nitnem-sanctuary";
-import { getApprovedNitnemScripture } from "@/lib/nitnem-scripture/approved";
-
-export const metadata: Metadata = {
-  title: "Nitnem | LearnSikhi",
-  description:
-    "Calm, independent daily Nitnem sanctuary organized across Morning, Evening, Night, Extended, and Personal Baanis with verified source links, historical recension context, and Kirtan audio.",
-};
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default function NitnemPage() {
-  return <NitnemSanctuary scripture={getApprovedNitnemScripture()} />;
+export const metadata: Metadata = {
+  title: "Not Found",
+  robots: { index: false, follow: false },
+};
+
+/** Public access removed for the research-first release; Nitnem code stays preserved in components/nitnem/ and lib/nitnem-scripture/. */
+export default function NitnemRemovedPage(): never {
+  notFound();
 }

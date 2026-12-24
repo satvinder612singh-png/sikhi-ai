@@ -5,7 +5,7 @@ import { ArrowUpRight, BookOpen, MessagesSquare, Search } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import { studyPaths } from "@/lib/dictionary-passages";
 
-export function KhojPaths({ section }: { section: "learn" | "sangat" | "gurbani" }) {
+export function KhojPaths({ section }: { section: "learn" | "sangat" | "research" }) {
   const { locale } = useLocale();
   const pa = locale === "pa";
   if (section === "learn") return (
@@ -29,7 +29,7 @@ export function KhojPaths({ section }: { section: "learn" | "sangat" | "gurbani"
   return (
     <div className="khoj-actions">
       <Link href="/dictionary"><BookOpen size={16} aria-hidden />{pa ? "ਸ਼ਬਦ ਕੋਸ਼" : "Look up a word"}</Link>
-      <Link href="/nitnem">{pa ? "ਨਿਤਨੇਮ" : "Nitnem"}<ArrowUpRight size={16} aria-hidden /></Link>
+      <Link href="/khoji">{pa ? "ਖੋਜੀ ਇਤਿਹਾਸ" : "Khoji History"}<ArrowUpRight size={16} aria-hidden /></Link>
       <Link href="/sources">{pa ? "ਸਰੋਤ" : "Explore sources"}<ArrowUpRight size={16} aria-hidden /></Link>
     </div>
   );

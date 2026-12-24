@@ -133,7 +133,7 @@ export function KhojiReader({ record, library, research, documents, onSelect, on
           {record.image && <figure><a href={record.image.page} target="_blank" rel="noopener noreferrer">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={record.image.src} alt={record.image.alt} loading="lazy" /></a><figcaption>{record.image.credit}. {record.image.licence}.</figcaption></figure>}
           <p className="kj-lead">{record.summary}</p>
           {(record.research ?? []).map((r) => <div key={r.id} className="kj-extra">{research && <p className="kj-quiet">From the research collection, {STATUS_LABEL[r.status].toLowerCase()}</p>}<p>{r.summary}</p></div>)}
-          {record.ang && <p><Link className="kj-link" href={`/granths?ang=${record.ang}`}>Open Ang {record.ang}<ArrowRight size={15} aria-hidden /></Link></p>}
+          {record.ang && <p><Link className="kj-link" href="/sources">Source reference · Ang {record.ang}<ArrowRight size={15} aria-hidden /></Link></p>}
           {record.href && !(record.ang && record.href.includes("ang=")) && <p><Link className="kj-link" href={record.href}>{record.hrefLabel || "Read more on LearnSikhi"}<ArrowRight size={15} aria-hidden /></Link></p>}
         </>}
         {level === 2 && <>

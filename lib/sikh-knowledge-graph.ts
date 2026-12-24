@@ -73,8 +73,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Founder of the Sikh faith; revealed Mool Mantar, taught Naam Japna, Kirat Karni, and Vand Chhakna, and founded Kartarpur.",
     primaryCitation: "Bhai Gurdas Ji, Vaar 1; Sri Guru Granth Sahib Ji (Japji Sahib)",
-    href: "/foundations",
-    sectionLabel: "Foundations of Sikhi",
+    href: "/history",
+    sectionLabel: "Sikh History Timeline",
     tags: ["guru", "nanak", "kartarpur", "japji", "mool-mantar"],
   },
   {
@@ -112,8 +112,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Sixth Sikh Guru; articulated Miri-Piri sovereignty and established Sri Akal Takht Sahib opposite Sri Harmandir Sahib.",
     primaryCitation: "Dabistan-i-Mazahib (c. 1645); Bhai Gurdas Ji, Vaar 26",
-    href: "/foundations",
-    sectionLabel: "Foundations of Sikhi",
+    href: "/history",
+    sectionLabel: "Sikh History Timeline",
     tags: ["guru", "hargobind", "miri-piri", "akal-takht"],
   },
   {
@@ -125,8 +125,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Ninth Sikh Guru; composed 115 Sabads/Saloks later incorporated into Damdama Bir and laid down his life in Delhi for freedom of conscience.",
     primaryCitation: "SGGS Salok Mahalla 9 (Ang 1426); Bhat Vahis",
-    href: "/granths?ang=1426",
-    sectionLabel: "Granths Library",
+    href: "/sources",
+    sectionLabel: "Primary Sources",
     tags: ["guru", "tegh-bahadur", "delhi", "martyrdom"],
   },
   {
@@ -138,8 +138,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Tenth Sikh Guru; revealed the Khalsa in 1699 at Anandpur Sahib, oversaw Damdama Bir (1706), and vested eternal Guruship in Sri Guru Granth Sahib Ji (1708).",
     primaryCitation: "Kavi Sainapati, Sri Gur Sobha (c. 1711 CE); Hukamnamas",
-    href: "/foundations",
-    sectionLabel: "Foundations of Sikhi",
+    href: "/history",
+    sectionLabel: "Sikh History Timeline",
     tags: ["guru", "gobind-singh", "khalsa", "anandpur", "nanded"],
   },
 
@@ -354,8 +354,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Primary 1604 manuscript compiled by Guru Arjan Dev Ji and scribed predominantly by Bhai Gurdas Ji; structured across 31 classical Raags.",
     primaryCitation: "Kartarpur Pothi Colophon (Samvat 1661 / 1604 CE)",
-    href: "/granths",
-    sectionLabel: "Granths Library",
+    href: "/library",
+    sectionLabel: "Digital Catalogue",
     tags: ["manuscript", "kartarpur-bir", "adi-granth", "1604"],
   },
   {
@@ -367,8 +367,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Final canonical recension of Sri Guru Granth Sahib Ji (1,430 Angs) incorporating Guru Tegh Bahadur Ji's hymns at Damdama Sahib.",
     primaryCitation: "SGGS Canonical Text (Ang 1–1430); Gurinder Singh Mann (2001)",
-    href: "/granths?ang=1",
-    sectionLabel: "Granths Library",
+    href: "/library",
+    sectionLabel: "Digital Catalogue",
     tags: ["manuscript", "damdama-bir", "sggs", "1430"],
   },
   {

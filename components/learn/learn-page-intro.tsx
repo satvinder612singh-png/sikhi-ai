@@ -24,7 +24,7 @@ export function LearnPageIntro() {
           slotKey="learn.intro.subtitle"
           label="Learn subtitle"
           as="p"
-          defaultText="Start with the foundations of Sikhi, learn to read Gurmukhi, and practise at your own pace."
+          defaultText="Explore Gurmukhi, compare terms in the dictionary, inspect curated exhibitions, and study reviewed lessons."
           className="mt-5 max-w-xl text-lg leading-relaxed"
           style={muted}
         />
