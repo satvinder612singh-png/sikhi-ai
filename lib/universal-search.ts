@@ -8,7 +8,6 @@ import {
 import { SGGS_31_RAAGS } from "@/lib/raags-data";
 import type { HistoricalEventRecord } from "@/lib/sikh-history-data";
 import { SIKHI_SOURCES, type SourceItem } from "@/lib/sikhi-sources";
-import { DEFAULT_PURATAN_WORKS } from "@/lib/puratan-library";
 import { angHref, parseAng } from "@/lib/ang-reference";
 
 export type UniversalSearchCategory =
@@ -111,7 +110,7 @@ export const STATIC_PAGES_INDEX: UniversalSearchItem[] = [
   { id: "page-khoji", category: "pages", title: "Khoji: Living History of Sikhi", subtitle: "People, places, texts and events with their sources", href: "/khoji", sourceType: "editorial", keywords: "khoji history people places events sources map timeline" },
   { id: "page-matriarchs", category: "pages", title: "Unsung Sikh Women (Matriarchs)", subtitle: "13 foundational Kaurs, commanders, scholars & martyrs", href: "/matriarchs", sourceType: "editorial", keywords: "sikh women matriarchs kaur" },
   { id: "page-games", category: "pages", title: "Adaptive Sikhi Learning Games", subtitle: "Gurmukhi Letter Match, Sikh History Quiz & Chardi Kala Sprint", href: "/games", sourceType: "editorial", keywords: "games quiz gurmukhi vocabulary learning" },
-  { id: "page-sources", category: "pages", title: "Scriptural & Historical Sources", subtitle: "Concordance of primary texts, archival links & GurmatVeechar", href: "/sources", sourceType: "editorial", keywords: "sources archive manglacharan gurmat veechar ensaaf" },
+  { id: "page-sources", category: "pages", title: "Scriptural & Historical Sources", subtitle: "Primary texts and historical references", href: "/sources", sourceType: "editorial", keywords: "sources archive manglacharan gurmat veechar ensaaf" },
   { id: "page-qna", category: "pages", title: "Ask the Sangat (Human-Led Q&A)", subtitle: "Community & verified Scholar answers backed by citations", href: "/qna", sourceType: "community", keywords: "qna questions answers scholars sangat" },
   { id: "page-history", category: "pages", title: "Interactive Sikh History Timeline", subtitle: "Chronological eras, Guru Sahibaan, personalities, manuscripts & disputed dates", href: "/history", sourceType: "editorial", keywords: "history timeline chronology events misls empire reform disputed dates" },
   { id: "page-gurmukhi", category: "pages", title: "Gurmukhi Learning Academy", subtitle: "35 Painti Akhar letters, canvas handwriting tracing, Laga Matra & reading", href: "/gurmukhi", sourceType: "editorial", keywords: "gurmukhi painti akhar alphabet tracing canvas matra vocabulary reading" },
@@ -119,9 +118,6 @@ export const STATIC_PAGES_INDEX: UniversalSearchItem[] = [
   { id: "page-ask", category: "pages", title: "Khoj AI — Supporting Study Companion", subtitle: "Source-grounded synthesis assistant (secondary supporting tool)", href: "/ask", sourceType: "secondary", keywords: "khoj ai search question" },
   { id: "page-dictionary", category: "pages", title: "Gurbani Dictionary & Vocabulary", subtitle: "Study glossary of Gurbani words, with further reading", href: "/dictionary", sourceType: "editorial", keywords: "dictionary vocabulary gurbani kosh mahan kosh meaning grammar word" },
   { id: "page-circles", category: "pages", title: "Sangat Study Circles", subtitle: "Moderated Sikh study circles, reading lists, university societies & discussions", href: "/circles", sourceType: "community", keywords: "study circles sangat university society group discussion reading list" },
-  { id: "page-knowledge-graph", category: "pages", title: "Sikh Knowledge Graph", subtitle: "Referenced links across Guru Sahibaan, personalities, events, Gurdwaras, Granths & publications", href: "/knowledge-graph", sourceType: "editorial", keywords: "knowledge graph relationships citations verified disputed heritage network" },
-  { id: "page-digitisation", category: "pages", title: "Manuscript Digitisation Studio", subtitle: "Side-by-side Gurmukhi transcription, rotate/crop/zoom, optional client OCR & TXT/JSON export", href: "/digitisation", sourceType: "editorial", keywords: "manuscript digitisation transcription ocr tesseract gurmukhi folio annotation" },
-  { id: "page-library", category: "pages", title: "Universal Digital Sikh Library", subtitle: "Catalogue of Sikh works, with links to the websites that hold them", href: "/library", sourceType: "editorial", keywords: "library digital books pdf google drive internet archive manuscripts citations" },
   { id: "page-studio", category: "pages", title: "Academic Publication Editor", subtitle: "Distraction-free Markdown/Gurmukhi writer & citation manager", href: "/studio", sourceType: "editorial", keywords: "write publish studio markdown essay" },
 ];
 
@@ -248,21 +244,6 @@ export function buildStaticUniversalSearchIndex(sources: SourceItem[] = SIKHI_SO
       sourceType: src.category === "Primary Scripture" ? "primary" : "secondary",
       keywords: `${src.category} ${src.keywords.join(" ")}`,
       badge: src.category,
-    });
-  }
-
-  for (const work of DEFAULT_PURATAN_WORKS) {
-    items.push({
-      id: `lib-${work.id}`,
-      category: "gurbani",
-      title: work.title_english,
-      gurmukhi: work.title_gurmukhi,
-      author: work.author,
-      subtitle: `${work.author} · ${work.composition_date} — ${work.summary}`,
-      href: "/library",
-      sourceType: work.source_kind === "original_manuscript" ? "primary" : "secondary",
-      keywords: `${work.category} ${work.manuscript_archive_ref} ${work.language_script}`,
-      badge: "Catalogue",
     });
   }
 

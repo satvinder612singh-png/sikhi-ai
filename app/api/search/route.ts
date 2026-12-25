@@ -49,7 +49,6 @@ export async function GET() {
       qnaSnap,
       kirtanSnap,
       flyersSnap,
-      librarySnap,
       researchersSnap,
       circlesSnap,
     ] = await Promise.all([
@@ -58,7 +57,6 @@ export async function GET() {
       db.collection("sangat_questions").limit(35).get(),
       db.collection("kirtan_tracks").where("status", "==", "published").limit(35).get(),
       db.collection("samagam_flyers").limit(30).get(),
-      db.collection("puratan_library").where("status", "==", "approved").limit(30).get(),
       // Only members who opted into the Sangat directory can appear in search.
       db.collection("profiles").where("directory_listed", "==", true).limit(60).get(),
       db.collection("study_circles").where("visibility", "==", "public").limit(25).get(),
@@ -124,23 +122,6 @@ export async function GET() {
 
     // News & Samagam flyers are archived from public access for the research-first release.
     void flyersSnap;
-
-    for (const doc of librarySnap.docs) {
-      const d = doc.data() as Record<string, unknown>;
-      if (d.status !== "approved") continue;
-      items.push({
-        id: `pub-lib-${doc.id}`,
-        category: "gurbani",
-        title: String(d.title_english || "Historical Work"),
-        gurmukhi: typeof d.title_gurmukhi === "string" ? d.title_gurmukhi : undefined,
-        author: String(d.author || ""),
-        subtitle: `${String(d.author || "Classical Attribution")} · ${String(d.composition_date || "")}`,
-        href: "/library",
-        sourceType: d.source_kind === "original_manuscript" ? "primary" : "secondary",
-        keywords: `${String(d.category || "")} ${String(d.language_script || "")}`,
-        badge: "Catalogue",
-      });
-    }
 
     for (const doc of researchersSnap.docs) {
       const d = doc.data() as Record<string, unknown>;

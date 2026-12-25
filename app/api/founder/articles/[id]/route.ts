@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 const revOf = (body: Record<string, unknown>) => { if (!Number.isInteger(body.rev)) throw new Refused("Open the article again, then retry."); return body.rev as number; };
 /** Pages that list or show articles are rebuilt on their next visit. */
-const renew = (slug?: string) => { for (const path of ["/articles", "/sikhstacks", "/", "/sitemap.xml", ...(slug ? [`/articles/${slug}`] : [])]) try { revalidatePath(path); } catch { /* the pages also refresh on their own */ } };
+const renew = (slug?: string) => { for (const path of ["/articles", "/sikhstacks", "/", "/sitemap.xml", ...(slug ? [`/articles/${slug}`, `/sikhstacks/${slug}`] : [])]) try { revalidatePath(path); } catch { /* the pages also refresh on their own */ } };
 
 /** The private working copy, one saved version of it (?version=), or what to know before publishing (?checks). */
 export const GET = (req: Request, { params }: Context) => founderOnly(req, async (founder) => {

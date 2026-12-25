@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ArticleReaderPage } from "@/components/articles/article-reader";
 import { getArticleBySlug } from "@/lib/articles-store";
 
 export const dynamic = "force-dynamic";
 
-/** Search engines and shared links get the article's own title. Only published articles are looked up. */
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const article = await getArticleBySlug(decodeURIComponent((await params).slug)).catch(() => null);
-  if (!article) return { title: "Article", robots: { index: false } };
-  return { title: article.title, description: article.summary_short, openGraph: { type: "article", title: article.title, description: article.summary_short, ...(article.cover_image_url ? { images: [article.cover_image_url] } : {}) } };
-}
+export const metadata: Metadata = { title: "Article", robots: { index: false } };
 
-export default function ArticlePage() {
+/** Published articles are read in one place, SikhStacks. This address stays for writers looking at their own drafts. */
+export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+  const article = await getArticleBySlug(decodeURIComponent((await params).slug)).catch(() => null);
+  if (article) redirect(`/sikhstacks/${encodeURIComponent(article.slug)}`);
   return <ArticleReaderPage />;
 }

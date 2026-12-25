@@ -156,7 +156,7 @@ describe("the links under each menu item", () => {
     const all = SITE_LINKS.map((l) => l.id), research = groupsWith(SITE_LINKS)[0].items.map((l) => l.id), moved = [research[1], research[0], ...research.slice(2)];
     const records = sanitizeRecords({ "links:sources": { hidden: true }, "links:history": { values: { label: "Timeline of history" } }, "links:links-new": { added: true, values: { label: "Letters", href: "/p/letters", group: "learn" } }, "links:@order": { order: reorder(all, moved) } });
     const groups = groupsWith(applyRecords("links", SITE_LINKS, records)), of = (id: string) => groups.find((g) => g.id === id)!.items.map((i) => i.label);
-    expect(of("research").slice(0, 2)).toEqual(["Research Studio", "Khoji"]);
+    expect(of("research").slice(0, 2)).toEqual(["Timeline of history", "Khoji"]);
     expect(of("research")).toContain("Timeline of history");
     expect(of("research")).not.toContain("Sources");
     expect(of("learn").at(-1)).toBe("Letters");

@@ -61,7 +61,7 @@ export function EditorialHome() {
                 <CmsText slotKey="home.begin.primary" label="Primary button" as="span" defaultText="Start learning" />
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link href="/explore" className="text-sm font-semibold underline underline-offset-4" style={accent}>
+              <Link href="/khoji" className="text-sm font-semibold underline underline-offset-4" style={accent}>
                 <CmsText slotKey="home.begin.more.cta" label="Browse link" as="span" defaultText="Browse everything" />
               </Link>
             </div>
@@ -139,7 +139,7 @@ export function EditorialHome() {
           <div className="flex flex-col justify-center p-8 sm:p-12">
             <CmsText slotKey="home.heritage.title" label="Heritage title" as="h2" defaultText="Reviewed material is kept apart" className="font-serif text-3xl font-semibold sm:text-4xl" />
             <CmsText slotKey="home.heritage.body" label="Heritage text" as="p" defaultText="Lessons and quizzes are published only after a reviewer approves them. Gurbani text is never written or translated by AI. Anything not yet reviewed is not presented as reviewed." className="mt-4 text-base leading-relaxed sm:text-lg" style={muted} />
-            <Link href="/explore" className="mt-6 inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4" style={accent}>
+            <Link href="/khoji" className="mt-6 inline-flex items-center gap-1 text-sm font-semibold underline underline-offset-4" style={accent}>
               <CmsText slotKey="home.heritage.cta" label="Heritage link" as="span" defaultText="See what is here" />
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>

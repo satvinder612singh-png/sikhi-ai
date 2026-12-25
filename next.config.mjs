@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -31,14 +32,19 @@ const nextConfig = {
   // carries every query parameter across (including repeated ones). Temporary (307): the change stays reversible.
   // /write and /auth are handled by their own server pages, which also keep every parameter.
   async redirects() {
+    // Pages closed for the reading-first release: lib/closed-pages.json.
+    const closed = JSON.parse(readFileSync(new URL("./lib/closed-pages.json", import.meta.url), "utf8"));
     const tab = (value) => [{ type: "query", key: "tab", value }];
-    const article = [{ type: "query", key: "article" }];
+    const article = [{ type: "query", key: "article", value: "(?<slug>[^/]+)" }];
     return [
+      { source: "/", has: article, destination: "/sikhstacks/:slug", permanent: false },
+      { source: "/sangat", has: article, destination: "/sikhstacks/:slug", permanent: false },
+      { source: "/publications", has: article, destination: "/sikhstacks/:slug", permanent: false },
+      { source: "/publications", has: [{ type: "query", key: "compose" }], destination: "/studio", permanent: false },
       { source: "/", has: tab("(?:lounge|sikhinterest)"), destination: "/sangat", permanent: false },
-      { source: "/", has: tab("sikhstacks"), destination: "/publications", permanent: false },
-      { source: "/", has: article, destination: "/publications", permanent: false },
-      { source: "/sangat", has: tab("sikhstacks"), destination: "/publications", permanent: false },
-      { source: "/sangat", has: article, destination: "/publications", permanent: false },
+      { source: "/", has: tab("sikhstacks"), destination: "/sikhstacks", permanent: false },
+      { source: "/sangat", has: tab("sikhstacks"), destination: "/sikhstacks", permanent: false },
+      ...Object.entries(closed).map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },
   async headers() {

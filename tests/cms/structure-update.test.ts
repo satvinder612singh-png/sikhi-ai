@@ -19,8 +19,8 @@ describe("site structure update (existing sites)", () => {
     const header = plan.after.filter((n) => n.location === "header").map((n) => n.label);
     expect(header).toEqual(["Discover", "Research", "Publishing", "Collaboration"]);
     expect(plan.changes.filter((c) => c.kind === "add").map((c) => c.id).sort()).toEqual(["publications", "research", "sangat"]);
-    // Explore was never in this menu: it is reported, not silently added
-    expect(plan.changes.find((c) => c.id === "explore")?.kind).toBe("not-added");
+    // Write was never in this menu: it is reported, not silently added
+    expect(plan.changes.find((c) => c.id === "studio")?.kind).toBe("not-added");
   });
 
   it("keeps everything the Founder customised: renamed labels, moved items, hidden items, custom items", () => {

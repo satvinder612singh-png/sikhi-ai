@@ -1,3 +1,5 @@
+import closedPages from "@/lib/closed-pages.json";
+
 /**
  * Feature gates for public access to retired or archived sections.
  * All gates default to `false` (fail-closed) in production.
@@ -25,10 +27,16 @@ export const REMOVED_PUBLIC_ROUTE_PREFIXES = [
   "/news",
 ] as const;
 
+/**
+ * Catalogues and duplicate pages closed for the reading-first release. lib/closed-pages.json says where each one now
+ * leads (next.config.mjs redirects there); taking a line out opens that page again. Their code and records are kept.
+ */
+export const CLOSED_PAGES: Record<string, string> = closedPages;
+
 export function isRemovedPublicHref(href?: string | null): boolean {
   if (!href || typeof href !== "string") return false;
   const normalized = href.trim().split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  return REMOVED_PUBLIC_ROUTE_PREFIXES.some(
+  return [...REMOVED_PUBLIC_ROUTE_PREFIXES, ...Object.keys(CLOSED_PAGES)].some(
     (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
   );
 }

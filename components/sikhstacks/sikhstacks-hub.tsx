@@ -2148,7 +2148,7 @@ export function SikhStacksHub({ featured }: { featured?: number } = {}) {
       {featured && !loading && !loadError && filteredPosts.length > 0 && (
         <div className="flex justify-center pt-2">
           <Link
-            href="/publications"
+            href="/sikhstacks"
             style={{ borderColor: "var(--border-subtle)", color: "var(--accent-text, var(--accent-primary))" }}
             className="inline-flex min-h-[44px] items-center gap-1 rounded-full border px-6 py-2 text-sm font-semibold hover:border-gold"
           >

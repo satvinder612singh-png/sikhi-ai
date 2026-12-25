@@ -192,7 +192,7 @@ export function CommandPalette({
     const pages: UniversalSearchItem[] = [
       { id: "page-home", title: "Discover", subtitle: "LearnSikhi", href: "/", keywords: "home", category: "pages" },
       { id: "page-sikhinterest", title: "SikhInterest", subtitle: "Art & Heritage", href: "/sangat?tab=sikhinterest", category: "pages" },
-      { id: "page-sikhstacks", title: "SikhStacks", subtitle: "Publications", href: "/publications", category: "pages" },
+      { id: "page-sikhstacks", title: "SikhStacks", subtitle: "Publications", href: "/sikhstacks", category: "pages" },
       { id: "page-dictionary", title: "Sikh Dictionary", subtitle: "Gurbani vocabulary", href: "/dictionary", keywords: "glossary", category: "pages" },
     ];
     return [...pages, ...items.filter(item =>

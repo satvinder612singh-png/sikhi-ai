@@ -10,7 +10,7 @@ import { founder, messageOf, when } from "./client";
 import "./founder.css";
 import "@/components/cms/edit.css";
 
-const RECORD: Collection = { id: "library", label: "Library catalogue", one: "record", page: "/library", title: "title_english", fields: LIBRARY_FIELDS, canAdd: false };
+const RECORD: Collection = { id: "library", label: "Library catalogue", one: "record", page: "/admin?tab=library", title: "title_english", fields: LIBRARY_FIELDS, canAdd: false };
 const STATUS = { approved: ["In the library", "live"], pending_review: ["Waiting for review", "newer"], hidden: ["Hidden", "off"] } as const;
 
 /** Every record of the public library. Its details are changed here and shown at once; what they replaced is kept. */
@@ -27,7 +27,7 @@ export function LibraryPanel() {
   };
   return (
     <section className="fa fa-panel">
-      <header className="fa-head"><div><h1>Library catalogue</h1><p className="fa-quiet">Each record describes a book or manuscript and says where it can be read. To write or publish a text of your own, use <Link href="/admin?tab=articles">Articles</Link>.</p></div></header>
+      <header className="fa-head"><div><h1>Library catalogue</h1><p className="fa-quiet">Each record describes a book or manuscript and says where it can be read. The catalogue is closed to visitors; its records are kept here. To write or publish a text of your own, use <Link href="/admin?tab=articles">Articles</Link>.</p></div></header>
       <label className="fa-filter"><span className="sr-only">Search the catalogue</span><input type="search" placeholder="Search the catalogue" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
       <div aria-live="polite">{message && <p className="fa-toast">{message}</p>}{problem && <p role="alert" className="fa-problem">{problem}</p>}</div>
       {!records ? !problem && <p role="status">Opening the catalogue…</p> : !shown.length ? <p className="fa-empty">Nothing matches.</p> : (

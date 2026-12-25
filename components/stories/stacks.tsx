@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, Clock3, PenLine, Compass, Maximize2, MessagesSquare, Minimize2 } from "lucide-react";
+import { ArrowLeft, Bookmark, Clock3, PenLine, Compass, Maximize2, MessagesSquare, Minimize2, Type } from "lucide-react";
 import { DiscoverHeader } from "@/components/discover/discover-header";
 import { useDiscoverSaves } from "@/components/discover/use-discover-saves";
 import { useLocale } from "@/components/locale-provider";
@@ -43,6 +43,7 @@ export function Stacks({ slug, author, saved, discussions }: Props) {
   const saves = useDiscoverSaves();
   const items = useMemo(() => articleSaves(saves.savedItems), [saves.savedItems]);
   const [focus, setFocus] = useState(false);
+  const [size, setSize] = useState(0);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!focus) return;
@@ -62,6 +63,9 @@ export function Stacks({ slug, author, saved, discussions }: Props) {
       <main className={slug ? "ss-main" : "ss-main ss-home"}>
         {slug ? <nav className="ss-bar ss-column">
           <Link href={ROOT} className="ss-action"><ArrowLeft /> SikhStacks</Link>
+          <button className="ss-action ss-size" onClick={() => setSize((size + 1) % 3)}>
+            <Type />{[t("Text: normal", "ਅੱਖਰ: ਆਮ"), t("Text: large", "ਅੱਖਰ: ਵੱਡੇ"), t("Text: largest", "ਅੱਖਰ: ਸਭ ਤੋਂ ਵੱਡੇ")][size]}
+          </button>
           <button className="ss-action" aria-pressed={focus} onClick={() => setFocus(!focus)}>
             {focus ? <Minimize2 /> : <Maximize2 />}
             {focus ? t("Exit focus", "ਧਿਆਨ ਮੋਡ ਬੰਦ ਕਰੋ") : t("Focus mode", "ਧਿਆਨ ਮੋਡ")}
@@ -72,7 +76,7 @@ export function Stacks({ slug, author, saved, discussions }: Props) {
         {saves.capacityMessage && <div role="alert" className="ss-note">{saves.capacityMessage}{" "}
           <Link className="ss-action" href="/#saved">{t("Manage in Discover", "ਖੋਜੋ ਵਿੱਚ ਪ੍ਰਬੰਧ ਕਰੋ")}</Link>
         </div>}
-        {slug ? <Reader slug={slug} focus={focus} /> :
+        {slug ? <Reader slug={slug} focus={focus} size={size} /> :
           saved ? saves.loadingSaves ? <Pending /> : saves.loadState === "ready" &&
             <Feed key={JSON.stringify(items.map(i => [i.id, i.href]))} savedItems={items} /> :
           author ? <Author key={author} id={author} /> :

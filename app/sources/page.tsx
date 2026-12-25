@@ -130,7 +130,7 @@ export default function SourcesPage() {
         </CmsSection>
 
         {/* Want to Learn More? Explore Independent Sikhi Archives & Research */}
-        <CmsSection sectionKey="sources.archives" label="Independent Archives & Research" defaultOrder={1}>
+        <CmsSection sectionKey="sources.archives" label="Independent Archives & Research" defaultOrder={1} defaultHidden>
         <section className="pt-8 border-t border-gold/30 space-y-8">
           <div className="max-w-3xl">
             <CmsText
