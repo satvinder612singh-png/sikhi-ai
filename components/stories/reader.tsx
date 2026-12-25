@@ -3,18 +3,28 @@
 import { entry } from "@/components/cms/use-collection";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import "@/components/articles/article-view.css";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ScholarReviewsPanel } from "@/components/articles/scholar-reviews-panel";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
+import type { ArticleRecord } from "@/lib/articles-store";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
 import { loginPath, ROOT, story } from "@/lib/story-feed";
 import { Actions, Byline, Failure, Pending, useResource, useText } from "./shared";
 
 const VoiceReaderBar = dynamic(() => import("@/components/interactive/voice-reader-bar").then((m) => m.VoiceReaderBar), { ssr: false });
+
+/** Reading aloud stays folded away, and loads only when it is opened. */
+function Listen({ a }: { a: ArticleRecord }) {
+  const t = useText(), [open, setOpen] = useState(false);
+  return <details className="ss-listen" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <summary>{t("Listen to this article", "ਇਹ ਲੇਖ ਸੁਣੋ")}</summary>
+    {open && <VoiceReaderBar title={a.title} sourceKey={"article-" + a.slug} text={a.title + ". " + (a.summary_short || "") + " " + a.content_markdown} />}
+  </details>;
+}
 
 export function Reader({ slug, focus, size = 0 }: { slug: string; focus: boolean; size?: number }) {
   const t = useText();
@@ -76,8 +86,7 @@ export function Reader({ slug, focus, size = 0 }: { slug: string; focus: boolean
           {a.publication_mode === "reference" && t("Only the reference is published. The full text is not available here.", "ਸਿਰਫ਼ ਹਵਾਲਾ ਪ੍ਰਕਾਸ਼ਿਤ ਹੈ। ਪੂਰੀ ਲਿਖਤ ਇੱਥੇ ਨਹੀਂ ਹੈ।")}</p>
         {a.reader_note && <p dir="auto">{a.reader_note}</p>}
       </div>}
-      {!focus && a.content_markdown.trim() && <div className="ss-listen"><VoiceReaderBar title={a.title} sourceKey={"article-" + a.slug}
-        text={a.title + ". " + (a.summary_short || "") + " " + a.content_markdown} label={t("Listen", "ਸੁਣੋ")} /></div>}
+      {!focus && a.content_markdown.trim() && <Listen a={a} />}
       {a.content_markdown.trim() && <ArticleMarkdownRenderer content={a.content_markdown} contents={!a.publication_mode || a.publication_mode === "full"} />}
       {(a.source_name || source) && <footer>
         <strong>{t("Source", "ਸਰੋਤ")}</strong>{" "}
