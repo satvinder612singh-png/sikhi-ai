@@ -12,6 +12,7 @@ import React, {
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { isSocialRoute, railInitiallyOpen } from "@/lib/member-rail";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useAuth } from "@/components/auth-provider";
 import {
   cancelFriendRequestDoc,
@@ -102,6 +103,11 @@ interface SangatSocialContextValue {
   commandPaletteOpen: boolean;
   openCommandPalette: () => void;
   closeCommandPalette: () => void;
+}
+
+/** Stops every new request or message while the feature is archived, wherever the call comes from. */
+function requireChat() {
+  if (!SANGAT_CHAT_ENABLED) throw new Error("Private messages and friend requests are switched off for now.");
 }
 
 const SangatSocialContext = createContext<SangatSocialContextValue | null>(null);
@@ -335,6 +341,10 @@ export function SangatSocialProvider({
       }
     );
 
+    unsubs.push(unsubProfile);
+    // Archived: nobody's requests or messages are loaded.
+    if (!SANGAT_CHAT_ENABLED) return;
+
     const reqQuery = query(
       collection(db, "friend_requests"),
       where("participants", "array-contains", user.id),
@@ -385,7 +395,7 @@ export function SangatSocialProvider({
       }
     );
 
-    unsubs.push(unsubProfile, unsubRequests, unsubThreads);
+    unsubs.push(unsubRequests, unsubThreads);
     })();
 
     return () => {
@@ -498,6 +508,7 @@ export function SangatSocialProvider({
 
   const openInbox = useCallback(
     (tab: InboxTab = "messages", threadId: string | null = null) => {
+      if (!SANGAT_CHAT_ENABLED) return;
       setInboxTab(tab);
       if (threadId !== undefined) {
         setActiveThreadId(threadId);
@@ -535,6 +546,7 @@ export function SangatSocialProvider({
 
   const sendFriendRequest = useCallback(
     async (target: SocialUserSnapshot) => {
+      requireChat();
       const me = ensureMySnapshot();
       await sendFriendRequestDoc(me, target);
     },
@@ -543,6 +555,7 @@ export function SangatSocialProvider({
 
   const cancelFriendRequest = useCallback(
     async (targetUid: string) => {
+      requireChat();
       if (!user?.id) throw new Error("Sign in required.");
       await cancelFriendRequestDoc(user.id, targetUid);
     },
@@ -551,6 +564,7 @@ export function SangatSocialProvider({
 
   const acceptFriendRequest = useCallback(
     async (otherUid: string) => {
+      requireChat();
       if (!user?.id) throw new Error("Sign in required.");
       await respondFriendRequestDoc(user.id, otherUid, "accepted");
     },
@@ -559,6 +573,7 @@ export function SangatSocialProvider({
 
   const declineFriendRequest = useCallback(
     async (otherUid: string) => {
+      requireChat();
       if (!user?.id) throw new Error("Sign in required.");
       await respondFriendRequestDoc(user.id, otherUid, "declined");
     },
@@ -567,6 +582,7 @@ export function SangatSocialProvider({
 
   const unfriend = useCallback(
     async (otherUid: string) => {
+      requireChat();
       if (!user?.id) throw new Error("Sign in required.");
       await removeFriendDoc(user.id, otherUid);
     },
@@ -575,6 +591,7 @@ export function SangatSocialProvider({
 
   const openDirectMessage = useCallback(
     async (target: SocialUserSnapshot) => {
+      requireChat();
       const me = ensureMySnapshot();
       const threadId = await ensureDmThreadDoc(me, target);
       setActiveProfile(null);
@@ -588,6 +605,7 @@ export function SangatSocialProvider({
 
   const sendDirectMessage = useCallback(
     async (target: SocialUserSnapshot, text: string) => {
+      requireChat();
       const me = ensureMySnapshot();
       await sendDmMessageDoc(me, target, text);
     },
@@ -673,7 +691,7 @@ export function SangatSocialProvider({
           onClose={closeProfileCard}
         />
       )}
-      {inboxOpen && (
+      {SANGAT_CHAT_ENABLED && inboxOpen && (
         <SangatInboxDrawer
           isOpen={inboxOpen}
           onClose={closeInbox}

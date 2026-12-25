@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 
 export const metadata: Metadata = {
   title: "Privacy | LearnSikhi",
@@ -46,7 +47,11 @@ const sections: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: "Private messages",
-    body: <p>Direct messages between members who have accepted each other’s friend request are stored so the conversation works. Only the two people in the conversation can open it through the site.</p>,
+    body: SANGAT_CHAT_ENABLED ? (
+      <p>Direct messages between members who have accepted each other’s friend request are stored so the conversation works. Only the two people in the conversation can open it through the site.</p>
+    ) : (
+      <p>Private messages, friend requests and the Sangat lounge are switched off for now, so they can’t be opened on the site. Messages and requests that were already sent have not been deleted.</p>
+    ),
   },
   {
     title: "Khoj AI and learning games",
@@ -63,7 +68,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
       <ul className="list-disc space-y-1 pl-6">
         <li>Gurbani text is fetched by our server from BaniDB; your browser is not connected to BaniDB.</li>
         <li>Some pictures and historical scans load from Wikimedia Commons and the Internet Archive, and some recordings from Google Drive. Those services see your internet address when your browser loads them.</li>
-        <li>Searching for GIFs in the Sangat lounge sends your search words to Giphy or Tenor.</li>
+        {SANGAT_CHAT_ENABLED && <li>Searching for GIFs in the Sangat lounge sends your search words to Giphy or Tenor.</li>}
         <li>The site and its database are hosted by Google (Firebase and Google Cloud).</li>
       </ul>
     ),

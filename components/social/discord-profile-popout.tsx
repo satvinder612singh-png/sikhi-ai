@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import {
   resolveAccentPreset,
@@ -318,7 +319,7 @@ export function DiscordProfilePopoutModal({
                   <p className="text-sm font-bold text-gold">
                     {typeof profile.contributionsCount === "number"
                       ? profile.contributionsCount
-                      : rel.status === "self"
+                      : SANGAT_CHAT_ENABLED && rel.status === "self"
                         ? friends.length
                         : "✦"}
                   </p>
@@ -328,7 +329,7 @@ export function DiscordProfilePopoutModal({
                   >
                     {typeof profile.contributionsCount === "number"
                       ? "Dispatches"
-                      : rel.status === "self"
+                      : SANGAT_CHAT_ENABLED && rel.status === "self"
                         ? "Friends"
                         : "Scholar"}
                   </p>
@@ -446,11 +447,11 @@ export function DiscordProfilePopoutModal({
                     className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold shadow-sm hover:brightness-105 transition"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
-                    Sign in to Add Friend &amp; Message
+                    {SANGAT_CHAT_ENABLED ? "Sign in to Add Friend & Message" : "Sign in"}
                   </Link>
                 )}
 
-                {rel.status === "unresolvable" && (
+                {SANGAT_CHAT_ENABLED && rel.status === "unresolvable" && (
                   <div
                     style={{
                       backgroundColor: "var(--bg-tertiary)",
@@ -463,7 +464,7 @@ export function DiscordProfilePopoutModal({
                   </div>
                 )}
 
-                {(rel.status === "none" || rel.status === "declined") &&
+                {SANGAT_CHAT_ENABLED && (rel.status === "none" || rel.status === "declined") &&
                   targetSnapshot && (
                     <button
                       type="button"

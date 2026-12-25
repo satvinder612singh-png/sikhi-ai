@@ -12,6 +12,7 @@ import {
 import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
 import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { useAuth } from "@/components/auth-provider";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { ModalPortal } from "@/components/ui/modal-portal";
@@ -485,7 +486,7 @@ export function SangatMemberRail() {
         }}
         className="border-t px-4 py-2.5 xl:pb-20 text-[10px] leading-snug"
       >
-        Click any member to inspect bio, Add Friend, or send a DM.
+        {SANGAT_CHAT_ENABLED ? "Click any member to inspect bio, Add Friend, or send a DM." : "Click any member to see their profile."}
       </div>
     </div>
   );
