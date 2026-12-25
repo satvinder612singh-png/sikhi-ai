@@ -7,8 +7,8 @@
  *   /write?…                       -> /studio?…
  *   /auth?…                        -> /login?…            (next defaults to /sangat, as /auth did)
  *   /?tab=lounge|sikhinterest&…    -> /sangat?tab=…&…     (the community moved off the homepage)
- *   / or /sangat ?tab=sikhstacks&… -> /publications?tab=sikhstacks&…  (article=, compose= etc. kept)
- *   / or /sangat ?article=…        -> /publications?article=…  (old article share links)
+ *   / or /sangat ?tab=sikhstacks&… -> /sikhstacks?…
+ *   / or /sangat ?article=x&…      -> /sikhstacks/x?…  (old article share links)
  */
 const COMMUNITY_TABS = new Set(["lounge", "sikhinterest"]);
 
@@ -30,7 +30,9 @@ export function legacyDestination(pathname: string, search: string): string | nu
 
   if (path === "/" || path === "/sangat") {
     const tabs = params.getAll("tab");
-    if (tabs.includes("sikhstacks") || params.has("article")) return withQuery("/publications", params);
+    const article = params.get("article");
+    if (article) return withQuery(`/sikhstacks/${encodeURIComponent(article)}`, params);
+    if (tabs.includes("sikhstacks")) return withQuery("/sikhstacks", params);
     if (path === "/" && tabs.some((t) => COMMUNITY_TABS.has(t))) return withQuery("/sangat", params);
   }
   return null;

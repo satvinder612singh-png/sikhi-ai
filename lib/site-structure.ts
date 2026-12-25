@@ -27,9 +27,14 @@ export const SITE_GROUPS: SiteGroup[] = [
         blurb: "The living history of Sikhi: people, places and events, with their sources.",
       },
       {
-        href: "/research",
-        label: "Research Studio",
-        blurb: "Collections, citations, comparisons and scholarly review tools.",
+        href: "/history",
+        label: "History",
+        blurb: "Chronological eras, milestones, and historiographical context.",
+      },
+      {
+        href: "/matriarchs",
+        label: "The Spirit of Kaur",
+        blurb: "Women of Sikh history.",
       },
       {
         href: "/sources",
@@ -37,24 +42,9 @@ export const SITE_GROUPS: SiteGroup[] = [
         blurb: "Primary texts, archival records and historical references.",
       },
       {
-        href: "/history",
-        label: "History",
-        blurb: "Chronological eras, milestones, and historiographical context.",
-      },
-      {
-        href: "/knowledge-graph",
-        label: "Connections",
-        blurb: "How people, places, events and texts connect.",
-      },
-      {
-        href: "/digitisation",
-        label: "Manuscripts",
-        blurb: "Inspect, transcribe and annotate historical manuscripts.",
-      },
-      {
-        href: "/library",
-        label: "Catalogue",
-        blurb: "Reference catalogue of books, manuscripts and archives.",
+        href: "/research",
+        label: "Research Studio",
+        blurb: "Collections, citations, comparisons and scholarly review tools.",
       },
     ],
   },

@@ -124,6 +124,13 @@
 .ss-invite:hover { color: var(--dp-link); }
 .ss-bar { padding: 16px 0; }
 .ss-reader > article { padding: 18px 0 30px; }
+.ss-reader .av-cover { margin: 0 0 28px; }
+.ss-reader .av-cover img { border-radius: 16px; }
+.ss-reader .av-cover figcaption { padding: 8px 0 0; }
+.ss-size { margin-left: auto; }
+.ss-reader[data-text="1"] .prose-reading { zoom: 1.14; }
+.ss-reader[data-text="2"] .prose-reading { zoom: 1.3; }
+.ss-listen { margin-bottom: 28px; }
 .ss-kicker { color: var(--dp-link); font-weight: 650; font-size: .88rem; }
 .ss-reader h1 { font: 700 clamp(2.6rem, 5vw, 3.65rem)/1.07 var(--ss-display); letter-spacing: -.033em; margin: 14px 0; text-wrap: pretty; }
 .ss-reader > article > header > p { font-size: 1.3rem; margin-bottom: 24px; }

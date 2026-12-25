@@ -16,11 +16,10 @@ describe("legacy links keep every query parameter", () => {
     expect(legacyDestination("/", "?tab=lounge&channel=diaspora-talk&x=1&x=2")).toBe("/sangat?tab=lounge&channel=diaspora-talk&x=1&x=2");
     expect(legacyDestination("/", "?tab=sikhinterest")).toBe("/sangat?tab=sikhinterest");
   });
-  it("old SikhStacks links go to /publications with every parameter", () => {
-    expect(legacyDestination("/", "?tab=sikhstacks&article=abc&x=1&x=2")).toBe("/publications?tab=sikhstacks&article=abc&x=1&x=2");
-    expect(legacyDestination("/sangat", "?tab=sikhstacks&compose=1")).toBe("/publications?tab=sikhstacks&compose=1");
-    expect(legacyDestination("/sangat", "?article=abc")).toBe("/publications?article=abc");
-    expect(legacyDestination("/", "?article=a%20b")).toBe("/publications?article=a+b");
+  it("old SikhStacks links open the article, or the list, with every parameter", () => {
+    expect(legacyDestination("/", "?tab=sikhstacks&article=abc&x=1&x=2")).toBe("/sikhstacks/abc?tab=sikhstacks&article=abc&x=1&x=2");
+    expect(legacyDestination("/sangat", "?tab=sikhstacks&compose=1")).toBe("/sikhstacks?tab=sikhstacks&compose=1");
+    expect(legacyDestination("/", "?article=a%20b")).toBe("/sikhstacks/a%20b?article=a+b");
   });
   it("current addresses are left alone", () => {
     expect(legacyDestination("/sangat", "?tab=lounge&channel=x")).toBeNull();

@@ -306,15 +306,6 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
     visible: true,
     order: 11,
   },
-  {
-    id: "explore",
-    label: "Explore",
-    sub: "All research-first sections in one list",
-    href: "/explore",
-    location: "footer",
-    visible: true,
-    order: 12,
-  },
 ];
 
 /** The menu at the top of every page until the Founder changes it. */

@@ -96,7 +96,7 @@ export function HomeBegin() {
 
       <p className="mt-6 text-center text-sm" style={{ color: "var(--theme-text-muted)" }}>
         <CmsText slotKey="home.begin.more" label="Browse text" as="span" defaultText="Not sure yet?" />{" "}
-        <Link href="/explore" className="font-semibold underline underline-offset-4" style={{ color: "var(--accent-text)" }}>
+        <Link href="/khoji" className="font-semibold underline underline-offset-4" style={{ color: "var(--accent-text)" }}>
           <CmsText slotKey="home.begin.more.cta" label="Browse link" as="span" defaultText="Browse everything" />
         </Link>
       </p>

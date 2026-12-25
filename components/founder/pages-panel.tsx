@@ -9,7 +9,7 @@ import { SITE_GROUPS } from "@/lib/site-structure";
 import { useEditingHere } from "./collections-panel";
 import "./founder.css";
 
-const OTHER = [{ href: "/ask", label: "Khoj AI" }, { href: "/explore", label: "Explore" }, { href: "/privacy", label: "Privacy" }];
+const OTHER = [{ href: "/ask", label: "Khoj AI" }, { href: "/digitisation", label: "Manuscript transcription" }, { href: "/games", label: "Games" }, { href: "/privacy", label: "Privacy" }];
 const TABS: ("list" | PanelTab)[] = ["list", "menu", "pages", "look", "history", "backup", "editors"];
 
 /** Every page of the website, and everything that belongs to all of them. */

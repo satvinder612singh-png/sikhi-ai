@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CLOSED_PAGES } from "@/lib/public-feature-gates";
 import { DEFAULT_CMS_NAVIGATION } from "@/lib/visual-cms";
 
 describe("default menus are simple, research-first, and do not repeat each other", () => {
@@ -15,8 +16,8 @@ describe("default menus are simple, research-first, and do not repeat each other
   });
   it("removed public sections do not appear in default menus", () => {
     const hrefs = new Set(visible.map((n) => n.href));
-    for (const h of ["/granths", "/nitnem", "/foundations"]) expect(hrefs.has(h), h).toBe(false);
-    for (const h of ["/", "/khoji", "/learn", "/sikhstacks", "/sangat", "/research", "/sources", "/dictionary", "/sikhinterest", "/qna", "/circles", "/studio", "/explore"]) expect(hrefs.has(h), h).toBe(true);
+    for (const h of ["/granths", "/nitnem", "/foundations", ...Object.keys(CLOSED_PAGES)]) expect(hrefs.has(h), h).toBe(false);
+    for (const h of ["/", "/khoji", "/learn", "/sikhstacks", "/sangat", "/research", "/sources", "/dictionary", "/sikhinterest", "/qna", "/circles", "/studio"]) expect(hrefs.has(h), h).toBe(true);
   });
   it("ids and hrefs are unique", () => {
     expect(new Set(DEFAULT_CMS_NAVIGATION.map((n) => n.id)).size).toBe(DEFAULT_CMS_NAVIGATION.length);

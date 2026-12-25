@@ -33,9 +33,6 @@ export function SectionNavigation({ links }: { links: PageLink[] }) {
   const primary = new Set(["/", "/khoji", "/learn", "/sikhstacks", "/sangat"]);
   for (const link of [
     ...links,
-    { href: "/research", title: locale === "pa" ? "ਖੋਜ ਸਟੂਡੀਓ" : "Research Studio" },
-    { href: "/sources", title: locale === "pa" ? "ਸਰੋਤ" : "Sources" },
-    { href: "/dictionary", title: locale === "pa" ? "ਕੋਸ਼" : "Dictionary" },
     { href: "/sikhinterest", title: locale === "pa" ? "ਸਿੱਖ ਇੰਟਰਸਟ" : "SikhInterest" },
     { href: "/ask", title: "Khoj AI" },
   ]) {

@@ -72,7 +72,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Nanak Dev Ji", "Guru Angad Dev Ji (Bhai Lehna)"],
     connectedManuscripts: [
       { title: "Kartarpur Heritage & Sources", href: "/sources" },
-      { title: "Sri Guru Granth Sahib Ji (catalogue)", href: "/library" },
+      { title: "Sri Guru Granth Sahib Ji", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Bhai Gurdas Ji, Vaar 1 (Pauri 38)" },
@@ -119,7 +119,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Arjan Dev Ji", "Bhai Gurdas Ji", "Baba Buddha Ji"],
     connectedManuscripts: [
       { title: "Kartarpur Pothi Exhibition", href: "/exhibitions" },
-      { title: "Historical Catalogue & Archives", href: "/library" },
+      { title: "Historical Sources", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Kartarpur Pothi Colophon (Samvat 1661 / 1604 CE)" },
@@ -237,7 +237,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Deccan (Maharashtra)",
     personalities: ["Guru Gobind Singh Ji", "Bhai Mani Singh Ji"],
     connectedManuscripts: [
-      { title: "Sri Guru Granth Sahib Ji Catalogue", href: "/library" },
+      { title: "Sri Guru Granth Sahib Ji", href: "/sources" },
       { title: "Primary Sources Concordance", href: "/sources" },
     ],
     references: [

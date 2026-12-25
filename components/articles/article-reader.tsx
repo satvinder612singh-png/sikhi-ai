@@ -218,7 +218,7 @@ function ArticleReader() {
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <Link
-              href="/"
+              href="/sikhstacks"
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
@@ -226,7 +226,7 @@ function ArticleReader() {
               className="sanctuary-interactive inline-flex items-center gap-2 rounded-[var(--radius-control)] border px-4 py-2 text-sm font-semibold hover:border-gold"
             >
               <span aria-hidden="true">←</span>
-              <span>Back to Home</span>
+              <span>All articles</span>
             </Link>
 
             {article && (
@@ -349,7 +349,7 @@ function ArticleReader() {
               </h1>
               <p style={{ color: "var(--theme-text-muted)" }} className="text-base max-w-lg mx-auto">
                 {notFound || !error
-                  ? "It may not be published yet, or the link may be out of date. Every published article is listed in Publications."
+                  ? "It may not be published yet, or the link may be out of date. Every published article is listed in SikhStacks."
                   : "This is usually a brief connection problem. Check your connection and try again."}
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -367,10 +367,10 @@ function ArticleReader() {
                   </button>
                 )}
                 <Link
-                  href="/publications"
+                  href="/sikhstacks"
                   className="sanctuary-interactive inline-flex min-h-[44px] items-center rounded-[var(--radius-control)] bg-gradient-to-r from-gold to-saffron px-6 py-2.5 text-sm font-extrabold text-on-gold"
                 >
-                  Browse publications
+                  Browse articles
                 </Link>
               </div>
             </div>

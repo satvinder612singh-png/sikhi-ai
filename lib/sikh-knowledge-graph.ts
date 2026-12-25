@@ -354,7 +354,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Primary 1604 manuscript compiled by Guru Arjan Dev Ji and scribed predominantly by Bhai Gurdas Ji; structured across 31 classical Raags.",
     primaryCitation: "Kartarpur Pothi Colophon (Samvat 1661 / 1604 CE)",
-    href: "/library",
+    href: "/sources",
     sectionLabel: "Digital Catalogue",
     tags: ["manuscript", "kartarpur-bir", "adi-granth", "1604"],
   },
@@ -367,7 +367,7 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Final canonical recension of Sri Guru Granth Sahib Ji (1,430 Angs) incorporating Guru Tegh Bahadur Ji's hymns at Damdama Sahib.",
     primaryCitation: "SGGS Canonical Text (Ang 1–1430); Gurinder Singh Mann (2001)",
-    href: "/library",
+    href: "/sources",
     sectionLabel: "Digital Catalogue",
     tags: ["manuscript", "damdama-bir", "sggs", "1430"],
   },

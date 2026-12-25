@@ -120,7 +120,7 @@ function WorkspaceForAccount() {
   // Forms: Saved Item
   const [savedKind, setSavedKind] = useState<SavedItemKind>("article");
   const [savedTitle, setSavedTitle] = useState("");
-  const [savedHref, setSavedHref] = useState("/explore");
+  const [savedHref, setSavedHref] = useState("/khoji");
   const [savedFolder, setSavedFolder] = useState("Reading List");
   const [savedTags, setSavedTags] = useState("Research");
 
