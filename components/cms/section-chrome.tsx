@@ -98,6 +98,7 @@ export function SectionFrame({
       ref={ref}
       data-cms-section={sectionKey}
       data-cms-frame="true"
+      data-cms-fixed={locked.includes("hide") || undefined}
       style={{ ...style, order }}
       className={`${frameCls} ${hidden ? "" : className}`}
       onPointerDownCapture={() => setPinned(true)}

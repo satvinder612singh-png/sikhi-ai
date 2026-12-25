@@ -1787,7 +1787,7 @@ html:is([data-theme="ivory"], [data-theme="parchment"], [data-theme="marble"], [
 /* While the Founder is editing, the properties sidebar sits on the right: keep the page clear of it so
    on-page controls near the right edge stay clickable. */
 @media (min-width: 640px) {
-  .cms-editing-shell { padding-right: min(360px, 92vw); transition: padding-right 160ms ease; }
+  .cms-editing-shell { padding-right: min(400px, 92vw); transition: padding-right 160ms ease; }
 }
 html:not([data-cms-sidebar="open"]) .cms-editing-shell { padding-right: 0; }
 /* Room for the floating editing toolbar, so it never covers the last content on the page. */
@@ -1796,5 +1796,5 @@ html:not([data-cms-sidebar="open"]) .cms-editing-shell { padding-right: 0; }
 /* Device preview overlay (components/cms/device-frame.tsx): sits left of the open editing sidebar. */
 .cms-device-overlay { right: 0; bottom: 0; }
 @media (min-width: 640px) {
-  html[data-cms-sidebar="open"] .cms-device-overlay { right: min(360px, 92vw); }
+  html[data-cms-sidebar="open"] .cms-device-overlay { right: min(400px, 92vw); }
 }

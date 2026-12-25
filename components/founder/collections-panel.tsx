@@ -1,17 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { EntryForm, useDefaults } from "@/components/cms/edit-layer";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { applyRecords, collectionOf, COLLECTIONS, missingFields, recordKey, stateOf, titleOf, type Collection } from "@/lib/collections";
 import "./founder.css";
 
-/** Turns editing on while a section that needs it is open. The bar with Publish then appears at the bottom. */
+let sections = 0;
+/** Turns editing on while a section that needs it is open. The bar with Publish appears once there is a change. */
 export function useEditingHere() {
-  const cms = useVisualCms(), { canEdit, editing, setEditMode } = cms;
+  const cms = useVisualCms(), { canEdit, editing, setEditMode } = cms, finish = useRef(cms.finishEditing);
+  finish.current = cms.finishEditing;
   useEffect(() => { if (canEdit && !editing) setEditMode(true); }, [canEdit, editing, setEditMode]);
+  // Leaving the last such section saves the draft and ends editing. Moving from one to another does not.
+  useEffect(() => { sections++; return () => { sections--; setTimeout(() => { if (!sections) void finish.current(); }, 0); }; }, []);
   return cms;
 }
 export function CollectionsPanel() {

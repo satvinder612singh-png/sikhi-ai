@@ -10,13 +10,16 @@ import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { when } from "@/components/founder/client";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import { contrastWarnings, normalizeHex, type CmsColorOverrides } from "@/lib/design-tokens";
-import { DEFAULT_CMS_VISUAL_TOKENS, mainMenu, sanitizeVisualTokens, type CmsNavItem, type CmsVisualTokens } from "@/lib/visual-cms";
+import { canonicalJson } from "@/lib/cms-modes";
+import { DEFAULT_CMS_VISUAL_TOKENS, mainMenu, sanitizeVisualTokens, type CmsNavItem, type CmsVisualTokens, type VisualCmsState } from "@/lib/visual-cms";
 
 export type PanelTab = "page" | "menu" | "pages" | "look" | "history" | "backup" | "editors";
 export const PANEL: Record<PanelTab, string> = { page: "This page", menu: "Menu and banner", pages: "Pages you made", look: "Colours and type", history: "History", backup: "Backup and bin", editors: "Page editors" };
 const swap = <T,>(list: T[], i: number, by: -1 | 1): T[] => { const j = i + by; if (j < 0 || j >= list.length) return list; const next = [...list]; [next[i], next[j]] = [next[j], next[i]]; return next; };
 const Arrows = ({ name, i, last, onMove }: { name: string; i: number; last: number; onMove: (by: -1 | 1) => void }) => <><button type="button" className="ce-icon" disabled={i === 0} aria-label={`Move ${name} up`} onClick={() => onMove(-1)}><ArrowUp size={15} aria-hidden /></button><button type="button" className="ce-icon" disabled={i === last} aria-label={`Move ${name} down`} onClick={() => onMove(1)}><ArrowDown size={15} aria-hidden /></button></>;
 
+/** Section names were written for developers: “… Hero” is the top of a page. */
+const plain = (label: string) => label.replace(/\s*Hero\b/, " (top)").trim();
 /** The sections of the open page: their order, and which are shown. */
 function ThisPage() {
   const cms = useVisualCms(), path = usePathname();
@@ -27,8 +30,8 @@ function ThisPage() {
       <p className="fa-quiet">Press any words or picture on the page to change them. Point at an entry, such as an event, for its own controls.</p>
       <h3>Sections</h3>
       {!list.length ? <p className="fa-quiet">This page is a single piece.</p> : <ul className="ce-list">{list.map((s, i) => { const cfg = cms.sections[s.sectionKey], hidden = Boolean(cfg?.removed || (cfg?.hidden ?? s.defaultHidden)); return (
-        <li key={s.sectionKey}><button type="button" className="ce-name" onClick={() => document.querySelector(`[data-cms-section="${CSS.escape(s.sectionKey)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>{s.label}{hidden && <small>Hidden</small>}</button>
-          <span><Arrows name={s.label} i={i} last={list.length - 1} onMove={(by) => cms.reorderSections(swap(list, i, by).map((x) => x.sectionKey))} /><button type="button" onClick={() => (hidden ? cms.restoreSection(s.sectionKey) : cms.updateSection(s.sectionKey, { hidden: true }))}>{hidden ? "Show" : "Hide"}</button></span></li>); })}</ul>}
+        <li key={s.sectionKey}><button type="button" className="ce-name" onClick={() => document.querySelector(`[data-cms-section="${CSS.escape(s.sectionKey)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>{plain(s.label)}{hidden && <small>Hidden</small>}</button>
+          <span><Arrows name={s.label} i={i} last={list.length - 1} onMove={(by) => cms.reorderSections(swap(list, i, by).map((x) => x.sectionKey))} />{!document.querySelector(`[data-cms-fixed][data-cms-section="${CSS.escape(s.sectionKey)}"]`) && <button type="button" onClick={() => (hidden ? cms.restoreSection(s.sectionKey) : cms.updateSection(s.sectionKey, { hidden: true }))}>{hidden ? "Show" : "Hide"}</button>}</span></li>); })}</ul>}
       {changed.length > 0 && <><h3>Words and pictures you changed here</h3><ul className="ce-list">{changed.map(([key, slot]) => <li key={key}><span className="ce-name">{slot.hidden ? "Something hidden" : slot.imageUrl ? "A picture" : slot.text}</span><span><button type="button" onClick={() => cms.resetSlot(key)}>Undo</button></span></li>)}</ul></>}
     </div>
   );
@@ -45,7 +48,6 @@ export function MenuEditor() {
   const edit = (place: string, id: string, patch: Partial<CmsNavItem>) => write(inPlace(place).map((n) => (n.id === id ? { ...n, ...patch } : n)), place);
   return (
     <div className="ce-group">
-      <StructureUpdatePanel />
       {PLACES.map(([place, label, help]) => { const list = inPlace(place); return (
         <section key={place}><h3>{label}</h3><p className="fa-quiet">{help}</p>
           <ul className="ce-list">{list.map((n, i) => (
@@ -60,6 +62,7 @@ export function MenuEditor() {
       <section><h3>Banner</h3><p className="fa-quiet">A single line shown at the top of the site.</p>
         <label className="fa-tick"><input type="checkbox" checked={cms.announcement.enabled} onChange={(e) => cms.updateAnnouncement({ enabled: e.target.checked })} /><span>Show the banner</span></label>
         <TextField label="Words" value={cms.announcement.text} onSave={(text) => cms.updateAnnouncement({ text })} /><TextField label="Where it leads (optional)" value={cms.announcement.href} onSave={(href) => cms.updateAnnouncement({ href })} /></section>
+      <StructureUpdatePanel />
     </div>
   );
 }
@@ -99,14 +102,24 @@ function Colours({ colors, onChange, disabled }: { colors: CmsColorOverrides; on
   );
 }
 
+type SiteState = Pick<VisualCmsState, "slots" | "navigation" | "sections" | "announcement" | "visualTokens" | "pages" | "records">;
+const differing = (a: object = {}, b: object = {}) => { const x = a as Record<string, unknown>, y = b as Record<string, unknown>; return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter((k) => canonicalJson(x[k] ?? null) !== canonicalJson(y[k] ?? null)).length; };
+const count = (n: number, one: string, many = `${one}s`) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+/** What publishing changed, in a few words. */
+function whatChanged(before: SiteState, after: SiteState): string {
+  const same = (k: "navigation" | "announcement" | "visualTokens") => canonicalJson(before[k] ?? null) === canonicalJson(after[k] ?? null);
+  const parts = [...count(differing(before.slots, after.slots), "text or picture", "texts or pictures"), ...count(differing(before.records, after.records), "collection entry", "collection entries"), ...count(differing(before.sections, after.sections), "section"), ...count(differing(before.pages, after.pages), "page of your own", "pages of your own"), ...(same("navigation") ? [] : ["the menu"]), ...(same("announcement") ? [] : ["the banner"]), ...(same("visualTokens") ? [] : ["colours or type"])];
+  return parts.length ? `Changed after it: ${parts.join(", ")}` : "The same as the version after it";
+}
 /** Every published version of the pages, menu, design and collections. */
 export function HistoryList() {
   const cms = useVisualCms(), [ask, setAsk] = useState<number | null>(null), can = Boolean(cms.capabilities?.canPublish);
+  const changes = useMemo(() => new Map(cms.revisions.map((r, i) => [r.version, whatChanged(r.state, i ? cms.revisions[i - 1].state : cms.published)])), [cms.revisions, cms.published]);
   return (
     <div className="ce-group">
       <p className="fa-quiet">Each time you publish, the version before it is kept here. Going back publishes that version again; the present one is kept too. Articles have their own history.</p>
       {!cms.revisions.length ? <p className="fa-quiet">Nothing has been published from here yet.</p> : <ul className="ce-list">{cms.revisions.map((r) => (
-        <li key={r.version} data-open={ask === r.version || undefined}><span className="ce-name">{when(r.savedAt, true) || `Version ${r.version}`}<small>{r.note || `Version ${r.version}`}</small></span>
+        <li key={r.version} data-open={ask === r.version || undefined}><span className="ce-name">{r.savedAt ? `Until ${when(r.savedAt, true)}` : `Version ${r.version}`}<small>{changes.get(r.version)}</small></span>
           <span>{can && ask !== r.version && <button type="button" disabled={cms.saving} onClick={() => setAsk(r.version)}>Go back to this</button>}</span>
           {ask === r.version && <div className="ce-more"><p>Put the whole site’s pages, menu, design and collections back to this version? Visitors will see it at once.{cms.draft || cms.hasUnsavedChanges ? " Your unpublished changes will be dropped." : ""}</p><div className="fa-row fa-small"><button type="button" className="fa-primary" onClick={() => { setAsk(null); void cms.rollback(r.version); }}>Go back</button><button type="button" onClick={() => setAsk(null)}>Keep the present version</button></div></div>}</li>))}</ul>}
     </div>

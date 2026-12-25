@@ -12,10 +12,16 @@ import {
   checkVerifiedAdminStatus,
   getVerifiedAdminToken,
 } from "@/components/editable-heritage-image";
+import dynamic from "next/dynamic";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
+import type { EditorHandle } from "@/components/editor/rich-text-editor";
+import { founder, uploadPicture } from "@/components/founder/client";
 import { CitationsEditor } from "@/components/articles/citations-editor";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import type { StructuredCitation } from "@/lib/citations";
+import { useCollection } from "@/components/cms/use-collection";
+import { TOPIC_DEFAULTS } from "@/lib/collections";
+import { DEFAULT_CATEGORIES } from "@/lib/founder/article-types";
 import type {
   ApprovedSourceRecord,
   ArticleRecord,
@@ -23,24 +29,23 @@ import type {
   PublicationTier,
 } from "@/lib/articles-store";
 
-const CATEGORIES = [
-  "Gurbani Research",
-  "Sikh History & Itihaas",
-  "Classical Granth Translation",
-  "Gurmat Philosophy",
-  "Raag & Gurmat Sangeet",
-  "Sikh Women & Leadership",
-];
+const RichTextEditor = dynamic(() => import("@/components/editor/rich-text-editor").then((m) => m.RichTextEditor), { ssr: false, loading: () => <p role="status">Opening the editor…</p> });
+const CATEGORIES = DEFAULT_CATEGORIES;
 
 export function SubstackPublishingStudio() {
   const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editSlug = searchParams.get("edit");
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const editor = useRef<EditorHandle>(null);
+  /** Counts the texts opened here, so the editor starts again with each one. */
+  const [loadCount, setLoadCount] = useState(0);
+  /** Whether the essay being edited is on the website now. */
+  const [isLive, setIsLive] = useState(false);
 
   const [isAdmin, setIsAdmin] = useState(false);
   const { isScholar } = useCurrentUserRole();
+  const categories = useCollection("topics", TOPIC_DEFAULTS).map((t) => t.label);
   const [citations, setCitations] = useState<StructuredCitation[]>([]);
   const [publicationTier, setPublicationTier] =
     useState<PublicationTier>("community");
@@ -134,9 +139,20 @@ export function SubstackPublishingStudio() {
     void loadStudioMeta();
   }, [loadStudioMeta]);
 
+  // The Founder's articles have their own editor, with a history, previews and full publishing.
+  const { isAdmin: founderSignedIn } = useCurrentUserRole(), sent = useRef(false);
+  useEffect(() => {
+    if (!founderSignedIn || sent.current) return;
+    sent.current = true;
+    if (editSlug) router.replace(`/admin/articles/${encodeURIComponent(editSlug)}`);
+    else void founder<{ id: string }>("articles", { method: "POST", body: {} }).then(({ id }) => router.replace(`/admin/articles/${id}`)).catch(() => router.replace("/admin?tab=articles"));
+  }, [founderSignedIn, editSlug, router]);
+
   const loadArticleIntoEditor = useCallback((art: ArticleRecord) => {
     setEditingId(art.id);
     setEditingSlug(art.slug);
+    setIsLive(art.status === "published");
+    setLoadCount((n) => n + 1);
     setTitle(art.title);
     setSummaryShort(art.summary_short);
     setContentMarkdown(art.content_markdown);
@@ -210,9 +226,9 @@ export function SubstackPublishingStudio() {
       const lower = e.key.toLowerCase();
       if (lower === "s") {
         e.preventDefault();
-        if (title.trim() && summaryShort.trim() && contentMarkdown.trim()) {
-          void handleSave("draft");
-        }
+        // Saving a published essay as a draft takes it off the website, so the keyboard never does that.
+        if (isLive) setStatusMessage({ tone: "success", text: "Your words are kept in this browser. Press Publish to update the essay on the website." });
+        else if (title.trim() && summaryShort.trim()) void handleSave("draft");
       } else if (e.shiftKey && lower === "f") {
         e.preventDefault();
         setFocusMode((f) => !f);
@@ -226,21 +242,8 @@ export function SubstackPublishingStudio() {
   });
 
   const insertSnippet = (snippet: string) => {
-    const el = textareaRef.current;
-    if (!el) {
-      setContentMarkdown((prev) => `${prev}${prev ? "\n\n" : ""}${snippet}`);
-      return;
-    }
-    const start = el.selectionStart ?? contentMarkdown.length;
-    const end = el.selectionEnd ?? contentMarkdown.length;
-    const next =
-      contentMarkdown.slice(0, start) + snippet + contentMarkdown.slice(end);
-    setContentMarkdown(next);
-    window.requestAnimationFrame(() => {
-      el.focus();
-      const cursor = start + snippet.length;
-      el.setSelectionRange(cursor, cursor);
-    });
+    if (editor.current) editor.current.insert(snippet);
+    else setContentMarkdown((prev) => `${prev}${prev ? "\n\n" : ""}${snippet}`);
   };
 
   const handleCoverUpload = async (file: File | undefined) => {
@@ -295,7 +298,10 @@ export function SubstackPublishingStudio() {
   };
 
   const handleSave = async (targetStatus: ArticleStatus) => {
-    if (!title.trim() || !summaryShort.trim() || !contentMarkdown.trim()) {
+    // The editor reports a moment after typing stops. Saving takes every word that is there now.
+    const essay = editor.current?.markdown() ?? contentMarkdown;
+    if (essay !== contentMarkdown) setContentMarkdown(essay);
+    if (!title.trim() || !summaryShort.trim() || !essay.trim()) {
       setStatusMessage({
         tone: "error",
         text: "Please complete the Title, Short Summary (2–4 lines), and Essay Body before saving.",
@@ -323,7 +329,7 @@ export function SubstackPublishingStudio() {
           slug: editingSlug,
           title: title.trim(),
           summary_short: summaryShort.trim(),
-          content_markdown: contentMarkdown.trim(),
+          content_markdown: essay.trim(),
           cover_image_url: coverImageUrl.trim() || null,
           author_id: user?.id || null,
           author_name: authorName.trim() || "Learn Sikhi Contributor",
@@ -353,6 +359,7 @@ export function SubstackPublishingStudio() {
 
       setEditingId(data.article.id);
       setEditingSlug(data.article.slug);
+      setIsLive(data.article.status === "published");
       setStatusMessage({
         tone: "success",
         text:
@@ -379,6 +386,8 @@ export function SubstackPublishingStudio() {
   const resetForNewEssay = () => {
     setEditingId(null);
     setEditingSlug(null);
+    setIsLive(false);
+    setLoadCount((n) => n + 1);
     setTitle("");
     setSummaryShort("");
     setContentMarkdown("");
@@ -629,105 +638,9 @@ export function SubstackPublishingStudio() {
                       />
                     </div>
 
-                    {/* Formatting & Gurmukhi Toolbar */}
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("\n## Section Heading\n")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          H2 Heading
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("\n### Subheading\n")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          H3
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            insertSnippet(
-                              "\n> ੴ ਸਤਿ ਨਾਮੁ ਕਰਤਾ ਪੁਰਖੁ ॥\n> Translation & Ang citation here.\n"
-                            )
-                          }
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          ✦ Gurbani Pankti Quote
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("**bold emphasis**")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          Bold
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("\n- Key point\n")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          • List
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("\n\n| Source | Date | Folio / Reference |\n| --- | --- | --- |\n| Text | Year | Ang / p. |\n")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          Table
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("[^1]\n\n[^1]: Primary source citation & archival note.")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          Footnote
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => insertSnippet("\n[Archival Document / PDF Reference](https://...)\n")}
-                          style={{ borderColor: "var(--border-subtle)" }}
-                          className="rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                        >
-                          PDF Link
-                        </button>
-                        {["ੴ", "॥", "ਵਾਹਿਗੁਰੂ"].map((glyph) => (
-                          <button
-                            key={glyph}
-                            type="button"
-                            lang="pa"
-                            onClick={() => insertSnippet(glyph)}
-                            style={{ borderColor: "var(--border-subtle)" }}
-                            className="font-gurmukhi rounded-lg border px-2.5 py-1 text-xs font-bold hover:border-gold"
-                          >
-                            {glyph}
-                          </button>
-                        ))}
-                      </div>
-
-                      <textarea
-                        ref={textareaRef}
-                        rows={16}
-                        value={contentMarkdown}
-                        onChange={(e) => setContentMarkdown(e.target.value)}
-                        placeholder={
-                          "Write your complete essay here using Markdown…\n\n> Use blockquotes (>) for Gurbani Panktis so they render in styled golden callout frames."
-                        }
-                        style={{
-                          backgroundColor: "var(--theme-card-darker)",
-                          borderColor: "var(--border-subtle)",
-                        }}
-                        className="w-full rounded-2xl border px-4 py-4 text-base leading-relaxed font-sans focus:outline-none focus:border-gold"
-                      />
+                    {/* The same editor the Founder uses */}
+                    <div className="studio-text">
+                      <RichTextEditor key={`${editingId || "new"}-${loadCount}`} ref={editor} value={contentMarkdown} onChange={setContentMarkdown} label="Essay text" placeholder="Write or paste your essay here" sources={citations} onSource={(source) => setCitations((now) => [...now, source])} onUpload={(file) => uploadPicture(file, "articles", editingSlug || "essay")} />
                     </div>
                   </div>
                 ) : (
@@ -780,7 +693,7 @@ export function SubstackPublishingStudio() {
                     style={{ borderColor: "var(--border-subtle)" }}
                     className="sanctuary-interactive rounded-[var(--radius-control)] border px-5 py-2.5 text-sm font-bold hover:border-gold disabled:opacity-50"
                   >
-                    {savingStatus === "draft" ? "Saving…" : "Save as Draft"}
+                    {savingStatus === "draft" ? "Saving…" : isLive ? "Take down and keep as draft" : "Save as Draft"}
                   </button>
                   <button
                     type="button"
@@ -945,7 +858,7 @@ export function SubstackPublishingStudio() {
                     }}
                     className="w-full rounded-xl border px-3.5 py-2 text-sm"
                   >
-                    {CATEGORIES.map((c) => (
+                    {categories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>

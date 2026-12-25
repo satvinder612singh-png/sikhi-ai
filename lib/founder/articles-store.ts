@@ -100,7 +100,12 @@ export function articleFromResearch(title: string, markdown: string, part: Artic
   return { title, body: text.replace(/^# [^\n]*\n+/, "") };
 }
 export async function createArticle(db: Firestore, founder: Founder, input: { title?: string; from?: { id: string; part: ArticleOrigin["part"] } }): Promise<Stored> {
-  if (!input.from) { const title = (input.title ?? "").trim().slice(0, 180); return create(db, founder, crypto.randomUUID(), { ...blank, title, slug: slugify(title) }, {}, "Started"); }
+  if (!input.from) {
+    const title = (input.title ?? "").trim().slice(0, 180);
+    // An article that was started and never written in is used again, so empty drafts do not pile up.
+    const unused = title ? undefined : (await db.collection(FOUNDER_ARTICLES).where("title", "==", "").limit(20).get()).docs.map((d) => d.data() as Stored).find((c) => !c.archived && !c.origin && c.author_id === founder.uid && same(c, blank));
+    return unused ?? create(db, founder, crypto.randomUUID(), { ...blank, title, slug: slugify(title) }, {}, "Started");
+  }
   const { id, part } = input.from;
   const item = isId(id) ? (await db.collection(KHOJI_ITEMS).doc(`document--${id}`).get()).data() : undefined, markdown = item ? await readResearchText(db, id) : null;
   if (!item || !markdown) throw new Refused("That research file has no text.", 404);

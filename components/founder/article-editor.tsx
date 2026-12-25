@@ -9,7 +9,9 @@ import { ArticleView, type ShownArticle } from "@/components/articles/article-vi
 import type { EditorHandle } from "@/components/editor/rich-text-editor";
 import { SourceList } from "@/components/editor/source-list";
 import { formatCitationHarvard } from "@/lib/citations";
-import { DEFAULT_CATEGORIES, slugify, type ArticleFields, type Version, type VersionKind } from "@/lib/founder/article-types";
+import { useCollection } from "@/components/cms/use-collection";
+import { TOPIC_DEFAULTS } from "@/lib/collections";
+import { slugify, type ArticleFields, type Version, type VersionKind } from "@/lib/founder/article-types";
 import type { OpenArticle } from "@/lib/founder/articles-store";
 import { countWords } from "@/lib/rich-text/markdown";
 import { founder, FounderError, messageOf, uploadPicture, when } from "./client";
@@ -35,6 +37,7 @@ export function ArticleEditor({ id }: { id: string }) {
   const [save, setSave] = useState<Save>("saved"), [savedAt, setSavedAt] = useState(""), [problem, setProblem] = useState(""), [failed, setFailed] = useState("");
   const [load, setLoad] = useState(0), [tab, setTab] = useState<"body" | "excerpt">("body");
   const [panel, setPanel] = useState<"history" | "preview" | "publish" | null>(null), [message, setMessage] = useState(""), [found, setFound] = useState<ReturnType<ReturnType<typeof spare>["read"]>>(null), [confirm, setConfirm] = useState<"unpublish" | "archive" | null>(null);
+  const categories = useCollection("topics", TOPIC_DEFAULTS).map((t) => t.label);
   const latest = useRef<ArticleFields | null>(null), stored = useRef<ArticleFields | null>(null), rev = useRef(0), timer = useRef<ReturnType<typeof setTimeout>>(undefined), running = useRef<Promise<number> | null>(null);
   const body = useRef<EditorHandle>(null), excerpt = useRef<EditorHandle>(null), keep = useRef(spare(id));
 
@@ -70,6 +73,7 @@ export function ArticleEditor({ id }: { id: string }) {
       setSave("saving");
       try {
         const done = await founder<{ rev: number; updated_at: string }>(`articles/${id}`, { method: "PATCH", body: { rev: rev.current, fields, ...options } });
+        if (done.rev !== rev.current) setData((d) => (d?.live ? { ...d, live: { ...d.live, changed: true } } : d));
         rev.current = done.rev; stored.current = sent; setSavedAt(done.updated_at); setProblem(""); keep.current.clear();
         setSave(Object.keys(changes()).length ? "waiting" : "saved");
         return done.rev;
@@ -158,7 +162,7 @@ export function ArticleEditor({ id }: { id: string }) {
 
         <aside aria-label="Article details">
           <h2>Details</h2>
-          <label className="fa-field">Category<input list="fa-categories" value={form.category} onChange={(e) => set({ category: e.target.value })} placeholder="Choose or type one" /><datalist id="fa-categories">{DEFAULT_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist></label>
+          <label className="fa-field">Category<input list="fa-categories" value={form.category} onChange={(e) => set({ category: e.target.value })} placeholder="Choose or type one" /><datalist id="fa-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist></label>
           <label className="fa-field">Author shown to readers<input value={form.author_name} onChange={(e) => set({ author_name: e.target.value })} placeholder="LearnSikhi" /></label>
           <Cover form={form} set={set} id={id} />
           <label className="fa-field">Topics<TagInput value={form.tags} onChange={(tags) => set({ tags })} /><small>Separate them with commas.</small></label>

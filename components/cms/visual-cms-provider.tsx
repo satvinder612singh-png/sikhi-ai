@@ -81,6 +81,9 @@ interface WorkingSnapshot {
   records: CmsRecords;
 }
 
+/** What to do on screen after a write: take over what was stored, load it again under unsaved changes, or load it afresh. */
+type AfterWrite = "saved" | "refresh" | "reload";
+
 interface VisualCmsContextValue {
   published: VisualCmsState;
   draft: VisualCmsDraft | null;
@@ -169,6 +172,7 @@ interface VisualCmsContextValue {
   saveDraft: (note?: string, quiet?: boolean) => Promise<boolean>;
   publish: (note?: string) => Promise<boolean>;
   discardDraft: () => Promise<boolean>;
+  finishEditing: () => Promise<boolean>;
   rollback: (targetVersion: number) => Promise<boolean>;
   /** Founder only: applies the reviewed site structure update. */
   applyStructureUpdate: (planFingerprint: string) => Promise<boolean>;
@@ -516,7 +520,7 @@ export function VisualCmsProvider({
         setPast(pastRef.current);
         setFuture(futureRef.current);
         setHasUnsavedChanges(isDirty(workingRef.current));
-        setStatusMessage(
+        if (isDirty(workingRef.current)) setStatusMessage(
           restored.historyKept
             ? "Your unsaved changes were restored."
             : "Your unsaved changes were restored. Undo history was cleared because this content was saved or published elsewhere since."
@@ -1173,7 +1177,7 @@ export function VisualCmsProvider({
   // One request at a time: a draft that is saving itself and a press of Publish must not look like two editors.
   const requestQueue = useRef<Promise<unknown>>(Promise.resolve());
   const runCmsMutation = useCallback(
-    async (rawPayload: Record<string, unknown>, successMsg: string, after: "saved" | "refresh" = "saved") => {
+    async (rawPayload: Record<string, unknown>, successMsg: string, after: AfterWrite = "saved") => {
       if (!canEdit) return false;
       const turn = requestQueue.current;
       let done: () => void = () => {};
@@ -1183,7 +1187,7 @@ export function VisualCmsProvider({
     },
     [canEdit]
   );
-  const sendCmsMutation = useRef<(rawPayload: Record<string, unknown>, successMsg: string, after: "saved" | "refresh") => Promise<boolean>>(async () => false);
+  const sendCmsMutation = useRef<(rawPayload: Record<string, unknown>, successMsg: string, after: AfterWrite) => Promise<boolean>>(async () => false);
   sendCmsMutation.current =
     async (rawPayload, successMsg, after) => {
       const base = sessionBaseRef.current;
@@ -1246,8 +1250,9 @@ export function VisualCmsProvider({
           return false;
         }
 
-        if (after === "refresh") {
-          await refreshKeepingUnsaved();
+        if (after !== "saved") {
+          if (after === "reload") { restoreUnsavedRef.current = null; await reloadEditorState(); }
+          else await refreshKeepingUnsaved();
           setStatusMessage(successMsg);
           return true;
         }
@@ -1278,6 +1283,12 @@ export function VisualCmsProvider({
           // What was just sent is the new "nothing unsaved" point. Anything typed while it was being saved still counts
           // as unsaved, and undoing back to what was sent reads as clean.
           baselineJsonRef.current = canonicalJson(snapshotOf(rawPayload as unknown as WorkingSnapshot));
+          // The server tidies what it stores. Taking its copy over means opening another page finds nothing "unsaved".
+          if (baseSource && !isDirty(workingRef.current)) {
+            workingRef.current = cloneSnapshot(snapshotOf(baseSource));
+            baselineJsonRef.current = canonicalJson(workingRef.current);
+            setWorking(workingRef.current);
+          }
         } else baselineJsonRef.current = canonicalJson(workingRef.current);
         setHasUnsavedChanges(isDirty(workingRef.current));
         setStatusMessage(successMsg || null);
@@ -1369,6 +1380,18 @@ export function VisualCmsProvider({
     [runCmsMutation, working, published.version]
   );
 
+  /** Leaves editing. Changes that are not saved yet are saved first; if that fails, editing stays open. */
+  const finishEditing = useCallback(async () => {
+    if (isDirty(workingRef.current) && !conflictRef.current && !(await saveDraft(undefined, true))) return false;
+    if (conflictRef.current && !window.confirm("Your changes could not be saved because the site was changed somewhere else. Leave without them?")) return false;
+    setEditModeState(false);
+    setPeek(false);
+    setSelectedSlotKey(null);
+    setViewportPreview("desktop");
+    setHasUnsavedChanges(false);
+    return true;
+  }, [isDirty, saveDraft]);
+
   const discardDraft = useCallback(async () => {
     const ok = await runCmsMutation(
       { action: "discard_draft" },
@@ -1391,8 +1414,8 @@ export function VisualCmsProvider({
     async (targetVersion: number) => {
       return runCmsMutation(
         { action: "rollback", targetVersion },
-        `Rolled back to revision v${targetVersion}.`,
-        "refresh"
+        "The earlier version is back on the website. The one before it is kept in History.",
+        "reload"
       );
     },
     [runCmsMutation]
@@ -1599,6 +1622,7 @@ export function VisualCmsProvider({
     saveDraft,
     publish,
     discardDraft,
+    finishEditing,
     rollback,
     applyStructureUpdate,
     revertStructureUpdate,
@@ -1690,6 +1714,7 @@ export function useVisualCms(): VisualCmsContextValue {
       saveDraft: async () => false,
       publish: async () => false,
       discardDraft: async () => false,
+      finishEditing: async () => true,
       rollback: async () => false,
       applyStructureUpdate: async () => false,
       revertStructureUpdate: async () => false,

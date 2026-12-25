@@ -39,8 +39,8 @@ export function StructureUpdatePanel() {
 
   if (structureUpdate?.status === "applied") {
     return (
-      <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 space-y-2 text-[11px]">
-        <p className="font-bold">The site structure update is applied.</p>
+      <details className="fa-more space-y-2">
+        <summary>The older menu was updated</summary>
         <p>
           “Undo menu update” puts back only the menu items and section settings the update changed, and only if nobody
           has changed them since. Your other content, design and drafts are not touched.
@@ -50,34 +50,32 @@ export function StructureUpdatePanel() {
           disabled={saving || Boolean(busyReason)}
           aria-describedby={busyReason ? undoWhyId : undefined}
           onClick={() => void revertStructureUpdate()}
-          className="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-semibold disabled:cursor-not-allowed disabled:opacity-50"
         >
           Undo menu update
         </button>
         {busyReason && <p id={undoWhyId} className="opacity-80">{busyReason}</p>}
-      </div>
+      </details>
     );
   }
 
   if (plan.upToDate) return null;
 
   const blocker = busyReason ?? (!reviewed ? "Tick “I have reviewed these changes” to enable this button." : null);
-  const headerAfter = plan.after.filter((n) => n.visible && n.location !== "footer").map((n) => n.label);
-  const footerAfter = plan.after.filter((n) => n.visible && n.location !== "header").map((n) => n.label);
+  const headerAfter = plan.after.filter((n) => n.visible && (n.location === "header" || n.location === "both")).map((n) => n.label);
+  const footerAfter = plan.after.filter((n) => n.visible && (n.location === "footer" || n.location === "both")).map((n) => n.label);
 
   return (
-    <section aria-labelledby={`${reviewId}-title`} className="rounded-xl border border-amber-400/50 bg-amber-400/5 p-3 space-y-3 text-[11px]">
-      <div className="space-y-1">
-        <h3 id={`${reviewId}-title`} className="text-xs font-bold">Site structure update available</h3>
-        <p>
-          This brings your menu and a few sections in line with the simplified design. Every change is listed below.
-          Nothing changes until you apply it, and “Undo menu update” can reverse it afterwards.
-        </p>
-      </div>
+    <details className="fa-more space-y-3">
+      <summary>Suggested update for the older menu</summary>
+      <p>
+        This brings “More links”, the footer and a few sections in line with the simplified design. The main menu is not
+        part of it. Every change is listed below. Nothing changes until you apply it, and “Undo menu update” can reverse
+        it afterwards.
+      </p>
 
       <div className="space-y-1">
         <p className="font-semibold">Menu after the update</p>
-        <p><span className="opacity-70">Top menu:</span> {headerAfter.join(" · ") || "(empty)"}</p>
+        <p><span className="opacity-70">More links:</span> {headerAfter.join(" · ") || "(empty)"}</p>
         <p><span className="opacity-70">Footer:</span> {footerAfter.join(" · ") || "(empty)"}</p>
       </div>
 
@@ -115,12 +113,12 @@ export function StructureUpdatePanel() {
           onClick={async () => {
             if (await applyStructureUpdate(plan.fingerprint)) setReviewed(false);
           }}
-          className="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-[#14120F] disabled:cursor-not-allowed disabled:opacity-50"
+          className="fa-primary"
         >
           Apply update
         </button>
         {blocker && <p id={whyId} className="opacity-80">{blocker}</p>}
       </div>
-    </section>
+    </details>
   );
 }

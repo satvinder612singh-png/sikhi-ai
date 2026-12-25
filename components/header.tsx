@@ -1119,8 +1119,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </div>
       </nav>
         <div className="pointer-events-none absolute right-3 top-full z-[60] flex -translate-y-1/2 gap-1.5 [&>*]:pointer-events-auto">
-          <CmsEditPill label="Edit menu" target={{ mode: "management", tab: "navigation" }} />
-          <CmsEditPill label="Banner" target={{ mode: "content", tab: "element" }} />
+          {!pathname?.startsWith("/admin") && <><CmsEditPill label="Edit menu" target={{ mode: "management", tab: "navigation" }} />
+          <CmsEditPill label="Banner" target={{ mode: "management", tab: "navigation" }} /></>}
         </div>
 
         {/* Subtle GPU-composited reading progress filament along bottom rim */}

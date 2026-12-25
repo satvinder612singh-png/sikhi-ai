@@ -85,6 +85,8 @@ export function planStructureUpdate(input: {
 
   // 1. Existing items: update only values that are still an earlier default.
   const after: CmsNavItem[] = before.map((item) => {
+    // The menu at the top of the public pages is newer than this update and has its own editor.
+    if (item.location === "main") return { ...item };
     const def = defaults.get(item.id);
     const prev = PREVIOUS_DEFAULTS[item.id];
     if (!def || !prev) {
@@ -122,14 +124,14 @@ export function planStructureUpdate(input: {
   for (const def of DEFAULT_CMS_NAVIGATION) {
     if (present.has(def.id)) continue;
     if (!NEW_IN_THIS_UPDATE.has(def.id)) {
-      changes.push({ area: "menu", kind: "not-added", id: def.id, label: def.label, detail: "Not in your menu (perhaps removed earlier), so it is not brought back. You can add it under Nav." });
+      changes.push({ area: "menu", kind: "not-added", id: def.id, label: def.label, detail: "Not in your menu (perhaps removed earlier), so it is not brought back. You can add it under “More links”." });
       continue;
     }
     if (removedEarlier.has(def.id)) {
       changes.push({ area: "menu", kind: "not-added", id: def.id, label: def.label, detail: "You removed this earlier, so it is not added again." });
       continue;
     }
-    if (after.length >= 20) {
+    if (after.filter((n) => n.location !== "main").length >= 20) {
       changes.push({ area: "menu", kind: "not-added", id: def.id, label: def.label, detail: "Your menu is full (20 items), so it was not added." });
       continue;
     }

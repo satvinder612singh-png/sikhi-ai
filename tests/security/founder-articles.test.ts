@@ -59,6 +59,12 @@ describe("writing", () => {
     expect((await visitor("a-synthetic-article")).status).toBe(404);
     expect((await open(id)).article).toMatchObject({ body: TEXT.trim() === "" ? "" : TEXT, title: "A synthetic article" });
   });
+  it("uses an article again that was started and never written in", async () => {
+    const first = await create({}), second = await create({});
+    expect(second.id).toBe(first.id);
+    await save(first.id, 1, { title: "Now it has a title" });
+    expect((await create({})).id).not.toBe(first.id);
+  });
   it("refuses a save made from an older state, and says so", async () => {
     const { id, rev } = await ready();
     await save(id, rev, { title: "Newer title" });
