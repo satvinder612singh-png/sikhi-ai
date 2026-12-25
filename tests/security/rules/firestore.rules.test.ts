@@ -15,7 +15,7 @@ import {
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where, limit, serverTimestamp } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, addDoc, collection, query, where, limit, serverTimestamp } from "firebase/firestore";
 
 const emulator = process.env.FIRESTORE_EMULATOR_HOST;
 const FOUNDER = "satvinder612singh@gmail.com"; // hard-coded Founder identity inside firestore.rules
@@ -150,6 +150,64 @@ d("firestore.rules — Lane A hardening", () => {
       await assertSucceeds(updateDoc(doc(member("quiet"), "profiles", "quiet"), { directory_listed: false, updated_at: serverTimestamp() }));
       await assertFails(updateDoc(doc(member("quiet"), "profiles", "quiet"), { directory_listed: "yes", updated_at: serverTimestamp() }));
       await assertFails(updateDoc(doc(member("viewer"), "profiles", "quiet"), { directory_listed: true, updated_at: serverTimestamp() }));
+    });
+  });
+
+  describe("the archived Lounge, private messages and friend requests", () => {
+    const pair = "amrit_bani", at = "2026-01-01T00:00:00.000Z", who = (uid: string) => ({ uid, display_name: uid });
+    const request = (status: string, from = "amrit", to = "bani", id = pair) => ({ id, participants: [from, to].sort(), from_uid: from, to_uid: to, status, from_profile: who(from), to_profile: who(to), created_at: at, updated_at: at });
+    const thread = { id: pair, participants: ["amrit", "bani"], participant_profiles: {}, last_message: "kept", last_sender_uid: "amrit", last_message_at: at, unread_counts: {}, created_at: at, updated_at: at };
+    const post = (id: string, uid: string) => ({ id, channel: "open-thoughts", parent_id: null, author_uid: uid, author_name: uid, author_handle: uid, author_role: "member", author_avatar_preset: "khanda", author_avatar_url: null, body: "A synthetic post", reactions: {}, created_at: at });
+    const seed = async (status = "accepted") => {
+      for (const uid of ["amrit", "bani", "charan"]) await seedProfile(uid);
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        const db = ctx.firestore();
+        await setDoc(doc(db, "friend_requests", pair), request(status));
+        await setDoc(doc(db, "dm_threads", pair), thread);
+        await setDoc(doc(db, "dm_threads", pair, "messages", "m1"), { sender_uid: "amrit", text: "kept", created_at: at });
+        await setDoc(doc(db, "vichaars", "v1"), post("v1", "amrit"));
+      });
+    };
+    /** The same writes, with the archive switch on: they must pass, so a refusal above is the switch and nothing else. */
+    const withChat = async (run: (as: (uid: string) => ReturnType<typeof member>) => Promise<void>) => {
+      const [host, port] = (emulator as string).split(":"), rules = fs.readFileSync(path.resolve(__dirname, "../../../firestore.rules"), "utf8");
+      const opened = rules.replace(/(function sangatChatOpen\(\) \{\s*return )false;/, "$1true;");
+      expect(opened).not.toBe(rules);
+      const main = env;
+      env = await initializeTestEnvironment({ projectId: "demo-learnsikhi-rules-open", firestore: { host, port: Number(port), rules: opened } });
+      try { await env.clearFirestore(); await seed(); await run(member); } finally { await env.cleanup(); env = main; }
+    };
+    const writes = (as: (uid: string) => ReturnType<typeof member>): [string, () => Promise<unknown>][] => [
+      ["a friend request", () => setDoc(doc(as("amrit"), "friend_requests", "amrit_charan"), request("pending", "amrit", "charan", "amrit_charan"))],
+      ["a message", () => setDoc(doc(as("bani"), "dm_threads", pair, "messages", "m2"), { sender_uid: "bani", text: "new", created_at: at })],
+      ["a conversation update", () => updateDoc(doc(as("bani"), "dm_threads", pair), { last_message: "new", last_sender_uid: "bani", updated_at: at })],
+      ["a Lounge post", () => setDoc(doc(as("bani"), "vichaars", "v2"), post("v2", "bani"))],
+      ["a Lounge edit", () => updateDoc(doc(as("amrit"), "vichaars", "v1"), { body: "changed", edited_at: at })],
+      ["a Lounge reaction", () => updateDoc(doc(as("bani"), "vichaars", "v1"), { reactions: { heart: ["bani"] } })],
+    ];
+    it("nothing new can be written, even by calling the database directly", async () => {
+      await seed();
+      for (const [name, write] of writes(member)) await assertFails(write()).catch(() => { throw new Error(`${name} was allowed`); });
+      await seed("pending");
+      await assertFails(updateDoc(doc(member("bani"), "friend_requests", pair), { status: "accepted", updated_at: at }));
+    });
+    it("the same writes pass when the switch is on", async () => {
+      await withChat(async (as) => { for (const [name, write] of writes(as)) await assertSucceeds(write()).catch((e) => { throw new Error(`${name}: ${e}`); }); });
+    });
+    it("what was sent is kept and is readable by the same people as before", async () => {
+      await seed();
+      for (const uid of ["amrit", "bani"]) {
+        expect((await getDoc(doc(member(uid), "dm_threads", pair, "messages", "m1"))).data()?.text).toBe("kept");
+        await assertSucceeds(getDoc(doc(member(uid), "friend_requests", pair)));
+      }
+      await assertFails(getDoc(doc(member("charan"), "dm_threads", pair, "messages", "m1")));
+      await assertFails(getDoc(doc(member("charan"), "friend_requests", pair)));
+      await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), "vichaars", "v1")));
+    });
+    it("members can still remove their own post, and nobody else’s", async () => {
+      await seed();
+      await assertFails(deleteDoc(doc(member("bani"), "vichaars", "v1")));
+      await assertSucceeds(deleteDoc(doc(member("amrit"), "vichaars", "v1")));
     });
   });
 

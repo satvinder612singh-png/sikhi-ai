@@ -7,6 +7,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // The Sangat Lounge, private messages and friend requests are archived. While this is false nothing new can be
+    // written to them, even by a direct call. Everything already sent is kept, with the same readers as before, and
+    // members can still remove their own. Return true to open them again (with NEXT_PUBLIC_SANGAT_CHAT=1 in the build).
+    function sangatChatOpen() {
+      return false;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -389,7 +396,8 @@ service cloud.firestore {
       allow list: if isSignedIn()
         && request.auth.uid in resource.data.participants;
 
-      allow create: if isSignedIn()
+      allow create: if sangatChatOpen()
+        && isSignedIn()
         && isNotMutedOrBanned()
         && request.resource.data.keys().hasOnly([
           'id',
@@ -412,7 +420,8 @@ service cloud.firestore {
         )
         && request.resource.data.status == 'pending';
 
-      allow update: if isSignedIn()
+      allow update: if sangatChatOpen()
+        && isSignedIn()
         && request.auth.uid in resource.data.participants
         && request.resource.data.id == resource.data.id
         && request.resource.data.participants == resource.data.participants
@@ -469,7 +478,8 @@ service cloud.firestore {
       allow list: if isSignedIn()
         && request.auth.uid in resource.data.participants;
 
-      allow create: if isAcceptedFriends(threadId)
+      allow create: if sangatChatOpen()
+        && isAcceptedFriends(threadId)
         && isNotMutedOrBanned()
         && request.resource.data.keys().hasOnly([
           'id',
@@ -491,7 +501,8 @@ service cloud.firestore {
           || request.resource.data.last_sender_uid == request.auth.uid
         );
 
-      allow update: if isSignedIn()
+      allow update: if sangatChatOpen()
+        && isSignedIn()
         && request.auth.uid in resource.data.participants
         && isAcceptedFriends(threadId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -517,7 +528,8 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/dm_threads/$(threadId))
           && request.auth.uid in get(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants;
 
-        allow create: if isAcceptedFriends(threadId)
+        allow create: if sangatChatOpen()
+          && isAcceptedFriends(threadId)
           && isNotMutedOrBanned()
           && existsAfter(/databases/$(database)/documents/dm_threads/$(threadId))
           && request.auth.uid in getAfter(/databases/$(database)/documents/dm_threads/$(threadId)).data.participants
@@ -824,7 +836,8 @@ service cloud.firestore {
     match /vichaars/{vichaarId} {
       allow read: if true;
 
-      allow create: if isSignedIn()
+      allow create: if sangatChatOpen()
+        && isSignedIn()
         && isNotMutedOrBanned()
         && request.resource.data.keys().hasOnly([
           'id',
@@ -928,7 +941,7 @@ service cloud.firestore {
         && request.resource.data.reactions is map
         && request.resource.data.reactions.size() <= 8;
 
-      allow update: if (
+      allow update: if sangatChatOpen() && ((
         isSignedIn()
         && isNotMutedOrBanned()
         && resource.data.author_uid == request.auth.uid
@@ -947,7 +960,7 @@ service cloud.firestore {
         ])
         && request.resource.data.reactions is map
         && request.resource.data.reactions.size() <= 8
-      );
+      ));
 
       allow delete: if isSignedIn()
         && (
