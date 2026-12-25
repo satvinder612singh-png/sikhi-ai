@@ -11,7 +11,7 @@ import "./founder.css";
 /** Where the Founder starts: write, edit the website, carry on, and see what is waiting. */
 export function HomePanel({ stats, onOpen }: { stats: AdminOverviewStats | null; onOpen: (section: string) => void }) {
   const [recent, setRecent] = useState<ArticleListItem[] | null>(null), create = useNewArticle();
-  useEffect(() => { let live = true; founder<{ articles: ArticleListItem[] }>("articles").then((d) => live && setRecent(d.articles.filter((a) => a.state !== "archived").slice(0, 5))).catch(() => live && setRecent([])); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; founder<{ articles: ArticleListItem[] }>("articles").then((d) => live && setRecent(d.articles.filter((a) => a.mine && a.state !== "archived").slice(0, 5))).catch(() => live && setRecent([])); return () => { live = false; }; }, []);
   const waiting = ([["editorial", stats?.pendingArticles?.count, "article waiting for review", "articles waiting for review"], ["applications", stats?.pendingRoleApps?.count, "application to help", "applications to help"], ["moderation", stats?.pendingReports?.count, "report from a member", "reports from members"]] as const).filter(([, n]) => (n ?? 0) > 0);
   return (
     <section className="fa fa-panel">
