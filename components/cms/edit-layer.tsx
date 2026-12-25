@@ -130,7 +130,7 @@ export function EntryForm({ collection: name, id, onClose }: { collection: strin
   useEffect(() => {
     if (!onSite) return;
     const root = document.documentElement; root.setAttribute("data-cms-sidebar", "open");
-    const frame = requestAnimationFrame(() => document.querySelector(`[data-edit-record="${CSS.escape(`${name}:${id}`)}"]`)?.scrollIntoView({ block: "nearest" }));
+    const frame = requestAnimationFrame(() => document.querySelector(`[data-edit-record="${CSS.escape(`${name}:${id}`)}"]`)?.scrollIntoView({ block: "center" }));
     return () => { cancelAnimationFrame(frame); root.setAttribute("data-cms-sidebar", document.querySelector(".ce-side") ? "open" : "closed"); };
   }, [onSite, name, id]);
   if (!collection) return null;
