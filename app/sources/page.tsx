@@ -4,68 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Header from "@/components/header";
 import { Footer } from "@/components/footer";
-import { SIKHI_SOURCES } from "@/lib/deepseek";
+import { AddEntry } from "@/components/cms/add-entry";
+import { entry, useCollection } from "@/components/cms/use-collection";
+import { INDEPENDENT_ARCHIVES } from "@/lib/independent-archives";
+import { SIKHI_SOURCES } from "@/lib/sikhi-sources";
 import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
 
 const GURMUKHI_NUMERALS = ["੧", "੨", "੩", "੪", "੫", "੬", "੭", "੮"];
-
-const INDEPENDENT_ARCHIVES = [
-  {
-    numeral: "੧",
-    tag: "CLASSICAL GRANTHS & EXEGESIS",
-    name: "Manglacharan",
-    description:
-      "Translations and scholarly commentary on classical Braj and Gurmukhi Sikh texts (such as Suraj Prakash, Panth Prakash, and Sarbloh Granth).",
-    links: [
-      { label: "Manglacharan.com ↗", url: "https://manglacharan.com" },
-    ],
-  },
-  {
-    numeral: "੨",
-    tag: "SOVEREIGNTY & PHILOSOPHY",
-    name: "Bunga Azadi",
-    description:
-      "Deep-dive discussions on Sikh sovereignty, philosophy, colonial history, and Panthic literature.",
-    links: [
-      {
-        label: "Bunga Azadi YouTube ↗",
-        url: "https://www.youtube.com/@BungaAzadi",
-      },
-      {
-        label: "Bunga Azadi Instagram ↗",
-        url: "https://www.instagram.com/bungaazadi/",
-      },
-    ],
-  },
-  {
-    numeral: "੩",
-    tag: "VERIFIED HISTORICAL ARCHIVES",
-    name: "Never Forget 1984",
-    description:
-      "Verified historical archives documenting the June 1984 assault on Sri Harmandir Sahib, November 1984 pogroms, and Shaheed biographies.",
-    links: [
-      {
-        label: "NeverForget84 (Wayback Archive) ↗",
-        url: "https://web.archive.org/web/20160618115353/http://www.neverforget84.com/",
-      },
-      { label: "1984 Tribute ↗", url: "https://1984tribute.com/" },
-      { label: "Ensaaf Documentation ↗", url: "https://ensaaf.org/" },
-    ],
-  },
-  {
-    numeral: "੪",
-    tag: "KIRTAN, KATHA & POTHIS",
-    name: "Gurmat Veechar",
-    description:
-      "Archive of Puratan Kirtan, classical Katha recordings, and downloadable Granth PDFs.",
-    links: [
-      {
-        label: "GurmatVeechar.com ↗",
-        url: "https://www.gurmatveechar.com",
-      },
-    ],
-  },
-];
 
 export default function SourcesPage() {
   const [filter, setFilter] = useState("All");
@@ -77,10 +22,8 @@ export default function SourcesPage() {
     "Historical Text",
   ];
 
-  const filtered =
-    filter === "All"
-      ? SIKHI_SOURCES
-      : SIKHI_SOURCES.filter((s) => s.category === filter);
+  const sources = useCollection("sources", SIKHI_SOURCES), archives = useCollection("archives", INDEPENDENT_ARCHIVES);
+  const filtered = filter === "All" ? sources : sources.filter((s) => s.category === filter);
 
   return (
     <div
@@ -135,9 +78,11 @@ export default function SourcesPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <AddEntry collection="sources" />
             {filtered.map((src, idx) => (
               <div
                 key={src.id}
+                {...entry("sources", src.id)}
                 className="theme-card theme-card-hover border rounded-2xl p-6 transition duration-300 flex flex-col justify-between"
               >
                 <div>
@@ -212,10 +157,12 @@ export default function SourcesPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {INDEPENDENT_ARCHIVES.map((item) => (
+            <AddEntry collection="archives" />
+            {archives.map((item) => (
               <CmsMagneticCard
                 as="article"
-                key={item.name}
+                key={item.id}
+                {...entry("archives", item.id)}
                 className="theme-card theme-card-hover rounded-2xl border p-6 flex flex-col justify-between gap-5"
               >
                 <div className="space-y-2.5">

@@ -1393,7 +1393,7 @@ function StudyCirclesForAccount() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-cms-locked="members">
             {circles.map((c) => {
               const catMeta = STUDY_CIRCLE_CATEGORIES.find(
                 (x) => x.id === c.category

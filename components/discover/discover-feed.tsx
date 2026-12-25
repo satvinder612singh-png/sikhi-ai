@@ -1,5 +1,6 @@
 "use client";
 
+import { CmsSection } from "@/components/cms/editable-text";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { discoveryHref } from "@/lib/discovery-links";
@@ -284,6 +285,7 @@ export function DiscoverFeed({
 
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-5 pb-20 sm:px-6 sm:pt-6 lg:px-8">
         {/* Compact Heading Band */}
+        <CmsSection sectionKey="home.discover.heading" label="Heading and links" defaultOrder={0}>
         <section aria-labelledby="discover-heading" className="mb-4 sm:mb-5">
           <h1
             id="discover-heading"
@@ -379,8 +381,11 @@ export function DiscoverFeed({
             </div>
           </div>
         </section>
+        </CmsSection>
 
+        <CmsSection sectionKey="home.discover.khoji" label="Khoji panel" defaultOrder={1}>
         <KhojiPanel className="mb-6" />
+        </CmsSection>
 
         {/* Non-blocking articles error banner (never substitutes starter articles) */}
         {articlesStatus === "error" && (
@@ -488,6 +493,7 @@ export function DiscoverFeed({
         </div>
 
         {/* Staggered Masonry Feed (1 col mobile / 2 col tablet / 4 col wide desktop) */}
+        <CmsSection sectionKey="home.discover.cards" label="Cards" defaultOrder={3}>
         <section
           aria-label={locale === "pa" ? "ਖੋਜ ਫੀਡ" : "Discover feed"}
           aria-busy={articlesStatus === "loading" || questionsStatus === "loading"}
@@ -515,6 +521,7 @@ export function DiscoverFeed({
             ))}
           </div>
         </section>
+        </CmsSection>
       </main>
 
       {/* Discover footer */}

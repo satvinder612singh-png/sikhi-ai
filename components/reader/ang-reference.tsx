@@ -16,7 +16,7 @@ export function AngReference({ ang }: { ang: number }) {
     [pathname, router]
   );
   return (
-    <div>
+    <div data-cms-locked="gurbani">
       <h1 className="sr-only">Sri Guru Granth Sahib Ji, Ang reference</h1>
       <LiveAngPanel key={ang} workId="sggs-darpan" supportsLiveAng initialAng={ang} chapters={[]} mode="ang" onAngChange={onAngChange} reference />
       <p className="mx-auto max-w-3xl px-4 text-sm sm:px-8" style={{ color: "var(--theme-text-muted)" }}>

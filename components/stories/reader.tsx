@@ -1,5 +1,6 @@
 "use client";
 
+import { entry } from "@/components/cms/use-collection";
 import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
@@ -40,7 +41,7 @@ export function Reader({ slug, focus }: { slug: string; focus: boolean }) {
   const source = sanitizeSafeExternalUrl(a.source_url);
   const reviewed = a.review_status === "independently_reviewed";
   return <div className="ss-reader">
-    <article>
+    <article {...entry("article", a.id)}>
       <header>
         <div className="ss-kicker">
           {a.publication_tier === "scholarly" ? t("Scholarly article", "ਖੋਜ ਲੇਖ") : t("Community writing", "ਸੰਗਤ ਦੀ ਲਿਖਤ")}

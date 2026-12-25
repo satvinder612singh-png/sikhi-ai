@@ -1,5 +1,6 @@
 "use client";
 
+import { entry } from "@/components/cms/use-collection";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -32,7 +33,7 @@ function Empty({ saved, author }: { saved: boolean; author: string }) {
 
 function Teaser({ a, count }: { a: ArticleRecord; count?: number }) {
   const t = useText();
-  return <article className="ss-row">
+  return <article className="ss-row" {...entry("article", a.id)}>
     <Byline a={a} />
     <Link href={readPath(a.slug) + (count ? "#discussion" : "")} className="ss-title">
       <h2 dir="auto">{a.title}</h2>

@@ -3,6 +3,7 @@
 import { DeviceFrame, DEVICE_FRAME_PARAM, DEVICE_STATE_MESSAGE } from "@/components/cms/device-frame";
 import { STRUCTURE_UPDATE_ID, type StructureUpdateSummary } from "@/lib/cms-migrations";
 import { canonicalJson } from "@/lib/cms-modes";
+import { PageWords } from "@/components/cms/page-words";
 import { isVisitorPreviewFrame } from "@/lib/visitor-preview";
 import { rebaseCmsContent } from "@/lib/cms-rebase";
 import { CMS_EDIT_FLAG_KEY, type EditSessionBase, CMS_UNSAVED_KEY, decodeEditSession, encodeEditSession, fingerprintState } from "@/lib/cms-edit-session";
@@ -19,6 +20,7 @@ import dynamic from "next/dynamic";
 import { colorOverrideVars, COLOR_VAR_NAMES } from "@/lib/design-tokens";
 import { getFreshAuthHeaders, useCurrentUserRole } from "@/lib/admin-command";
 import { AREA_MODE, changedAreas, type CmsMode } from "@/lib/cms-modes";
+import { recordKey, type CmsRecord, type CmsRecords, type RecordValue } from "@/lib/collections";
 import type { CmsBlock, CmsPage, CmsRecycleItem } from "@/lib/cms-pages";
 import { buildSectionTemplate, type CmsSectionTemplateId } from "@/lib/cms-section-templates";
 import {
@@ -41,10 +43,7 @@ import {
   type VisualCmsState,
 } from "@/lib/visual-cms";
 
-const VisualCmsStudio = dynamic(
-  () => import("./visual-cms-studio").then((m) => m.VisualCmsStudio),
-  { ssr: false }
-);
+const FounderBar = dynamic(() => import("./founder-bar").then((m) => m.FounderBar), { ssr: false });
 
 const CACHE_KEY = "learnsikhi_visual_cms_v1";
 const CACHE_TTL_MS = 120_000;
@@ -79,6 +78,7 @@ interface WorkingSnapshot {
   announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
   pages: Record<string, CmsPage>;
+  records: CmsRecords;
 }
 
 interface VisualCmsContextValue {
@@ -87,7 +87,13 @@ interface VisualCmsContextValue {
   revisions: VisualCmsRevision[];
   capabilities: CmsEditorCapabilities | null;
   canEdit: boolean;
+  /** True while the page shows its editing controls. */
   editMode: boolean;
+  /** True from "Edit this page" to "Done", also while looking at the page as a visitor. */
+  editing: boolean;
+  /** The page as visitors will see it, with the unpublished changes in it and no editing controls. */
+  peek: boolean;
+  setPeek: (next: boolean) => void;
   setEditMode: (next: boolean) => void;
   previewDraft: boolean;
   setPreviewDraft: (next: boolean) => void;
@@ -102,6 +108,14 @@ interface VisualCmsContextValue {
   visualTokens: CmsVisualTokens;
   /** Founder-built pages (published, or the working copy while previewing a draft). */
   pages: Record<string, CmsPage>;
+  /** The Founder's edits to the site's collections: published, or the working copy while editing. */
+  records: CmsRecords;
+  /** Changes one field of an entry. An empty patch value of `undefined` puts the built-in wording back. */
+  updateRecord: (collection: string, id: string, patch: Partial<Omit<CmsRecord, "values">> & { values?: Record<string, RecordValue | undefined> }) => void;
+  addRecord: (collection: string, id: string, values: Record<string, RecordValue>) => void;
+  orderRecords: (collection: string, ids: string[]) => void;
+  /** Removes the Founder's changes to a built-in entry, or an added entry that was never published. */
+  resetRecord: (collection: string, id: string) => void;
   recycleBin: CmsRecycleItem[];
   /** Editing mode. The server still decides what each save may change. */
   mode: CmsMode;
@@ -151,7 +165,8 @@ interface VisualCmsContextValue {
   /** Discards local edits and loads the latest version from the server. */
   loadLatestAfterConflict: () => Promise<void>;
   clearMessages: () => void;
-  saveDraft: (note?: string) => Promise<boolean>;
+  /** Saves the draft. `quiet` is used when it saves itself: no message, and no entry in the activity log. */
+  saveDraft: (note?: string, quiet?: boolean) => Promise<boolean>;
   publish: (note?: string) => Promise<boolean>;
   discardDraft: () => Promise<boolean>;
   rollback: (targetVersion: number) => Promise<boolean>;
@@ -268,6 +283,7 @@ function snapshotOf(source: {
   announcement?: WorkingSnapshot["announcement"];
   visualTokens: WorkingSnapshot["visualTokens"];
   pages?: WorkingSnapshot["pages"];
+  records?: WorkingSnapshot["records"];
 }): WorkingSnapshot {
   return {
     slots: source.slots,
@@ -276,6 +292,7 @@ function snapshotOf(source: {
     announcement: source.announcement || DEFAULT_CMS_ANNOUNCEMENT,
     visualTokens: source.visualTokens,
     pages: source.pages || {},
+    records: source.records || {},
   };
 }
 
@@ -292,6 +309,7 @@ function cloneSnapshot(snap: WorkingSnapshot): WorkingSnapshot {
     announcement: { ...snap.announcement },
     visualTokens: { ...snap.visualTokens },
     pages: JSON.parse(JSON.stringify(snap.pages || {})) as Record<string, CmsPage>,
+    records: JSON.parse(JSON.stringify(snap.records || {})) as CmsRecords,
   };
 }
 
@@ -315,6 +333,8 @@ export function VisualCmsProvider({
 
   const [editMode, setEditModeState] = useState(false);
   const [previewDraft, setPreviewDraft] = useState(true);
+  const [peek, setPeek] = useState(false);
+  useEffect(() => { if (!editMode) setPeek(false); }, [editMode]);
   const [mode, setModeState] = useState<CmsMode>("content");
   const [viewportPreview, setViewportPreview] =
     useState<CmsViewportPreview>("desktop");
@@ -327,6 +347,7 @@ export function VisualCmsProvider({
     announcement: DEFAULT_CMS_ANNOUNCEMENT,
     visualTokens: DEFAULT_VISUAL_CMS_STATE.visualTokens,
     pages: {},
+    records: {},
   }));
   const [past, setPast] = useState<WorkingSnapshot[]>([]);
   const [future, setFuture] = useState<WorkingSnapshot[]>([]);
@@ -386,6 +407,7 @@ export function VisualCmsProvider({
         announcement: state.announcement,
         visualTokens: state.visualTokens,
         pages: state.pages || {},
+        records: state.records || {},
       });
     };
     // Paint from the session copy at once, then ALWAYS revalidate so a newly
@@ -708,7 +730,7 @@ export function VisualCmsProvider({
       "data-cms-magnetic",
       effectiveTokens.magneticCards ? "on" : "off"
     );
-    root.setAttribute("data-cms-edit-mode", editMode ? "on" : "off");
+    root.setAttribute("data-cms-edit-mode", editMode && !peek ? "on" : "off");
     root.setAttribute("data-cms-heading-font", effectiveTokens.headingFont);
     root.setAttribute("data-cms-body-font", effectiveTokens.bodyFont);
     root.setAttribute("data-cms-heading-scale", effectiveTokens.headingScale);
@@ -725,7 +747,7 @@ export function VisualCmsProvider({
     for (const [name, value] of Object.entries(nextVars)) {
       root.style.setProperty(name, value);
     }
-  }, [effectiveTokens, editMode]);
+  }, [effectiveTokens, editMode, peek]);
 
   const registerSlotMeta = useCallback((meta: CmsSlotMeta) => {
     const existing = slotRegistryRef.current[meta.slotKey];
@@ -796,6 +818,9 @@ export function VisualCmsProvider({
         const nextSlot: CmsSlotValue = { ...current };
         if (patch.text !== undefined) {
           nextSlot.text = sanitizeCmsText(patch.text, 2000);
+        }
+        if (patch.textPa !== undefined) {
+          nextSlot.textPa = sanitizeCmsText(patch.textPa, 2000);
         }
         if (patch.href !== undefined) {
           nextSlot.href = sanitizeCmsHref(patch.href);
@@ -1009,6 +1034,28 @@ export function VisualCmsProvider({
     [commitWorkingChange]
   );
 
+  const updateRecord = useCallback<VisualCmsContextValue["updateRecord"]>((collection, id, { values, ...flags }) => {
+    commitWorkingChange((prev) => {
+      const key = recordKey(collection, id), before = prev.records[key] ?? {}, merged: Record<string, RecordValue> = { ...before.values };
+      for (const [field, value] of Object.entries(values ?? {})) if (value === undefined) delete merged[field]; else merged[field] = value;
+      const next: CmsRecord = { ...before, ...flags, values: merged, updatedAt: new Date().toISOString() };
+      for (const flag of ["hidden", "archived"] as const) if (!next[flag]) delete next[flag];
+      if (!Object.keys(merged).length) delete next.values;
+      const records = { ...prev.records };
+      if (next.values || next.hidden || next.archived || next.added) records[key] = next; else delete records[key];
+      return { ...prev, records };
+    });
+  }, [commitWorkingChange]);
+  const addRecord = useCallback<VisualCmsContextValue["addRecord"]>((collection, id, values) => {
+    commitWorkingChange((prev) => ({ ...prev, records: { ...prev.records, [recordKey(collection, id)]: { added: true, values, updatedAt: new Date().toISOString() } } }));
+  }, [commitWorkingChange]);
+  const orderRecords = useCallback<VisualCmsContextValue["orderRecords"]>((collection, ids) => {
+    commitWorkingChange((prev) => ({ ...prev, records: { ...prev.records, [recordKey(collection, "@order")]: { order: ids } } }));
+  }, [commitWorkingChange]);
+  const resetRecord = useCallback<VisualCmsContextValue["resetRecord"]>((collection, id) => {
+    commitWorkingChange((prev) => { const records = { ...prev.records }; delete records[recordKey(collection, id)]; return { ...prev, records }; });
+  }, [commitWorkingChange]);
+
   const updatePages = useCallback(
     (next: Record<string, CmsPage>) => {
       commitWorkingChange((prev) => ({ ...prev, pages: next }));
@@ -1123,9 +1170,22 @@ export function VisualCmsProvider({
     setErrorMessage(null);
   }, []);
 
+  // One request at a time: a draft that is saving itself and a press of Publish must not look like two editors.
+  const requestQueue = useRef<Promise<unknown>>(Promise.resolve());
   const runCmsMutation = useCallback(
     async (rawPayload: Record<string, unknown>, successMsg: string, after: "saved" | "refresh" = "saved") => {
       if (!canEdit) return false;
+      const turn = requestQueue.current;
+      let done: () => void = () => {};
+      requestQueue.current = new Promise<void>((resolve) => { done = resolve; });
+      await turn;
+      try { return await sendCmsMutation.current(rawPayload, successMsg, after); } finally { done(); }
+    },
+    [canEdit]
+  );
+  const sendCmsMutation = useRef<(rawPayload: Record<string, unknown>, successMsg: string, after: "saved" | "refresh") => Promise<boolean>>(async () => false);
+  sendCmsMutation.current =
+    async (rawPayload, successMsg, after) => {
       const base = sessionBaseRef.current;
       if (!base) {
         setErrorMessage("The editor is still loading. Try again in a moment.");
@@ -1215,21 +1275,20 @@ export function VisualCmsProvider({
         }
 
         if (rawPayload.action === "save_draft" || rawPayload.action === "publish") {
-          // What was just saved is the new "nothing unsaved" point; undoing back to it reads as clean.
-          baselineJsonRef.current = canonicalJson(workingRef.current);
-        }
-        setHasUnsavedChanges(false);
-        setStatusMessage(successMsg);
+          // What was just sent is the new "nothing unsaved" point. Anything typed while it was being saved still counts
+          // as unsaved, and undoing back to what was sent reads as clean.
+          baselineJsonRef.current = canonicalJson(snapshotOf(rawPayload as unknown as WorkingSnapshot));
+        } else baselineJsonRef.current = canonicalJson(workingRef.current);
+        setHasUnsavedChanges(isDirty(workingRef.current));
+        setStatusMessage(successMsg || null);
         return true;
       } catch {
-        setErrorMessage("Network error while saving Visual CMS changes.");
+        setErrorMessage("The website could not be reached, so your last changes are not saved yet. They are still here.");
         return false;
       } finally {
         setSaving(false);
       }
-    },
-    [canEdit, fetchEditorState, refreshKeepingUnsaved, published]
-  );
+    };
 
   /**
    * Builds a save payload for one editing mode. Areas that belong to other modes
@@ -1253,6 +1312,7 @@ export function VisualCmsProvider({
           visualTokens: working.visualTokens,
           navigation: working.navigation,
           pages: working.pages,
+          records: working.records,
         };
       }
       return {
@@ -1263,25 +1323,31 @@ export function VisualCmsProvider({
         visualTokens: working.visualTokens,
         navigation: working.navigation,
         pages: working.pages,
+        records: working.records,
       };
     },
     [draft, published, working]
   );
 
   const saveDraft = useCallback(
-    async (note?: string) => {
+    async (note?: string, quiet = false) => {
       const payload = payloadForMode(mode);
       return runCmsMutation(
-        {
-          action: "save_draft",
-          ...payload,
-          note,
-        },
-        "mode" in payload ? "Draft saved." : "Draft saved: all your changes (words, layout and structure) are in it."
+        { action: "save_draft", ...payload, note, ...(quiet ? { autosave: true } : {}) },
+        quiet ? "" : "Draft saved. Visitors do not see it until you publish."
       );
     },
     [runCmsMutation, payloadForMode, mode]
   );
+
+  // The draft saves itself a moment after the last change. After a failed attempt it waits longer before trying again.
+  const failedSaves = useRef(0);
+  useEffect(() => {
+    if (!editMode || !hasUnsavedChanges || saving || conflict) return;
+    const wait = failedSaves.current ? 20_000 : 2_500;
+    const timer = setTimeout(() => void saveDraft(undefined, true).then((ok) => { failedSaves.current = ok ? 0 : failedSaves.current + 1; }), wait);
+    return () => clearTimeout(timer);
+  }, [editMode, hasUnsavedChanges, saving, conflict, working, saveDraft]);
 
   const publish = useCallback(
     async (note?: string) => {
@@ -1294,9 +1360,10 @@ export function VisualCmsProvider({
           announcement: working.announcement,
           visualTokens: working.visualTokens,
           pages: working.pages,
+          records: working.records,
           note,
         },
-        `Published live (v${published.version + 1}).`
+        "Published. Visitors can see your changes now."
       );
     },
     [runCmsMutation, working, published.version]
@@ -1429,6 +1496,7 @@ export function VisualCmsProvider({
     if (showDraft) return draftSource.pages;
     return published.pages || {};
   }, [showDraft, draftSource.pages, published.pages]);
+  const activeRecords = useMemo(() => (showDraft ? draftSource.records : published.records) || {}, [showDraft, draftSource.records, published.records]);
 
   const activeSlots = useMemo(() => {
     if (showDraft) return draftSource.slots;
@@ -1470,7 +1538,10 @@ export function VisualCmsProvider({
     revisions,
     capabilities,
     canEdit,
-    editMode,
+    editMode: editMode && !peek,
+    editing: editMode,
+    peek,
+    setPeek,
     setEditMode,
     previewDraft,
     setPreviewDraft,
@@ -1484,6 +1555,8 @@ export function VisualCmsProvider({
     announcement: activeAnnouncement,
     visualTokens: effectiveTokens,
     pages: activePages,
+    records: activeRecords,
+    updateRecord, addRecord, orderRecords, resetRecord,
     recycleBin: published.recycleBin || [],
     mode,
     setMode: setModeState,
@@ -1536,9 +1609,10 @@ export function VisualCmsProvider({
 
   return (
     <VisualCmsContext.Provider value={value}>
-      <div style={previewShellStyle} className={editMode && canEdit ? "cms-editing-shell" : undefined}>{children}</div>
+      <div style={previewShellStyle} className={editMode && canEdit && !peek ? "cms-editing-shell" : undefined}>{children}</div>
       {canEdit && editMode && viewportPreview !== "desktop" && <DeviceFrame device={viewportPreview} working={working} />}
-      {canEdit && editMode && <VisualCmsStudio />}
+      <PageWords />
+      {canEdit && !isDeviceFrame && !isVisitorPreviewFrame() && <FounderBar />}
     </VisualCmsContext.Provider>
   );
 }
@@ -1553,6 +1627,9 @@ export function useVisualCms(): VisualCmsContextValue {
       capabilities: null,
       canEdit: false,
       editMode: false,
+      editing: false,
+      peek: false,
+      setPeek: () => {},
       setEditMode: () => {},
       previewDraft: true,
       setPreviewDraft: () => {},
@@ -1566,6 +1643,11 @@ export function useVisualCms(): VisualCmsContextValue {
       announcement: DEFAULT_CMS_ANNOUNCEMENT,
       visualTokens: DEFAULT_VISUAL_CMS_STATE.visualTokens,
       pages: {},
+      records: {},
+      updateRecord: () => {},
+      addRecord: () => {},
+      orderRecords: () => {},
+      resetRecord: () => {},
       recycleBin: [],
       mode: "content",
       setMode: () => {},

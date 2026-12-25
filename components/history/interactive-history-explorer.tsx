@@ -17,7 +17,9 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
+import { AddEntry } from "@/components/cms/add-entry";
 import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
+import { entry, useCollection } from "@/components/cms/use-collection";
 import {
   HISTORICAL_PERIODS,
   SIKH_HISTORY_TIMELINE,
@@ -41,28 +43,30 @@ export function InteractiveHistoryExplorer() {
   const [regionFilter, setRegionFilter] = useState<string>("All");
   const [onlyDisputed, setOnlyDisputed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedEvent, setSelectedEvent] = useState<HistoricalEventRecord>(
-    SIKH_HISTORY_TIMELINE[3] // Default spotlight: 1604 Adi Granth
-  );
+  const events = useCollection("timeline", SIKH_HISTORY_TIMELINE);
+  const [selectedId, setSelectedId] = useState("");
+  // Opens on 1604, the compilation of the Adi Granth, unless that event has been hidden.
+  const selectedEvent: HistoricalEventRecord = events.find((e) => e.id === selectedId) ?? events.find((e) => e.id === SIKH_HISTORY_TIMELINE[3].id) ?? events[0] ?? SIKH_HISTORY_TIMELINE[3];
+  const setSelectedEvent = (ev: HistoricalEventRecord) => setSelectedId(ev.id);
   const [quoteModal, setQuoteModal] = useState<QuoteCardPayload | null>(null);
 
   const allPersonalities = useMemo(() => {
     const set = new Set<string>();
-    for (const ev of SIKH_HISTORY_TIMELINE) {
+    for (const ev of events) {
       for (const p of ev.personalities) set.add(p);
     }
     return ["All", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
-  }, []);
+  }, [events]);
 
   const allRegions = useMemo(() => {
     const set = new Set<string>();
-    for (const ev of SIKH_HISTORY_TIMELINE) set.add(ev.region);
+    for (const ev of events) set.add(ev.region);
     return ["All", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
-  }, []);
+  }, [events]);
 
   const filteredEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return SIKH_HISTORY_TIMELINE.filter((ev) => {
+    return events.filter((ev) => {
       if (period !== "all" && ev.period !== period) return false;
       if (personFilter !== "All" && !ev.personalities.includes(personFilter))
         return false;
@@ -74,19 +78,19 @@ export function InteractiveHistoryExplorer() {
       }
       return true;
     }).sort((a, b) => a.yearSort - b.yearSort);
-  }, [period, personFilter, regionFilter, onlyDisputed, searchQuery]);
+  }, [events, period, personFilter, regionFilter, onlyDisputed, searchQuery]);
 
   // Connected timeline events sharing a personality or place
   const relatedEvents = useMemo(() => {
     const targetPeople = new Set(selectedEvent.personalities);
-    return SIKH_HISTORY_TIMELINE.filter((ev) => {
+    return events.filter((ev) => {
       if (ev.id === selectedEvent.id) return false;
       const sharedPerson = ev.personalities.some((p) => targetPeople.has(p));
       const sharedPlace =
         ev.place.toLowerCase().includes(selectedEvent.place.split(" ")[0].toLowerCase());
       return sharedPerson || sharedPlace;
     }).slice(0, 4);
-  }, [selectedEvent]);
+  }, [events, selectedEvent]);
 
   return (
     <div
@@ -192,7 +196,7 @@ export function InteractiveHistoryExplorer() {
           <CmsSection sectionKey="history.atlas" label="Interactive Sikh Heritage Atlas" defaultOrder={1}>
             <HeritageAtlasMap
               onSelectTimelineEvent={(evId) => {
-                const match = SIKH_HISTORY_TIMELINE.find((e) => e.id === evId);
+                const match = events.find((e) => e.id === evId);
                 if (match) {
                   setSelectedEvent(match);
                   setPeriod("all");
@@ -307,6 +311,7 @@ export function InteractiveHistoryExplorer() {
         </CmsSection>
 
         {/* Chronological Timeline + Connected Inspector */}
+        <CmsSection sectionKey="history.timeline" label="Timeline" defaultOrder={2} locked={["hide", "remove"]} protectedReason="This is the main part of the page. Visitors would find the page empty without it.">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Timeline Column */}
           <div className="lg:col-span-7 space-y-3">
@@ -333,6 +338,7 @@ export function InteractiveHistoryExplorer() {
               )}
             </div>
 
+            <AddEntry collection="timeline" />
             {filteredEvents.length === 0 ? (
               <div
                 style={{
@@ -354,6 +360,7 @@ export function InteractiveHistoryExplorer() {
                 return (
                   <CmsMagneticCard
                     key={ev.id}
+                    {...entry("timeline", ev.id)}
                     className="rounded-2xl border transition-colors"
                     style={{
                       backgroundColor: "var(--bg-surface)",
@@ -416,6 +423,7 @@ export function InteractiveHistoryExplorer() {
           {/* Right Connections & Primary Source Panel */}
           <aside className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
             <div
+              {...entry("timeline", selectedEvent.id)}
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--border-subtle)",
@@ -557,6 +565,7 @@ export function InteractiveHistoryExplorer() {
             </div>
           </aside>
         </div>
+        </CmsSection>
           </>
         )}
       </main>

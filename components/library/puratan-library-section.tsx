@@ -772,7 +772,7 @@ export function PuratanLibrarySection({ onOpenReader: _onOpenReader }: Props) {
           all approved Puratan sources.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4" data-cms-locked="library">
           {works.map((work) => {
             const hasBookReader = work.editions.length > 0;
             const isExpanded = expandedId === work.id;

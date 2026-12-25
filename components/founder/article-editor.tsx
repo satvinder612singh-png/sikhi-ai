@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Eye, History, X } from "lucide-react";
 import { ArticleView, type ShownArticle } from "@/components/articles/article-view";
@@ -29,6 +30,7 @@ const spare = (id: string) => ({
 });
 
 export function ArticleEditor({ id }: { id: string }) {
+  const router = useRouter();
   const [data, setData] = useState<OpenArticle | null>(null), [form, setForm] = useState<ArticleFields | null>(null);
   const [save, setSave] = useState<Save>("saved"), [savedAt, setSavedAt] = useState(""), [problem, setProblem] = useState(""), [failed, setFailed] = useState("");
   const [load, setLoad] = useState(0), [tab, setTab] = useState<"body" | "excerpt">("body");
@@ -43,12 +45,14 @@ export function ArticleEditor({ id }: { id: string }) {
   useEffect(() => {
     const stop = new AbortController();
     founder<OpenArticle>(`articles/${encodeURIComponent(id)}`, { signal: stop.signal }).then((next) => {
+      // Links from the website use the article's public address. From here on its own number is used.
+      if (next.article.id !== id) return router.replace(`/admin/articles/${next.article.id}`);
       show(next);
       const left = keep.current.read();
       if (left?.fields && Object.keys(left.fields).length) setFound(left);
     }).catch((e) => { if (!stop.signal.aborted) setFailed(messageOf(e)); });
     return () => { stop.abort(); clearTimeout(timer.current); };
-  }, [id, show]);
+  }, [id, show, router]);
 
   const changes = () => { const now = latest.current, before = stored.current; return now && before ? (Object.fromEntries(KEYS.filter((k) => JSON.stringify(now[k]) !== JSON.stringify(before[k])).map((k) => [k, now[k]])) as Partial<ArticleFields>) : {}; };
   const read = () => { // The editors report a moment after typing stops. This takes their text now.

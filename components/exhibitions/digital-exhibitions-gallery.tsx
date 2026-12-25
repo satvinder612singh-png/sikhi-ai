@@ -16,7 +16,9 @@ import {
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import dynamic from "next/dynamic";
+import { AddEntry } from "@/components/cms/add-entry";
 import { CmsMagneticCard, CmsSection, CmsText } from "@/components/cms/editable-text";
+import { entry, useCollection } from "@/components/cms/use-collection";
 
 const ManuscriptViewer = dynamic(
   () =>
@@ -97,9 +99,10 @@ export function DigitalExhibitionsGallery() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeExhibit]);
 
+  const exhibits = useCollection("exhibitions", HERITAGE_EXHIBITION_ITEMS);
   const filtered = useMemo(() => {
     const q = queryText.trim().toLowerCase();
-    return HERITAGE_EXHIBITION_ITEMS.filter((ex) => {
+    return exhibits.filter((ex) => {
       if (category !== "all" && ex.category !== category) return false;
       if (q) {
         const hay = `${ex.item.title} ${ex.item.summary} ${ex.dateLabel} ${ex.provenancePlace} ${ex.item.tags.join(" ")}`.toLowerCase();
@@ -107,7 +110,7 @@ export function DigitalExhibitionsGallery() {
       }
       return true;
     });
-  }, [category, queryText]);
+  }, [exhibits, category, queryText]);
 
   return (
     <div
@@ -184,6 +187,7 @@ export function DigitalExhibitionsGallery() {
         </CmsSection>
 
         {/* Category Filter Pills & Search */}
+        <CmsSection sectionKey="exhibitions.filters" label="Groups and search" defaultOrder={1}>
         <div
           style={{
             backgroundColor: "var(--bg-surface)",
@@ -233,12 +237,16 @@ export function DigitalExhibitionsGallery() {
             />
           </div>
         </div>
+        </CmsSection>
 
         {/* Curated Exhibition Cards Grid */}
+        <CmsSection sectionKey="exhibitions.cards" label="Exhibits" defaultOrder={2} locked={["hide", "remove"]} protectedReason="This is the main part of the page. Visitors would find the page empty without it.">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <AddEntry collection="exhibitions" />
           {filtered.map((ex) => (
             <CmsMagneticCard
               key={ex.id}
+              {...entry("exhibitions", ex.id)}
               className="group rounded-2xl border overflow-hidden flex flex-col justify-between"
               style={{
                 backgroundColor: "var(--bg-surface)",
@@ -317,6 +325,7 @@ export function DigitalExhibitionsGallery() {
             </CmsMagneticCard>
           ))}
         </div>
+        </CmsSection>
 
         {/* Public Research Studio Collections Integrated as Exhibitions */}
         {publicCollections.length > 0 && (

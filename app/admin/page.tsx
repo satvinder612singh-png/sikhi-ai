@@ -78,7 +78,9 @@ import { LearningPanel } from "@/components/admin/learning-panel";
 import { RecyclePanel } from "@/components/admin/recycle-panel";
 import { AdminNav } from "@/components/founder/admin-nav";
 import { ArticlesPanel } from "@/components/founder/articles-panel";
+import { CollectionsPanel } from "@/components/founder/collections-panel";
 import { HomePanel } from "@/components/founder/home-panel";
+import { PagesPanel } from "@/components/founder/pages-panel";
 import { ResearchPanel } from "@/components/founder/research-panel";
 import "@/components/founder/founder.css";
 import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
@@ -116,7 +118,7 @@ const NAV_ITEMS: { id: CommandSection; group: string; label: string; roles: Sang
   { id: "collections", group: "Website", label: "Collections", roles: ["founder"] },
   { id: "library", group: "Website", label: "Library catalogue", roles: ["founder", "sevadar", "scholar"] },
   { id: "learning", group: "Website", label: "Learning questions", roles: ["founder"] },
-  { id: "appearance", group: "Website", label: "Colours and type", roles: ["founder"] },
+  { id: "appearance", group: "Website", label: "Theme and background", roles: ["founder"] },
   { id: "editorial", group: "People", label: "Articles to review", roles: ["founder", "sevadar", "scholar"] },
   { id: "applications", group: "People", label: "Applications to help", roles: ["founder"] },
   { id: "users", group: "People", label: "Members and roles", roles: ["founder", "sevadar"] },
@@ -1355,6 +1357,8 @@ export default function AdminCommandCenterPage() {
               {isFounder && section === "home" && <HomePanel stats={overviewStats} onOpen={(id) => setSection(id as CommandSection)} />}
               {isFounder && section === "articles" && <ArticlesPanel />}
               {isFounder && section === "research" && <ResearchPanel />}
+              {isFounder && section === "pages" && <PagesPanel />}
+              {isFounder && section === "collections" && <CollectionsPanel />}
               {isFounder && section === "learning" && <LearningPanel embedded />}
               {isFounder && section === "recycle" && <RecyclePanel embedded />}
 

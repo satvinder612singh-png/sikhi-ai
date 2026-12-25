@@ -37,6 +37,7 @@ import {
   sanitizeCmsPage,
   MAX_RECYCLE_ITEMS,
 } from "@/lib/cms-pages";
+import { sanitizeRecords } from "@/lib/collections";
 import {
   DEFAULT_VISUAL_CMS_STATE,
   MAX_CMS_PAYLOAD_BYTES,
@@ -487,6 +488,7 @@ export async function POST(req: NextRequest) {
       // A draft is judged against the previous draft (what this save changes),
       // falling back to the published site when there is no draft yet.
       const baseline = existingDraft ?? published;
+      const incomingRecords = sanitizeRecords(body.records !== undefined ? body.records : baseline.records, actor);
       const authz = authorizeCmsChange(
         capabilities,
         changedAreas(baseline, {
@@ -496,6 +498,7 @@ export async function POST(req: NextRequest) {
           visualTokens: incomingTokens,
           navigation: incomingNav,
           pages: incomingPages,
+          records: incomingRecords,
         }),
         body.mode
       );
@@ -513,6 +516,7 @@ export async function POST(req: NextRequest) {
         announcement: incomingAnnouncement,
         visualTokens: incomingTokens,
         pages: incomingPages,
+        records: incomingRecords,
         baseVersion: published.version,
         basePublishedRevision: published.revisionId,
         draftVersion: (existingDraft?.draftVersion || 0) + 1,
@@ -541,7 +545,8 @@ export async function POST(req: NextRequest) {
         .set(draftRef, { ...nextDraft, updated_at_ts: Timestamp.now() })
         .commit();
 
-      await writeServerModerationLog({
+      // Drafts that save themselves are not written to the activity log one by one. Publishing always is.
+      if (body.autosave !== true) await writeServerModerationLog({
         action: "cms_save_draft",
         targetType: "visual_cms",
         targetId: DRAFT_DOC_ID,
@@ -606,6 +611,7 @@ export async function POST(req: NextRequest) {
         actor
       );
 
+      const pubRecords = sanitizeRecords(body.records !== undefined ? body.records : published.records, actor);
       // Publishing is subject to the same server-side area/mode/role checks as drafts.
       const publishAuthz = authorizeCmsChange(
         capabilities,
@@ -616,6 +622,7 @@ export async function POST(req: NextRequest) {
           visualTokens: pubTokens,
           navigation: pubNav,
           pages: pubPages,
+          records: pubRecords,
         }),
         body.mode
       );
@@ -641,6 +648,7 @@ export async function POST(req: NextRequest) {
         visualTokens: pubTokens,
         editorPermissions: published.editorPermissions,
         pages: pubPages,
+        records: pubRecords,
         recycleBin: pruneRecycleBin([...recycled, ...published.recycleBin]),
         version: nextVersion,
         revisionId: newCmsRevisionId(),
@@ -681,6 +689,7 @@ export async function POST(req: NextRequest) {
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           pages: published.pages,
+          records: published.records,
           recycleBin: published.recycleBin,
           updatedAt: published.updatedAt,
           updatedBy: published.updatedBy,
@@ -804,6 +813,7 @@ export async function POST(req: NextRequest) {
         visualTokens: targetRev.state.visualTokens,
         editorPermissions: published.editorPermissions,
         pages: targetRev.state.pages,
+        records: targetRev.state.records,
         // Keep the current bin and add anything this rollback removes.
         recycleBin: pruneRecycleBin([
           ...collectRemovedForRecycle(
@@ -841,6 +851,7 @@ export async function POST(req: NextRequest) {
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           pages: published.pages,
+          records: published.records,
           recycleBin: published.recycleBin,
           updatedAt: published.updatedAt,
           updatedBy: published.updatedBy,
@@ -934,6 +945,7 @@ export async function POST(req: NextRequest) {
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           pages: published.pages,
+          records: published.records,
           recycleBin: published.recycleBin,
           updatedAt: published.updatedAt,
           updatedBy: published.updatedBy,
@@ -1034,6 +1046,7 @@ export async function POST(req: NextRequest) {
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           pages: published.pages,
+          records: published.records,
           recycleBin: published.recycleBin,
           updatedAt: published.updatedAt,
           updatedBy: published.updatedBy,
@@ -1152,6 +1165,7 @@ export async function POST(req: NextRequest) {
       if (importConflict) return importConflict;
       const importedDraft: VisualCmsDraft = {
         ...parsed.data,
+        records: parsed.data.records ?? existingDraft?.records ?? published.records,
         baseVersion: published.version,
         basePublishedRevision: published.revisionId,
         draftVersion: (existingDraft?.draftVersion || 0) + 1,
@@ -1265,6 +1279,7 @@ export async function POST(req: NextRequest) {
           visualTokens: published.visualTokens,
           editorPermissions: published.editorPermissions,
           pages: published.pages,
+          records: published.records,
           recycleBin: published.recycleBin,
           updatedAt: published.updatedAt,
           updatedBy: published.updatedBy,

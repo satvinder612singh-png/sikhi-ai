@@ -560,6 +560,7 @@ export function ThreadedComments({
 
   return (
     <section
+      data-cms-locked="members"
       aria-label="Discussion and threaded comments"
       style={{
         backgroundColor: "var(--bg-surface)",

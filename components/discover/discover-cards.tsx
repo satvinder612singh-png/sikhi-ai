@@ -1,5 +1,6 @@
 "use client";
 
+import { entry } from "@/components/cms/use-collection";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { readPath } from "@/lib/story-feed";
@@ -677,6 +678,7 @@ export function StoryCard({
 
   return (
     <article
+      {...entry("article", item.slug)}
       style={
         showCoverImage
           ? undefined

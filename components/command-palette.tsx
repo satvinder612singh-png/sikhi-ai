@@ -22,6 +22,9 @@ import {
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { useAuth } from "@/components/auth-provider";
 import { useLocale } from "@/components/locale-provider";
+import { useCollection } from "@/components/cms/use-collection";
+import type { HistoricalEventRecord } from "@/lib/sikh-history-data";
+import { SIKHI_SOURCES } from "@/lib/sikhi-sources";
 import {
   SEARCH_CATEGORY_LABELS,
   SEARCH_SUGGESTIONS,
@@ -87,6 +90,9 @@ function HighlightText({ text, query }: { text: string; query: string }) {
     </>
   );
 }
+
+/** Built-in events are found through Khoji. Only events the Founder adds need an entry of their own. */
+const NO_EVENTS: HistoricalEventRecord[] = [];
 
 export function CommandPalette({
   isOpen,
@@ -180,8 +186,9 @@ export function CommandPalette({
     };
   }, [isOpen]);
 
+  const sources = useCollection("sources", SIKHI_SOURCES), addedEvents = useCollection<HistoricalEventRecord>("timeline", NO_EVENTS);
   const staticItems = useMemo<UniversalSearchItem[]>(() => {
-    const items = buildStaticUniversalSearchIndex();
+    const items = buildStaticUniversalSearchIndex(sources, addedEvents);
     const pages: UniversalSearchItem[] = [
       { id: "page-home", title: "Discover", subtitle: "LearnSikhi", href: "/", keywords: "home", category: "pages" },
       { id: "page-sikhinterest", title: "SikhInterest", subtitle: "Art & Heritage", href: "/sangat?tab=sikhinterest", category: "pages" },
@@ -191,7 +198,7 @@ export function CommandPalette({
     return [...pages, ...items.filter(item =>
       !pages.some(page => page.href === item.href) && !item.id.startsWith("art-")
     )];
-  }, []);
+  }, [sources, addedEvents]);
 
   const allItems = useMemo<UniversalSearchItem[]>(() => {
     const seenTitleHrefs = new Set<string>();

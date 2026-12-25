@@ -9,7 +9,10 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
+import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
+import { isRemovedPublicHref } from "@/lib/public-feature-gates";
+import { mainMenu } from "@/lib/visual-cms";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 
 interface DiscoverHeaderProps {
@@ -32,6 +35,7 @@ export function DiscoverHeader({
   const { locale, setLocale, t } = useLocale();
   const { user, signOut } = useAuth();
   const { isAdmin, isPageEditor } = useCurrentUserRole();
+  const { navigation } = useVisualCms();
   const { myProfile, totalBadgeCount, openCommandPalette, openInbox } =
     useSangatSocial();
 
@@ -83,38 +87,12 @@ export function DiscoverHeader({
     nav.scrollLeft = current.offsetLeft - nav.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
   }, [activeSection, locale, mobileMenuOpen]);
 
-  const primaryLinks = [
-    {
-      href: "/",
-      labelEn: "Discover",
-      labelPa: "ਖੋਜੋ",
-      active: activeSection === "discover",
-    },
-    {
-      href: "/khoji",
-      labelEn: "Research",
-      labelPa: "ਖੋਜ",
-      active: activeSection === "research",
-    },
-    {
-      href: "/learn",
-      labelEn: "Education",
-      labelPa: "ਸਿੱਖਿਆ",
-      active: activeSection === "learn" || activeSection === "dictionary",
-    },
-    {
-      href: "/sikhstacks",
-      labelEn: "Publishing",
-      labelPa: "ਪ੍ਰਕਾਸ਼ਨ",
-      active: activeSection === "sikhstacks" || activeSection === "publications" || activeSection === "sikhinterest",
-    },
-    {
-      href: "/sangat",
-      labelEn: "Collaboration",
-      labelPa: "ਸਹਿਯੋਗ",
-      active: activeSection === "sangat",
-    },
-  ];
+  // The sections behind the built-in menu items. A link the Founder adds is current when its own page is open.
+  const sections: Record<string, string[]> = { "/": ["discover"], "/khoji": ["research"], "/learn": ["learn", "dictionary"], "/sikhstacks": ["sikhstacks", "publications", "sikhinterest"], "/sangat": ["sangat"] };
+  const primaryLinks = mainMenu(navigation).filter((item) => item.visible && !isRemovedPublicHref(item.href)).map((item) => ({
+    href: item.href, labelEn: item.label, labelPa: item.labelPa || item.label,
+    active: sections[item.href]?.includes(activeSection) ?? (pathname === item.href || pathname.startsWith(`${item.href}/`)),
+  }));
 
   const isStaff = Boolean(user && (isAdmin || isPageEditor));
   const askLabel = locale === "pa" ? "ਸਵਾਲ ਪੁੱਛੋ" : "Ask a question";
@@ -124,6 +102,7 @@ export function DiscoverHeader({
   const Frame = embedded ? "div" : "header";
   return (
     <Frame
+      data-site-part="header"
       style={{
         backgroundColor: "var(--dp-bg)",
         borderColor: "var(--dp-border)",
@@ -149,7 +128,7 @@ export function DiscoverHeader({
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="dp-primary hidden xl:flex items-center gap-4">
+          <nav data-edit-menu aria-label="Primary navigation" className="dp-primary hidden xl:flex items-center gap-4">
             {primaryLinks.map((item) => {
               const label = locale === "pa" ? item.labelPa : item.labelEn;
               return (
@@ -343,7 +322,7 @@ export function DiscoverHeader({
                         style={{ borderColor: "var(--dp-border)" }}
                         className="discover-focus-ring mt-1 flex min-h-[40px] items-center rounded-xl border-t px-3 py-2 text-xs font-semibold opacity-80 hover:opacity-100"
                       >
-                        Admin Studio
+                        Admin
                       </Link>
                     )}
                     <button
@@ -414,7 +393,7 @@ export function DiscoverHeader({
         <div className="mx-auto max-w-2xl space-y-4" onClick={(event) => {
           if ((event.target as HTMLElement).closest("a")) setMobileMenuOpen(false);
         }}>
-          <nav aria-label="Mobile navigation" className="dp-drawer-primary grid grid-cols-2 gap-2">
+          <nav data-edit-menu aria-label="Mobile navigation" className="dp-drawer-primary grid grid-cols-2 gap-2">
             {primaryLinks.map((item) => {
               const label = locale === "pa" ? item.labelPa : item.labelEn;
               return (
@@ -501,7 +480,7 @@ export function DiscoverHeader({
                     style={{ borderColor: "var(--dp-border)" }}
                     className="discover-focus-ring inline-flex min-h-[44px] items-center rounded-xl border px-3 py-2 text-xs font-semibold"
                   >
-                    Admin Studio
+                    Admin
                   </Link>
                 )}
                 <button

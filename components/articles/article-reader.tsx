@@ -1,5 +1,6 @@
 "use client";
 
+import { entry } from "@/components/cms/use-collection";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -375,6 +376,7 @@ function ArticleReader() {
             </div>
           ) : (
             <motion.article
+              {...entry("article", article.id)}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
@@ -489,6 +491,7 @@ function ArticleReader() {
                   {relatedArticles.map((rel) => (
                     <Link
                       key={rel.slug}
+                      {...entry("article", rel.id)}
                       href={`/articles/${encodeURIComponent(rel.slug)}`}
                       style={{
                         backgroundColor: "var(--bg-tertiary)",

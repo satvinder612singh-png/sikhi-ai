@@ -6,27 +6,9 @@
 
 import type { ResearchCollectionItem } from "@/lib/research-studio";
 
-export type HeritageExhibitCategory =
-  | "all"
-  | "manuscript"
-  | "painting"
-  | "photography"
-  | "instrument"
-  | "architecture"
-  | "literature";
+import type { HeritageExhibitCategory } from "@/lib/exhibit-categories";
 
-export const HERITAGE_EXHIBIT_CATEGORIES: {
-  id: HeritageExhibitCategory;
-  label: string;
-}[] = [
-  { id: "all", label: "All Exhibits" },
-  { id: "manuscript", label: "Puratan Manuscripts" },
-  { id: "painting", label: "Historical Paintings" },
-  { id: "photography", label: "Historical Photography" },
-  { id: "instrument", label: "Traditional Instruments" },
-  { id: "architecture", label: "Architecture" },
-  { id: "literature", label: "Literature & Artefacts" },
-];
+export { HERITAGE_EXHIBIT_CATEGORIES, type HeritageExhibitCategory } from "@/lib/exhibit-categories";
 
 export interface HeritageExhibitRecord {
   id: string;

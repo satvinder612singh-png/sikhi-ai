@@ -1,3 +1,4 @@
+import { CmsSection } from "@/components/cms/editable-text";
 import type { Metadata } from "next";
 import { PageShell } from "@/components/layout/page-shell";
 import { KhojiExplorer } from "@/components/khoji/khoji-explorer";
@@ -12,7 +13,9 @@ export default async function KhojiPage({ searchParams }: { searchParams: Promis
   const { view, record } = await searchParams;
   return (
     <PageShell width="wide" className="kj-page">
-      <KhojiExplorer initialView={typeof view === "string" ? view : undefined} initialRecord={typeof record === "string" ? record : undefined} />
+      <CmsSection sectionKey="khoji.explorer" label="Khoji" defaultOrder={0} locked={["hide", "remove"]} protectedReason="This is the main part of the page. Visitors would find the page empty without it.">
+        <KhojiExplorer initialView={typeof view === "string" ? view : undefined} initialRecord={typeof record === "string" ? record : undefined} />
+      </CmsSection>
     </PageShell>
   );
 }

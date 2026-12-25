@@ -15,7 +15,7 @@
 import { canonicalJson } from "@/lib/cms-modes";
 import type { CmsNavItem, VisualCmsState } from "@/lib/visual-cms";
 
-export type CmsContent = Pick<VisualCmsState, "slots" | "navigation" | "sections" | "announcement" | "visualTokens" | "pages">;
+export type CmsContent = Pick<VisualCmsState, "slots" | "navigation" | "sections" | "announcement" | "visualTokens" | "pages"> & Partial<Pick<VisualCmsState, "records">>;
 
 export interface RebaseResult<T extends CmsContent> {
   merged: T;
@@ -73,6 +73,7 @@ export function rebaseCmsContent<T extends CmsContent>(base: CmsContent, mine: T
   const slots = mergeMap(base.slots, mine.slots, theirs.slots, (k) => `Text "${k}"`, out);
   const sections = mergeMap(base.sections, mine.sections, theirs.sections, (k) => `Section "${k}"`, out);
   const pages = mergeMap(base.pages, mine.pages, theirs.pages, (k) => `Page "/p/${k}"`, out);
+  const records = mergeMap(base.records, mine.records, theirs.records, (k) => `Entry "${k}"`, out);
   const visualTokens = mergeMap(
     base.visualTokens as unknown as Record<string, unknown>,
     mine.visualTokens as unknown as Record<string, unknown>,
@@ -88,7 +89,7 @@ export function rebaseCmsContent<T extends CmsContent>(base: CmsContent, mine: T
   }
   const navigation = mergeNavigation(base.navigation || [], mine.navigation || [], theirs.navigation || [], out);
   return {
-    merged: { ...mine, slots, sections, pages, visualTokens, announcement, navigation },
+    merged: { ...mine, slots, sections, pages, visualTokens, announcement, navigation, ...(base.records || mine.records || theirs.records ? { records } : {}) },
     bothChanged: out.both,
     mineCount: out.mine,
   };

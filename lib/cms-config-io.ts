@@ -1,4 +1,5 @@
 import { sanitizeCmsPages } from "@/lib/cms-pages";
+import { sanitizeRecords } from "@/lib/collections";
 import {
   MAX_CMS_PAYLOAD_BYTES,
   estimateUtf8Bytes,
@@ -20,6 +21,8 @@ export interface CmsConfigData {
   announcement: VisualCmsState["announcement"];
   visualTokens: VisualCmsState["visualTokens"];
   pages: VisualCmsState["pages"];
+  /** Absent in backups made before collections could be edited; those leave the collections as they are. */
+  records?: VisualCmsState["records"];
 }
 
 export interface CmsConfigExport {
@@ -48,6 +51,7 @@ export function buildConfigExport(state: VisualCmsState, nowIso = new Date().toI
       announcement: state.announcement,
       visualTokens: state.visualTokens,
       pages: state.pages,
+      records: state.records,
     },
   };
 }
@@ -90,6 +94,7 @@ export function parseConfigImport(raw: unknown, actor: string): ConfigImportResu
       }),
       visualTokens: sanitizeVisualTokens(data.visualTokens),
       pages: sanitizeCmsPages(data.pages, actor),
+      ...(data.records !== undefined ? { records: sanitizeRecords(data.records, actor) } : {}),
     },
     dropped: { slots: rejectedKeys },
   };

@@ -26,6 +26,7 @@ export function Footer() {
 
   return (
     <footer
+      data-site-part="footer"
       style={{
         backgroundColor: "var(--bg-surface)",
         borderColor: "var(--border-subtle)",
@@ -66,7 +67,7 @@ export function Footer() {
             />
           </div>
 
-          <nav aria-label="Explore Learn Sikhi">
+          <nav data-edit-menu aria-label="Explore Learn Sikhi">
             <CmsText
               slotKey="global.footer.exploreHeading"
               label="Footer Links Heading"

@@ -1,5 +1,6 @@
 "use client";
 
+import { entry } from "@/components/cms/use-collection";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, Check, Map as MapIcon, Network, X } from "lucide-react";
@@ -76,7 +77,7 @@ function SourceList({ sources }: { sources: KhojiSource[] }) {
   ))}</ul>;
 }
 
-export function KhojiReader({ record, library, research, documents, onSelect, onShow, onClose, saved, onSave, read, onRead, pa, headingId }: {
+export function KhojiReader({ editable = false, record, library, research, documents, onSelect, onShow, onClose, saved, onSave, read, onRead, pa, headingId }: { editable?: boolean;
   record: KhojiRecord; library: KhojiLibrary; research: KhojiResearch | null; documents: string[];
   onSelect: (id: string) => void; onShow: (view: "connections" | "map", id: string) => void; onClose?: () => void;
   saved: boolean; onSave?: () => void; read: boolean; onRead?: () => void; pa: boolean; headingId: string;
@@ -110,7 +111,7 @@ export function KhojiReader({ record, library, research, documents, onSelect, on
 
   return (
     <article className="kj-reader" aria-labelledby={headingId}>
-      <div ref={top} className="kj-readhead">
+      <div ref={top} className="kj-readhead" {...(editable ? entry("khoji", record.id) : {})}>
         <div className="kj-readtools">
           <span className={`kj-kind kj-k-${record.kind}`}><KindIcon kind={record.kind} size={15} />{pa ? KIND_META[record.kind].pa : KIND_META[record.kind].en}</span>
           {onSave && <button type="button" className="kj-icon" aria-pressed={saved} onClick={onSave} aria-label={saved ? `Remove ${record.title} from Saved` : `Save ${record.title}`}>{saved ? <BookmarkCheck size={18} aria-hidden /> : <Bookmark size={18} aria-hidden />}</button>}

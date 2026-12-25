@@ -21,7 +21,7 @@ function visualSiblings(el: HTMLElement): HTMLElement[] {
 }
 const keyOf = (el: HTMLElement) => el.getAttribute("data-cms-section") || "";
 
-const btn = "inline-flex h-7 w-7 items-center justify-center rounded-md text-white/90 hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:cursor-not-allowed";
+const btn = "ce-secbtn";
 
 /**
  * Wix-style editing frame around a section: hover to reveal its toolbar, drag the grip to reorder,
@@ -113,14 +113,14 @@ export function SectionFrame({
           type="button"
           aria-label={`Edit section: ${label}`}
           onClick={() => setPinned(true)}
-          className="absolute -top-3 right-3 z-30 inline-flex items-center gap-1 rounded-full border border-amber-400/70 bg-[#1c1a17] px-2 py-0.5 text-[11px] font-semibold text-amber-200 shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+          data-cms-ui className="ce-sectab absolute -top-3 right-3 z-30"
         >
-          <SlidersHorizontal aria-hidden className="h-3 w-3" /> Edit section
+          <SlidersHorizontal aria-hidden className="h-3 w-3" /> Section
         </button>
       )}
 
       {/* Toolbar */}
-      <div role="toolbar" aria-label={`${label} section controls`} className={`absolute -top-8 left-3 z-40 ${show} max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-0.5 rounded-lg bg-[#1c1a17] p-0.5 text-xs text-white shadow-lg ring-1 ring-black/30`}>
+      <div role="toolbar" aria-label={`${label} section controls`} className={`absolute -top-8 left-3 z-40 ${show} ce-secbar max-w-[calc(100%-1.5rem)] flex-wrap items-center`} data-cms-ui>
         <button
           type="button"
           draggable={!isLocked("move")}
@@ -144,14 +144,14 @@ export function SectionFrame({
       </div>
 
       {notice && (
-        <div role="status" className="absolute left-3 top-1 z-50 max-w-sm rounded-lg border border-amber-400/60 bg-[#1c1a17] p-3 text-xs leading-relaxed text-white shadow-xl">
+        <div role="status" data-cms-ui className="absolute left-3 top-1 z-50 max-w-sm ce-secnote">
           <span className="mr-1 inline-flex align-middle text-amber-300"><Lock className="h-3.5 w-3.5" /></span>{notice}
           <button type="button" onClick={() => setNotice(null)} className="ml-2 font-semibold underline">Got it</button>
         </div>
       )}
 
       {panel === "settings" && (
-        <div className="absolute left-3 top-1 z-50 w-64 space-y-3 rounded-lg border border-white/15 bg-[#1c1a17] p-3 text-xs text-white shadow-xl">
+        <div data-cms-ui className="absolute left-3 top-1 z-50 w-72 space-y-3 ce-secnote">
           <fieldset>
             <legend className="mb-1 font-semibold">Spacing</legend>
             <div className="flex gap-1">{(["compact", "standard", "airy"] as const).map((v) => (
@@ -169,7 +169,7 @@ export function SectionFrame({
       )}
 
       {hidden ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-rose-400/70 bg-rose-500/5 px-4 py-3 text-sm">
+        <div data-cms-ui className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-rose-400/70 bg-rose-500/5 px-4 py-3 text-sm">
           <EyeOff className="h-4 w-4 shrink-0 text-rose-400" />
           <span className="font-semibold">{removed ? "Removed" : "Hidden"}: {label}</span>
           <span className="opacity-70">Visitors do not see this section.</span>
@@ -179,10 +179,10 @@ export function SectionFrame({
 
       {/* Add section below */}
       <div className={`absolute -bottom-4 left-1/2 z-40 -translate-x-1/2 ${pinned ? "block" : "hidden group-hover/sec:block group-focus-within/sec:block"}`}>
-        <button type="button" aria-expanded={panel === "add"} onClick={() => setPanel(panel === "add" ? null : "add")} className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-black shadow-lg hover:bg-amber-400"><Plus className="h-3.5 w-3.5" /> Add section</button>
+        <button type="button" aria-expanded={panel === "add"} onClick={() => setPanel(panel === "add" ? null : "add")} data-cms-ui className="ce-sectab"><Plus className="h-3.5 w-3.5" /> Add section</button>
         {panel === "add" && (
-          <div role="menu" aria-label="Add a section" className="absolute left-1/2 top-8 z-50 w-72 -translate-x-1/2 rounded-xl border border-white/15 bg-[#1c1a17] p-2 text-white shadow-2xl">
-            <p className="px-2 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide opacity-70">Add after “{label}”</p>
+          <div role="menu" aria-label="Add a section" data-cms-ui className="absolute left-1/2 top-10 z-50 w-72 -translate-x-1/2 ce-secnote">
+            <p className="px-2 pb-1 pt-0.5 text-sm font-semibold">Add after “{label}”</p>
             {SECTION_TEMPLATES.map((t) => (
               <button key={t.id} role="menuitem" type="button" onClick={() => {
                 const key = cms.insertSectionAfter(sectionKey, t.id, siblingsKeys());

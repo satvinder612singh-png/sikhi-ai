@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CalendarDays, Globe2, List, Map as MapIcon, Network, Search } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import { entry, useCollection } from "@/components/cms/use-collection";
 import { useDiscoverSaves } from "@/components/discover/use-discover-saves";
 import { useLocale } from "@/components/locale-provider";
 import { getFreshAuthHeaders } from "@/lib/admin-command";
 import { mergeLibrary, neighboursOf, searchLibrary } from "@/lib/khoji/library";
 import { getPublicKhojiLibrary, KHOJI_CENTRE } from "@/lib/khoji/public-library";
 import { KIND_META, KIND_ORDER, STATUS_LABEL, type KhojiKind, type KhojiLibrary, type KhojiRecord, type KhojiResearch } from "@/lib/khoji/types";
+import { HERITAGE_ATLAS_LOCATIONS } from "@/lib/sikh-heritage-atlas";
+import { SIKH_HISTORY_TIMELINE } from "@/lib/sikh-history-data";
 import { useLearningProgress } from "@/lib/use-learning-progress";
 import { useVerifiedServerRole } from "@/lib/verified-role-client";
 import { KhojiGraph, useIsPhone } from "./khoji-graph";
@@ -30,7 +33,7 @@ const VIEWS: { id: KhojiView; en: string; pa: string; Icon: typeof MapIcon }[] =
 const isView = (v: unknown): v is KhojiView => VIEWS.some((x) => x.id === v);
 const PER_PAGE = 24;
 
-function AllEntries({ library, onSelect, pa }: { library: KhojiLibrary; onSelect: (id: string) => void; pa: boolean }) {
+function AllEntries({ library, onSelect, pa, editable }: { library: KhojiLibrary; onSelect: (id: string) => void; pa: boolean; editable: Set<string> }) {
   const [kind, setKind] = useState<KhojiKind | null>(null);
   const [limit, setLimit] = useState(PER_PAGE);
   const list = useMemo(() => library.records.filter((r) => !kind || r.kind === kind).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.yearStart ?? 9999) - (b.yearStart ?? 9999) || a.title.localeCompare(b.title)), [library, kind]);
@@ -38,7 +41,7 @@ function AllEntries({ library, onSelect, pa }: { library: KhojiLibrary; onSelect
     <section aria-label="All entries" className="kj-all">
       <div className="kj-chips"><button type="button" className="kj-chip" aria-pressed={!kind} onClick={() => { setKind(null); setLimit(PER_PAGE); }}>{pa ? "ਸਭ" : "All"} <span>{library.records.length}</span></button>
         {KIND_ORDER.map((k) => { const n = library.records.filter((r) => r.kind === k).length; return n > 0 && <button key={k} type="button" className={`kj-chip kj-k-${k}`} aria-pressed={kind === k} onClick={() => { setKind(k); setLimit(PER_PAGE); }}><KindIcon kind={k} size={14} />{pa ? KIND_META[k].pluralPa : KIND_META[k].plural} <span>{n}</span></button>; })}</div>
-      <ul className="kj-cards">{list.slice(0, limit).map((r) => <li key={r.id}><button type="button" onClick={() => onSelect(r.id)}>
+      <ul className="kj-cards">{list.slice(0, limit).map((r) => <li key={r.id} {...(editable.has(r.id) ? entry("khoji", r.id) : {})}><button type="button" onClick={() => onSelect(r.id)}>
         <span className={`kj-dot kj-k-${r.kind}`}><KindIcon kind={r.kind} size={17} /></span><span><strong>{(pa && r.titlePa) || r.title}</strong>{r.period && <small>{r.period}</small>}<span className="kj-cardtext">{r.summary}</span></span></button></li>)}</ul>
       {limit < list.length && <button type="button" className="kj-tool" onClick={() => setLimit(limit + PER_PAGE)}>Show more ({list.length - limit} left)</button>}
     </section>
@@ -51,7 +54,16 @@ export function KhojiExplorer({ initialView, initialRecord }: { initialView?: st
   const pa = locale === "pa";
   const role = useVerifiedServerRole(user?.id ?? null);
   const phone = useIsPhone();
-  const base = useMemo(getPublicKhojiLibrary, []);
+  const timeline = useCollection("timeline", SIKH_HISTORY_TIMELINE), places = useCollection("places", HERITAGE_ATLAS_LOCATIONS);
+  const site = useMemo(() => getPublicKhojiLibrary(timeline === SIKH_HISTORY_TIMELINE && places === HERITAGE_ATLAS_LOCATIONS ? undefined : { timeline, places }), [timeline, places]);
+  const entries = useCollection("khoji", site.records);
+  const base = useMemo(() => {
+    if (entries === site.records) return site;
+    // The page opens on Guru Nanak Dev Ji, so that entry is always there.
+    const records = entries.some((r) => r.id === KHOJI_CENTRE) ? entries : [site.records.find((r) => r.id === KHOJI_CENTRE)!, ...entries], ids = new Set(records.map((r) => r.id));
+    return { ...site, records, links: site.links.filter((l) => ids.has(l.from) && ids.has(l.to)) };
+  }, [site, entries]);
+  const editable = useMemo(() => new Set(site.records.map((r) => r.id)), [site]);
   const [published, setPublished] = useState<(KhojiLibrary & { documents: string[] }) | null>(null);
   const [research, setResearch] = useState<KhojiResearch | null>(null);
   const [researchState, setResearchState] = useState<"off" | "loading" | "on" | "error">("off");
@@ -132,7 +144,7 @@ export function KhojiExplorer({ initialView, initialRecord }: { initialView?: st
   const readable = library.records.filter((r) => r.status === "published").length;
   const results = useMemo(() => searchLibrary(library, query, kindFilter ? new Set([kindFilter]) : undefined, 12), [library, query, kindFilter]);
   const reader = (
-    <KhojiReader key={record.id} record={record} library={library} research={showing} documents={published?.documents ?? []} pa={pa} headingId={headingId}
+    <KhojiReader key={record.id} editable={editable.has(record.id)} record={record} library={library} research={showing} documents={published?.documents ?? []} pa={pa} headingId={headingId}
       onSelect={(id) => select(id)} onShow={(v, id) => { select(id, { view: v, open: false }); setSheet(false); }} onClose={phone ? () => setSheet(false) : undefined}
       saved={isSaved(saveId)} onSave={open ? () => void toggleSave({ id: saveId, kind: "history", title: record.title, href: `/khoji?record=${record.id}`, subtitle: `Khoji · ${KIND_META[record.kind].en}`, folder: "Khoji" }) : undefined}
       read={progress.ids.includes(record.id)} onRead={open && progress.ready ? () => void progress.save(progress.ids.includes(record.id) ? progress.ids.filter((x) => x !== record.id) : [...progress.ids, record.id]) : undefined} />
@@ -168,7 +180,7 @@ export function KhojiExplorer({ initialView, initialRecord }: { initialView?: st
           {current === "map" && <KhojiMap library={library} selectedId={record.id === KHOJI_CENTRE ? null : record.id} pa={pa} onSelect={(id) => select(id, { open: false })} />}
           {current === "timeline" && <KhojiTimeline library={library} selectedId={record.id} pa={pa} onSelect={(id) => select(id)} />}
           {current === "world" && <KhojiWorld library={library} onSelect={(id) => select(id)} />}
-          {current === "all" && <AllEntries library={library} pa={pa} onSelect={(id) => select(id)} />}
+          {current === "all" && <AllEntries library={library} editable={editable} pa={pa} onSelect={(id) => select(id)} />}
           {phone && (current === "connections" || current === "map") && !(current === "map" && record.id === KHOJI_CENTRE) && (
             <div className="kj-peek"><div><strong>{record.title}</strong><EvidenceTag evidence={record.evidence} pa={pa} /></div><p>{record.summary}</p><button type="button" className="kj-primary" onClick={() => setSheet(true)}>{pa ? "ਪੜ੍ਹੋ" : "Read"}</button></div>
           )}

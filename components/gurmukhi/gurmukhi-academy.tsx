@@ -291,6 +291,7 @@ export function GurmukhiAcademy() {
         </CmsSection>
 
         {/* Academy Tabs */}
+        <CmsSection sectionKey="gurmukhi.lessons" label="Lessons" defaultOrder={1} className="space-y-6" locked={["hide", "remove"]} protectedReason="This is the main part of the page. Visitors would find the page empty without it.">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label="Gurmukhi Academy sections">
           {(
             [
@@ -878,6 +879,7 @@ export function GurmukhiAcademy() {
             </div>
           </div>
         )}
+        </CmsSection>
       </main>
 
       <Footer />

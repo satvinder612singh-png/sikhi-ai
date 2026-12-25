@@ -942,7 +942,7 @@ export function SangatQnaHub() {
           />
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3" data-cms-locked="members">
           {questions.map((q) => (
             <button
               key={q.id}

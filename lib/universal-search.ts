@@ -6,7 +6,8 @@ import {
   SHAHEEDS,
 } from "@/lib/sikhi-foundations-data";
 import { SGGS_31_RAAGS } from "@/lib/raags-data";
-import { SIKHI_SOURCES } from "@/lib/deepseek";
+import type { HistoricalEventRecord } from "@/lib/sikh-history-data";
+import { SIKHI_SOURCES, type SourceItem } from "@/lib/sikhi-sources";
 import { DEFAULT_PURATAN_WORKS } from "@/lib/puratan-library";
 import { angHref, parseAng } from "@/lib/ang-reference";
 
@@ -124,7 +125,8 @@ export const STATIC_PAGES_INDEX: UniversalSearchItem[] = [
   { id: "page-studio", category: "pages", title: "Academic Publication Editor", subtitle: "Distraction-free Markdown/Gurmukhi writer & citation manager", href: "/studio", sourceType: "editorial", keywords: "write publish studio markdown essay" },
 ];
 
-export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
+/** Search entries for the site's own content. The page passes the Founder's edited sources and timeline. */
+export function buildStaticUniversalSearchIndex(sources: SourceItem[] = SIKHI_SOURCES, added: HistoricalEventRecord[] = []): UniversalSearchItem[] {
   const items: UniversalSearchItem[] = [...STATIC_PAGES_INDEX];
 
   for (const g of GURUS) {
@@ -233,7 +235,9 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
     });
   }
 
-  for (const src of SIKHI_SOURCES) {
+  for (const ev of added) items.push({ id: `event-${ev.id}`, category: "history", title: ev.title, subtitle: `${ev.dateLabel} — ${ev.summary}`, href: "/history", sourceType: "editorial", keywords: `${ev.place} ${ev.personalities.join(" ")}`, badge: "History" });
+
+  for (const src of sources) {
     items.push({
       id: `src-${src.id}`,
       category: "gurbani",

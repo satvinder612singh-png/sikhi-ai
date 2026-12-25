@@ -1,4 +1,5 @@
 import type { CmsPage } from "@/lib/cms-pages";
+import type { CmsRecords } from "@/lib/collections";
 import type {
   CmsAnnouncement,
   CmsEditorCapabilities,
@@ -29,7 +30,8 @@ export type CmsArea =
   | "sections"
   | "tokens"
   | "navigation"
-  | "pageStructure";
+  | "pageStructure"
+  | "records";
 
 export const AREA_MODE: Record<CmsArea, CmsMode> = {
   slots: "content",
@@ -39,6 +41,7 @@ export const AREA_MODE: Record<CmsArea, CmsMode> = {
   tokens: "design",
   navigation: "management",
   pageStructure: "management",
+  records: "content",
 };
 
 export interface CmsComparable {
@@ -48,13 +51,14 @@ export interface CmsComparable {
   visualTokens: CmsVisualTokens;
   navigation: CmsNavItem[];
   pages: Record<string, CmsPage>;
+  records?: CmsRecords;
 }
 
 export function isCmsMode(v: unknown): v is CmsMode {
   return v === "content" || v === "design" || v === "management";
 }
 
-function stripStamps(slots: Record<string, CmsSlotValue>) {
+function stripStamps(slots: Record<string, CmsSlotValue> | CmsRecords) {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(slots)) {
     const { updatedAt: _a, updatedBy: _b, ...rest } = v;
@@ -109,6 +113,7 @@ export function changedAreas(published: CmsComparable, incoming: CmsComparable):
   if (!same(published.sections, incoming.sections)) areas.push("sections");
   if (!same(published.visualTokens, incoming.visualTokens)) areas.push("tokens");
   if (!same(published.navigation, incoming.navigation)) areas.push("navigation");
+  if (!same(stripStamps(published.records ?? {}), stripStamps(incoming.records ?? {}))) areas.push("records");
 
   const pubSlugs = Object.keys(published.pages).sort();
   const incSlugs = Object.keys(incoming.pages).sort();
@@ -167,6 +172,9 @@ export function authorizeCmsChange(
     }
     if (areas.includes("navigation") && !caps.canEditNavigation) {
       return { ok: false, status: 403, error: "Forbidden: Navigation editing is currently restricted to Founders.", areas };
+    }
+    if (areas.includes("records")) {
+      return { ok: false, status: 403, error: "Forbidden: Only the Founder can change the timeline, sources and other collections.", areas };
     }
     if (areas.includes("tokens") && !caps.canEditDesignTokens) {
       return { ok: false, status: 403, error: "Forbidden: Visual design tokens are currently restricted to Founders.", areas };

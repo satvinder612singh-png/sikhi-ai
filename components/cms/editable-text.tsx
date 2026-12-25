@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useLocale } from "@/components/locale-provider";
 import { SectionFrame, type SectionAction } from "@/components/cms/section-chrome";
@@ -37,19 +37,9 @@ export function CmsText({
   lockedCanonical = false,
 }: CmsTextProps) {
   const { locale } = useLocale();
-  const {
-    editMode,
-    activeSlots,
-    selectedSlotKey,
-    setSelectedSlotKey,
-    registerSlotMeta,
-    updateSlot,
-  } = useVisualCms();
+  const { editMode, activeSlots, registerSlotMeta } = useVisualCms();
 
   const normalizedKey = slotKey.trim().toLowerCase();
-  const [inlineEditing, setInlineEditing] = useState(false);
-  const [draftValue, setDraftValue] = useState(defaultText);
-  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!editMode) return;
@@ -87,39 +77,6 @@ export function CmsText({
     ? `${className} font-gurmukhi`.trim()
     : className;
 
-  useEffect(() => {
-    setDraftValue(resolvedText);
-  }, [resolvedText]);
-
-  useEffect(() => {
-    if (inlineEditing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
-  }, [inlineEditing]);
-
-  // Text being typed is kept if the page is refreshed or left before the box loses focus: a reload does not
-  // reliably fire "blur", so the typed text is committed (and stored at once) when the page is being hidden.
-  const pendingInlineRef = useRef<{ text: string; base: string } | null>(null);
-  pendingInlineRef.current = inlineEditing ? { text: draftValue, base: resolvedText } : null;
-  useEffect(() => {
-    if (!inlineEditing) return;
-    const flush = () => {
-      const p = pendingInlineRef.current;
-      const trimmed = p?.text.trim() || "";
-      if (p && trimmed && trimmed !== p.base) {
-        pendingInlineRef.current = null;
-        updateSlot(normalizedKey, usePunjabi ? { textPa: trimmed } : { text: trimmed });
-      }
-    };
-    window.addEventListener("pagehide", flush);
-    window.addEventListener("beforeunload", flush);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      window.removeEventListener("beforeunload", flush);
-    };
-  }, [inlineEditing, normalizedKey, usePunjabi, updateSlot]);
-
   if (isHidden && !editMode) {
     return null;
   }
@@ -132,76 +89,13 @@ export function CmsText({
     );
   }
 
-  const isSelected = selectedSlotKey === normalizedKey;
-
-  const commitInline = () => {
-    setInlineEditing(false);
-    const trimmed = draftValue.trim();
-    if (trimmed && trimmed !== resolvedText) {
-      updateSlot(normalizedKey, usePunjabi ? { textPa: trimmed } : { text: trimmed });
-    } else {
-      setDraftValue(resolvedText);
-    }
-  };
-
-  if (inlineEditing && !lockedCanonical) {
-    return (
-      <textarea
-        ref={inputRef}
-        value={draftValue}
-        rows={Math.min(5, Math.max(1, Math.ceil(draftValue.length / 60)))}
-        onChange={(e) => setDraftValue(e.target.value)}
-        onBlur={commitInline}
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            setDraftValue(resolvedText);
-            setInlineEditing(false);
-          } else if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            commitInline();
-          }
-        }}
-        style={{
-          ...style,
-          backgroundColor: "var(--bg-surface)",
-          color: "var(--text-primary)",
-        }}
-        className={`${className} w-full rounded-lg border-2 border-amber-400 px-2 py-1 text-inherit font-inherit outline-none resize-y`}
-      />
-    );
-  }
-
+  // While editing, pressing the words opens the editing window (components/cms/edit-layer.tsx).
   return (
     <Tag
-      lang={lang}
+      lang={effectiveLang}
       style={style}
-      title={
-        lockedCanonical
-          ? "Protected canonical text / verified citation (read-only)"
-          : `Click to edit "${label || normalizedKey}"`
-      }
-      onClick={(e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setSelectedSlotKey(normalizedKey);
-        if (!lockedCanonical) setInlineEditing(true);
-      }}
-      onDoubleClick={(e: React.MouseEvent) => {
-        if (lockedCanonical) return;
-        e.preventDefault();
-        e.stopPropagation();
-        setSelectedSlotKey(normalizedKey);
-        setInlineEditing(true);
-      }}
-      className={`${className} cms-editable-slot ${
-        lockedCanonical
-          ? "outline-1 outline-dashed outline-sky-400/50 rounded-sm cursor-not-allowed"
-          : isSelected
-            ? "outline-2 outline-solid outline-amber-400 bg-amber-400/10 rounded-sm cursor-text"
-            : "outline-1 outline-dashed outline-amber-400/50 hover:outline-amber-400 rounded-sm cursor-pointer"
-      } ${isHidden ? "opacity-45 line-through" : ""}`}
+      data-cms-slot={normalizedKey}
+      className={`${effectiveClass} cms-editable-slot ${isHidden ? "opacity-45 line-through" : ""}`}
     >
       {resolvedText}
     </Tag>
@@ -218,12 +112,14 @@ export function CmsMagneticCard({
   style,
   as: Tag = "div",
   onClick,
+  ...marks
 }: {
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
   as?: "div" | "article" | "section";
   onClick?: () => void;
+  "data-edit-record"?: string;
 }) {
   const { visualTokens } = useVisualCms();
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -265,6 +161,7 @@ export function CmsMagneticCard({
 
   return (
     <Tag
+      {...marks}
       ref={cardRef as React.RefObject<HTMLDivElement>}
       onClick={onClick}
       onPointerMove={handlePointerMove}
@@ -295,13 +192,7 @@ export function CmsImage({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  const {
-    editMode,
-    activeSlots,
-    selectedSlotKey,
-    setSelectedSlotKey,
-    registerSlotMeta,
-  } = useVisualCms();
+  const { editMode, activeSlots, registerSlotMeta } = useVisualCms();
   const normalizedKey = slotKey.trim().toLowerCase();
 
   useEffect(() => {
@@ -333,35 +224,19 @@ export function CmsImage({
           : aspectRatio === "3/4"
             ? "aspect-[3/4] object-cover w-full"
             : "";
-  const isSelected = editMode && selectedSlotKey === normalizedKey;
-
   if (!src) return null;
 
   return (
     <img
       src={src}
       alt={slot?.text || alt}
-      onClick={
-        editMode
-          ? (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setSelectedSlotKey(normalizedKey);
-            }
-          : undefined
-      }
+      data-cms-slot={editMode ? normalizedKey : undefined}
       style={{
         ...style,
         objectPosition: `${posX}% ${posY}%`,
         transform: zoom !== 100 ? `scale(${(zoom / 100).toFixed(2)})` : undefined,
       }}
-      className={`${aspectCls} ${className} ${
-        editMode
-          ? isSelected
-            ? "outline-2 outline-solid outline-amber-400 cursor-pointer"
-            : "outline-1 outline-dashed outline-amber-400/60 hover:outline-amber-400 cursor-pointer"
-          : ""
-      } ${slot?.hidden ? "opacity-45" : ""}`}
+      className={`${aspectCls} ${className} ${slot?.hidden ? "opacity-45" : ""}`}
     />
   );
 }

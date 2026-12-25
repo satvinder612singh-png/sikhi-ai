@@ -19,6 +19,8 @@ import {
   Route,
 } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
+import { AddEntry } from "@/components/cms/add-entry";
+import { entry, useCollection } from "@/components/cms/use-collection";
 import {
   ATLAS_CATEGORY_META,
   ATLAS_JOURNEY_ROUTES,
@@ -62,13 +64,14 @@ export function HeritageAtlasMap({
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 95, y: 120 });
   const [selectedId, setSelectedId] = useState<string>("loc-amritsar");
 
+  const places = useCollection("places", HERITAGE_ATLAS_LOCATIONS);
   const filteredLocations = useMemo(() => {
-    return HERITAGE_ATLAS_LOCATIONS.filter((loc) => {
+    return places.filter((loc) => {
       if (category !== "all" && !loc.categories.includes(category)) return false;
       if (period !== "all" && loc.period !== period) return false;
       return true;
     });
-  }, [category, period]);
+  }, [places, category, period]);
 
   const selectedLocation: HeritageAtlasLocation =
     filteredLocations.find((l) => l.id === selectedId) ||
@@ -77,9 +80,9 @@ export function HeritageAtlasMap({
 
   const locationLookup = useMemo(() => {
     const map = new Map<string, HeritageAtlasLocation>();
-    for (const loc of HERITAGE_ATLAS_LOCATIONS) map.set(loc.id, loc);
+    for (const loc of places) map.set(loc.id, loc);
     return map;
-  }, []);
+  }, [places]);
 
   const viewWidth = MAP_WIDTH / zoom;
   const viewHeight = MAP_HEIGHT / zoom;
@@ -479,11 +482,13 @@ export function HeritageAtlasMap({
               Select Historical Place ({filteredLocations.length})
             </p>
             <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto pr-1">
+              <AddEntry collection="places" />
               {filteredLocations.map((loc) => {
                 const active = selectedLocation?.id === loc.id;
                 return (
                   <button
                     key={loc.id}
+                    {...entry("places", loc.id)}
                     type="button"
                     onClick={() => setSelectedId(loc.id)}
                     aria-pressed={active}

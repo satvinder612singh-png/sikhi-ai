@@ -1,5 +1,6 @@
 import { sanitizeColorOverrides, type CmsColorOverrides } from "@/lib/design-tokens";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { publicRecords, sanitizeRecords, type CmsRecords } from "@/lib/collections";
 import {
   sanitizeCmsBlock,
   sanitizeCmsPages,
@@ -62,7 +63,9 @@ export interface CmsNavItem {
   label: string;
   sub?: string;
   href: string;
-  location: "header" | "footer" | "both";
+  /** "main" is the menu at the top of every page. The others are the lists of further links. */
+  location: "main" | "header" | "footer" | "both";
+  labelPa?: string;
   visible: boolean;
   order: number;
   children?: CmsNavChildItem[];
@@ -107,6 +110,8 @@ export interface VisualCmsState {
   editorPermissions: CmsEditorPermissions;
   /** Founder-built pages (rendered at /p/<slug>). */
   pages: Record<string, CmsPage>;
+  /** The Founder's edits to the site's collections (timeline, sources and so on), by "collection:entry". */
+  records: CmsRecords;
   /** Recoverable deletions (pages, navigation items). Staff-only. */
   recycleBin: CmsRecycleItem[];
   version: number;
@@ -130,6 +135,7 @@ export interface VisualCmsDraft {
   announcement: CmsAnnouncement;
   visualTokens: CmsVisualTokens;
   pages: Record<string, CmsPage>;
+  records: CmsRecords;
   /** The published version (and its unique identity) this draft's content is based on. */
   baseVersion: number;
   basePublishedRevision: string;
@@ -185,8 +191,8 @@ export const PROTECTED_SLOT_PREFIXES = [
 ] as const;
 
 const SLOT_KEY_RE = /^[a-z0-9][a-z0-9._-]{1,95}$/;
-const MAX_SLOTS = 400;
-const MAX_NAV_ITEMS = 20;
+const MAX_SLOTS = 3000;
+const MAX_NAV_ITEMS = 60;
 const MAX_SECTIONS = 120;
 export const MAX_CMS_PAYLOAD_BYTES = 700_000;
 
@@ -310,6 +316,16 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
   },
 ];
 
+/** The menu at the top of every page until the Founder changes it. */
+export const DEFAULT_MAIN_MENU: CmsNavItem[] = [
+  { id: "main-discover", label: "Discover", labelPa: "ਖੋਜੋ", href: "/" },
+  { id: "main-research", label: "Research", labelPa: "ਖੋਜ", href: "/khoji" },
+  { id: "main-education", label: "Education", labelPa: "ਸਿੱਖਿਆ", href: "/learn" },
+  { id: "main-publishing", label: "Publishing", labelPa: "ਪ੍ਰਕਾਸ਼ਨ", href: "/sikhstacks" },
+  { id: "main-collaboration", label: "Collaboration", labelPa: "ਸਹਿਯੋਗ", href: "/sangat" },
+].map((item, i) => ({ ...item, location: "main", visible: true, order: 100 + i }));
+export const mainMenu = (navigation: CmsNavItem[]): CmsNavItem[] => { const own = navigation.filter((n) => n.location === "main"); return own.length ? own : DEFAULT_MAIN_MENU; };
+
 export const DEFAULT_CMS_VISUAL_TOKENS: CmsVisualTokens = {
   magneticCards: false,
   magneticIntensity: "subtle",
@@ -361,6 +377,7 @@ export const DEFAULT_VISUAL_CMS_STATE: VisualCmsState = {
   visualTokens: DEFAULT_CMS_VISUAL_TOKENS,
   editorPermissions: DEFAULT_CMS_EDITOR_PERMISSIONS,
   pages: {},
+  records: {},
   recycleBin: [],
   version: 0,
   revisionId: "legacy-v0",
@@ -694,7 +711,7 @@ export function sanitizeNavItems(
     const sub = sanitizeCmsText(rec.sub, 100);
     const locRaw = String(rec.location || "both");
     const location: CmsNavItem["location"] =
-      locRaw === "header" || locRaw === "footer" || locRaw === "both"
+      locRaw === "main" || locRaw === "header" || locRaw === "footer" || locRaw === "both"
         ? locRaw
         : "both";
 
@@ -726,6 +743,7 @@ export function sanitizeNavItems(
       id,
       label,
       ...(sub ? { sub } : {}),
+      ...(sanitizeCmsText(rec.labelPa, 60) ? { labelPa: sanitizeCmsText(rec.labelPa, 60) } : {}),
       href,
       location,
       visible: rec.visible !== false,
@@ -875,6 +893,7 @@ export function normalizeVisualCmsState(raw: unknown): VisualCmsState {
       DEFAULT_CMS_EDITOR_PERMISSIONS
     ),
     pages: sanitizeCmsPages(rec.pages),
+    records: sanitizeRecords(rec.records),
     recycleBin: sanitizeRecycleBin(rec.recycleBin),
     version: Number.isFinite(Number(rec.version)) ? Number(rec.version) : 0,
     revisionId:
@@ -929,6 +948,7 @@ export function toPublicVisualCmsState(
     pages: Object.fromEntries(
       Object.entries(state.pages || {}).filter(([, p]) => !p.hidden)
     ),
+    records: publicRecords(state.records || {}),
   });
 }
 
@@ -949,6 +969,7 @@ export function normalizeVisualCmsDraft(
     ),
     visualTokens: sanitizeVisualTokens(rec.visualTokens, published.visualTokens),
     pages: sanitizeCmsPages(rec.pages),
+    records: sanitizeRecords(rec.records),
     baseVersion: Number.isFinite(Number(rec.baseVersion))
       ? Number(rec.baseVersion)
       : published.version,
@@ -992,6 +1013,7 @@ export function normalizeVisualCmsRevision(raw: unknown): VisualCmsRevision | nu
       visualTokens: state.visualTokens,
       editorPermissions: state.editorPermissions,
       pages: state.pages,
+      records: state.records,
       recycleBin: state.recycleBin,
       updatedAt: state.updatedAt,
       updatedBy: state.updatedBy,

@@ -125,7 +125,7 @@ function BlockEditor({ block, onChange }: { block: CmsBlock; onChange: (b: CmsBl
 
 /* ------------------------------------------------------------- pages panel */
 export function CmsPagesPanel() {
-  const { pages, updatePages, capabilities, mode } = useVisualCms();
+  const { pages, updatePages, capabilities } = useVisualCms();
   const isFounder = Boolean(capabilities?.isFounder);
   const [selected, setSelected] = useState<string | null>(null);
   const [newSlug, setNewSlug] = useState("");
@@ -136,7 +136,7 @@ export function CmsPagesPanel() {
 
   const list = Object.values(pages).sort((a, b) => a.title.localeCompare(b.title));
   const current = selected ? pages[selected] : null;
-  const canStructure = isFounder && mode === "management";
+  const canStructure = isFounder;
 
   const putPage = (page: CmsPage) => updatePages({ ...pages, [page.slug]: { ...page, updatedAt: new Date().toISOString() } });
 
@@ -192,7 +192,7 @@ export function CmsPagesPanel() {
     <div className="space-y-3">
       {!isFounder && (
         <p className="rounded-xl border border-[var(--border-subtle)] p-3 text-[11px] opacity-80">
-          You can edit the text of existing pages in Content mode. Creating, deleting and re-arranging pages is for Founders in Management mode.
+          You can change the words of these pages. Only the Founder can add, remove or rearrange them.
         </p>
       )}
 
@@ -238,7 +238,7 @@ export function CmsPagesPanel() {
         <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3">
           <input className={field} aria-label="Page title" value={current.title} onChange={(e) => putPage({ ...current, title: e.target.value })} />
           <input className={field} aria-label="Page description" placeholder="Short description (search results)" value={current.description} onChange={(e) => putPage({ ...current, description: e.target.value })} />
-          <p className="text-[10px] opacity-60">Drag the handle, or use the arrows, to re-order blocks. Reordering and adding blocks is a Management-mode change.</p>
+          <p className="text-[10px] opacity-60">Drag the handle, or use the arrows, to change the order.</p>
           <ol className="space-y-2">
             {current.blocks.map((b, i) => (
               <li

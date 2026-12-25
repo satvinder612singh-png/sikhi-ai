@@ -495,7 +495,7 @@ export function SangatMemberRail() {
       {/* Desktop Fixed 260px Right-Hand Rail */}
       <AnimatePresence initial={false}>
         {memberRailOpen && (
-          <motion.aside
+          <motion.aside data-cms-locked="members"
             key="desktop-sangat-rail"
             aria-label="Sangat Members Sidebar"
             initial={prefersReducedMotion ? { opacity: 0 } : { x: 260, opacity: 0 }}
@@ -529,7 +529,7 @@ export function SangatMemberRail() {
               }}
               className="xl:hidden fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex justify-end overscroll-contain"
             >
-              <motion.aside
+              <motion.aside data-cms-locked="members"
                 aria-label="Sangat Members Drawer"
                 initial={prefersReducedMotion ? { opacity: 0 } : { x: "100%" }}
                 animate={{ x: 0 }}

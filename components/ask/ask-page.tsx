@@ -253,7 +253,7 @@ function AskContent() {
         {!loading && result && (
           <div className="mt-8 space-y-6">
             {result.gurbani && <GurbaniPanel g={result.gurbani} />}
-            <section aria-labelledby="khoj-answer" className="theme-card text-[var(--theme-text-primary)] border border-[var(--card-border)] rounded-2xl p-5 sm:p-7">
+            <section data-cms-locked="answer" aria-labelledby="khoj-answer" className="theme-card text-[var(--theme-text-primary)] border border-[var(--card-border)] rounded-2xl p-5 sm:p-7">
               <div className="mb-4 border-b border-[var(--card-border)] pb-3">
                 <h2 id="khoj-answer" className="font-serif text-xl font-semibold">Khoj AI’s answer</h2>
                 <p className="mt-1 text-sm text-[var(--theme-text-muted)]">

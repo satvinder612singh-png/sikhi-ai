@@ -1,5 +1,6 @@
 "use client";
 
+import { CmsSection } from "@/components/cms/editable-text";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -798,6 +799,7 @@ export function SikhInterest() {
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 pt-4 pb-20 sm:px-6 sm:pt-6 lg:px-8">
         {/* Warm Editorial Hero Band: Title, Mode Switch, Search & Colourful Topic Chips */}
+        <CmsSection sectionKey="sikhinterest.header" label="Heading, search and topics" defaultOrder={0}>
         <section
           aria-labelledby="sikhinterest-heading"
           className="si-hero-band mb-5 p-4 sm:p-6"
@@ -1018,6 +1020,7 @@ export function SikhInterest() {
             </div>
           )}
         </section>
+        </CmsSection>
 
         {/* Status announcement for assistive tech */}
         <div role="status" aria-live="polite" className="sr-only">

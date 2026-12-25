@@ -271,7 +271,7 @@ export function LearnHub() {
   const current: Tab = tab ?? tabs[0]?.[0] ?? "lessons";
   const select = "w-full rounded-lg border px-2 py-2 text-sm sm:w-auto";
   return (
-    <section aria-labelledby="learn-activities-title">
+    <section aria-labelledby="learn-activities-title" data-cms-locked="learning">
       <h2 id="learn-activities-title" className="font-serif text-2xl font-semibold">Lessons, flashcards and quizzes</h2>
       {!err && !data && <p className="mt-3" style={{ color: "var(--theme-text-muted)" }}>Loading…</p>}
       {(err || empty) && (

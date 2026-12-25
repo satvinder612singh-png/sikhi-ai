@@ -642,6 +642,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
   return (
     <header
       ref={headerRef}
+      data-site-part="header"
       data-discover-shell={discoverShell ? "" : undefined}
       style={{
         color: "var(--text-primary)",
@@ -667,7 +668,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
         </div>
       )}
-      {canShowEditStrip && (
+      {/* The older layout tools. They show only after being switched on in Admin, or for accounts that have nothing else. */}
+      {canShowEditStrip && (liveEditMode || isAdminBarOpen || !canUseVisualCms) && (
         <div className="border-b border-amber-400/35 bg-[#090D16] text-[#F8FAFC] px-3 sm:px-6 py-1 text-[11px]">
           <div className="mx-auto flex max-w-7xl min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
@@ -801,7 +803,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           </div>
         </div>
       )}
-      {discoverShell && !liveEditMode && !visualCmsEditMode ? (
+      {discoverShell && !liveEditMode ? (
         <SectionNavigation links={headerLinks} />
       ) : (<>
       <motion.div

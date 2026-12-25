@@ -417,7 +417,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
     >
       <Header solid />
 
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-28 space-y-8">
+      <main data-cms-locked="members" className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 pb-28 space-y-8">
         {isPrivate ? (
           <div
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}

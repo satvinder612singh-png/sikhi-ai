@@ -47,7 +47,7 @@ export function SectionNavigation({ links }: { links: PageLink[] }) {
     <DiscoverHeader key={path} embedded activeSection={section}
       onOpenSaved={() => router.push("/#saved")} savedCount={savedItems.length}
       moreLinks={
-        <nav aria-label="More from LearnSikhi" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <nav data-edit-menu aria-label="More from LearnSikhi" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {Array.from(pages, ([href, title]) =>
             <Link key={href} className="discover-focus-ring rounded-lg px-3 py-3 text-sm font-medium hover:underline" href={href}>
               {title}

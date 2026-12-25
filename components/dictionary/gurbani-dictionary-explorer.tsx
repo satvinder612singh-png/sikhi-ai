@@ -147,7 +147,7 @@ function DictionaryForAccount() {
     <div className="min-h-screen flex flex-col">
       <Header solid />
       <main className="dictionary-study flex-1" lang={locale}>
-        <div className="word-study">
+        <div className="word-study" data-cms-locked="gurbani">
           <CmsSection sectionKey="dictionary.hero" label="Gurbani Dictionary Header" defaultOrder={0}>
             <div className="ws-top">
               <h1>

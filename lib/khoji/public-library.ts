@@ -5,7 +5,7 @@
  */
 import { HERITAGE_EXHIBITION_ITEMS } from "@/lib/heritage-exhibitions";
 import { ATLAS_JOURNEY_ROUTES, HERITAGE_ATLAS_LOCATIONS, type HeritageAtlasLocation } from "@/lib/sikh-heritage-atlas";
-import { SIKH_HISTORY_TIMELINE } from "@/lib/sikh-history-data";
+import { SIKH_HISTORY_TIMELINE, type HistoricalEventRecord } from "@/lib/sikh-history-data";
 import { KNOWLEDGE_EDGES, KNOWLEDGE_NODES, type KnowledgeNodeType } from "@/lib/sikh-knowledge-graph";
 import { commonsImageSrc } from "@/lib/foundations/foundations-schema";
 import type { KhojiCitation, KhojiEvidence, KhojiKind, KhojiLibrary, KhojiLink, KhojiLinkClass, KhojiRecord } from "./types";
@@ -52,8 +52,10 @@ const list = (names: string[]) => names.length < 2 ? names.join("") : `${names.s
 
 let built: KhojiLibrary | null = null;
 
-export function getPublicKhojiLibrary(): KhojiLibrary {
-  if (built) return built;
+/** The entries the site already publishes. Without arguments, as they ship with the site; otherwise with the Founder's edits. */
+export function getPublicKhojiLibrary(edited?: { timeline: HistoricalEventRecord[]; places: HeritageAtlasLocation[] }): KhojiLibrary {
+  if (!edited && built) return built;
+  const timeline = edited?.timeline ?? SIKH_HISTORY_TIMELINE, places = edited?.places ?? HERITAGE_ATLAS_LOCATIONS;
   const records = new Map<string, KhojiRecord>();
   const links = new Map<string, KhojiLink>();
   const link = (from: string, to: string, label: string, cls: KhojiLinkClass, cite?: string | null, note?: string | null) => {
@@ -73,7 +75,7 @@ export function getPublicKhojiLibrary(): KhojiLibrary {
   }
 
   const atlas = new Map<string, HeritageAtlasLocation>();
-  for (const l of HERITAGE_ATLAS_LOCATIONS) {
+  for (const l of places) {
     const id = SAME[l.id] ?? l.id;
     atlas.set(id, l);
     const [yearStart, yearEnd] = years(l.yearLabel);
@@ -91,7 +93,7 @@ export function getPublicKhojiLibrary(): KhojiLibrary {
     });
   }
 
-  for (const e of SIKH_HISTORY_TIMELINE) {
+  for (const e of timeline) {
     const id = SAME[e.id] ?? e.id;
     const old = records.get(id);
     const [, yearEnd] = years(e.dateLabel);
@@ -113,7 +115,7 @@ export function getPublicKhojiLibrary(): KhojiLibrary {
     named.set(id, entry);
   };
   for (const [id, l] of atlas) l.keyFigures.forEach((name) => mention(name, id));
-  for (const e of SIKH_HISTORY_TIMELINE) e.personalities.forEach((name) => mention(name, SAME[e.id] ?? e.id));
+  for (const e of timeline) e.personalities.forEach((name) => mention(name, SAME[e.id] ?? e.id));
   for (const [id, { name, at }] of named) {
     if (records.has(id)) continue;
     const places = [...at].map((x) => records.get(x)!);
@@ -170,6 +172,7 @@ export function getPublicKhojiLibrary(): KhojiLibrary {
   for (const r of ATLAS_JOURNEY_ROUTES) r.pointIds.forEach((p) => link(r.id, SAME[p] ?? p, "Stop on this journey", r.precision === "disputed_route" ? "disputed" : "documented"));
   for (const [id, { at }] of named) at.forEach((x) => link(id, x, "Named in this entry", TRADITIONAL.has(x) ? "tradition" : "documented"));
 
-  built = { records: [...records.values()], links: [...links.values()], sources: [] };
-  return built;
+  const library: KhojiLibrary = { records: [...records.values()], links: [...links.values()], sources: [] };
+  if (!edited) built = library;
+  return library;
 }
