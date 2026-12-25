@@ -13,6 +13,7 @@ import {
   sanitizeCitationsList,
   type StructuredCitation,
 } from "@/lib/citations";
+import type { PublicationMode, Verification } from "@/lib/founder/article-types";
 
 export type ArticleStatus = "draft" | "pending_review" | "published" | "hidden";
 export type PublicationTier = "community" | "scholarly";
@@ -50,6 +51,15 @@ export interface ArticleRecord {
   created_at: string;
   updated_at: string;
   edited_at?: string | null;
+  /** How much of the article is public. Only the public part is ever stored in this record. */
+  publication_mode?: PublicationMode;
+  /** Set by the Founder when publishing. Never set automatically. Null for community articles. */
+  verification?: Verification | null;
+  reader_note?: string | null;
+  cover_alt?: string | null;
+  cover_credit?: string | null;
+  /** Which saved state of the Founder's private working copy is live. */
+  published_rev?: number | null;
 }
 
 export interface ApprovedSourceRecord {
@@ -251,7 +261,7 @@ function docToArticle(
     author_name: String(data.author_name || "Sangat Contributor"),
     source_name: String(data.source_name || "SikhStacks Original"),
     source_url: typeof data.source_url === "string" ? data.source_url : null,
-    citations: sanitizeCitationsList(data.citations),
+    citations: sanitizeCitationsList(data.citations, 200),
     current_revision_number:
       Number.isInteger(Number(data.current_revision_number)) &&
       Number(data.current_revision_number) >= 1
@@ -276,6 +286,12 @@ function docToArticle(
     created_at: serializeTimestamp(data.created_at),
     updated_at: serializeTimestamp(data.updated_at || data.created_at),
     edited_at: data.edited_at ? serializeTimestamp(data.edited_at) : null,
+    publication_mode: data.publication_mode === "excerpt" || data.publication_mode === "reference" ? data.publication_mode : "full",
+    verification: data.verification === "unverified" || data.verification === "sources_checked" ? data.verification : null,
+    reader_note: typeof data.reader_note === "string" ? data.reader_note : null,
+    cover_alt: typeof data.cover_alt === "string" ? data.cover_alt : null,
+    cover_credit: typeof data.cover_credit === "string" ? data.cover_credit : null,
+    published_rev: typeof data.published_rev === "number" ? data.published_rev : null,
   };
 }
 
@@ -501,7 +517,7 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
       Number(article.current_revision_number) >= 1
         ? Number(article.current_revision_number)
         : 1;
-    const safeCitations = sanitizeCitationsList(article.citations);
+    const safeCitations = sanitizeCitationsList(article.citations, 200);
 
     // Slug ownership: a slug may only ever point at ONE article. Without this
     // check, saving a new article with a victim's slug silently re-pointed
@@ -569,6 +585,7 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
           : null,
         created_at: createdTs,
         updated_at: updatedTs,
+        ...Object.fromEntries((["publication_mode", "verification", "reader_note", "cover_alt", "cover_credit", "published_rev"] as const).filter((k) => article[k] !== undefined).map((k) => [k, article[k]])),
       },
       { merge: true }
     );

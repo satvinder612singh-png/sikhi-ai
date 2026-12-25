@@ -21,6 +21,9 @@ export class FakeDocSnap {
   data() {
     return this._data === undefined ? undefined : structuredCloneSafe(this._data);
   }
+  get(field: string) {
+    return field.split(".").reduce<unknown>((v, key) => (v as Data | undefined)?.[key], this.data());
+  }
 }
 
 function structuredCloneSafe<T>(v: T): T {
@@ -88,24 +91,39 @@ function codeError(code: number, message: string) {
 class FakeQuery {
   protected filters: Array<{ field: string; op: string; value: unknown }> = [];
   protected max = Infinity;
+  protected sort: { field: string; dir: number } | null = null;
+  protected only: string[] | null = null;
   constructor(
     protected store: FakeFirestore,
     protected collectionPath: string
   ) {}
-  where(field: string, op: string, value: unknown) {
+  private copy() {
     const q = new FakeQuery(this.store, this.collectionPath);
-    q.filters = [...this.filters, { field, op, value }];
+    q.filters = [...this.filters];
     q.max = this.max;
+    q.sort = this.sort;
+    q.only = this.only;
+    return q;
+  }
+  where(field: string, op: string, value: unknown) {
+    const q = this.copy();
+    q.filters.push({ field, op, value });
     return q;
   }
   limit(n: number) {
-    const q = new FakeQuery(this.store, this.collectionPath);
-    q.filters = [...this.filters];
+    const q = this.copy();
     q.max = n;
     return q;
   }
-  orderBy() {
-    return this;
+  orderBy(field?: string, dir: "asc" | "desc" = "asc") {
+    const q = this.copy();
+    if (field) q.sort = { field, dir: dir === "desc" ? -1 : 1 };
+    return q;
+  }
+  select(...fields: string[]) {
+    const q = this.copy();
+    q.only = fields;
+    return q;
   }
   async get() {
     const prefix = `${this.collectionPath}/`;
@@ -119,9 +137,12 @@ class FakeQuery {
         if (f.op === "in") return Array.isArray(f.value) && f.value.includes(actual);
         return true;
       });
-      if (ok) docs.push(new FakeDocSnap(new FakeDocRef(this.store, path), data));
-      if (docs.length >= this.max) break;
+      if (ok) docs.push(new FakeDocSnap(new FakeDocRef(this.store, path), this.only ? Object.fromEntries(Object.entries(data).filter(([k]) => this.only!.includes(k))) : data));
     }
+    // Numbers are put in order. Other values keep the order they were written in, as before.
+    const { sort } = this;
+    if (sort) docs.sort((a, b) => { const x = a.get(sort.field), y = b.get(sort.field); return typeof x === "number" && typeof y === "number" ? (x - y) * sort.dir : 0; });
+    if (docs.length > this.max) docs.length = this.max;
     return { docs, empty: docs.length === 0, size: docs.length, forEach: (cb: (d: FakeDocSnap) => void) => docs.forEach(cb) };
   }
 }

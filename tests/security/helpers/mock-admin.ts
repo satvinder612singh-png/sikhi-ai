@@ -98,8 +98,11 @@ export function adminModuleFactory() {
       return `${payload}.${crypto.createHmac("sha256", secret).update(payload).digest("base64url")}`;
     },
     getAdminSigningSecret: () => "test-signing-secret",
-    serializeTimestamp: (v: unknown, fallback = new Date().toISOString()) =>
-      typeof v === "string" ? v : fallback,
+    serializeTimestamp: (v: unknown, fallback = new Date().toISOString()) => {
+      const seconds = (v as { _seconds?: number } | null)?._seconds;
+      if (typeof seconds === "number") return new Date(seconds * 1000 + ((v as { _nanoseconds?: number })._nanoseconds ?? 0) / 1e6).toISOString();
+      return typeof v === "string" ? v : fallback;
+    },
     writeServerModerationLog: async (entry: Record<string, unknown>) => {
       state.moderationLogs.push(entry);
     },

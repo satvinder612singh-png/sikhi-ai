@@ -1,0 +1,27 @@
+/* The writing tools. Used wherever text is edited; colours come from the site theme. */
+.ed { --ed-line: var(--border-subtle); --ed-soft: var(--bg-tertiary); position: relative; min-width: 0; color: var(--text-primary); }
+.ed button, .ed select, .ed input, .ed textarea { font: inherit; color: inherit; }
+.ed-bar { position: sticky; top: var(--ed-top, 0px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.4rem; padding: 0.4rem 0.25rem; background: var(--ed-page, var(--bg-primary)); border-bottom: 1px solid var(--ed-line); font-size: 0.9rem; }
+.ed-tablebar { top: calc(var(--ed-top, 0px) + 3.3rem); z-index: 19; gap: 0.25rem; }
+.ed-group { display: inline-flex; padding-left: 0.35rem; border-left: 1px solid var(--ed-line); }
+.ed-tool { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 8px; } .ed-tool:hover:not(:disabled), .ed-word:hover { background: var(--ed-soft); } .ed-tool:disabled { opacity: 0.35; }
+.ed-tool[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
+.ed-word { min-height: 2.2rem; padding: 0 0.7rem; border-radius: 8px; border: 1px solid var(--ed-line); font-weight: 600; font-size: 0.85rem; }
+.ed-style { display: inline-flex; align-items: center; gap: 0.35rem; padding-left: 0.4rem; } .ed-style select { min-height: 2.4rem; padding: 0 0.4rem; background: transparent; border: 0; font-weight: 600; } .ed-style option { color: #141413; background: #fff; }
+.ed :is(button, select, input, textarea):focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 1px; }
+.ed-host { min-height: var(--ed-height, 24rem); padding: 1.4rem 0.25rem 4rem; cursor: text; }
+.ed-text { outline: none; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; position: relative; counter-reset: note; min-height: 8rem; }
+.ed-text > * { margin-inline: 0; } .ed-text .ProseMirror-selectednode { outline: 3px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
+.ed-empty::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--theme-text-muted); }
+.ed-text sup[data-note] { counter-increment: note; font-size: 0; cursor: pointer; padding: 0 0.1rem; } .ed-text sup[data-note]::after { content: counter(note); font-size: 0.75rem; font-weight: 700; color: var(--accent-text, var(--accent-primary)); padding: 0.05rem 0.3rem; background: var(--ed-soft); border-radius: 5px; }
+.ed-text table { width: 100%; margin-top: 1.1em; } .ed-text :is(td, th) { border: 1px solid var(--ed-line); position: relative; } .ed-text .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--accent-primary); opacity: 0.16; pointer-events: none; }
+.ed-text .tableWrapper { overflow-x: auto; }
+.ed-text figure { position: relative; } .ed-figedit { position: absolute; top: 0.6rem; right: 0.6rem; min-height: 2.2rem; padding: 0 0.8rem; border-radius: 999px; background: #141413; color: #fff !important; font-size: 0.85rem; font-weight: 600; }
+.ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; } .ProseMirror-gapcursor::after { content: ""; display: block; position: absolute; top: -2px; width: 20px; border-top: 1px solid currentColor; } .ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+.ed-notice { margin: 0.6rem 0 0; padding: 0.6rem 0.9rem; background: var(--ed-soft); border-radius: 10px; font-size: 0.9rem; }
+.ed-panel { position: sticky; top: calc(var(--ed-top, 0px) + 3.6rem); z-index: 21; display: grid; gap: 0.8rem; max-width: 34rem; margin: 0.6rem 0 0; padding: 1rem 1.15rem; background: var(--ed-raised, var(--modal-bg)); border: 1px solid var(--ed-line); border-radius: 14px; box-shadow: 0 16px 40px -14px rgba(20, 20, 19, 0.35); font-size: 0.95rem; }
+.ed-panel h3 { font-weight: 700; } .ed-panel label { display: grid; gap: 0.3rem; font-weight: 600; font-size: 0.9rem; }
+.ed-panel :is(input:not([type="checkbox"]), textarea, select) { width: 100%; padding: 0.6rem 0.75rem; font-weight: 400; background: var(--bg-primary); border: 1px solid var(--ed-line); border-radius: 9px; }
+.ed-panel .ed-check { grid-template-columns: auto 1fr; align-items: start; gap: 0.6rem; font-weight: 500; } .ed-check input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--accent-primary); }
+.ed-preview { max-height: 11rem; border-radius: 9px; } .ed-problem { color: #b42318; font-weight: 600; } html.dark .ed-problem { color: #ff9a90; }
+.ed-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; } .ed-actions button { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--ed-line); border-radius: 999px; font-weight: 600; } .ed-actions .ed-primary { background: var(--text-primary); color: var(--bg-primary); border-color: transparent; } .ed-actions button:disabled { opacity: 0.5; }
