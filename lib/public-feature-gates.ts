@@ -13,7 +13,8 @@ export function isPublicNewsEnabled(): boolean {
 
 /**
  * Sangat Lounge, private messages and friend requests are archived. Off unless the build sets
- * NEXT_PUBLIC_SANGAT_CHAT=1. Members' records and the database rules are untouched either way.
+ * NEXT_PUBLIC_SANGAT_CHAT=1. Members' records are untouched either way;
+ * firestore.rules has its own switch, sangatChatOpen(), which stops direct writes.
  */
 export const SANGAT_CHAT_ENABLED = process.env.NEXT_PUBLIC_SANGAT_CHAT === "1";
 
