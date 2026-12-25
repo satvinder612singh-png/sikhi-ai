@@ -14,10 +14,10 @@ if (!PROJECT.startsWith("demo-")) throw new Error("Refusing: demo-* projects onl
 const BASE = LOCAL || "http://127.0.0.1:3400", PASSWORD = process.env.E2E_PASSWORD || "E2e-only-pass-2026!", DOMAIN = process.env.E2E_DOMAIN || "example.test";
 const A = Object.fromEntries([["founder", "member"], ["editor", "page_editor"], ["scholar", "scholar"], ["member", "member"]].map(([k, role]) => [k, { email: `${k}@${DOMAIN}`, role }]));
 mkdirSync(OUT, { recursive: true });
-const checks = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const checks = [], chapters = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const check = (name, ok, detail = "") => { checks.push({ name, ok: Boolean(ok), detail: String(detail).slice(0, 400) }); console.log(`${ok ? "PASS" : "FAIL"} ${name}${!ok && detail ? ` :: ${String(detail).slice(0, 400)}` : ""}`); };
 const ONLY = (process.env.E2E_ONLY || "").split(",").filter(Boolean); // for example E2E_ONLY=8,9 while changing the script
-const part = async (name, fn) => { if (ONLY.length && !ONLY.includes(name.split(".")[0])) return; console.log(`\n${name}`); try { await fn(); } catch (e) { check(`${name}: completed`, false, String(e?.message ?? e).split("\n").slice(0, 4).join(" | ")); } };
+const part = async (name, fn) => { if (ONLY.length && !ONLY.includes(name.split(".")[0])) return; console.log(`\n${name}`); chapters.push({ name, at: Date.now() }); try { await fn(); } catch (e) { check(`${name}: completed`, false, String(e?.message ?? e).split("\n").slice(0, 4).join(" | ")); } };
 const until = async (fn, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await fn().catch(() => null); if (v) return v; if (Date.now() > end) return null; await sleep(250); } };
 
 async function seed() {
@@ -42,7 +42,7 @@ async function serve() {
 const context = async (browser, { width = 1360, height = 850, film } = {}) => {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width < 700, hasTouch: width < 700, ...(film ? { recordVideo: { dir: OUT, size: { width, height } } } : {}) });
   ctx.setDefaultTimeout(25000); if (LOCAL && process.env.E2E_ROUTES) await require(process.env.E2E_ROUTES)(ctx);
-  const page = await ctx.newPage(); page.errors = []; page.on("pageerror", (e) => page.errors.push(e.message)); return page;
+  const page = await ctx.newPage(); page.started = Date.now(); page.errors = []; page.on("pageerror", (e) => page.errors.push(e.message)); return page;
 };
 async function signIn(page, who, next = "/privacy") {
   await page.goto(`${BASE}/login?next=${encodeURIComponent(next)}`); await page.waitForTimeout(1200);
@@ -62,8 +62,8 @@ const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAIAAABqhmJGAAACH0l
 
 (async () => {
   let server = null; if (!LOCAL) { await seed(); server = await serve(); }
-  const browser = await chromium.launch(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME, args: ["--no-sandbox", "--no-proxy-server"] } : {});
-  const f = await context(browser, { film: true }), v = await context(browser), slug = "a-synthetic-river-crossing";
+  const browser = await chromium.launch({ slowMo: Number(process.env.E2E_SLOW) || 0, ...(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME, args: ["--no-sandbox", "--no-proxy-server"] } : {}) });
+  const f = await context(browser, { film: true }), v = await context(browser, { film: true }), slug = "a-synthetic-river-crossing";
   const reads = async () => (await v.request.get(`${BASE}/api/articles/${slug}`)).json().catch(() => ({}));
   let id = "";
 
@@ -219,7 +219,8 @@ const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAIAAABqhmJGAAACH0l
   });
 
   check("no page reported an error", !f.errors.length && !v.errors.length, [...f.errors, ...v.errors].join(" | "));
-  const film = f.video(); await f.context().close(); if (film) await film.saveAs(path.join(OUT, "demonstration.webm")).catch(() => {});
+  for (const [page, name] of [[f, "founder"], [v, "visitor"]]) { const film = page.video(); await page.context().close(); if (film) { await film.saveAs(path.join(OUT, `${name}.webm`)).catch(() => {}); await film.delete().catch(() => {}); } }
+  writeFileSync(path.join(OUT, "chapters.json"), JSON.stringify(chapters.map((c) => ({ ...c, at: c.at - f.started })), null, 1));
   await browser.close(); server?.kill();
   const failed = checks.filter((c) => !c.ok); writeFileSync(path.join(OUT, "report.json"), JSON.stringify({ passed: checks.length - failed.length, failed: failed.length, checks }, null, 1));
   console.log(`\n${checks.length - failed.length} passed, ${failed.length} failed`); process.exit(failed.length ? 1 : 0);

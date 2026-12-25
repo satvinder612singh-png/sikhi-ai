@@ -1,10 +1,16 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useLocale } from "@/components/locale-provider";
-import { SectionFrame, type SectionAction } from "@/components/cms/section-chrome";
+import type { SectionAction, SectionFrame as Frame } from "@/components/cms/section-chrome";
 import { EditableBlocks, PublicBlocks } from "@/components/cms/custom-section";
+
+const LoadedFrame = lazy(() => import("@/components/cms/section-chrome").then((m) => ({ default: m.SectionFrame })));
+/** The controls of a section are downloaded only by people who edit. Until they arrive the section is shown without them. */
+function SectionFrame(props: React.ComponentProps<typeof Frame>) {
+  return <Suspense fallback={<div data-cms-section={props.sectionKey} style={{ ...props.style, order: props.order }}>{props.children}</div>}><LoadedFrame {...props} /></Suspense>;
+}
 
 type TextTag = "h1" | "h2" | "h3" | "h4" | "p" | "span" | "div";
 
