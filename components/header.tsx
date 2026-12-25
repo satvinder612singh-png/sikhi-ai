@@ -42,6 +42,7 @@ import { useCurrentUserRole } from "@/lib/admin-command";
 import { useVerifiedServerRole } from "@/lib/verified-role-client";
 import { DEFAULT_CMS_NAVIGATION } from "@/lib/visual-cms";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import {
@@ -971,6 +972,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
           {user ? (
             <div className="shrink-0 flex items-center gap-1.5 2xl:gap-2">
+              {SANGAT_CHAT_ENABLED && (
               <button
                 type="button"
                 onClick={() =>
@@ -996,6 +998,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   </span>
                 )}
               </button>
+              )}
               <Link
                 href="/profile"
                 style={{
@@ -1044,7 +1047,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2 shrink-0 xl:hidden">
-          {user && (
+          {SANGAT_CHAT_ENABLED && user && (
             <button
               type="button"
               onClick={() =>
@@ -1220,6 +1223,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     />
                     <span>Profile</span>
                   </Link>
+                  {SANGAT_CHAT_ENABLED && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1236,6 +1240,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       </span>
                     )}
                   </button>
+                  )}
                 </div>
                 <button
                   type="button"

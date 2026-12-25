@@ -1,5 +1,6 @@
 "use client";
 
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, BookOpen, Compass, PenLine, Shield, X } from "lucide-react";
@@ -192,7 +193,7 @@ export function WelcomeOnboardingModal() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold hover:underline"
           >
             <Compass className="w-3.5 h-3.5" />
-            Explore Sangat Lounge
+            {SANGAT_CHAT_ENABLED ? "Explore Sangat Lounge" : "Explore Sangat"}
           </Link>
           <button
             type="button"

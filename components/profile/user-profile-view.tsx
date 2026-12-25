@@ -23,6 +23,7 @@ import {
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 import { RoleApplicationCard } from "@/components/profile/role-application-card";
@@ -583,7 +584,7 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                       </>
                     )}
                   </button>
-                ) : (
+                ) : !SANGAT_CHAT_ENABLED ? null : (
                   (() => {
                     const targetUid = profile?.id || null;
                     const rel = getRelationship(targetUid);

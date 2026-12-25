@@ -11,6 +11,12 @@ export function isPublicNewsEnabled(): boolean {
   return process.env.LEARNSIKHI_ENABLE_NEWS_PUBLIC === "1";
 }
 
+/**
+ * Sangat Lounge, private messages and friend requests are archived. Off unless the build sets
+ * NEXT_PUBLIC_SANGAT_CHAT=1. Members' records and the database rules are untouched either way.
+ */
+export const SANGAT_CHAT_ENABLED = process.env.NEXT_PUBLIC_SANGAT_CHAT === "1";
+
 export const REMOVED_PUBLIC_ROUTE_PREFIXES = [
   "/granths",
   "/nitnem",

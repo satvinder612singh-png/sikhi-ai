@@ -8,6 +8,7 @@ import { BrandLogo } from "@/components/brand-logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
+import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
@@ -301,6 +302,7 @@ export function DiscoverHeader({
                       <User className="h-4 w-4" aria-hidden="true" />
                       <span>Profile</span>
                     </Link>
+                    {SANGAT_CHAT_ENABLED && (
                     <button
                       type="button"
                       role="menuitem"
@@ -326,6 +328,7 @@ export function DiscoverHeader({
                         </span>
                       )}
                     </button>
+                    )}
                     <Link
                       href="/workspace"
                       role="menuitem"
