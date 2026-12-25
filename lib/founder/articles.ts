@@ -5,6 +5,7 @@
 import { sanitizeCitationsList, sanitizeSafeExternalUrl } from "@/lib/citations";
 import { slugify, type ArticleFields, type ArticleOrigin, type Check, type OriginState } from "./article-types";
 import { countWords, mostlyGurmukhi, parseMarkdown, plainOf, plainText } from "@/lib/rich-text/markdown";
+import { isLocalPicture } from "@/lib/local-picture";
 import { sanitizeImageUrl } from "@/lib/storage-safety";
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : undefined);
@@ -17,7 +18,7 @@ export function cleanFields(input: Record<string, unknown>): Partial<ArticleFiel
   if ("slug" in input && typeof input.slug === "string") put("slug", slugify(input.slug));
   if ("summary" in input && typeof input.summary === "string") put("summary", input.summary.trim().slice(0, 600));
   for (const key of ["body", "excerpt"] as const) if (typeof input[key] === "string") put(key, (input[key] as string).replace(/\u0000/g, ""));
-  if ("cover_image_url" in input) put("cover_image_url", input.cover_image_url ? sanitizeImageUrl(input.cover_image_url) : null);
+  if ("cover_image_url" in input) put("cover_image_url", input.cover_image_url ? (isLocalPicture(input.cover_image_url) ? String(input.cover_image_url) : sanitizeImageUrl(input.cover_image_url)) : null);
   if ("cover_alt" in input) put("cover_alt", line(input.cover_alt, 300));
   if ("cover_credit" in input) put("cover_credit", line(input.cover_credit, 300));
   if ("author_name" in input) put("author_name", line(input.author_name, 120));

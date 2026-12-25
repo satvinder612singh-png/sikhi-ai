@@ -119,7 +119,7 @@ export function HistoryList() {
     <div className="ce-group">
       <p className="fa-quiet">Each time you publish, the version before it is kept here. Going back publishes that version again; the present one is kept too. Articles have their own history.</p>
       {!cms.revisions.length ? <p className="fa-quiet">Nothing has been published from here yet.</p> : <ul className="ce-list">{cms.revisions.map((r) => (
-        <li key={r.version} data-open={ask === r.version || undefined}><span className="ce-name">{r.savedAt ? `Until ${when(r.savedAt, true)}` : `Version ${r.version}`}<small>{changes.get(r.version)}</small></span>
+        <li key={r.version} data-open={ask === r.version || undefined}><span className="ce-name">{r.savedAt ? `Until ${when(r.savedAt, true).replace("Today", "today")}` : `Version ${r.version}`}<small>{changes.get(r.version)}</small></span>
           <span>{can && ask !== r.version && <button type="button" disabled={cms.saving} onClick={() => setAsk(r.version)}>Go back to this</button>}</span>
           {ask === r.version && <div className="ce-more"><p>Put the whole site’s pages, menu, design and collections back to this version? Visitors will see it at once.{cms.draft || cms.hasUnsavedChanges ? " Your unpublished changes will be dropped." : ""}</p><div className="fa-row fa-small"><button type="button" className="fa-primary" onClick={() => { setAsk(null); void cms.rollback(r.version); }}>Go back</button><button type="button" onClick={() => setAsk(null)}>Keep the present version</button></div></div>}</li>))}</ul>}
     </div>

@@ -74,7 +74,7 @@ function Quiz({ items }: { items: PublicItem[] }) {
   );
   const answered = picked !== null;
   return (
-    <div>
+    <div data-record={cur.id}>
       <p className="text-xs">Question {idx + 1} of {order.length} · {cur.category}</p>
       <h2 className="mt-1 text-lg font-semibold">{cur.question}</h2>
       <ul className="mt-3 space-y-2">
@@ -110,7 +110,7 @@ function Flashcards({ items }: { items: PublicItem[] }) {
   const c = cards[i % cards.length]!;
   const go = (d: number) => { setI((i + d + cards.length) % cards.length); setFlip(false); };
   return (
-    <div>
+    <div data-record={c.id}>
       <p className="text-xs">Card {(i % cards.length) + 1} of {cards.length} · {c.category}</p>
       <button onClick={() => setFlip(!flip)} aria-label={flip ? "Show front" : "Show answer"} className="mt-2 flex min-h-40 w-full items-center justify-center rounded-2xl border p-6 text-center text-xl transition-transform duration-300" style={card}>
         <span lang={c.language}>{flip ? c.back : c.front}</span>
@@ -128,7 +128,7 @@ function Lessons({ items }: { items: PublicItem[] }) {
   return (
     <div className="space-y-3">
       {lessons.map((l) => (
-        <article key={l.id} className="rounded-2xl border p-4" style={card}>
+        <article key={l.id} data-record={l.id} className="rounded-2xl border p-4" style={card}>
           <h2 className="font-semibold">{l.title}</h2>
           <p className="text-xs">{l.kind} · {l.category} · {l.difficulty}</p>
           {(l.body ?? "").split(/\n\s*\n/).map((p, n) => <p key={n} className="mt-2">{p}</p>)}
@@ -145,7 +145,7 @@ function StepView({ it }: { it: PublicItem }) {
   const [picked, setPicked] = useState<number | null>(null);
   if (it.kind === "quiz" || it.kind === "daily") {
     return (
-      <div>
+      <div data-record={it.id}>
         <p className="font-medium" lang={it.language}>{it.question}</p>
         <ul className="mt-2 space-y-1">
           {it.options?.map((o, n) => (
@@ -165,7 +165,7 @@ function StepView({ it }: { it: PublicItem }) {
   }
   if (it.kind === "flashcard") {
     return (
-      <div lang={it.language}>
+      <div data-record={it.id} lang={it.language}>
         <p className="font-medium">{it.front}</p>
         <p className="mt-1">{it.back}</p>
         <Quotes item={it} />
@@ -174,7 +174,7 @@ function StepView({ it }: { it: PublicItem }) {
     );
   }
   return (
-    <div lang={it.language}>
+    <div data-record={it.id} lang={it.language}>
       {(it.body ?? "").split(/\n\s*\n/).map((para, n) => <p key={n} className="mt-2 first:mt-0">{para}</p>)}
       <Quotes item={it} />
       <Sources item={it} />

@@ -1,5 +1,6 @@
 import { sanitizeColorOverrides, type CmsColorOverrides } from "@/lib/design-tokens";
 import { sanitizeSafeExternalUrl } from "@/lib/citations";
+import { isLocalPicture } from "@/lib/local-picture";
 import { publicRecords, sanitizeRecords, type CmsRecords } from "@/lib/collections";
 import {
   sanitizeCmsBlock,
@@ -500,6 +501,7 @@ export function sanitizeCmsHref(raw: unknown): string {
 
 export function sanitizeCmsImageUrl(raw: unknown): string {
   if (typeof raw !== "string") return "";
+  if (isLocalPicture(raw)) return raw;
   const trimmed = raw.trim().slice(0, 1000);
   if (!trimmed) return "";
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {

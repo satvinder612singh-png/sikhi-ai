@@ -173,6 +173,8 @@ interface VisualCmsContextValue {
   publish: (note?: string) => Promise<boolean>;
   discardDraft: () => Promise<boolean>;
   finishEditing: () => Promise<boolean>;
+  /** Whether publishing now would change anything for visitors. */
+  differs: boolean;
   rollback: (targetVersion: number) => Promise<boolean>;
   /** Founder only: applies the reviewed site structure update. */
   applyStructureUpdate: (planFingerprint: string) => Promise<boolean>;
@@ -1392,6 +1394,8 @@ export function VisualCmsProvider({
     return true;
   }, [isDirty, saveDraft]);
 
+  const differs = useMemo(() => editMode && canonicalJson(working) !== canonicalJson(snapshotOf(published)), [editMode, working, published]);
+
   const discardDraft = useCallback(async () => {
     const ok = await runCmsMutation(
       { action: "discard_draft" },
@@ -1623,6 +1627,7 @@ export function VisualCmsProvider({
     publish,
     discardDraft,
     finishEditing,
+    differs,
     rollback,
     applyStructureUpdate,
     revertStructureUpdate,
@@ -1715,6 +1720,7 @@ export function useVisualCms(): VisualCmsContextValue {
       publish: async () => false,
       discardDraft: async () => false,
       finishEditing: async () => true,
+      differs: false,
       rollback: async () => false,
       applyStructureUpdate: async () => false,
       revertStructureUpdate: async () => false,

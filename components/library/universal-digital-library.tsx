@@ -558,7 +558,7 @@ export function UniversalDigitalLibrary() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5" data-cms-locked="library">
               {works.map((work) => {
                 const hostType =
                   work.external_host_type || detectExternalHostType(work.source_url);
@@ -579,6 +579,7 @@ export function UniversalDigitalLibrary() {
                 return (
                   <CmsMagneticCard
                     key={work.id}
+                    data-record={work.id}
                     style={{
                       backgroundColor: "var(--bg-surface)",
                       borderColor: "var(--border-subtle)",

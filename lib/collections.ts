@@ -7,6 +7,7 @@
 import { DEFAULT_CATEGORIES } from "@/lib/founder/article-types";
 import { HERITAGE_EXHIBIT_CATEGORIES } from "@/lib/exhibit-categories";
 import { HISTORICAL_PERIODS } from "@/lib/history-periods";
+import { isLocalPicture } from "@/lib/local-picture";
 
 export type RecordValue = string | number | string[] | Record<string, string>[];
 export type CmsRecord = { values?: Record<string, RecordValue>; hidden?: boolean; archived?: boolean; added?: boolean; order?: string[]; updatedAt?: string; updatedBy?: string };
@@ -58,7 +59,7 @@ export function cleanValue(field: CollectionField, raw: unknown): RecordValue | 
     case "text": return typeof raw === "string" ? clean(raw, 8000, true) : undefined;
     case "number": { const n = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() ? Number(raw) : NaN; return Number.isFinite(n) && Math.abs(n) < 1e6 ? n : undefined; }
     case "choice": return field.options?.some(([k]) => k === raw) ? (raw as string) : undefined;
-    case "link": case "image": return raw === "" ? "" : address(raw) || undefined;
+    case "link": case "image": return raw === "" ? "" : field.kind === "image" && isLocalPicture(raw) ? (raw as string) : address(raw) || undefined;
     case "lines": case "paragraphs": return Array.isArray(raw) ? raw.map((x) => clean(x, field.kind === "lines" ? 200 : 4000, field.kind === "paragraphs")).filter(Boolean).slice(0, 60) : undefined;
     case "pairs": return Array.isArray(raw) ? raw.slice(0, 40).map((row) => Object.fromEntries((field.columns ?? []).map((c) => { const v = (row as Record<string, unknown> | null)?.[c.key]; return [c.key, c.options ? (c.options.some(([k]) => k === v) ? (v as string) : c.options[0][0]) : /^(?:href|url)$/.test(c.key) ? address(v) : clean(v, 500)]; }))).filter((row) => field.columns?.some((c) => !c.options && row[c.key])) : undefined;
   }

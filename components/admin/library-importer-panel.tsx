@@ -595,7 +595,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
           Pending Publication Approval Queue ({pendingWorks.length})
         </h3>
         {errorMsg && <p role="alert" className="text-xs font-semibold text-rose-500">{errorMsg}</p>}
-        {isFounder && <p className="text-xs opacity-80">Own new external-reference-only entries may be published administratively, not independently reviewed. Scan permissions remain separate.</p>}
+        {isFounder && <p className="text-xs opacity-80">These are records of books, not articles. You can add your own links to books without a second reviewer; they are not marked as independently reviewed. Scan permissions remain separate.</p>}
         {loadingPending ? (
           <p className="text-xs opacity-75">Loading pending library submissions…</p>
         ) : pendingWorks.length === 0 ? (
@@ -633,7 +633,7 @@ export function LibraryImporterPanel({ canApprove, isFounder = false, actorUid }
                       onClick={() => void handleModerateWork(w.id, isFounder && w.submitted_by_uid === actorUid ? "publish_own_catalogue_entry" : "approve")}
                       className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-emerald-600 text-white px-3 font-bold disabled:opacity-50"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5" /> {isFounder && w.submitted_by_uid === actorUid ? "Publish Reference Only" : "Approve & Publish"}
+                      <CheckCircle2 className="h-3.5 w-3.5" /> {isFounder && w.submitted_by_uid === actorUid ? "Add to the catalogue (link only)" : "Approve & Publish"}
                     </button>
                     <button
                       type="button"

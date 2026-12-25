@@ -20,7 +20,7 @@ export function CollectionForm({ collection, entry, original, onSave, onCancel, 
       if (same(now, before)) continue;
       const value = cleanValue(field, now);
       if (value === undefined && now !== "") return setProblem(`Check “${field.label}”.`);
-      if (field.required && (value === undefined || value === "")) return setProblem(`“${field.label}” is needed.`);
+      if (field.required && (value === undefined || value === "" || (Array.isArray(value) && !value.length))) return setProblem(`“${field.label}” is needed.`);
       // Going back to the built-in wording removes the change instead of storing a copy of it.
       out[field.key] = original && same(value ?? "", fieldValue(original, field)) ? undefined : value ?? "";
     }
@@ -37,7 +37,7 @@ export function CollectionForm({ collection, entry, original, onSave, onCancel, 
 }
 
 function Field({ field, value, onChange, reset }: { field: CollectionField; value: RecordValue; onChange: (v: RecordValue) => void; reset?: () => void }) {
-  const name = <span className="ce-label">{field.label}{!field.required && <small> optional</small>}{reset && <button type="button" className="fa-link" onClick={reset}>Original</button>}</span>;
+  const name = <span className="ce-label">{field.label}{!field.required && field.kind !== "choice" && <small> optional</small>}{reset && <button type="button" className="fa-link" onClick={reset}>Original</button>}</span>;
   if (field.kind === "pairs") return <Pairs field={field} rows={value as Row[]} onChange={onChange} name={name} />;
   if (field.kind === "image") return <Picture value={String(value)} onChange={onChange} name={name} />;
   const text = typeof value === "string" || typeof value === "number" ? String(value) : "";
@@ -60,6 +60,7 @@ function Pairs({ field, rows, onChange, name }: { field: CollectionField; rows: 
   return (
     <fieldset className="ce-pairs"><legend>{name}</legend>
       {rows.map((row, i) => <div key={i} className="ce-pair">{columns.map((c) => <label key={c.key}>{c.label}{c.options ? <select value={row[c.key] ?? c.options[0][0]} onChange={(e) => edit(i, c.key, e.target.value)}>{c.options.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select> : <input value={row[c.key] ?? ""} onChange={(e) => edit(i, c.key, e.target.value)} />}</label>)}<button type="button" onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label={`Remove row ${i + 1}`}>Remove</button></div>)}
+      {field.help && <small>{field.help}</small>}
       <button type="button" onClick={() => onChange([...rows, Object.fromEntries(columns.map((c) => [c.key, c.options?.[0][0] ?? ""]))])}>Add {field.label.toLowerCase().replace(/s$/, "")}</button>
     </fieldset>
   );

@@ -39,10 +39,10 @@ export function FounderBar() {
   useEffect(() => { if (!statusMessage || errorMessage) return; const t = setTimeout(clearMessages, 7000); return () => clearTimeout(t); }, [statusMessage, errorMessage, clearMessages]);
   if (!cms.canEdit || hidden) return null;
 
-  const pending = Boolean(cms.draft || cms.hasUnsavedChanges), can = Boolean(cms.capabilities?.canPublish);
+  const pending = cms.differs, can = Boolean(cms.capabilities?.canPublish);
   const unfinished = Object.entries(cms.records).filter(([key, r]) => { const [name, id] = key.split(/:(.*)/s), c = collectionOf(name); if (!r.added || r.archived || r.hidden || !c) return false; const e = applyRecords(name, [] as { id: string }[], { [key]: r }, "all").find((x) => x.id === id); return !e || missingFields(c, e).length > 0; }).length;
-  if (admin && !(pending || conflict || errorMessage || statusMessage || cms.canUndo || cms.canRedo)) return null;
-  const state = conflict ? "Changed somewhere else" : cms.saving ? "Saving…" : cms.errorMessage ? "Not saved yet" : cms.hasUnsavedChanges ? "Saving soon…" : cms.draft ? `Draft saved ${when(cms.draft.updatedAt)}` : "Nothing to publish";
+  if (admin && !(pending || conflict || errorMessage || statusMessage || cms.canRedo)) return null;
+  const state = conflict ? "Changed somewhere else" : cms.saving ? "Saving…" : cms.errorMessage ? "Not saved yet" : !pending ? "Nothing to publish" : cms.hasUnsavedChanges ? "Saving soon…" : `Draft saved ${when(cms.draft?.updatedAt ?? new Date().toISOString())}`;
 
   if (!editing) {
     if (admin) return null;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil } from "lucide-react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { areaOf, blockText, editableText, originalPicture, originalWords } from "@/components/cms/page-words";
 import { messageOf, uploadPicture } from "@/components/founder/client";
@@ -11,6 +11,7 @@ import { useCurrentUserRole } from "@/lib/admin-command";
 import { applyRecords, collectionOf, recordKey, stateOf } from "@/lib/collections";
 import { BLOCKS, blockKey, pictureAddress, pictureKey, squash, wordsKey } from "@/lib/page-words";
 import { CollectionForm } from "./collection-form";
+import { SidePanel } from "./side-panel";
 import "@/components/founder/founder.css";
 import "./edit.css";
 
@@ -39,7 +40,7 @@ function find(target: Element, x: number, y: number, path: string, founder: bool
   if (card) { const [collection, id] = card.dataset.editRecord!.split(/:(.*)/s); return founder ? { kind: "entry", el: card, collection, id } : null; }
   const menu = target.closest<HTMLElement>("[data-edit-menu]"); if (menu) return { kind: "place", el: menu, to: "menu" };
   const locked = target.closest<HTMLElement>("[data-cms-locked]"), owner = locked?.dataset.cmsLocked;
-  if (locked) return founder && (owner === "library" || owner === "learning") ? { kind: "place", el: target.closest<HTMLElement>("article,li") ?? locked, to: owner } : null;
+  if (locked) return founder && (owner === "library" || owner === "learning") ? { kind: "place", el: target.closest<HTMLElement>("[data-record]") ?? target.closest<HTMLElement>("article,li") ?? locked, to: owner } : null;
   const words = wordsAt(x, y);
   if (words) { if (!editableText(words).ok) return null; const area = areaOf(words.parentElement!, path); return { kind: "words", node: words, key: wordsKey(area, originalWords(words)), site: area === "site" }; }
   const picture = target instanceof HTMLImageElement ? target : null, address = picture ? pictureAddress(originalPicture(picture), location.origin) : "";
@@ -92,7 +93,7 @@ export function EditLayer() {
     <div data-cms-ui className="fa ce">
       {chip && box && <div aria-hidden className="ce-outline" style={{ top: box.top - 4, left: box.left - 4, width: box.width + 8, height: box.height + 8 }} />}
       {chip?.kind === "place" && at && (chip.to === "menu" ? <button type="button" className="ce-chip" style={at} onClick={() => window.dispatchEvent(new CustomEvent("cms:open-panel", { detail: { tab: "navigation" } }))}><Pencil size={14} aria-hidden />Edit the menu</button>
-        : <Link className="ce-chip" style={at} href={`/admin?tab=${chip.to}`}><Pencil size={14} aria-hidden />{chip.to === "library" ? "Edit in Library catalogue" : "Edit in Learning questions"}</Link>)}
+        : <Link className="ce-chip" style={at} href={`/admin?tab=${chip.to}${chip.el.dataset.record ? `&record=${encodeURIComponent(chip.el.dataset.record)}` : ""}`}><Pencil size={14} aria-hidden />{chip.to === "library" ? "Edit in Library catalogue" : "Edit in Learning questions"}</Link>)}
       {chip && chip.kind !== "place" && at && (chip.kind === "entry" ? <EntryTools spot={chip} style={{ top: Math.max(4, box!.top - 14), left: Math.min(at.left + 8, window.innerWidth - 300) }} onEdit={() => setForm({ collection: chip.collection, id: chip.id })} />
         : <button type="button" className="ce-chip" style={at} onClick={() => setOpen(chip)}><Pencil size={14} aria-hidden />{chip.kind === "picture" ? "Change picture" : "Edit words"}</button>)}
       {open && <Editor key={open.kind + ("key" in open ? open.key : "")} spot={open} box={boxOf(open)} onClose={() => { setOpen(null); look(null); }} />}
@@ -124,18 +125,24 @@ function EntryTools({ spot, style, onEdit }: { spot: Extract<Spot, { kind: "entr
 export function EntryForm({ collection: name, id, onClose }: { collection: string; id: string; onClose: () => void }) {
   const cms = useVisualCms(), collection = collectionOf(name), record = cms.records[recordKey(name, id)], base = useDefaults(name);
   const found = useMemo(() => (base ? applyRecords(name, base, cms.records, "all").find((x) => x.id === id) : undefined), [base, name, id, cms.records]);
-  const original = base?.find((x) => x.id === id);
+  const original = base?.find((x) => x.id === id), onSite = !(usePathname() || "/").startsWith("/admin");
+  // The page makes room for the form, and the entry being edited stays in view.
+  useEffect(() => {
+    if (!onSite) return;
+    const root = document.documentElement; root.setAttribute("data-cms-sidebar", "open");
+    const frame = requestAnimationFrame(() => document.querySelector(`[data-edit-record="${CSS.escape(`${name}:${id}`)}"]`)?.scrollIntoView({ block: "nearest" }));
+    return () => { cancelAnimationFrame(frame); root.setAttribute("data-cms-sidebar", document.querySelector(".ce-side") ? "open" : "closed"); };
+  }, [onSite, name, id]);
   if (!collection) return null;
   return (
-    <aside data-cms-ui className="fa ce-side" aria-label={`Edit ${collection.one}`} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
-      <header><h2>{record?.added && !record.values ? "New" : "Edit"} {collection.one}</h2><button type="button" onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button></header>
+    <SidePanel title={`${record?.added && !record.values ? "New" : "Edit"} ${collection.one}`} label={`Edit ${collection.one}`} onClose={onClose}>
       {!base ? <p role="status">Opening…</p> : !found ? <p>This entry is no longer here.</p> : (
         <CollectionForm key={`${name}:${id}`} collection={collection} entry={found as never} original={original as never} onCancel={onClose} onSave={(values) => { if (Object.keys(values).length) cms.updateRecord(name, id, { values }); onClose(); }}>
           {original && record && <button type="button" onClick={() => { cms.resetRecord(name, id); onClose(); }}>Put the original back</button>}
           {!record?.archived && <button type="button" onClick={() => { if (record?.added && !cms.published.records?.[recordKey(name, id)]) cms.resetRecord(name, id); else cms.updateRecord(name, id, { archived: true }); onClose(); }}>{record?.added && !cms.published.records?.[recordKey(name, id)] ? "Delete" : "Archive"}</button>}
         </CollectionForm>
       )}
-    </aside>
+    </SidePanel>
   );
 }
 /** The entries that ship with the site, loaded only when a form needs them. */

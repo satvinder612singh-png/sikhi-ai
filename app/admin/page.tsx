@@ -80,6 +80,7 @@ import { AdminNav } from "@/components/founder/admin-nav";
 import { ArticlesPanel } from "@/components/founder/articles-panel";
 import { CollectionsPanel } from "@/components/founder/collections-panel";
 import { HomePanel } from "@/components/founder/home-panel";
+import { LibraryPanel } from "@/components/founder/library-panel";
 import { PagesPanel } from "@/components/founder/pages-panel";
 import { ResearchPanel } from "@/components/founder/research-panel";
 import "@/components/founder/founder.css";
@@ -2610,8 +2611,14 @@ export default function AdminCommandCenterPage() {
               {section === "kirtan" && canManageKirtan && (
                 <KirtanManagerPanel canCleanStaging={isFounder || myRole === "sevadar"} canPermanentlyDelete={isFounder} />
               )}
-              {section === "library" && (isFounder || myRole === "sevadar" || myRole === "scholar") && (
-                <LibraryImporterPanel canApprove={isFounder || myRole === "sevadar"} isFounder={isFounder} actorUid={user?.id} />
+              {section === "library" && isFounder && (
+                <div className="fa fa-panel">
+                  <LibraryPanel />
+                  <details className="fa-more"><summary>Add books, approve submissions and scan permissions</summary><div className="fa-old"><LibraryImporterPanel canApprove isFounder actorUid={user?.id} /></div></details>
+                </div>
+              )}
+              {section === "library" && (myRole === "sevadar" || myRole === "scholar") && !isFounder && (
+                <LibraryImporterPanel canApprove={myRole === "sevadar"} isFounder={false} actorUid={user?.id} />
               )}
               {section === "automation" && canUseAutomation && <AutomationCentre founder={isFounder} />}
 
@@ -3099,7 +3106,7 @@ export default function AdminCommandCenterPage() {
                                   type="button"
                                   disabled={busy}
                                   onClick={async () => {
-                                    if (isOwnSub && !window.confirm("Have you checked the metadata and external source? Publish the reference only, without independent review or scan permissions?")) return;
+                                    if (isOwnSub && !window.confirm("Have you checked these details and the link? The record joins the library catalogue as a link to the book, not marked as independently reviewed.")) return;
                                     setBusyKey(`lib-${wk.id}`);
                                     try {
                                       const res = await fetch(
@@ -3141,7 +3148,7 @@ export default function AdminCommandCenterPage() {
                                   className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
                                 >
                                   {isOwnSub
-                                    ? "Publish Reference Only"
+                                    ? "Add to the catalogue (link only)"
                                     : "Approve (Independent Review)"}
                                 </button>
                               )}

@@ -1,4 +1,4 @@
-/* One-command LOCAL preview: Firebase emulators (Auth + Firestore) + production build + synthetic seed.
+/* One-command LOCAL preview: Firebase emulators (Auth + Firestore + Storage) + production build + synthetic seed.
  *   node scripts/preview/start.cjs [--rebuild] [--port 3000] [--no-seed]
  * Works on Windows, macOS and Linux. Local only: the demo project cannot reach production,
  * and no paid service, API key or real credential is used. */
@@ -63,7 +63,7 @@ function run(cmd, cmdArgs, opts = {}) {
 
 (async () => {
   preflight();
-  for (const p of [9099, 8080, Number(PORT)]) if (await portOpen(p)) fail(`Port ${p} is already in use. Close the other program (or an earlier preview window) and try again.`);
+  for (const p of [9099, 8080, 9199, Number(PORT)]) if (await portOpen(p)) fail(`Port ${p} is already in use. Close the other program (or an earlier preview window) and try again.`);
 
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" } });
   const clientEmail = `local@${PROJECT}.iam.gserviceaccount.com`;
@@ -74,11 +74,11 @@ function run(cmd, cmdArgs, opts = {}) {
     NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: `${PROJECT}.appspot.com`, NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "000000000000",
     NEXT_PUBLIC_FIREBASE_APP_ID: "1:000000000000:web:0000000000000000", NEXT_PUBLIC_FOUNDER_ADMIN_EMAIL: founderEmail,
   };
-  const emuEnv = { FIREBASE_AUTH_EMULATOR_HOST: `${HOST}:9099`, FIRESTORE_EMULATOR_HOST: `${HOST}:8080`, FIREBASE_PROJECT_ID: PROJECT, GCLOUD_PROJECT: PROJECT };
+  const emuEnv = { FIREBASE_AUTH_EMULATOR_HOST: `${HOST}:9099`, FIRESTORE_EMULATOR_HOST: `${HOST}:8080`, FIREBASE_STORAGE_EMULATOR_HOST: `${HOST}:9199`, FIREBASE_PROJECT_ID: PROJECT, GCLOUD_PROJECT: PROJECT };
 
-  log("Starting Firebase emulators (Auth + Firestore)...");
-  run("npx", ["firebase", "emulators:start", "--only", "auth,firestore", "--project", PROJECT, "--non-interactive"]);
-  await waitFor(async () => (await portOpen(9099)) && (await portOpen(8080)), "the Firebase emulators");
+  log("Starting Firebase emulators (Auth, Firestore and Storage)...");
+  run("npx", ["firebase", "emulators:start", "--only", "auth,firestore,storage", "--project", PROJECT, "--non-interactive"]);
+  await waitFor(async () => (await portOpen(9099)) && (await portOpen(8080)) && (await portOpen(9199)), "the Firebase emulators");
   Object.assign(process.env, emuEnv); // for the seed step only, after the emulators are up
 
   const marker = path.join(root, ".next", "preview-build.json");

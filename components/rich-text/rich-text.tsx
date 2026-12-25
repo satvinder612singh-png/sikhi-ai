@@ -2,16 +2,15 @@
 
 import { createElement, useId, useMemo, type ReactNode } from "react";
 import { sanitizeMarkdownHref } from "@/lib/citations";
+import { isLocalPicture } from "@/lib/local-picture";
 import { GURMUKHI, headingsOf, mostlyGurmukhi, parseInline, parseMarkdown, pictureOf, plainOf, type Heading, type Picture, type Token } from "@/lib/rich-text/markdown";
 import "./rich-text.css";
 
 /** Only pictures from this site or over https are shown. */
 export const safePicture = (src: string): string | null => {
   if (/^\/(?!\/)[^\\]*$/.test(src) || /^https:\/\/[^\s"'<>]+$/i.test(src)) return src;
-  // Pictures stored by the preview on your own computer have a local address. They are shown only there.
-  return typeof window !== "undefined" && LOCAL.test(window.location.origin) && LOCAL.test(src) ? src : null;
+  return isLocalPicture(src) ? src : null;
 };
-const LOCAL = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:\/[^\s"'<>]*)?$/;
 
 function letters(text: string, key: string): ReactNode {
   if (!GURMUKHI.test(text)) return text;

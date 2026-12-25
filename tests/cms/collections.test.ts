@@ -8,7 +8,7 @@ vi.mock("@/lib/public-content-cache", async () => (await import("../security/hel
 import { NextRequest } from "next/server";
 import { GET, POST } from "@/app/api/cms/route";
 import { collectionDefaults } from "@/lib/collection-defaults";
-import { applyRecords, COLLECTIONS, missingFields, publicRecords, sanitizeRecords } from "@/lib/collections";
+import { applyRecords, cleanValue, COLLECTIONS, missingFields, publicRecords, sanitizeRecords } from "@/lib/collections";
 import { getPublicKhojiLibrary } from "@/lib/khoji/public-library";
 import { blockKey, pageOf, pictureAddress, pictureKey, wordsKey, wordsProblem } from "@/lib/page-words";
 import { SIKH_HISTORY_TIMELINE } from "@/lib/sikh-history-data";
@@ -132,5 +132,19 @@ describe("the main menu", () => {
   it("is the Founder's own once it has been changed", () => {
     const nav = sanitizeNavItems([{ id: "main-a", label: "Start", labelPa: "ਸ਼ੁਰੂ", href: "/", location: "main" }, { id: "bad", label: "Bad", href: "javascript:alert(1)", location: "main" }]);
     expect(mainMenu(nav)).toMatchObject([{ label: "Start", labelPa: "ਸ਼ੁਰੂ", href: "/", location: "main" }]);
+  });
+});
+
+describe("pictures of a local preview", () => {
+  const local = "http://127.0.0.1:9199/v0/b/demo.appspot.com/o/site-media%2Fpages%2Fa.png?alt=media";
+  it("are refused on the real site and accepted only beside the local storage emulator", async () => {
+    const { isLocalPicture } = await import("@/lib/local-picture"), picture = COLLECTIONS.find((c) => c.id === "exhibitions")!.fields.find((f) => f.kind === "image")!;
+    expect(isLocalPicture(local)).toBe(false);
+    expect(cleanValue(picture, local)).toBeUndefined();
+    vi.stubEnv("FIREBASE_STORAGE_EMULATOR_HOST", "127.0.0.1:9199");
+    expect(cleanValue(picture, local)).toBe(local);
+    expect(isLocalPicture("http://example.test/a.png")).toBe(false);
+    expect(isLocalPicture('http://127.0.0.1:9199/"onerror="x')).toBe(false);
+    vi.unstubAllEnvs();
   });
 });
