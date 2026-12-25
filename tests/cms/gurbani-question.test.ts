@@ -37,7 +37,7 @@ describe("looking up the exact lines", () => {
     const fetchJson = vi.fn(async () => ({ page: [verse("ਸਿੰਥੈਟਿਕ ਇਕ", 5), verse("ਸਿੰਥੈਟਿਕ ਦੋ", 6)] }));
     const r = await lookupGurbani({ kind: "ang", ang: 5 }, fetchJson);
     expect(fetchJson).toHaveBeenCalledWith("https://api.banidb.com/v2/angs/5", 6000);
-    expect(r).toMatchObject({ found: true, ang: 5, readerUrl: "/granths?ang=5" });
+    expect(r).toMatchObject({ found: true, ang: 5, readerUrl: "/ang/5" });
     expect(r.found && r.lines).toEqual([expect.objectContaining({ gurmukhi: "ਸਿੰਥੈਟਿਕ ਇਕ", translationSource: "Bhai Manmohan Singh" })]);
   });
 

@@ -4,6 +4,7 @@
  * explains the real text instead of recalling it from memory.
  */
 import { fetchBaniDbJson, normalizeBaniDbVerse, type NormalizedVerse } from "@/lib/banidb";
+import { angHref } from "@/lib/ang-reference";
 
 export type GurbaniRequest = { kind: "ang"; ang: number } | { kind: "passage"; text: string };
 
@@ -79,7 +80,7 @@ export async function lookupGurbani(
       .filter((v: NormalizedVerse) => v.gurmukhiUnicode && v.pageNo === req.ang)
       .map(toLine);
     if (lines.length === 0) return { found: false, kind: "ang", ang: req.ang, reason: "not-found" };
-    return { found: true, kind: "ang", ang: req.ang, lines, readerUrl: `/granths?ang=${req.ang}` };
+    return { found: true, kind: "ang", ang: req.ang, lines, readerUrl: angHref(req.ang) };
   }
 
   const queryWords = gurmukhiWords(req.text);
@@ -102,7 +103,7 @@ export async function lookupGurbani(
       .map((x: { v: NormalizedVerse }) => toLine(x.v));
     if (best.length > 0) {
       const ang = best[0]!.ang;
-      return { found: true, kind: "passage", ang, lines: best, readerUrl: `/granths?ang=${ang}` };
+      return { found: true, kind: "passage", ang, lines: best, readerUrl: angHref(ang) };
     }
   }
   return { found: false, kind: "passage", reason: reached ? "not-found" : "unavailable" };

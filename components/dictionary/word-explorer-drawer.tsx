@@ -21,6 +21,7 @@ import {
   type GurbaniDictionaryEntry,
 } from "@/lib/gurbani-dictionary";
 import type { SavedVocabularyItem } from "@/lib/user-workspace";
+import { angHref } from "@/lib/ang-reference";
 
 export const SAVED_VOCAB_STORAGE_KEY = "learnsikhi_saved_vocab_guest_v2";
 
@@ -325,7 +326,7 @@ function WordExplorerForAccount({
             {entry?.occurrences.map((occ, idx) => (
               <Link
                 key={`cur-${idx}`}
-                href={`/dictionary?ang=${occ.ang}`}
+                href={angHref(occ.ang)}
                 onClick={onClose}
                 style={{
                   backgroundColor: "var(--bg-surface)",

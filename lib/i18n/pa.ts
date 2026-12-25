@@ -57,7 +57,7 @@ export const PA_DICTIONARY: Partial<Record<TranslationKey, string>> = {
 
   // Search filters
   "search.placeholder":
-    "ਗੁਰਬਾਣੀ, ਅੰਗ ੧੪, ਸਿੱਖ ਇਤਿਹਾਸ, ਨਿਤਨੇਮ ਜਾਂ ਗੁਰਬਾਣੀ ਕੋਸ਼ ਖੋਜੋ...",
+    "ਗੁਰਬਾਣੀ, ਅੰਗ ੧੪, ਸਿੱਖ ਇਤਿਹਾਸ ਜਾਂ ਗੁਰਬਾਣੀ ਕੋਸ਼ ਖੋਜੋ...",
   "search.all": "ਸਭ ਨਤੀਜੇ",
   "search.gurbani": "ਗੁਰਬਾਣੀ ਅਤੇ ਅੰਗ",
   "search.foundations": "ਮੂਲ ਸਿਧਾਂਤ",

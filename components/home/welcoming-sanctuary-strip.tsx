@@ -59,6 +59,7 @@ import {
   QuoteCardModal,
   type QuoteCardPayload,
 } from "@/components/shared/quote-card-modal";
+import { angHref } from "@/lib/ang-reference";
 
 const HOME_PREFS_STORAGE_KEY = "learnsikhi_home_prefs_v2_";
 
@@ -190,7 +191,7 @@ function SanctuaryForAccount() {
               combined.push({
                 id: String(b.id || b.ang),
                 title: String(b.label || `Ang ${b.ang}`),
-                href: `/dictionary?ang=${b.ang}`,
+                href: angHref(b.ang),
                 label: `Ang ${b.ang}`,
               });
             }
@@ -798,7 +799,7 @@ function SanctuaryForAccount() {
                     className="border-t pt-2.5 flex items-center justify-between gap-2 text-xs"
                   >
                     <Link
-                      href={`/dictionary?ang=${dailyGurbani.ang}`}
+                      href={angHref(dailyGurbani.ang)}
                       className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
                       Vocabulary Ang {dailyGurbani.ang} <ArrowUpRight className="h-3.5 w-3.5" />

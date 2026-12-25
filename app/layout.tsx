@@ -12,6 +12,7 @@ import { SangatSocialProvider } from "@/components/social/sangat-social-provider
 import { DeferredShellWidgets } from "@/components/deferred-shell-widgets";
 import { LocaleProvider } from "@/components/locale-provider";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 // Const names become the @font-face family names; keep them distinct from CSS generic keywords.
@@ -55,6 +56,8 @@ const notoSansGurmukhi = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "./" },
   title: {
     default: "Learn Sikhi — SikhStacks, SikhInterest & Gurmat Study",
     template: "%s | Learn Sikhi",

@@ -34,9 +34,9 @@ afterEach(() => {
   else process.env.LEARNSIKHI_ENABLE_NEWS_PUBLIC = prevNewsFlag;
 });
 
-function expectNotFound(fn: () => unknown) {
+async function expectNotFound(fn: () => unknown) {
   try {
-    fn();
+    await fn();
     throw new Error("Expected notFound() to throw");
   } catch (err) {
     const digest = (err as { digest?: string })?.digest || "";
@@ -45,12 +45,12 @@ function expectNotFound(fn: () => unknown) {
 }
 
 describe("research-first release gates", () => {
-  it("returns 404 for removed Granths, Granth reader, Nitnem, Foundations, and archived News pages", () => {
-    expectNotFound(() => GranthsRemovedPage());
-    expectNotFound(() => GranthReaderRemovedPage());
-    expectNotFound(() => NitnemRemovedPage());
-    expectNotFound(() => FoundationsRemovedPage());
-    expectNotFound(() => NewsRemovedPage());
+  it("returns 404 for removed Granths, Granth reader, Nitnem, Foundations, and archived News pages", async () => {
+    await expectNotFound(() => GranthsRemovedPage({ searchParams: Promise.resolve({}) }));
+    await expectNotFound(() => GranthReaderRemovedPage({ params: Promise.resolve({ id: "panth-prakash" }), searchParams: Promise.resolve({ ang: "5" }) }));
+    await expectNotFound(() => NitnemRemovedPage());
+    await expectNotFound(() => FoundationsRemovedPage());
+    await expectNotFound(() => NewsRemovedPage());
     expect(isRemovedPublicHref("/news")).toBe(true);
     expect(VICHAAR_CHANNELS.some((c) => (c.id as string) === "kirtan-raags")).toBe(false);
   });
@@ -74,9 +74,9 @@ describe("research-first release gates", () => {
     }
     const r = robots();
     const rules = Array.isArray(r.rules) ? r.rules[0] : r.rules;
-    expect(rules.disallow).toEqual(
-      expect.arrayContaining(["/granths", "/nitnem", "/foundations", "/news", "/khoji-preview", "/khoji/research", "/admin"])
-    );
+    expect(rules.disallow).toEqual(expect.arrayContaining(["/khoji-preview", "/khoji/research", "/admin"]));
+    // Closed pages stay visitable, so search engines see that they have gone.
+    for (const closed of ["/granths", "/nitnem", "/foundations", "/news"]) expect(rules.disallow).not.toContain(closed);
   });
 
   it("removes /granths, /nitnem, /foundations, and Kirtan links from nav, search, and Discover feed", () => {

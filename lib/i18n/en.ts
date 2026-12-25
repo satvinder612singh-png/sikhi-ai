@@ -57,7 +57,7 @@ export const EN_DICTIONARY = {
 
   // Search filters
   "search.placeholder":
-    "Search Gurbani, Ang 14, Sikh history, foundations, nitnem, dictionary...",
+    "Search by Ang, person, place, source or word",
   "search.all": "All Results",
   "search.gurbani": "Gurbani & Ang",
   "search.foundations": "Foundations",

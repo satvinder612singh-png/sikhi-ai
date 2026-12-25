@@ -7,6 +7,7 @@ import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
 import { ReadableAnswer } from "@/components/ask/readable-answer";
+import { angHref } from "@/lib/ang-reference";
 
 type GurbaniLine = { gurmukhi: string; transliteration: string; translation: string; translationSource: string; ang: number };
 type GurbaniLookup =
@@ -21,7 +22,7 @@ function GurbaniPanel({ g }: { g: GurbaniLookup }) {
         {g.reason === "unavailable" ? (
           <p>
             The exact Gurbani {g.ang ? `for Ang ${g.ang} ` : ""}couldn’t be loaded just now, so Khoj AI hasn’t quoted it.{" "}
-            {g.ang && <Link className="font-semibold underline" href={`/dictionary?ang=${g.ang}`}>Explore vocabulary for Ang {g.ang}</Link>}
+            {g.ang && <Link className="font-semibold underline" href={angHref(g.ang)}>Open Ang {g.ang}</Link>}
           </p>
         ) : (
           <p>
@@ -49,7 +50,7 @@ function GurbaniPanel({ g }: { g: GurbaniLookup }) {
       </ol>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--card-border)] pt-4 text-sm">
         <span className="text-[var(--theme-text-muted)]">{credits.length ? `English translation: ${credits.join(", ")}` : ""}</span>
-        <Link href={g.readerUrl} className="font-semibold underline">Read Ang {g.ang} in the Gurbani reader</Link>
+        <Link href={g.readerUrl} className="font-semibold underline">Open Ang {g.ang}</Link>
       </div>
     </section>
   );

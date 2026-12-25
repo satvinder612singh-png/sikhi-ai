@@ -1,5 +1,4 @@
 import {
-  FIVE_KS,
   GURUS,
   MATA_GUJRI,
   PANJ_PYARE,
@@ -9,6 +8,7 @@ import {
 import { SGGS_31_RAAGS } from "@/lib/raags-data";
 import { SIKHI_SOURCES } from "@/lib/deepseek";
 import { DEFAULT_PURATAN_WORKS } from "@/lib/puratan-library";
+import { angHref, parseAng } from "@/lib/ang-reference";
 
 export type UniversalSearchCategory =
   | "gurbani"
@@ -53,8 +53,6 @@ export const SEARCH_SUGGESTIONS = [
   "Guru Nanak Dev Ji",
   "Mai Bhago",
   "Raag Asa",
-  "Kartarpuri Bir",
-  "ਸੋ ਕਿਉ ਮੰਦਾ ਆਖੀਐ",
 ];
 
 const MATRIARCH_SEARCH_ENTRIES: {
@@ -79,24 +77,50 @@ const MATRIARCH_SEARCH_ENTRIES: {
   { id: "bibi-upkar-kaur", name: "Bibi Upkar Kaur & Mothers of 1978–1984", gurmukhi: "ਬੀਬੀ ਉਪਕਾਰ ਕੌਰ", role: "Dharam Yudh Morcha & Human-Rights Witness", era: "1978 – 1984 CE" },
 ];
 
+/**
+ * The Khoji entry each history result opens. A name with no entry of its own is left out of search,
+ * because a result must open a page about the person it names.
+ */
+export const KHOJI_ENTRY_FOR: Record<string, string> = {
+  "guru-1": "guru-nanak",
+  "guru-2": "guru-angad",
+  "guru-3": "person-guru-amar-das",
+  "guru-4": "person-guru-ram-das",
+  "guru-5": "guru-arjan",
+  "guru-6": "guru-hargobind",
+  "guru-9": "guru-tegh-bahadur",
+  "guru-10": "guru-gobind-singh",
+  "Bhai Daya Singh Ji": "person-bhai-daya-singh",
+  "Baba Ajit Singh Ji": "person-sahibzada-ajit-singh",
+  "Baba Jujhar Singh Ji": "person-sahibzada-jujhar-singh",
+  "Baba Zorawar Singh Ji": "person-sahibzada-zorawar-singh",
+  "Baba Fateh Singh Ji": "person-sahibzada-fateh-singh",
+  "Bhai Mati Das, Bhai Sati Das & Bhai Dayala Ji": "hist-1675-martyrdom",
+  "Baba Banda Singh Bahadur": "person-baba-banda-singh-bahadur",
+  "Baba Deep Singh Ji": "person-baba-deep-singh",
+  "Bhai Mani Singh Ji": "pers-bhai-mani-singh",
+};
+
+const khojiHref = (key: string) => (KHOJI_ENTRY_FOR[key] ? `/khoji?record=${KHOJI_ENTRY_FOR[key]}` : null);
+
 export const STATIC_PAGES_INDEX: UniversalSearchItem[] = [
   { id: "page-home", category: "pages", title: "Home — SikhStacks & SikhInterest", subtitle: "Essays, scholarly community research & visual art gallery", href: "/", sourceType: "editorial", keywords: "home sikhstacks sikhinterest sangat lounge" },
   { id: "page-workspace", category: "pages", title: "Personal User Workspace", subtitle: "Saved bookmarks, research references, notes & dashboard widgets", href: "/workspace", sourceType: "editorial", keywords: "workspace dashboard bookmarks notes personal privacy" },
   { id: "page-research", category: "pages", title: "Sikh Research Studio & Manuscript Commons", subtitle: "Collections, Harvard/Chicago/MLA citations, manuscript viewer & peer review", href: "/research", sourceType: "editorial", keywords: "research studio manuscript bibtex ris citations corrections orcid" },
-  { id: "page-khoji", category: "pages", title: "Khoji: Living History of Sikhi", subtitle: "People, places, texts and events with their sources", href: "/khoji", sourceType: "primary", keywords: "khoji history people places events sources map timeline" },
-  { id: "page-matriarchs", category: "pages", title: "Unsung Sikh Women (Matriarchs)", subtitle: "13 foundational Kaurs, commanders, scholars & martyrs", href: "/matriarchs", sourceType: "primary", keywords: "sikh women matriarchs kaur" },
+  { id: "page-khoji", category: "pages", title: "Khoji: Living History of Sikhi", subtitle: "People, places, texts and events with their sources", href: "/khoji", sourceType: "editorial", keywords: "khoji history people places events sources map timeline" },
+  { id: "page-matriarchs", category: "pages", title: "Unsung Sikh Women (Matriarchs)", subtitle: "13 foundational Kaurs, commanders, scholars & martyrs", href: "/matriarchs", sourceType: "editorial", keywords: "sikh women matriarchs kaur" },
   { id: "page-games", category: "pages", title: "Adaptive Sikhi Learning Games", subtitle: "Gurmukhi Letter Match, Sikh History Quiz & Chardi Kala Sprint", href: "/games", sourceType: "editorial", keywords: "games quiz gurmukhi vocabulary learning" },
-  { id: "page-sources", category: "pages", title: "Scriptural & Historical Sources", subtitle: "Concordance of primary texts, archival links & GurmatVeechar", href: "/sources", sourceType: "primary", keywords: "sources archive manglacharan gurmat veechar ensaaf" },
+  { id: "page-sources", category: "pages", title: "Scriptural & Historical Sources", subtitle: "Concordance of primary texts, archival links & GurmatVeechar", href: "/sources", sourceType: "editorial", keywords: "sources archive manglacharan gurmat veechar ensaaf" },
   { id: "page-qna", category: "pages", title: "Ask the Sangat (Human-Led Q&A)", subtitle: "Community & verified Scholar answers backed by citations", href: "/qna", sourceType: "community", keywords: "qna questions answers scholars sangat" },
-  { id: "page-history", category: "pages", title: "Interactive Sikh History Timeline", subtitle: "Chronological eras, Guru Sahibaan, personalities, manuscripts & disputed dates", href: "/history", sourceType: "primary", keywords: "history timeline chronology events misls empire reform disputed dates" },
+  { id: "page-history", category: "pages", title: "Interactive Sikh History Timeline", subtitle: "Chronological eras, Guru Sahibaan, personalities, manuscripts & disputed dates", href: "/history", sourceType: "editorial", keywords: "history timeline chronology events misls empire reform disputed dates" },
   { id: "page-gurmukhi", category: "pages", title: "Gurmukhi Learning Academy", subtitle: "35 Painti Akhar letters, canvas handwriting tracing, Laga Matra & reading", href: "/gurmukhi", sourceType: "editorial", keywords: "gurmukhi painti akhar alphabet tracing canvas matra vocabulary reading" },
-  { id: "page-exhibitions", category: "pages", title: "Digital Heritage Exhibitions", subtitle: "Puratan manuscripts, paintings, photography, instruments, architecture & literature", href: "/exhibitions", sourceType: "primary", keywords: "exhibitions museum manuscripts paintings photography instruments architecture artefacts" },
+  { id: "page-exhibitions", category: "pages", title: "Digital Heritage Exhibitions", subtitle: "Puratan manuscripts, paintings, photography, instruments, architecture & literature", href: "/exhibitions", sourceType: "editorial", keywords: "exhibitions museum manuscripts paintings photography instruments architecture artefacts" },
   { id: "page-ask", category: "pages", title: "Khoj AI — Supporting Study Companion", subtitle: "Source-grounded synthesis assistant (secondary supporting tool)", href: "/ask", sourceType: "secondary", keywords: "khoj ai search question" },
-  { id: "page-dictionary", category: "pages", title: "Gurbani Dictionary & Vocabulary", subtitle: "Study glossary with further reading and checked Ang references", href: "/dictionary", sourceType: "primary", keywords: "dictionary vocabulary gurbani kosh mahan kosh meaning grammar word" },
+  { id: "page-dictionary", category: "pages", title: "Gurbani Dictionary & Vocabulary", subtitle: "Study glossary of Gurbani words, with further reading", href: "/dictionary", sourceType: "editorial", keywords: "dictionary vocabulary gurbani kosh mahan kosh meaning grammar word" },
   { id: "page-circles", category: "pages", title: "Sangat Study Circles", subtitle: "Moderated Sikh study circles, reading lists, university societies & discussions", href: "/circles", sourceType: "community", keywords: "study circles sangat university society group discussion reading list" },
-  { id: "page-knowledge-graph", category: "pages", title: "Sikh Knowledge Graph", subtitle: "Referenced links across Guru Sahibaan, personalities, events, Gurdwaras, Granths & publications", href: "/knowledge-graph", sourceType: "primary", keywords: "knowledge graph relationships citations verified disputed heritage network" },
+  { id: "page-knowledge-graph", category: "pages", title: "Sikh Knowledge Graph", subtitle: "Referenced links across Guru Sahibaan, personalities, events, Gurdwaras, Granths & publications", href: "/knowledge-graph", sourceType: "editorial", keywords: "knowledge graph relationships citations verified disputed heritage network" },
   { id: "page-digitisation", category: "pages", title: "Manuscript Digitisation Studio", subtitle: "Side-by-side Gurmukhi transcription, rotate/crop/zoom, optional client OCR & TXT/JSON export", href: "/digitisation", sourceType: "editorial", keywords: "manuscript digitisation transcription ocr tesseract gurmukhi folio annotation" },
-  { id: "page-library", category: "pages", title: "Universal Digital Sikh Library", subtitle: "Search manuscripts, Puratan Granths & external PDFs with reader, citations & study circle links", href: "/library", sourceType: "primary", keywords: "library digital books pdf google drive internet archive manuscripts citations" },
+  { id: "page-library", category: "pages", title: "Universal Digital Sikh Library", subtitle: "Catalogue of Sikh works, with links to the websites that hold them", href: "/library", sourceType: "editorial", keywords: "library digital books pdf google drive internet archive manuscripts citations" },
   { id: "page-studio", category: "pages", title: "Academic Publication Editor", subtitle: "Distraction-free Markdown/Gurmukhi writer & citation manager", href: "/studio", sourceType: "editorial", keywords: "write publish studio markdown essay" },
 ];
 
@@ -104,56 +128,48 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
   const items: UniversalSearchItem[] = [...STATIC_PAGES_INDEX];
 
   for (const g of GURUS) {
+    const href = khojiHref(`guru-${g.n}`);
+    if (!href) continue;
     items.push({
       id: `guru-${g.n}`,
       category: "history",
       title: `${g.n}. ${g.name}`,
       gurmukhi: g.gurmukhi,
       subtitle: `${g.life} · ${g.place} — ${g.contribution}`,
-      href: "/history",
-      sourceType: "primary",
+      href,
+      sourceType: "editorial",
       keywords: `guru sikh history ${g.guruship}`,
       badge: "History",
     });
   }
 
-  for (const k of FIVE_KS) {
-    items.push({
-      id: `kakaar-${k.id}`,
-      category: "history",
-      title: `${k.name} (Five Ks / Panj Kakaar)`,
-      gurmukhi: k.gurmukhi,
-      subtitle: `${k.meaning} — ${k.symbolism}`,
-      href: "/khoji",
-      sourceType: "primary",
-      keywords: "five ks panj kakaar rehat khalsa",
-      badge: "Five Ks",
-    });
-  }
-
   for (const pp of PANJ_PYARE) {
+    const href = khojiHref(pp.name);
+    if (!href) continue;
     items.push({
       id: `pp-${pp.art.artKey}`,
       category: "history",
       title: pp.name,
       gurmukhi: pp.gurmukhi,
       subtitle: `${pp.from} — ${pp.note}`,
-      href: "/history",
-      sourceType: "primary",
+      href,
+      sourceType: "editorial",
       keywords: "panj pyare 1699 vaisakhi khalsa",
       badge: "Panj Pyare",
     });
   }
 
   for (const sz of SAHIBZAADE) {
+    const href = khojiHref(sz.name);
+    if (!href) continue;
     items.push({
       id: `sz-${sz.art.artKey}`,
       category: "history",
       title: sz.name,
       gurmukhi: sz.gurmukhi,
       subtitle: `${sz.age} · ${sz.place} — ${sz.note}`,
-      href: "/history",
-      sourceType: "primary",
+      href,
+      sourceType: "editorial",
       keywords: "sahibzaade shaheed chamkaur sirhind",
       badge: "Sahibzaade",
     });
@@ -166,19 +182,21 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
     gurmukhi: MATA_GUJRI.gurmukhi,
     subtitle: MATA_GUJRI.note,
     href: "/matriarchs#mata-gujri",
-    sourceType: "primary",
+    sourceType: "editorial",
     keywords: "thanda burj sirhind mata gujri",
   });
 
   for (const sh of SHAHEEDS) {
+    const href = khojiHref(sh.name);
+    if (!href) continue;
     items.push({
       id: `shaheed-${sh.art.artKey}`,
       category: "history",
       title: sh.name,
       gurmukhi: sh.gurmukhi,
       subtitle: `${sh.year} — ${sh.note}`,
-      href: "/history",
-      sourceType: "primary",
+      href,
+      sourceType: "editorial",
       keywords: "shaheed martyr sikh history",
       badge: "Shaheed",
     });
@@ -192,23 +210,26 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
       gurmukhi: m.gurmukhi,
       subtitle: `${m.era} · ${m.role}`,
       href: `/matriarchs#${m.id}`,
-      sourceType: "primary",
+      sourceType: "editorial",
       keywords: "sikh women matriarchs kaur history",
       badge: "Matriarch",
     });
   }
 
+  // A Raag opens the Ang where it begins in Sri Guru Granth Sahib Ji.
   for (const raag of SGGS_31_RAAGS) {
+    const ang = parseAng(raag.angRange.split("–")[0]);
+    if (!ang) continue;
     items.push({
       id: `raag-${raag.order}`,
-      category: "kirtan",
-      title: `Raag ${raag.name}`,
+      category: "gurbani",
+      title: /^Sri Raag$/i.test(raag.name) ? raag.name : `Raag ${raag.name}`,
       gurmukhi: raag.gurmukhi,
-      subtitle: `Ang ${raag.angRange} · ${raag.pehar} (${raag.timeWindow}) · ${raag.ras}`,
-      href: "/sources",
+      subtitle: `Begins on Ang ${ang} of Sri Guru Granth Sahib Ji`,
+      href: angHref(ang),
       sourceType: "primary",
-      keywords: `31 raags gurmat sangeet ${raag.gurus}`,
-      badge: `Ang ${raag.angRange}`,
+      keywords: "31 raags raag",
+      badge: `Ang ${ang}`,
     });
   }
 
@@ -220,7 +241,7 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
       gurmukhi: src.gurmukhi,
       subtitle: `${src.reference} · ${src.period} — ${src.excerpt}`,
       href: "/sources",
-      sourceType: src.category === "Primary Scripture" || src.category === "Code of Conduct" ? "primary" : "secondary",
+      sourceType: src.category === "Primary Scripture" ? "primary" : "secondary",
       keywords: `${src.category} ${src.keywords.join(" ")}`,
       badge: src.category,
     });
@@ -235,7 +256,7 @@ export function buildStaticUniversalSearchIndex(): UniversalSearchItem[] {
       author: work.author,
       subtitle: `${work.author} · ${work.composition_date} — ${work.summary}`,
       href: "/library",
-      sourceType: "primary",
+      sourceType: work.source_kind === "original_manuscript" ? "primary" : "secondary",
       keywords: `${work.category} ${work.manuscript_archive_ref} ${work.language_script}`,
       badge: "Catalogue",
     });
@@ -258,8 +279,8 @@ export function detectAngNavigation(rawQuery: string): UniversalSearchItem[] {
       category: "gurbani",
       title: `Open Sri Guru Granth Sahib Ji — Ang ${ang}`,
       gurmukhi: `ਅੰਗ ${ang}`,
-      subtitle: "Look up Ang reference terms and historical sources",
-      href: `/dictionary?ang=${ang}`,
+      subtitle: "Read this Ang, with commentary and translation from BaniDB",
+      href: angHref(ang),
       sourceType: "primary",
       badge: `Ang ${ang}`,
     },

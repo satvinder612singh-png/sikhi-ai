@@ -71,7 +71,6 @@ export async function GET() {
       if (d.status !== "published") continue;
       const slug = String(d.slug || doc.id);
       const author = String(d.author_name || "Contributor");
-      const tier = d.publication_tier === "scholarly" ? "primary" : "secondary";
       items.push({
         id: `pub-art-${doc.id}`,
         category: "research",
@@ -79,7 +78,7 @@ export async function GET() {
         author,
         subtitle: `${String(d.category || "Article")} · ${author} — ${String(d.summary_short || "")}`,
         href: `/articles/${encodeURIComponent(slug)}`,
-        sourceType: tier,
+        sourceType: "secondary",
         keywords: Array.isArray(d.tags) ? d.tags.map(String).join(" ") : "",
         badge: d.publication_tier === "scholarly" ? "Scholarly Publication" : "SikhStacks",
       });
@@ -97,7 +96,7 @@ export async function GET() {
         author: ownerName,
         subtitle: `Public Collection · ${ownerName} (${Number(d.item_count || 0)} items) — ${String(d.description || "")}`,
         href: `/research/collections/${encodeURIComponent(slug)}`,
-        sourceType: "primary",
+        sourceType: "community",
         keywords: Array.isArray(d.tags) ? d.tags.map(String).join(" ") : "",
         badge: "Collection",
       });
@@ -114,7 +113,7 @@ export async function GET() {
         author,
         subtitle: `${String(d.category || "Q&A")} · ${Number(d.answers_count || 0)} answers — ${String(d.body || "").slice(0, 120)}`,
         href: `/qna?q=${encodeURIComponent(String(d.title || ""))}`,
-        sourceType: d.has_scholar_answer === true ? "primary" : "community",
+        sourceType: "community",
         keywords: Array.isArray(d.tags) ? d.tags.map(String).join(" ") : "",
         badge: d.has_scholar_answer === true ? "Scholar Answered" : "Sangat Q&A",
       });
@@ -137,7 +136,7 @@ export async function GET() {
         author: String(d.author || ""),
         subtitle: `${String(d.author || "Classical Attribution")} · ${String(d.composition_date || "")}`,
         href: "/library",
-        sourceType: "primary",
+        sourceType: d.source_kind === "original_manuscript" ? "primary" : "secondary",
         keywords: `${String(d.category || "")} ${String(d.language_script || "")}`,
         badge: "Catalogue",
       });

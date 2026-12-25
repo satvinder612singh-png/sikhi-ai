@@ -14,7 +14,7 @@ import path from "node:path";
 const root = path.resolve(process.argv[2] || ".");
 const problems = [];
 
-const PRIVATE_PATH = /(^|\/)(data\/private|private-notes|foundations-preview|home-preview)(\/|$)|PRIVATE-editorial-notes/;
+const PRIVATE_PATH = /(^|\/)(data\/private|private-notes|foundations-preview|home-preview)(\/|$)|PRIVATE-editorial-notes|(^|\/)editorial-notes\.json$/;
 const UNPUBLISHED = /\\?"review\\?"\s*:\s*\\?"(?:draft|held)\\?"/;
 
 const RESEARCH_PACKAGE = /"format"\s*:\s*"learnsikhi-khoji-research"/;

@@ -125,8 +125,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Ninth Sikh Guru; composed 115 Sabads/Saloks later incorporated into Damdama Bir and laid down his life in Delhi for freedom of conscience.",
     primaryCitation: "SGGS Salok Mahalla 9 (Ang 1426); Bhat Vahis",
-    href: "/sources",
-    sectionLabel: "Primary Sources",
+    href: "/ang/1426",
+    sectionLabel: "SGGS Ang 1426",
     tags: ["guru", "tegh-bahadur", "delhi", "martyrdom"],
   },
   {

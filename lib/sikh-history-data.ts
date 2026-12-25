@@ -64,7 +64,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Nanak Dev Ji", "Mata Tripta Ji"],
     connectedManuscripts: [
       { title: "Janamsakhi Literature & Sources", href: "/sources" },
-      { title: "Japji Sahib (SGGS Ang 1 reference)", href: "/sources" },
+      { title: "Japji Sahib (SGGS Ang 1)", href: "/ang/1" },
     ],
     references: [
       { kind: "primary", citation: "Bhai Gurdas Ji, Vaar 1 (Pauris 23–44)" },
@@ -111,7 +111,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Majha (Punjab)",
     personalities: ["Guru Angad Dev Ji", "Mata Khivi Ji"],
     connectedManuscripts: [
-      { title: "SGGS Ang 967 (Balwand & Satta reference)", href: "/sources" },
+      { title: "SGGS Ang 967 (Balwand & Satta)", href: "/ang/967" },
       { title: "Gurmukhi Learning Academy", href: "/gurmukhi" },
       { title: "Sikh Matriarchs Profile", href: "/matriarchs" },
     ],
@@ -183,7 +183,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "North India",
     personalities: ["Guru Tegh Bahadur Ji", "Bhai Mati Das Ji", "Bhai Sati Das Ji", "Bhai Dayala Ji"],
     connectedManuscripts: [
-      { title: "Salok Mahalla 9 (SGGS Ang 1426 reference)", href: "/sources" },
+      { title: "Salok Mahalla 9 (SGGS Ang 1426)", href: "/ang/1426" },
       { title: "Bachitra Natak Accounts", href: "/sources" },
     ],
     references: [

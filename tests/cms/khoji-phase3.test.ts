@@ -224,18 +224,11 @@ describe("Khoji Phase 3 — Historical Integrity, Editorial Guardrails & Discove
       }
     }
 
-    // Confirm Phase 3 server builder keeps zero pre-inspected sources and real recovery audit
-    const builderSrc = readFileSync(
-      path.join(ROOT, "lib/knowledge/phase3-editorial-data.ts"),
-      "utf8"
-    );
-    expect(builderSrc).toContain("missing-batch-01");
-    expect(builderSrc).toContain("missing-batch-02");
-    expect(builderSrc).toContain("missing-batch-03b-01-gaya");
-    expect(builderSrc).toContain("Kurukshetra");
-    expect(builderSrc).toContain("not a Batch 02 dossier");
-    expect(builderSrc).toContain("vq-pakpattan-ang-1384");
-    expect(builderSrc).toContain("vq-bhai-gurdas-kabitt-100");
+    // Unpublished notes stay in the private corpus folder, never in the source code.
+    const builderSrc = readFileSync(path.join(ROOT, "lib/knowledge/phase3-editorial-data.ts"), "utf8");
+    for (const c of ["missing-batch-", "vq-pakpattan", "sikhstacks-essay-", "antiSuperiorityGuardrail:", "Kurukshetra", "Google Drive"]) {
+      expect(builderSrc, `editorial notes must not be in the code: ${c}`).not.toContain(c);
+    }
     expect(builderSrc).not.toContain('inspectionStatus: "directly_inspected"');
     expect(builderSrc).toContain("outline_blocked_pending_source_approval");
   });

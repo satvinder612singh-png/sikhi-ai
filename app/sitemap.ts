@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site-url";
 
 const PUBLIC_RESEARCH_FIRST_ROUTES = [
   "/",
@@ -6,6 +7,7 @@ const PUBLIC_RESEARCH_FIRST_ROUTES = [
   "/research",
   "/sources",
   "/history",
+  "/matriarchs",
   "/knowledge-graph",
   "/digitisation",
   "/library",
@@ -18,18 +20,14 @@ const PUBLIC_RESEARCH_FIRST_ROUTES = [
   "/sangat",
   "/qna",
   "/circles",
-  "/ask",
   "/privacy",
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://learnsikhi.org"
-  ).replace(/\/+$/, "");
   const now = new Date();
 
   return PUBLIC_RESEARCH_FIRST_ROUTES.map((route) => ({
-    url: `${baseUrl}${route}`,
+    url: `${SITE_URL}${route}`,
     lastModified: now,
     changeFrequency: route === "/" || route === "/sikhstacks" ? "daily" : "weekly",
     priority:

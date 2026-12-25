@@ -38,6 +38,8 @@ interface LiveAngPanelProps {
   onAngChange?: (ang: number) => void;
   onBookmarkAng?: (ang: number, sampleLine: string) => void;
   onCiteAng?: (ang: number, sampleLine: string, translation?: string) => void;
+  /** Checking a reference: no read-aloud. */
+  reference?: boolean;
 }
 
 export function LiveAngPanel({
@@ -50,6 +52,7 @@ export function LiveAngPanel({
   onAngChange,
   onBookmarkAng,
   onCiteAng,
+  reference = false,
 }: LiveAngPanelProps) {
   const [activeAng, setActiveAng] = useState(
     Math.max(1, Math.min(1430, initialAng || 1))
@@ -276,7 +279,7 @@ export function LiveAngPanel({
               </div>
             </div>
 
-            {!loading && verses.length > 0 && (
+            {!reference && !loading && verses.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <VoiceReaderBar
                   title={`Ang ${activeAng}`}

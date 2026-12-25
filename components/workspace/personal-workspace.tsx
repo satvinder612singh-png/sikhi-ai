@@ -54,6 +54,7 @@ import {
   type WorkspaceWidgetId,
 } from "@/lib/user-workspace";
 import type { ResearchCollection } from "@/lib/research-studio";
+import { angHref } from "@/lib/ang-reference";
 
 type WorkspaceTab =
   | "dashboard"
@@ -898,7 +899,7 @@ function WorkspaceForAccount() {
               </span>
               {workspace.learning_progress.last_ang_read && (
                 <Link
-                  href={`/dictionary?ang=${workspace.learning_progress.last_ang_read}`}
+                  href={angHref(workspace.learning_progress.last_ang_read)}
                   className="text-gold font-semibold hover:underline"
                 >
                   Ang {workspace.learning_progress.last_ang_read}
@@ -1054,7 +1055,7 @@ function WorkspaceForAccount() {
               workspace.gurbani_bookmarks.slice(0, 4).map((bm) => (
                 <Link
                   key={bm.id}
-                  href={`/dictionary?ang=${bm.ang}`}
+                  href={angHref(bm.ang)}
                   className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs hover:border-gold"
                   style={{
                     backgroundColor: "var(--bg-tertiary)",
@@ -1660,7 +1661,7 @@ function WorkspaceForAccount() {
                               >
                                 <div className="min-w-0 space-y-1">
                                   <Link
-                                    href={`/dictionary?ang=${bm.ang}`}
+                                    href={angHref(bm.ang)}
                                     className="font-bold text-gold hover:underline"
                                   >
                                     Ang {bm.ang} — {bm.label}
@@ -2058,7 +2059,7 @@ function WorkspaceForAccount() {
                           type="text"
                           value={noteHref}
                           onChange={(e) => setNoteHref(e.target.value)}
-                          placeholder="Linked page or Ang (e.g. /granths?ang=473)"
+                          placeholder="Linked page or Ang (e.g. /ang/473)"
                           className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
                           style={{ borderColor: "var(--border-subtle)" }}
                         />

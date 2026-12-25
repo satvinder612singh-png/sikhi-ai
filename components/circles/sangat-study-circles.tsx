@@ -1029,7 +1029,7 @@ function StudyCirclesForAccount() {
                       <input
                         value={readingHref}
                         onChange={(e) => setReadingHref(e.target.value)}
-                        placeholder="Link (/granths?ang=1 or https://...)"
+                        placeholder="Link (/ang/1 or https://...)"
                         style={{
                           backgroundColor: "var(--bg-surface)",
                           borderColor: "var(--border-subtle)",
