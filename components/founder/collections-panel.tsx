@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { EntryForm, useDefaults } from "@/components/cms/edit-layer";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
-import { applyRecords, collectionOf, COLLECTIONS, missingFields, recordKey, stateOf, titleOf, type Collection } from "@/lib/collections";
+import { applyRecords, collectionOf, COLLECTIONS, detailOf, missingFields, recordKey, stateOf, titleOf, type Collection } from "@/lib/collections";
 import "./founder.css";
 
 let sections = 0;
@@ -45,7 +45,7 @@ function Entries({ collection }: { collection: Collection }) {
       {!all ? <p role="status">Opening…</p> : !list.length ? <p className="fa-empty">{query ? "Nothing matches." : "Nothing here."}</p> : (
         <ul className="fa-list">{list.map((e, i) => { const s = state(e.id), record = cms.records[recordKey(collection.id, e.id)], missing = missingFields(collection, e); return (
           <li key={e.id}><div><button type="button" className="fa-name" onClick={() => setOpen(e.id)}>{titleOf(collection, e)}</button>
-            <p>{missing.length > 0 ? <span className="fa-warnword">Unfinished: needs {missing.join(", ").toLowerCase()}</span> : s !== "shown" ? <span className="fa-pill" data-state="off">{s === "hidden" ? "Hidden" : "Archived"}</span> : record && <span className="fa-pill" data-state="newer">{record.added ? "Added by you" : "Changed by you"}</span>}{sorted && <span>{String((e as Record<string, unknown>).dateLabel ?? "")}</span>}</p></div>
+            <p>{missing.length > 0 ? <span className="fa-warnword">Unfinished: needs {missing.join(", ").toLowerCase()}</span> : s !== "shown" ? <span className="fa-pill" data-state="off">{s === "hidden" ? "Hidden" : "Archived"}</span> : record && <span className="fa-pill" data-state="newer">{record.added ? "Added by you" : "Changed by you"}</span>}{detailOf(collection, e) && <span>{detailOf(collection, e)}</span>}</p></div>
             <div className="fa-row fa-small">{orderable && <><button type="button" className="ce-icon" disabled={!i} aria-label={`Move ${titleOf(collection, e)} up`} onClick={() => move(i, -1)}><ArrowUp size={15} aria-hidden /></button><button type="button" className="ce-icon" disabled={i === list.length - 1} aria-label={`Move ${titleOf(collection, e)} down`} onClick={() => move(i, 1)}><ArrowDown size={15} aria-hidden /></button></>}
               <button type="button" onClick={() => setOpen(e.id)}>Edit</button>
               {s === "archived" ? <button type="button" onClick={() => cms.updateRecord(collection.id, e.id, { archived: false })}>Restore</button> : <button type="button" onClick={() => cms.updateRecord(collection.id, e.id, { hidden: s !== "hidden" })}>{s === "hidden" ? "Show" : "Hide"}</button>}</div></li>); })}</ul>

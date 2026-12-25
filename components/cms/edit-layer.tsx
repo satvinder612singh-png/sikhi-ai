@@ -57,16 +57,11 @@ export function EditLayer() {
   const look = useCallback((s: Spot | null) => { setSpot(s); setBox(s && elementOf(s)?.isConnected ? boxOf(s) : null); }, []);
 
   useEffect(() => {
-    let frame = 0;
-    const over = (e: PointerEvent) => {
-      if (opened.current || frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const target = e.target instanceof Element ? e.target : null;
-        if (!target || target.closest(UI)) return;
-        look(find(target, e.clientX, e.clientY, path, isAdmin));
-      });
-    };
+    let frame = 0, rest: ReturnType<typeof setTimeout>, last: { x: number; y: number; touch: boolean } | null = null;
+    // Always what is under the pointer now: of several moves in one frame only the last one counts.
+    const settle = () => { frame = 0; if (opened.current || !last) return; const target = document.elementFromPoint(last.x, last.y); if (target && !target.closest(UI)) look(find(target, last.x, last.y, path, isAdmin)); };
+    const over = (e: PointerEvent) => { last = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch" }; if (!opened.current && !frame) frame = requestAnimationFrame(settle); };
+    const track = (e: PointerEvent) => { if (last) { last.x = e.clientX; last.y = e.clientY; } };
     const click = (e: MouseEvent) => {
       const target = e.target instanceof Element ? e.target : null;
       if (!target || target.closest(UI) || target.closest('[role="toolbar"],[data-cms-edit-pill],dialog') || opened.current) return;
@@ -78,10 +73,11 @@ export function EditLayer() {
       if (e.ctrlKey || e.metaKey) return;
       e.preventDefault(); e.stopPropagation(); setOpen(found);
     };
-    const move = () => { if (!opened.current) look(null); };
+    // The controls leave while the page moves, and come back when it rests under a still pointer.
+    const move = () => { if (opened.current) return; look(null); clearTimeout(rest); if (last && !last.touch) rest = setTimeout(settle, 140); };
     const entry = (e: Event) => setForm((e as CustomEvent<{ collection: string; id: string }>).detail);
-    document.addEventListener("pointerover", over); document.addEventListener("click", click, true); window.addEventListener("scroll", move, { passive: true }); window.addEventListener("resize", move); window.addEventListener("cms:open-entry", entry);
-    return () => { cancelAnimationFrame(frame); document.removeEventListener("pointerover", over); document.removeEventListener("click", click, true); window.removeEventListener("scroll", move); window.removeEventListener("resize", move); window.removeEventListener("cms:open-entry", entry); };
+    document.addEventListener("pointerover", over); document.addEventListener("pointermove", track, { passive: true }); document.addEventListener("click", click, true); window.addEventListener("scroll", move, { passive: true }); window.addEventListener("resize", move); window.addEventListener("cms:open-entry", entry);
+    return () => { cancelAnimationFrame(frame); clearTimeout(rest); document.removeEventListener("pointerover", over); document.removeEventListener("pointermove", track); document.removeEventListener("click", click, true); window.removeEventListener("scroll", move); window.removeEventListener("resize", move); window.removeEventListener("cms:open-entry", entry); };
   }, [path, look, isAdmin]);
   useEffect(() => { look(null); setOpen(null); setForm(null); }, [path, look]);
 
@@ -94,7 +90,7 @@ export function EditLayer() {
       {chip && box && <div aria-hidden className="ce-outline" style={{ top: box.top - 4, left: box.left - 4, width: box.width + 8, height: box.height + 8 }} />}
       {chip?.kind === "place" && at && (chip.to === "menu" ? <button type="button" className="ce-chip" style={at} onClick={() => window.dispatchEvent(new CustomEvent("cms:open-panel", { detail: { tab: "navigation" } }))}><Pencil size={14} aria-hidden />Edit the menu</button>
         : <Link className="ce-chip" style={at} href={`/admin?tab=${chip.to}${chip.el.dataset.record ? `&record=${encodeURIComponent(chip.el.dataset.record)}` : ""}`}><Pencil size={14} aria-hidden />{chip.to === "library" ? "Edit in Library catalogue" : "Edit in Learning questions"}</Link>)}
-      {chip && chip.kind !== "place" && at && (chip.kind === "entry" ? <EntryTools spot={chip} style={{ top: Math.max(4, box!.top - 14), left: Math.min(at.left + 8, window.innerWidth - 300) }} onEdit={() => setForm({ collection: chip.collection, id: chip.id })} />
+      {chip && chip.kind !== "place" && at && (chip.kind === "entry" ? <EntryTools spot={chip} style={{ top: box!.height < 60 ? box!.top + box!.height - 4 : Math.max(4, box!.top - 14), left: Math.min(at.left + 8, window.innerWidth - 300) }} onEdit={() => setForm({ collection: chip.collection, id: chip.id })} />
         : <button type="button" className="ce-chip" style={at} onClick={() => setOpen(chip)}><Pencil size={14} aria-hidden />{chip.kind === "picture" ? "Change picture" : "Edit words"}</button>)}
       {open && <Editor key={open.kind + ("key" in open ? open.key : "")} spot={open} box={boxOf(open)} onClose={() => { setOpen(null); look(null); }} />}
       {form && <EntryForm {...form} onClose={() => { setForm(null); look(null); }} />}
