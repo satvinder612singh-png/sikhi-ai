@@ -6,7 +6,12 @@ import { GURMUKHI, headingsOf, mostlyGurmukhi, parseInline, parseMarkdown, pictu
 import "./rich-text.css";
 
 /** Only pictures from this site or over https are shown. */
-export const safePicture = (src: string): string | null => (/^\/(?!\/)[^\\]*$/.test(src) || /^https:\/\/[^\s"'<>]+$/i.test(src) ? src : null);
+export const safePicture = (src: string): string | null => {
+  if (/^\/(?!\/)[^\\]*$/.test(src) || /^https:\/\/[^\s"'<>]+$/i.test(src)) return src;
+  // Pictures stored by the preview on your own computer have a local address. They are shown only there.
+  return typeof window !== "undefined" && LOCAL.test(window.location.origin) && LOCAL.test(src) ? src : null;
+};
+const LOCAL = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+(?:\/[^\s"'<>]*)?$/;
 
 function letters(text: string, key: string): ReactNode {
   if (!GURMUKHI.test(text)) return text;

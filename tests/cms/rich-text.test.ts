@@ -51,7 +51,7 @@ describe("the editor", () => {
     expect(text).toMatch(/\[\^1\]: Note B[\s\S]*\[\^2\]: Note A/);
   });
   it("treats characters typed by a writer as text, not as commands", () => {
-    for (const typed of ["1. not a list", "# not a heading", "- not a list", "+ not a list", "> not a quote", "2) not a list", "---", "| a | b |", "[^1] not a note", "a_b_c and `ticks`", "https://example.test/a_b_c", "Ang 12. ਨਮੂਨਾ ॥", "5 < 6 & 7 > 2", "a * b * c", "<b>not html</b>", "[x](y)"]) {
+    for (const typed of ["1. not a list", "# not a heading", "- not a list", "+ not a list", "> not a quote", "2) not a list", "3.", "+", "---", "| a | b |", "[^1] not a note", "a_b_c and `ticks`", "https://example.test/a_b_c", "Ang 12. ਨਮੂਨਾ ॥", "5 < 6 & 7 > 2", "a * b * c", "<b>not html</b>", "[x](y)"]) {
       const doc = fromMarkdown("");
       const paragraph = doc.type.schema.nodes.paragraph.create(null, doc.type.schema.text(typed));
       const saved = toMarkdown(doc.type.create(null, [paragraph]));

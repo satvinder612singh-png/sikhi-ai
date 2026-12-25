@@ -50,7 +50,7 @@ export function CitationsEditor({
   const [translation, setTranslation] = useState("");
   const [url, setUrl] = useState("");
   const [sourceClass, setSourceClass] = useState<CitationSourceClassification>("primary");
-  const [claimStatus, setClaimStatus] = useState<CitationClaimStatus>("verified_fact");
+  const [claimStatus, setClaimStatus] = useState<CitationClaimStatus | "">("");
   const [copyrightStatus, setCopyrightStatus] = useState("");
   const [citationStyle, setCitationStyle] = useState<"harvard" | "chicago" | "mla">("harvard");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export function CitationsEditor({
       translation: translation.trim() || null,
       url: url.trim() || null,
       source_classification: sourceClass,
-      claim_status: claimStatus,
+      claim_status: claimStatus || null,
       copyright_status: copyrightStatus.trim() || null,
     };
 
@@ -415,7 +415,8 @@ export function CitationsEditor({
             </select>
             <select
               value={claimStatus}
-              onChange={(e) => setClaimStatus(e.target.value as CitationClaimStatus)}
+              aria-label="How certain the claim is"
+              onChange={(e) => setClaimStatus(e.target.value as CitationClaimStatus | "")}
               style={{
                 backgroundColor: "var(--bg-secondary)",
                 borderColor: "var(--border-subtle)",
@@ -423,6 +424,7 @@ export function CitationsEditor({
               }}
               className="rounded-lg border px-2.5 py-1.5 text-xs"
             >
+              <option value="">Certainty not stated</option>
               {(Object.entries(CLAIM_STATUS_LABELS) as [CitationClaimStatus, string][]).map(
                 ([k, label]) => (
                   <option key={k} value={k}>

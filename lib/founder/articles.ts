@@ -83,5 +83,4 @@ export function publicationChecks(a: ArticleFields & { origin: ArticleOrigin | n
   if (a.cover_image_url && !a.cover_credit) add("cover", "warn", "The cover picture has no credit or licence.");
   return checks;
 }
-export const needsReason = (checks: Check[]) => checks.some((c) => c.level === "override");
 

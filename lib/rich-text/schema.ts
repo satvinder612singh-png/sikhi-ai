@@ -15,8 +15,9 @@ const nodes: Record<string, NodeSpec> = {
   horizontal_rule: b.get("horizontal_rule")!,
   heading: b.get("heading")!,
   code_block: b.get("code_block")!,
-  ordered_list: b.get("ordered_list")!,
-  bullet_list: b.get("bullet_list")!,
+  // New and pasted lists sit close together. Lists written with blank lines between their items keep them.
+  ordered_list: { ...b.get("ordered_list")!, attrs: { order: { default: 1 }, tight: { default: true } }, parseDOM: [{ tag: "ol", getAttrs: (d) => ({ order: Number(d.getAttribute("start")) || 1, tight: true }) }] },
+  bullet_list: { ...b.get("bullet_list")!, attrs: { tight: { default: true } }, parseDOM: [{ tag: "ul", getAttrs: () => ({ tight: true }) }] },
   list_item: b.get("list_item")!,
   figure: {
     group: "block", atom: true, draggable: true, attrs: { src: { default: "" }, alt: { default: "" }, caption: { default: "" }, credit: { default: "" } },
@@ -96,7 +97,12 @@ const writer = new MarkdownSerializer(
     horizontal_rule: (state, node) => { state.write("---"); state.closeBlock(node); },
     // Items inside a line are added with text(), not write(): write() puts the gap that belongs before the paragraph
     // in the middle of it (prosemirror-markdown 1.14).
-    text: (state, node, parent, index) => state.text((state as unknown as { inAutolink?: boolean }).inAutolink ? node.text ?? "" : state.esc(node.text ?? "", index > 0 ? parent.child(index - 1).type.name === "hard_break" : parent.type.name === "paragraph" && !node.marks.length && !inCell), false),
+    text: (state, node, parent, index) => {
+      const words = node.text ?? "", first = index > 0 ? parent.child(index - 1).type.name === "hard_break" : parent.type.name === "paragraph" && !node.marks.length && !inCell;
+      if ((state as unknown as { inAutolink?: boolean }).inAutolink) return state.text(words, false);
+      const safe = state.esc(words, first);
+      state.text(first ? safe.replace(/^(\s*\d+)([.)])(?=\s|$)/, "$1\\$2").replace(/^\+(?=\s|$)/, "\\+") : safe, false);
+    },
     hard_break: (state, node, parent, index) => {
       for (let i = index + 1; i < parent.childCount; i++) if (parent.child(i).type !== node.type) { state.text(inCell ? "<br>" : "\\\n", false); return; }
     },

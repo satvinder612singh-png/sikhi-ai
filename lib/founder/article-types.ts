@@ -34,6 +34,8 @@ export type OpenCorrection = { id: string; where: string; severity: string; find
 export type OriginState = { status: string; corrections: OpenCorrection[] } | null;
 export type Check = { code: string; level: "stop" | "override" | "warn"; text: string; details?: string[] };
 
+export const needsReason = (checks: Check[]) => checks.some((c) => c.level === "override");
+
 export const slugify = (title: string) => title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
 
 

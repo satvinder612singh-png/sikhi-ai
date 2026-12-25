@@ -6,14 +6,15 @@
 import crypto from "node:crypto";
 import type { DocumentReference, Firestore } from "firebase-admin/firestore";
 import { getArticleBySlug, hasSubstantiveArticleEdit, upsertArticleRecord, type ArticleRecord } from "@/lib/articles-store";
+import { sanitizeCitationsList } from "@/lib/citations";
 import { serializeTimestamp, writeServerModerationLog } from "@/lib/firebase/admin";
 import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 import { extractLevels, publicLevels } from "@/lib/khoji/research-package";
 import { KHOJI_ITEMS, readResearchText } from "@/lib/khoji/store";
 import { countWords } from "@/lib/rich-text/markdown";
 import { Refused, type Founder } from "./access";
-import { slugify, type ArticleFields, type ArticleOrigin, type Check, type OpenCorrection, type OriginState, type Version, type VersionKind, type WorkingCopy } from "./article-types";
-import { MAX_BYTES, needsReason, publicationChecks, publicText } from "./articles";
+import { needsReason, slugify, type ArticleFields, type ArticleOrigin, type Check, type OpenCorrection, type OriginState, type Version, type VersionKind, type WorkingCopy } from "./article-types";
+import { MAX_BYTES, publicationChecks, publicText } from "./articles";
 
 export const FOUNDER_ARTICLES = "founder_articles";
 const AUTOSAVE_GAP = 5 * 60_000, KEPT_AUTOSAVES = 40;
@@ -105,7 +106,8 @@ export async function createArticle(db: Firestore, founder: Founder, input: { ti
   if (!item || !markdown) throw new Refused("That research file has no text.", 404);
   const name = String(item.data?.title || id), made = articleFromResearch(name, markdown, part);
   if (!made.body.trim()) throw new Refused("That research file has no reading levels. Use the complete text instead.");
-  return create(db, founder, crypto.randomUUID(), { ...blank, ...made, slug: slugify(made.title) }, { origin: { id, title: name, part } }, `Started from the research file “${name}”`);
+  const { sourcesForArticle } = await import("./research");
+  return create(db, founder, crypto.randomUUID(), { ...blank, ...made, slug: slugify(made.title), citations: sanitizeCitationsList(await sourcesForArticle(db, id), 200) }, { origin: { id, title: name, part } }, `Started from the research file “${name}”`);
 }
 
 export type OpenArticle = {

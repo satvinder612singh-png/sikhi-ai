@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -12,11 +12,8 @@ import {
   FileText,
   Flag,
   Globe2,
-  LayoutDashboard,
   Loader2,
   Megaphone,
-  Music2,
-  Palette,
   RefreshCw,
   Search,
   Shield,
@@ -26,7 +23,6 @@ import {
   Trash2,
   Users,
   VolumeX,
-  Wrench,
 } from "lucide-react";
 import {
   collection,
@@ -45,7 +41,6 @@ import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { useAuth } from "@/components/auth-provider";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
-import { useAdminEditMode } from "@/components/editable-heritage-image";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { getFirebaseDb } from "@/lib/firebase/client-db";
 import { sendEmailVerification } from "firebase/auth";
@@ -79,6 +74,13 @@ import {
   type SitePageTransitionId,
   type WatermarkPositionId,
 } from "@/lib/admin-command";
+import { LearningPanel } from "@/components/admin/learning-panel";
+import { RecyclePanel } from "@/components/admin/recycle-panel";
+import { AdminNav } from "@/components/founder/admin-nav";
+import { ArticlesPanel } from "@/components/founder/articles-panel";
+import { HomePanel } from "@/components/founder/home-panel";
+import { ResearchPanel } from "@/components/founder/research-panel";
+import "@/components/founder/founder.css";
 import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
 import { AutomationCentre } from "@/components/admin/automation-centre";
 import { LibraryImporterPanel } from "@/components/admin/library-importer-panel";
@@ -100,126 +102,36 @@ import type { RoleApplicationRecord } from "@/app/api/role-applications/route";
 import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 
 type CommandSection =
-  | "overview"
-  | "kirtan"
-  | "library"
-  | "automation"
-  | "content"
-  | "editorial"
-  | "moderation"
-  | "applications"
-  | "users"
-  | "appearance"
-  | "audit"
-  | "diagnostics";
+  | "home" | "articles" | "research" | "pages" | "collections" | "learning" | "recycle"
+  | "overview" | "kirtan" | "library" | "automation" | "content" | "editorial" | "moderation"
+  | "applications" | "users" | "appearance" | "audit" | "diagnostics";
 
-type NavGroupId = "Overview" | "Content" | "Community" | "Governance" | "Design Studio" | "System";
-
-const NAV_ITEMS: {
-  id: CommandSection;
-  group: NavGroupId;
-  label: string;
-  description: string;
-  icon: React.ReactNode;
-  roles: SangatRole[];
-}[] = [
-  {
-    id: "overview",
-    group: "Overview",
-    label: "Overview",
-    description: "Live sanctuary pulse & metrics",
-    icon: <LayoutDashboard className="h-4 w-4" />,
-    roles: ["founder", "sevadar"],
-  },
-  {
-    id: "kirtan",
-    group: "Content",
-    label: "Kirtan Library",
-    description: "Uploads, playlists & BaniDB matches",
-    icon: <Music2 className="h-4 w-4" />,
-    roles: ["founder", "sevadar", "page_editor"],
-  },
-  {
-    id: "library",
-    group: "Content",
-    label: "Library Catalogue",
-    description: "Bulk metadata import & rights review",
-    icon: <FileText className="h-4 w-4" />,
-    roles: ["founder", "sevadar", "scholar"],
-  },
-  {
-    id: "automation",
-    group: "Content",
-    label: "Automation Centre",
-    description: "Review and schedule automated drafts",
-    icon: <FileText className="h-4 w-4" />,
-    roles: ["founder", "sevadar", "page_editor"],
-  },
-  {
-    id: "content",
-    group: "Content",
-    label: "Articles & Flyers",
-    description: "Feature essays & verify flyers",
-    icon: <FileText className="h-4 w-4" />,
-    roles: ["founder", "sevadar"],
-  },
-  {
-    id: "users",
-    group: "Community",
-    label: "Members & Roles",
-    description: "Assign roles, mute or ban",
-    icon: <Users className="h-4 w-4" />,
-    roles: ["founder", "sevadar"],
-  },
-  {
-    id: "applications",
-    group: "Community",
-    label: "Role Applications",
-    description: "Scholar & Sevadar requests",
-    icon: <Sparkles className="h-4 w-4" />,
-    roles: ["founder"],
-  },
-  {
-    id: "editorial",
-    group: "Governance",
-    label: "Editorial Review",
-    description: "Pending & scholarly reviews",
-    icon: <BadgeCheck className="h-4 w-4" />,
-    roles: ["founder", "sevadar", "scholar"],
-  },
-  {
-    id: "moderation",
-    group: "Governance",
-    label: "Moderation Queue",
-    description: "Community reports & safety flags",
-    icon: <ShieldAlert className="h-4 w-4" />,
-    roles: ["founder", "sevadar"],
-  },
-  {
-    id: "audit",
-    group: "Governance",
-    label: "Audit Trail",
-    description: "Append-only moderation history",
-    icon: <Shield className="h-4 w-4" />,
-    roles: ["founder", "sevadar"],
-  },
-  {
-    id: "appearance",
-    group: "Design Studio",
-    label: "Themes & Typography",
-    description: "Presets, backgrounds & banners",
-    icon: <Palette className="h-4 w-4" />,
-    roles: ["founder"],
-  },
-  {
-    id: "diagnostics",
-    group: "System",
-    label: "Advanced Diagnostics",
-    description: "Technical status & revision info",
-    icon: <Wrench className="h-4 w-4" />,
-    roles: ["founder"],
-  },
+/** Every admin tool, in one menu. The server checks the role again for each request. */
+const NAV_ITEMS: { id: CommandSection; group: string; label: string; roles: SangatRole[] }[] = [
+  { id: "home", group: "Write", label: "Home", roles: ["founder"] },
+  { id: "overview", group: "Write", label: "Overview", roles: ["sevadar"] },
+  { id: "articles", group: "Write", label: "Articles", roles: ["founder"] },
+  { id: "research", group: "Write", label: "Research files", roles: ["founder"] },
+  { id: "pages", group: "Website", label: "Pages and menu", roles: ["founder"] },
+  { id: "collections", group: "Website", label: "Collections", roles: ["founder"] },
+  { id: "library", group: "Website", label: "Library catalogue", roles: ["founder", "sevadar", "scholar"] },
+  { id: "learning", group: "Website", label: "Learning questions", roles: ["founder"] },
+  { id: "appearance", group: "Website", label: "Colours and type", roles: ["founder"] },
+  { id: "editorial", group: "People", label: "Articles to review", roles: ["founder", "sevadar", "scholar"] },
+  { id: "applications", group: "People", label: "Applications to help", roles: ["founder"] },
+  { id: "users", group: "People", label: "Members and roles", roles: ["founder", "sevadar"] },
+  { id: "moderation", group: "People", label: "Reports", roles: ["founder", "sevadar"] },
+  { id: "recycle", group: "Records", label: "Recycle bin", roles: ["founder"] },
+  { id: "audit", group: "Records", label: "Activity log", roles: ["founder", "sevadar"] },
+  { id: "content", group: "Other tools", label: "Samagam flyers", roles: ["founder", "sevadar"] },
+  { id: "kirtan", group: "Other tools", label: "Kirtan recordings", roles: ["founder", "sevadar", "page_editor"] },
+  { id: "automation", group: "Other tools", label: "Automated drafts", roles: ["founder", "sevadar", "page_editor"] },
+  { id: "diagnostics", group: "Other tools", label: "Technical details", roles: ["founder"] },
 ];
+/** Which sections need which lists. Each list is loaded when a section that shows it is opened. */
+const NEEDS: Partial<Record<CommandSection, string[]>> = {
+  home: ["stats"], overview: ["stats", "reports"], users: ["users"], moderation: ["reports", "stats"], content: ["articles", "flyers"], editorial: ["articles", "library"], applications: ["apps"], audit: ["logs"], appearance: ["appearance"], diagnostics: ["appearance"],
+};
 
 const ACCENT_CHOICES: {
   id: FeaturedAccentId;
@@ -257,7 +169,6 @@ const SURFACE_CHOICES: {
 
 export default function AdminCommandCenterPage() {
   const { user, authReady, refreshSession, signOut } = useAuth();
-  const [liveEditMode, setLiveEditMode] = useAdminEditMode();
   const [verifyingEmailAction, setVerifyingEmailAction] = useState<string | null>(
     null
   );
@@ -266,26 +177,21 @@ export default function AdminCommandCenterPage() {
     text: string;
   } | null>(null);
 
-  const [section, setSection] = useState<CommandSection>("overview");
+  const [section, setSectionState] = useState<CommandSection>("home");
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    const allowed: CommandSection[] = [
-      "overview",
-      "kirtan",
-      "automation",
-      "content",
-      "editorial",
-      "moderation",
-      "applications",
-      "users",
-      "appearance",
-      "audit",
-      "diagnostics",
-    ];
-    if (tab && (allowed as string[]).includes(tab)) {
-      setSection(tab as CommandSection);
-    }
+    const read = () => {
+      const tab = new URLSearchParams(window.location.search).get("tab");
+      if (NAV_ITEMS.some((item) => item.id === tab)) setSectionState(tab as CommandSection);
+      else if (!tab) setSectionState("home");
+    };
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
+  const setSection = useCallback((next: CommandSection) => {
+    setSectionState(next);
+    window.history.pushState(null, "", `/admin?tab=${next}`);
+    window.scrollTo({ top: 0 });
   }, []);
   const [accessChecked, setAccessChecked] = useState(false);
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
@@ -471,7 +377,7 @@ export default function AdminCommandCenterPage() {
           (item.id !== "kirtan" || managementAllowed) &&
           (item.id !== "automation" || automationAllowed)
         );
-        setSection((current) => allowed.some((item) => item.id === current)
+        setSectionState((current) => allowed.some((item) => item.id === current)
           ? current
           : allowed[0]?.id || "overview");
 
@@ -494,7 +400,11 @@ export default function AdminCommandCenterPage() {
   }, [user, authReady]);
 
   // Fetch all Command Center collections (fixed stale closure + Bearer auth headers)
-  const refreshAllData = useCallback(async () => {
+  const loaded = useRef(new Set<string>());
+  const refreshAllData = useCallback(async (wanted: string[]) => {
+    if (!wanted.length) return;
+    const need = (list: string) => wanted.includes(list);
+    wanted.forEach((list) => loaded.current.add(list));
     setLoadingData(true);
     setDataError(null);
     try {
@@ -514,33 +424,33 @@ export default function AdminCommandCenterPage() {
         logsList,
         libRes,
       ] = await Promise.all([
-        fetch("/api/admin/overview?fresh=1", {
+        need("stats") ? fetch("/api/admin/overview?fresh=1", {
           cache: "no-store",
           credentials: "include",
           headers: authHeaders,
         })
           .then((r) => r.json().catch(() => null))
-          .catch(() => null),
-        isModRole
+          .catch(() => null) : null,
+        isModRole && need("users")
           ? fetchManagedUsers().catch((e) => {
               errors.push(`Members list: ${e instanceof Error ? e.message : "denied"}`);
               return [] as ManagedUserProfile[];
             })
           : Promise.resolve([] as ManagedUserProfile[]),
-        isModRole
+        isModRole && need("reports")
           ? fetchModerationReports().catch((e) => {
               errors.push(`Reports: ${e instanceof Error ? e.message : "denied"}`);
               return [] as ModerationReportRecord[];
             })
           : Promise.resolve([] as ModerationReportRecord[]),
-        fetch("/api/articles?status=all", {
+        need("articles") ? fetch("/api/articles?status=all", {
           cache: "no-store",
           credentials: "include",
           headers: authHeaders,
         })
           .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-        isModRole && db
+          .catch(() => null) : null,
+        isModRole && db && need("flyers")
           ? getDocs(
               query(
                 collection(db, "samagam_flyers"),
@@ -549,7 +459,7 @@ export default function AdminCommandCenterPage() {
               )
             ).catch(() => null)
           : Promise.resolve(null),
-        isFounder
+        isFounder && need("appearance")
           ? fetch("/api/admin/appearance?fresh=1", {
               cache: "no-store",
               credentials: "include",
@@ -558,7 +468,7 @@ export default function AdminCommandCenterPage() {
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null)
           : Promise.resolve(null),
-        isFounder
+        isFounder && need("apps")
           ? fetch("/api/role-applications?scope=all", {
               cache: "no-store",
               credentials: "include",
@@ -567,16 +477,16 @@ export default function AdminCommandCenterPage() {
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null)
           : Promise.resolve(null),
-        isModRole
+        isModRole && need("logs")
           ? fetchModerationLogs(80).catch(() => [] as ModerationLogRecord[])
           : Promise.resolve([] as ModerationLogRecord[]),
-        fetch("/api/library?status=all&limit=50", {
+        need("library") ? fetch("/api/library?status=all&limit=50", {
           cache: "no-store",
           credentials: "include",
           headers: authHeaders,
         })
           .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
+          .catch(() => null) : null,
       ]);
 
       if (overviewRes?.ok && overviewRes.stats) {
@@ -585,9 +495,9 @@ export default function AdminCommandCenterPage() {
         errors.push(`Overview stats: ${overviewRes.error}`);
       }
 
-      setUsers(usersList);
-      setReports(reportsList);
-      setAuditLogs(logsList);
+      if (need("users")) setUsers(usersList);
+      if (need("reports")) setReports(reportsList);
+      if (need("logs")) setAuditLogs(logsList);
       if (appsRes?.ok && Array.isArray(appsRes.applications)) {
         setRoleApps(appsRes.applications as RoleApplicationRecord[]);
       }
@@ -647,19 +557,17 @@ export default function AdminCommandCenterPage() {
   }, [isFounder, myRole]);
 
   useEffect(() => {
-    if (hasAdminAccess) {
-      void refreshAllData();
-    }
-  }, [hasAdminAccess, refreshAllData]);
+    if (hasAdminAccess) void refreshAllData((NEEDS[section] ?? []).filter((list) => !loaded.current.has(list)));
+  }, [hasAdminAccess, refreshAllData, section]);
 
   useEffect(() => {
     if (!hasAdminAccess) return;
-    const onSessionSynced = () => void refreshAllData();
+    const onSessionSynced = () => void refreshAllData(NEEDS[section] ?? []);
     window.addEventListener("learnsikhi-session-synced", onSessionSynced);
     return () => {
       window.removeEventListener("learnsikhi-session-synced", onSessionSynced);
     };
-  }, [hasAdminAccess, refreshAllData]);
+  }, [hasAdminAccess, refreshAllData, section]);
 
   // Derived metrics & filtered lists
   const pendingReportsCount = useMemo(
@@ -1400,149 +1308,25 @@ export default function AdminCommandCenterPage() {
             </div>
           </section>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start min-w-0 max-w-full">
-            {/* ==============================================================
-                SIDEBAR NAVIGATION
-            ============================================================== */}
-            <aside
-              style={{
-                top: "calc(var(--site-header-height, 108px) + 16px)",
-                maxHeight: "calc(100vh - var(--site-header-height, 108px) - 32px)",
-              }}
-              className="lg:col-span-3 lg:sticky lg:overflow-y-auto no-scrollbar space-y-4 min-w-0 max-w-full"
-            >
-              <div className="theme-card rounded-3xl border p-4 sm:p-5 space-y-4 shadow-sm min-w-0 max-w-full">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
-                  <div className="min-w-0">
-                    <p
-                      style={{ color: "var(--accent-text, var(--accent-primary))" }}
-                      className="text-[10px] font-extrabold uppercase tracking-[0.2em]"
-                    >
-                      Admin Command Center
-                    </p>
-                    <h1 className="font-serif text-lg font-bold truncate">
-                      LearnSikhi Ops
-                    </h1>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${ROLE_META[myRole].colorClass}`}
-                  >
-                    {ROLE_META[myRole].label}
-                  </span>
-                </div>
+          <div className="fa-admin">
+            <AdminNav
+              current={section}
+              onPick={(id) => setSection(id as CommandSection)}
+              groups={(() => {
+                const role = isFounder ? "founder" : myRole;
+                const counts: Partial<Record<CommandSection, number | null | undefined>> = { moderation: overviewStats?.pendingReports?.count ?? pendingReportsCount, applications: overviewStats?.pendingRoleApps?.count, editorial: overviewStats?.pendingArticles?.count };
+                const items = NAV_ITEMS.filter((item) => item.roles.includes(role) && (item.id !== "kirtan" || canManageKirtan) && (item.id !== "automation" || canUseAutomation));
+                return [...new Set(items.map((item) => item.group))].map((label) => ({ label, items: items.filter((item) => item.group === label).map((item) => ({ id: item.id, label: item.id === "content" && !isFounder ? "Articles and flyers" : item.label, count: counts[item.id] ?? 0 })) }));
+              })()}
+            />
 
-                {/* Desktop vertical nav / Mobile scrollable pills */}
-                <nav
-                  aria-label="Admin sections"
-                  className="flex lg:flex-col gap-1.5 overflow-x-auto no-scrollbar lg:overflow-visible pb-1 lg:pb-0 max-w-full"
-                >
-                  {(() => {
-                    const effectiveRole = isFounder ? "founder" : myRole;
-                    const visibleItems = NAV_ITEMS.filter((item) =>
-                      item.roles.includes(effectiveRole) && (item.id !== "kirtan" || canManageKirtan) &&
-                      (item.id !== "automation" || canUseAutomation)
-                    );
-                    return visibleItems.map((item, idx) => {
-                      const prevGroup = idx > 0 ? visibleItems[idx - 1].group : null;
-                      const showGroupHeader = item.group !== prevGroup;
-                      const active = section === item.id;
-                      return (
-                        <React.Fragment key={item.id}>
-                          {showGroupHeader && (
-                            <p
-                              style={{ color: "var(--theme-text-muted)" }}
-                              className={`hidden lg:block px-2.5 text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-75 ${
-                                idx > 0 ? "pt-2.5" : "pt-0.5"
-                              }`}
-                            >
-                              {item.group}
-                            </p>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setSection(item.id)}
-                            style={
-                              active
-                                ? {
-                                    backgroundColor: "var(--card-hover)",
-                                    borderColor: "var(--accent-primary)",
-                                    color: "var(--text-primary)",
-                                  }
-                                : {
-                                    borderColor: "transparent",
-                                    color: "var(--theme-text-muted)",
-                                  }
-                            }
-                            className="shrink-0 lg:shrink flex items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition hover:text-[var(--text-primary)]"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span
-                                style={
-                                  active
-                                    ? { color: "var(--accent-primary)" }
-                                    : undefined
-                                }
-                              >
-                                {item.icon}
-                              </span>
-                              <div className="min-w-0">
-                                <p className="text-xs font-bold truncate">
-                                  {item.label}
-                                </p>
-                                <p className="hidden lg:block text-[10px] opacity-75 truncate">
-                                  {item.description}
-                                </p>
-                              </div>
-                            </div>
-                            {item.id === "moderation" && pendingReportsCount > 0 && (
-                              <span className="shrink-0 rounded-full bg-red-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                                {pendingReportsCount}
-                              </span>
-                            )}
-                          </button>
-                        </React.Fragment>
-                      );
-                    });
-                  })()}
-                </nav>
-
-                <div className="pt-3 border-t border-[var(--card-border)] flex flex-wrap lg:flex-col gap-2">
-                  {isFounder && (
-                    <button
-                      type="button"
-                      onClick={() => setLiveEditMode(!liveEditMode)}
-                      className={`w-full rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                        liveEditMode
-                          ? "bg-emerald-600 text-white border-emerald-500"
-                          : "border-[var(--card-border)] hover:border-[var(--accent-primary)]"
-                      }`}
-                    >
-                      ✏️ Live Page Edit: {liveEditMode ? "ON" : "OFF"}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={loadingData}
-                    onClick={() => void refreshAllData()}
-                    style={{
-                      backgroundColor: "var(--bg-tertiary)",
-                      borderColor: "var(--card-border)",
-                    }}
-                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold hover:border-[var(--accent-primary)] disabled:opacity-50"
-                  >
-                    <RefreshCw
-                      className={`h-3.5 w-3.5 ${loadingData ? "animate-spin" : ""}`}
-                    />
-                    Refresh Live Data
-                  </button>
-                </div>
-              </div>
-            </aside>
-
-            {/* ==============================================================
-                MAIN TABBED DASHBOARD WORKSPACE
-            ============================================================== */}
-            <div className="lg:col-span-9 space-y-5 min-w-0">
+            <div className="min-w-0 space-y-5">
+              {NEEDS[section] && section !== "home" && (
+                <button type="button" disabled={loadingData} onClick={() => void refreshAllData(NEEDS[section] ?? [])} className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4 disabled:opacity-50">
+                  <RefreshCw className={`h-4 w-4 ${loadingData ? "animate-spin" : ""}`} aria-hidden />
+                  {loadingData ? "Loading…" : "Load the latest"}
+                </button>
+              )}
               <AnimatePresence>
                 {toast && (
                   <motion.div
@@ -1568,6 +1352,12 @@ export default function AdminCommandCenterPage() {
               {/* ------------------------------------------------------------
                   SECTION 1: OVERVIEW
               ------------------------------------------------------------ */}
+              {isFounder && section === "home" && <HomePanel stats={overviewStats} onOpen={(id) => setSection(id as CommandSection)} />}
+              {isFounder && section === "articles" && <ArticlesPanel />}
+              {isFounder && section === "research" && <ResearchPanel />}
+              {isFounder && section === "learning" && <LearningPanel embedded />}
+              {isFounder && section === "recycle" && <RecyclePanel embedded />}
+
               {section === "overview" && (
                 <div className="space-y-6">
                   {dataError && (
@@ -3001,8 +2791,8 @@ export default function AdminCommandCenterPage() {
                     )}
                   </section>
 
-                  {/* SikhStacks Articles */}
-                  <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
+                  {/* Articles: moderators feature or hide them here. The Founder has the Articles section. */}
+                  {!isFounder && <section className="theme-card rounded-3xl border p-5 sm:p-6 space-y-4">
                     <div>
                       <h2 className="font-serif text-xl font-bold">
                         SikhStacks Articles ({articles.length})
@@ -3086,7 +2876,7 @@ export default function AdminCommandCenterPage() {
                         })}
                       </div>
                     )}
-                  </section>
+                  </section>}
                 </div>
               )}
 

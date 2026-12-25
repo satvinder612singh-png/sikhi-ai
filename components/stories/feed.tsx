@@ -42,6 +42,8 @@ function Teaser({ a, count }: { a: ArticleRecord; count?: number }) {
       <Actions a={a} comments={count} />
       {a.review_status === "independently_reviewed"
         ? <span className="ss-reviewed">{t("Independently reviewed", "ਸੁਤੰਤਰ ਸਮੀਖਿਆ ਹੋਈ")}</span>
+        : a.verification === "sources_checked" ? <span>{t("Sources checked by the editor", "ਸੰਪਾਦਕ ਨੇ ਸਰੋਤ ਪੜਤਾਲੇ ਹਨ")}</span>
+        : a.verification === "unverified" ? <span>{t("Not yet verified", "ਅਜੇ ਪੜਤਾਲ ਨਹੀਂ ਹੋਈ")}</span>
         : a.category && <span>{a.category}</span>}
     </div>
   </article>;

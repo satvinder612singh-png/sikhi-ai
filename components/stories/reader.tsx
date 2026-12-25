@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
+import "@/components/articles/article-view.css";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import { ScholarReviewsPanel } from "@/components/articles/scholar-reviews-panel";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
@@ -52,13 +53,21 @@ export function Reader({ slug, focus }: { slug: string; focus: boolean }) {
           {!focus && <Actions a={a} reader />}
           <span className={reviewed ? "ss-reviewed" : ""}>
             {reviewed ? t("Independently reviewed", "ਸੁਤੰਤਰ ਸਮੀਖਿਆ ਹੋਈ") :
+              a.verification === "sources_checked" ? t("Sources checked by the editor", "ਸੰਪਾਦਕ ਨੇ ਸਰੋਤ ਪੜਤਾਲੇ ਹਨ") :
+              a.verification === "unverified" ? t("Not yet verified", "ਅਜੇ ਪੜਤਾਲ ਨਹੀਂ ਹੋਈ") :
               a.review_status === "pending_review" ? t("Awaiting review", "ਸਮੀਖਿਆ ਦੀ ਉਡੀਕ") :
               t("Not independently reviewed", "ਸੁਤੰਤਰ ਸਮੀਖਿਆ ਨਹੀਂ ਹੋਈ")}
             {reviewed && a.reviewed_by_name && " · " + a.reviewed_by_name}
           </span>
         </div>
       </header>
-      <ArticleMarkdownRenderer content={a.content_markdown} />
+      {(a.verification || a.reader_note || (a.publication_mode && a.publication_mode !== "full")) && <div className="av-note" role="note">
+        <p>{!reviewed && a.verification === "unverified" && t("Published before its sources were checked independently. Details may change.", "ਸਰੋਤਾਂ ਦੀ ਸੁਤੰਤਰ ਪੜਤਾਲ ਤੋਂ ਪਹਿਲਾਂ ਪ੍ਰਕਾਸ਼ਿਤ। ਵੇਰਵੇ ਬਦਲ ਸਕਦੇ ਹਨ।")}{" "}
+          {a.publication_mode === "excerpt" && t("These are selected passages from a longer article.", "ਇਹ ਇੱਕ ਲੰਮੇ ਲੇਖ ਦੇ ਚੁਣੇ ਹੋਏ ਹਿੱਸੇ ਹਨ।")}
+          {a.publication_mode === "reference" && t("Only the reference is published. The full text is not available here.", "ਸਿਰਫ਼ ਹਵਾਲਾ ਪ੍ਰਕਾਸ਼ਿਤ ਹੈ। ਪੂਰੀ ਲਿਖਤ ਇੱਥੇ ਨਹੀਂ ਹੈ।")}</p>
+        {a.reader_note && <p dir="auto">{a.reader_note}</p>}
+      </div>}
+      {a.content_markdown.trim() && <ArticleMarkdownRenderer content={a.content_markdown} contents={!a.publication_mode || a.publication_mode === "full"} />}
       {(a.source_name || source) && <footer>
         <strong>{t("Source", "ਸਰੋਤ")}</strong>{" "}
         {source ? <a target="_blank" rel="noreferrer noopener" href={source}>
@@ -68,7 +77,7 @@ export function Reader({ slug, focus }: { slug: string; focus: boolean }) {
     </article>
     {(!focus || !!a.citations?.length) && <ScholarReviewsPanel
       articleSlug={a.slug} articleAuthorId={a.author_id} citations={a.citations || []}
-      currentRevision={a.current_revision_number || 1} />}
+      currentRevision={a.current_revision_number || 1} checked={a.verification === "sources_checked"} />}
     <section hidden={focus} id="discussion" ref={discussion} tabIndex={-1}
       className={user ? "ss-discussion" : "ss-discussion ss-guest"}>
       <h2>{t("Join the conversation", "ਗੱਲਬਾਤ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ")}</h2>

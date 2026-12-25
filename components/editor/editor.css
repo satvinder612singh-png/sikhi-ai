@@ -1,13 +1,13 @@
 /* The writing tools. Used wherever text is edited; colours come from the site theme. */
 .ed { --ed-line: var(--border-subtle); --ed-soft: var(--bg-tertiary); position: relative; min-width: 0; color: var(--text-primary); }
 .ed button, .ed select, .ed input, .ed textarea { font: inherit; color: inherit; }
-.ed-bar { position: sticky; top: var(--ed-top, 0px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.4rem; padding: 0.4rem 0.25rem; background: var(--ed-page, var(--bg-primary)); border-bottom: 1px solid var(--ed-line); font-size: 0.9rem; }
+.ed-bar { position: sticky; top: var(--ed-top, 0px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.35rem; padding: 0.4rem 0; background: var(--ed-page, var(--bg-primary)); border-bottom: 1px solid var(--ed-line); font-size: 0.9rem; }
 .ed-tablebar { top: calc(var(--ed-top, 0px) + 3.3rem); z-index: 19; gap: 0.25rem; }
 .ed-group { display: inline-flex; padding-left: 0.35rem; border-left: 1px solid var(--ed-line); }
-.ed-tool { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 8px; } .ed-tool:hover:not(:disabled), .ed-word:hover { background: var(--ed-soft); } .ed-tool:disabled { opacity: 0.35; }
+.ed-tool { display: grid; place-items: center; width: 2.15rem; height: 2.4rem; border-radius: 8px; } .ed-tool:hover:not(:disabled), .ed-word:hover { background: var(--ed-soft); } .ed-tool:disabled { opacity: 0.35; }
 .ed-tool[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
 .ed-word { min-height: 2.2rem; padding: 0 0.7rem; border-radius: 8px; border: 1px solid var(--ed-line); font-weight: 600; font-size: 0.85rem; }
-.ed-style { display: inline-flex; align-items: center; gap: 0.35rem; padding-left: 0.4rem; } .ed-style select { min-height: 2.4rem; padding: 0 0.4rem; background: transparent; border: 0; font-weight: 600; } .ed-style option { color: #141413; background: #fff; }
+.ed-style { display: inline-flex; align-items: center; gap: 0.35rem; } .ed-style select { width: 7.6rem; min-height: 2.4rem; padding: 0 0.4rem; background: transparent; border: 0; font-weight: 600; } .ed-style option { color: #141413; background: #fff; }
 .ed :is(button, select, input, textarea):focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 1px; }
 .ed-host { min-height: var(--ed-height, 24rem); padding: 1.4rem 0.25rem 4rem; cursor: text; }
 .ed-text { outline: none; white-space: pre-wrap; word-wrap: break-word; font-variant-ligatures: none; position: relative; counter-reset: note; min-height: 8rem; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
-import { Bold, BookOpen, Heading, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Quote, Redo2, Strikethrough, Superscript, Table2, Undo2 } from "lucide-react";
+import { Bold, BookOpen, ImagePlus, Italic, Link2, List, ListOrdered, Minus, Quote, Redo2, Superscript, Table2, Undo2 } from "lucide-react";
 import { baseKeymap, chainCommands, exitCode, lift, setBlockType, toggleMark, wrapIn } from "prosemirror-commands";
 import { dropCursor } from "prosemirror-dropcursor";
 import { gapCursor } from "prosemirror-gapcursor";
@@ -10,7 +10,7 @@ import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from
 import { keymap } from "prosemirror-keymap";
 import type { Mark, Node as Doc } from "prosemirror-model";
 import { liftListItem, sinkListItem, splitListItem, wrapInList } from "prosemirror-schema-list";
-import { EditorState, NodeSelection, Plugin, type Command } from "prosemirror-state";
+import { EditorState, Plugin, TextSelection, type Command } from "prosemirror-state";
 import { addColumnAfter, addColumnBefore, addRowAfter, addRowBefore, deleteColumn, deleteRow, deleteTable, goToNextCell, isInTable, tableEditing } from "prosemirror-tables";
 import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
 import { BaniDbCitationPicker } from "@/components/articles/banidb-citation-picker";
@@ -22,7 +22,7 @@ import "@/components/rich-text/rich-text.css";
 import "./editor.css";
 
 const N = schema.nodes, M = schema.marks;
-export type EditorHandle = { markdown: () => string; selection: () => string; insert: (markdown: string) => void; focus: () => void };
+export type EditorHandle = { markdown: () => string; selection: () => string; insert: (markdown: string) => void; note: (text: string) => void; focus: () => void };
 type Props = {
   /** The text to start with. Give the editor a new `key` to load a different text. */
   value: string;
@@ -56,8 +56,22 @@ const divider: Command = (state, dispatch) => { if (dispatch) dispatch(state.tr.
 const table: Command = (state, dispatch) => {
   if (isInTable(state)) return false;
   const row = (type: "table_header" | "table_cell") => N.table_row.create(null, [0, 1, 2].map(() => N[type].createAndFill()!));
-  if (dispatch) dispatch(state.tr.replaceSelectionWith(N.table.create(null, [row("table_header"), row("table_cell"), row("table_cell")])).scrollIntoView());
+  if (dispatch) {
+    // A table goes after the line the cursor is in (or takes the place of an empty one), and writing starts in its first cell.
+    const { $from } = state.selection, empty = $from.depth === 1 && $from.parent.type === N.paragraph && !$from.parent.content.size, at = empty ? $from.before(1) : $from.depth ? $from.after(1) : $from.pos;
+    const node = N.table.create(null, [row("table_header"), row("table_cell"), row("table_cell")]), after = N.paragraph.create();
+    const tr = state.tr.replaceWith(at, empty ? $from.after(1) : at, [node, after]);
+    dispatch(tr.setSelection(TextSelection.near(tr.doc.resolve(at + 3))).scrollIntoView());
+  }
   return true;
+};
+/** Tab in the last cell adds a row, as in other writing programs. */
+const nextCell: Command = (state, dispatch, view) => {
+  if (!isInTable(state)) return false;
+  if (goToNextCell(1)(state, dispatch)) return true;
+  if (!dispatch || !view) return true;
+  addRowAfter(state, dispatch);
+  return goToNextCell(1)(view.state, view.dispatch);
 };
 const level = (n: number): Command => (n ? setBlockType(N.heading, { level: n }) : setBlockType(N.paragraph));
 const inEmptyLine: Command = (state, dispatch) => { const { $from, empty } = state.selection; if (!empty || $from.parent.content.size || $from.parent.type !== N.heading) return false; if (dispatch) dispatch(state.tr.setBlockType($from.pos, $from.pos, N.paragraph)); return true; };
@@ -72,7 +86,7 @@ function plugins(placeholder: string, openLink: Command) {
       wrappingInputRule(/^(\d+)\.\s$/, N.ordered_list, (m) => ({ order: +m[1] }), (m, node) => node.childCount + (node.attrs.order as number) === +m[1]),
       new InputRule(/^---$/, (state, _m, start, end) => state.tr.replaceRangeWith(start - 1, end, N.horizontal_rule.create())),
     ] }),
-    keymap({ "Mod-z": undo, "Shift-Mod-z": redo, "Mod-y": redo, "Mod-b": toggleMark(M.strong), "Mod-i": toggleMark(M.em), [mark]: toggleMark(M.strike), "Mod-k": openLink, "Shift-Enter": line, "Mod-Alt-0": level(0), "Mod-Alt-2": level(2), "Mod-Alt-3": level(3), "Mod-Alt-4": level(4), Enter: splitListItem(N.list_item), Backspace: inEmptyLine, Tab: chainCommands(goToNextCell(1), sinkListItem(N.list_item)), "Shift-Tab": chainCommands(goToNextCell(-1), liftListItem(N.list_item)) }),
+    keymap({ "Mod-z": undo, "Shift-Mod-z": redo, "Mod-y": redo, "Mod-b": toggleMark(M.strong), "Mod-i": toggleMark(M.em), [mark]: toggleMark(M.strike), "Mod-k": openLink, "Shift-Enter": line, "Mod-Alt-0": level(0), "Mod-Alt-2": level(2), "Mod-Alt-3": level(3), "Mod-Alt-4": level(4), Enter: splitListItem(N.list_item), Backspace: inEmptyLine, Tab: chainCommands(nextCell, sinkListItem(N.list_item)), "Shift-Tab": chainCommands(goToNextCell(-1), liftListItem(N.list_item)) }),
     keymap(baseKeymap), dropCursor({ width: 2 }), gapCursor(), history({ newGroupDelay: 700 }), tableEditing(), placeholderPlugin(placeholder),
   ];
 }
@@ -154,7 +168,7 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
   useImperativeHandle(ref, () => ({
     markdown: () => { clearTimeout(timer.current); pending.current = false; return view.current ? toMarkdown(view.current.state.doc) : value; },
     selection: () => { const v = view.current; if (!v || v.state.selection.empty) return ""; const { $from, $to } = v.state.selection; const from = $from.depth ? $from.before(1) : $from.pos, to = $to.depth ? $to.after(1) : $to.pos; return toMarkdown(schema.topNodeType.create(null, v.state.doc.slice(from, to).content) as Doc); },
-    insert, focus: () => view.current?.focus(),
+    insert, note: (text) => { const v = view.current; if (v) { v.dispatch(v.state.tr.insert(v.state.selection.to, N.note.create({ text })).scrollIntoView()); v.focus(); } }, focus: () => view.current?.focus(),
   }), [insert, value]);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(""), 7000); return () => clearTimeout(t); }, [notice]);
 
@@ -179,12 +193,12 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
   return (
     <div className="ed">
       <div className="ed-bar" role="toolbar" aria-label={`${label}: formatting`}>
-        <label className="ed-style"><Heading size={16} aria-hidden /><span className="sr-only">Paragraph style</span>
+        <label className="ed-style"><span className="sr-only">Paragraph style</span>
           <select value={heading ? String(heading.attrs.level) : "0"} onChange={(e) => run(level(Number(e.target.value)))}>
             <option value="0">Text</option>{heading?.attrs.level === 1 && <option value="1">Title</option>}<option value="2">Heading</option><option value="3">Subheading</option><option value="4">Small heading</option>{Number(heading?.attrs.level) > 4 && <option value={String(heading?.attrs.level)}>Minor heading</option>}
           </select></label>
         {state && <>
-          <span className="ed-group">{tool("Bold (Ctrl+B)", Bold, () => run(toggleMark(M.strong)), isMark(state, M.strong))}{tool("Italic (Ctrl+I)", Italic, () => run(toggleMark(M.em)), isMark(state, M.em))}{tool("Strike through", Strikethrough, () => run(toggleMark(M.strike)), isMark(state, M.strike))}{tool("Link (Ctrl+K)", Link2, () => run(openLink), isMark(state, M.link))}</span>
+          <span className="ed-group">{tool("Bold (Ctrl+B)", Bold, () => run(toggleMark(M.strong)), isMark(state, M.strong))}{tool("Italic (Ctrl+I)", Italic, () => run(toggleMark(M.em)), isMark(state, M.em))}{tool("Link (Ctrl+K)", Link2, () => run(openLink), isMark(state, M.link))}</span>
           <span className="ed-group">{tool("Bulleted list", List, () => run(list("bullet_list")), Boolean(inside(state, "bullet_list")))}{tool("Numbered list", ListOrdered, () => run(list("ordered_list")), Boolean(inside(state, "ordered_list")))}{tool("Quotation", Quote, () => run(quote), Boolean(inside(state, "blockquote")))}</span>
           <span className="ed-group">{tool("Footnote or source", Superscript, () => setPanel({ kind: "note", at: null, text: "" }))}{onUpload && tool("Picture", ImagePlus, () => setPanel({ kind: "picture", at: null, picture: EMPTY_PICTURE, file: null }))}{tool("Table", Table2, () => run(table), inTable, inTable)}{onSource && tool("Gurbani from BaniDB", BookOpen, () => setPanel({ kind: "gurbani" }))}{tool("Divider", Minus, () => run(divider))}</span>
           <span className="ed-group">{tool("Undo (Ctrl+Z)", Undo2, () => run(undo), false, !undo(state))}{tool("Redo (Ctrl+Y)", Redo2, () => run(redo), false, !redo(state))}</span>

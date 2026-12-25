@@ -1,0 +1,15 @@
+.av { display: grid; gap: 2rem; padding: clamp(1.4rem, 4vw, 3rem); min-width: 0; } .av > * { min-width: 0; }
+.av header { display: grid; gap: 1rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-subtle); }
+.av-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: 0.9rem; font-weight: 600; color: var(--theme-text-muted); }
+.av-label { display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0 0.7rem; border-radius: 999px; border: 1px solid var(--border-subtle); font-size: 0.8125rem; font-weight: 700; color: var(--text-primary); background: var(--bg-tertiary); }
+.av-label[data-tone="reviewed"] { color: #14532d; background: #dcfce7; border-color: #86c79c; } html.dark .av-label[data-tone="reviewed"] { color: #bbf7d0; background: #14351f; border-color: #2f6b45; }
+.av-label[data-tone="checked"] { color: #1e3a8a; background: #e3ebfe; border-color: #a9bdf0; } html.dark .av-label[data-tone="checked"] { color: #cddbff; background: #1b2a52; border-color: #3d559a; }
+.av-label[data-tone="unverified"] { color: #7a3b06; background: #ffefd2; border-color: #e3b872; } html.dark .av-label[data-tone="unverified"] { color: #ffdca3; background: #3a2810; border-color: #7a5720; }
+.av-state { padding: 0.15rem 0.6rem; border-radius: 6px; color: #fff; background: #57534e; font-size: 0.8125rem; }
+.av h1 { font-family: var(--font-serif), Georgia, serif; font-size: clamp(2rem, 5.2vw, 3.2rem); font-weight: 700; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
+.av-summary { font-size: clamp(1.1rem, 2.4vw, 1.3rem); line-height: 1.55; color: var(--theme-text-muted); max-width: 44rem; }
+.av-by { display: flex; flex-wrap: wrap; gap: 0.25rem 1.2rem; font-size: 0.95rem; color: var(--theme-text-muted); }
+.av-note { max-width: 44rem; padding: 0.8rem 1rem; border-radius: 10px; background: var(--bg-tertiary); font-size: 0.95rem; line-height: 1.55; } .av-note p + p { margin-top: 0.4rem; }
+.av-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; } .av-tags li { padding: 0.2rem 0.75rem; border: 1px solid var(--border-subtle); border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.av-source { padding-top: 1.2rem; border-top: 1px solid var(--border-subtle); font-size: 0.95rem; } .av-source a { color: var(--accent-text, var(--accent-primary)); text-decoration: underline; overflow-wrap: anywhere; }
+.av-cover img { display: block; width: 100%; max-height: 27rem; object-fit: cover; } .av-cover figcaption { padding: 0.5rem clamp(1.4rem, 4vw, 3rem) 0; font-size: 0.8125rem; color: var(--theme-text-muted); }
