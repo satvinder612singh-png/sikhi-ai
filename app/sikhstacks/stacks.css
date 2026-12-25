@@ -128,17 +128,18 @@
 .ss-reader .av-cover img { border-radius: 16px; }
 .ss-reader .av-cover figcaption { padding: 8px 0 0; }
 .ss-size { margin-left: auto; }
-.ss-reader[data-text="1"] .prose-reading { zoom: 1.14; }
-.ss-reader[data-text="2"] .prose-reading { zoom: 1.3; }
-.ss-listen { margin-bottom: 28px; }
+.ss-listen { margin-bottom: 26px; font-size: .92rem; }
+.ss-listen summary { width: fit-content; min-height: 42px; display: flex; align-items: center; cursor: pointer; color: var(--dp-link); font-weight: 600; }
+.ss-listen summary::before { content: "▸"; margin-right: 8px; }
+.ss-listen[open] summary::before { content: "▾"; }
 .ss-kicker { color: var(--dp-link); font-weight: 650; font-size: .88rem; }
 .ss-reader h1 { font: 700 clamp(2.6rem, 5vw, 3.65rem)/1.07 var(--ss-display); letter-spacing: -.033em; margin: 14px 0; text-wrap: pretty; }
 .ss-reader > article > header > p { font-size: 1.3rem; margin-bottom: 24px; }
 .ss-reader .ss-by { margin: 18px 0; }
 .ss-reader .ss-tools { border-block: 1px solid var(--dp-border); padding: 6px 0; margin-bottom: 33px; }
-.ss-reader .prose-reading { font-family: var(--ss-copy); color: var(--dp-ink); }
-.ss-reader .prose-reading > p { font-size: 1.24rem; line-height: 1.78; color: inherit; }
-.ss-reader .prose-reading > p + p { margin-top: 1.2em; }
+.ss-reader .rt { font-family: var(--ss-copy); color: var(--dp-ink); font-size: 1.2rem; line-height: 1.75; }
+.ss-reader[data-text="1"] .rt { font-size: 1.38rem; }
+.ss-reader[data-text="2"] .rt { font-size: 1.6rem; }
 .ss-reader article footer { margin-top: 40px; border-top: 1px solid var(--dp-border); padding-top: 18px; font-size: .92rem; }
 .ss-reader article footer a { color: var(--dp-link); text-decoration: underline; }
 .ss-reader article footer svg { display: inline; }
@@ -167,8 +168,6 @@
 }
 .ss-main :is(h1, h2, h3)[dir=auto] { line-height: 1.22; letter-spacing: normal; }
 .ss-main [dir=auto]:lang(pa), .ss-root[lang="pa"] .ss-main :is(p,h2,h3) { line-height: 1.55; }
-.ss-main .ss-reader .prose-reading .font-gurmukhi { line-height: 1.85; }
-.ss-main .ss-reader .prose-reading :is(h2,h3) { font-size: 1.45rem; line-height: 1.45; }
 .ss-reader [id^="fn"] { scroll-margin-top: 120px; }
 @media (max-width: 1099px) {
   .ss-main.ss-home { display: block; max-width: 800px; padding-top: 24px; }
@@ -202,7 +201,7 @@
   .ss-tabs a:last-child { display: none; }
   .ss-row { padding: 23px 0 16px; }
   .ss-title p { font-size: 1.06rem; }
-  .ss-reader .prose-reading > p { font-size: 1.14rem; }
+  .ss-reader:not([data-text]) .rt { font-size: 1.13rem; }
   .ss-reader > article > header > p { font-size: 1.14rem; }
   .ss-tools { gap: 4px 12px; }
   .ss-reader .ss-tools { padding-bottom: 12px; }
