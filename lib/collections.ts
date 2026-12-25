@@ -40,6 +40,8 @@ export const COLLECTIONS: Collection[] = [
     fields: [line("item.title", "Title", { required: true }), { key: "category", label: "Group", kind: "choice", required: true, options: HERITAGE_EXHIBIT_CATEGORIES.filter((c) => c.id !== "all").map((c): [string, string] => [c.id, c.label]) }, line("dateLabel", "Date"), line("provenancePlace", "Place"), text("item.summary", "About it", { required: true }), { key: "item.image_url", label: "Picture", kind: "image" }, line("item.source_attribution", "Credit", { help: "Who made or holds it." }), line("item.copyright_status", "Licence"), { key: "item.source_url", label: "Where it comes from", kind: "link" }] },
   { id: "khoji", label: "Khoji entries", one: "entry", page: "/khoji", title: "title", canAdd: false, note: "Entries come from the timeline, the places and published research. New ones are added there.",
     fields: [line("title", "Title", { required: true }), text("summary", "Summary", { required: true }), line("period", "Date"), line("region", "Region"), text("note", "What is uncertain, or how accounts differ")] },
+  { id: "links", label: "Section links", one: "link", page: "/explore", title: "label", canAdd: true, note: "The row of links under the main menu, also listed on Explore. Hiding a link does not remove its page.", blank: { blurb: "" },
+    fields: [line("label", "Words", { required: true }), line("labelPa", "Words in Punjabi"), { key: "href", label: "Where it leads", kind: "link", required: true, help: "A page such as /history, or a full address starting with https://." }, { key: "group", label: "Shown under", kind: "choice", required: true, options: [["research", "Research"], ["learn", "Education"], ["publications", "Publishing"], ["sangat", "Collaboration"]] }, line("blurb", "In a few words, for Explore")] },
   { id: "topics", label: "Article categories", one: "category", page: "/articles", title: "label", canAdd: true, note: "Offered when someone writes an article. Renaming one does not change articles already published.", fields: [line("label", "Name", { required: true })] },
 ];
 export const collectionOf = (id: string): Collection | undefined => COLLECTIONS.find((c) => c.id === id);
@@ -107,6 +109,8 @@ export function applyRecords<T extends { id: string }>(collectionId: string, def
   const place = new Map(order.map((id, i) => [id, i])), first = new Map(shown.map((x, i) => [x.id, i]));
   return [...shown].sort((a, b) => (place.get(a.id) ?? 1e6 + first.get(a.id)!) - (place.get(b.id) ?? 1e6 + first.get(b.id)!));
 }
+/** Puts some entries in a new order among themselves. Every other entry keeps its place. */
+export const reorder = (all: string[], moved: string[]): string[] => { const those = new Set(moved.filter((id) => all.includes(id))), next = [...those]; return all.map((id) => (those.has(id) ? next.shift()! : id)); };
 export const fieldValue = (entry: unknown, field: CollectionField): RecordValue => { const v = read(entry, field.key); return v === undefined || v === null ? (field.kind === "lines" || field.kind === "paragraphs" || field.kind === "pairs" ? [] : "") : (v as RecordValue); };
 export const titleOf = (collection: Collection, entry: unknown): string => String(read(entry, collection.title) || `Untitled ${collection.one}`);
 export const missingFields = (collection: Collection, entry: unknown): string[] => collection.fields.filter((f) => f.required && (fieldValue(entry, f) === "" || fieldValue(entry, f) === undefined)).map((f) => f.label);

@@ -58,6 +58,7 @@ export function ArticleEditor({ id }: { id: string }) {
   }, [id, show, router]);
 
   const changes = () => { const now = latest.current, before = stored.current; return now && before ? (Object.fromEntries(KEYS.filter((k) => JSON.stringify(now[k]) !== JSON.stringify(before[k])).map((k) => [k, now[k]])) as Partial<ArticleFields>) : {}; };
+  const more = () => Boolean(Object.keys(changes()).length || body.current?.busy() || excerpt.current?.busy());
   const read = () => { // The editors report a moment after typing stops. This takes their text now.
     if (!latest.current) return;
     const next = { ...latest.current };
@@ -69,13 +70,13 @@ export function ArticleEditor({ id }: { id: string }) {
     if (running.current) { await running.current.catch(() => {}); }
     const work = (async () => {
       const fields = changes(), sent = { ...latest.current! };
-      if (options.autosave && !Object.keys(fields).length) { setSave("saved"); return rev.current; }
+      if (options.autosave && !Object.keys(fields).length) { setSave(more() ? "waiting" : "saved"); return rev.current; }
       setSave("saving");
       try {
         const done = await founder<{ rev: number; updated_at: string }>(`articles/${id}`, { method: "PATCH", body: { rev: rev.current, fields, ...options } });
         if (done.rev !== rev.current) setData((d) => (d?.live ? { ...d, live: { ...d.live, changed: true } } : d));
         rev.current = done.rev; stored.current = sent; setSavedAt(done.updated_at); setProblem(""); keep.current.clear();
-        setSave(Object.keys(changes()).length ? "waiting" : "saved");
+        setSave(more() ? "waiting" : "saved");
         return done.rev;
       } catch (error) {
         keep.current.write({ rev: rev.current, at: new Date().toISOString(), fields });
@@ -94,6 +95,7 @@ export function ArticleEditor({ id }: { id: string }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void push().catch(() => {}), 1200);
   }, [push]);
+  const touched = useCallback(() => setSave((s) => (s === "conflict" || s === "failed" ? s : "waiting")), []);
   const flush = useCallback(async (change?: Partial<ArticleFields>) => { read(); if (change && latest.current) { latest.current = { ...latest.current, ...change }; setForm(latest.current); } return push(); }, [push]);
 
   // Try again by itself after a lost connection, and never close the page on unsaved words without asking.
@@ -154,9 +156,9 @@ export function ArticleEditor({ id }: { id: string }) {
           <label className="fa-title fa-grow" data-value={form.title || "Title"}><span className="sr-only">Title</span><textarea rows={1} value={form.title} placeholder="Title" onChange={(e) => { const title = e.target.value.replace(/\n/g, " "); set({ title, ...(autoSlug ? { slug: slugify(title) } : {}) }); }} /></label>
           <label className="fa-lead fa-grow" data-value={form.summary || "A short summary, shown in lists and search results"}><span className="sr-only">Summary</span><textarea rows={1} value={form.summary} maxLength={600} placeholder="A short summary, shown in lists and search results" onChange={(e) => set({ summary: e.target.value })} /></label>
           {(form.excerpt || form.mode === "excerpt") && <div className="fa-tabs" role="tablist" aria-label="Which text"><button type="button" role="tab" aria-selected={tab === "body"} onClick={() => { read(); setTab("body"); }}>Full text</button><button type="button" role="tab" aria-selected={tab === "excerpt"} onClick={() => { read(); setTab("excerpt"); }}>Excerpt for readers ({countWords(form.excerpt)} words)</button></div>}
-          {tab === "body" ? <RichTextEditor key={`b${load}`} ref={body} value={form.body} label="Article text" placeholder="Write or paste the article here" onChange={(v) => set({ body: v })} sources={form.citations} onSource={(s) => set({ citations: [...latest.current!.citations, s] })} onUpload={(file) => uploadPicture(file, "articles", id)}>
+          {tab === "body" ? <RichTextEditor key={`b${load}`} ref={body} value={form.body} label="Article text" placeholder="Write or paste the article here" onChange={(v) => set({ body: v })} onTouch={touched} sources={form.citations} onSource={(s) => set({ citations: [...latest.current!.citations, s] })} onUpload={(file) => uploadPicture(file, "articles", id)}>
             <button type="button" className="ed-word" onMouseDown={(e) => e.preventDefault()} onClick={addExcerpt} title="Copies the selected passage to the excerpt">Add to excerpt</button>
-          </RichTextEditor> : <RichTextEditor key={`e${load}`} ref={excerpt} value={form.excerpt} label="Excerpt for readers" placeholder="Select passages in the full text and press “Add to excerpt”, or write here" onChange={(v) => set({ excerpt: v })} sources={form.citations} onUpload={(file) => uploadPicture(file, "articles", id)} />}
+          </RichTextEditor> : <RichTextEditor key={`e${load}`} ref={excerpt} value={form.excerpt} label="Excerpt for readers" placeholder="Select passages in the full text and press “Add to excerpt”, or write here" onChange={(v) => set({ excerpt: v })} onTouch={touched} sources={form.citations} onUpload={(file) => uploadPicture(file, "articles", id)} />}
           <p className="fa-quiet">{words.toLocaleString("en-GB")} words{words > 250 ? `, about ${Math.round(words / 220)} minutes to read` : ""}{article.origin ? ` · From the research file “${article.origin.title}”` : ""}</p>
         </main>
 

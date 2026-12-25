@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Compass } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
 import { CmsSection, CmsText } from "@/components/cms/editable-text";
-import { SITE_GROUPS } from "@/lib/site-structure";
+import { entry, useSiteLinks } from "@/components/cms/use-collection";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 
 const card =
@@ -19,7 +19,7 @@ const cardStyle = { borderColor: "var(--card-border)", background: "var(--card-b
  * - published custom pages appear under "More to explore".
  */
 export function ExploreHub() {
-  const { pages } = useVisualCms();
+  const { pages } = useVisualCms(), { groups } = useSiteLinks();
   const customPages = Object.values(pages || {}).filter((p) => !p.hidden).sort((a, b) => a.title.localeCompare(b.title));
 
   return (
@@ -62,14 +62,14 @@ export function ExploreHub() {
         <CmsSection sectionKey="explore.all" label="Explore all sections" defaultOrder={2}>
           <CmsText slotKey="explore.all.heading" label="All sections heading" as="h2" defaultText="All sections" className="font-serif text-2xl font-semibold" />
           <div className="mt-4 space-y-8">
-            {SITE_GROUPS.map((g) => (
+            {groups.filter((g) => g.items.length).map((g) => (
               <div key={g.id}>
                 <h3 className="font-serif text-lg font-semibold">
                   <Link href={g.home} className="hover:underline">{g.title}</Link>
                 </h3>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ul data-edit-list className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {g.items.map((n) => (
-                    <li key={n.href}>
+                    <li key={n.id} {...entry("links", n.id)}>
                       <Link href={n.href} className={card} style={cardStyle}>
                         <span className="font-semibold">{n.label}</span>
                         <span className="mt-1 block text-sm" style={{ color: "var(--theme-text-muted)" }}>{n.blurb}</span>

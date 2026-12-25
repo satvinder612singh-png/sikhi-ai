@@ -1144,7 +1144,7 @@ export default function AdminCommandCenterPage() {
         {!accessChecked ? (
           <div className="flex items-center justify-center py-24 gap-2 text-sm opacity-75">
             <Loader2 className="h-5 w-5 animate-spin text-[var(--accent-primary)]" />
-            Verifying Command Center credentials…
+            Opening Admin…
           </div>
         ) : !hasAdminAccess ? (
           <section className="theme-card max-w-lg mx-auto my-12 rounded-3xl border p-8 text-center space-y-4 shadow-xl">
@@ -1152,14 +1152,14 @@ export default function AdminCommandCenterPage() {
               <Shield className="h-6 w-6" />
             </div>
             <h1 className="font-serif text-2xl font-bold">
-              Admin &amp; Sevadar Command Center
+              Admin
             </h1>
             <p
               style={{ color: "var(--theme-text-muted)" }}
               className="text-xs sm:text-sm leading-relaxed"
             >
               {unverifiedAdminWarning
-                ? `Signed in as ${user?.email}, but Firebase Auth reports this email is not yet verified (email_verified: false). For platform security, verify your email address below and then refresh your session to unlock the Founder Command Center.`
+                ? `Signed in as ${user?.email}, but Firebase Auth reports this email is not yet verified (email_verified: false). Verify your email address below, then refresh your session to open Admin.`
                 : user
                   ? `Signed in as ${user.email || user.id}, which does not currently have verified Founder, Sevadar, Page Editor, or Scholar access.`
                   : "This workspace is restricted to verified LearnSikhi Founders, Sevadars, Page Editors, and Scholars. Please sign in with an authorized account to continue."}
@@ -1228,7 +1228,7 @@ export default function AdminCommandCenterPage() {
                         if (refreshed?.emailVerified) {
                           setVerifyFeedback({
                             kind: "ok",
-                            text: "Email verified! Unlocking Founder Command Center…",
+                            text: "Email verified. Opening Admin…",
                           });
                         } else {
                           setVerifyFeedback({

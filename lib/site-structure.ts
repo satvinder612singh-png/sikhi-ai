@@ -135,12 +135,20 @@ export const SITE_GROUPS: SiteGroup[] = [
   },
 ];
 
-export function groupForPath(pathname: string | null | undefined): SiteGroup | null {
+/** The links under each menu item as one list, so the Founder can rename, move, hide or add to them. */
+export type SiteLink = SiteGroupItem & { id: string; group: string; labelPa?: string };
+export const SITE_LINKS: SiteLink[] = SITE_GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, id: i.href.slice(1).replace(/[^a-z0-9]+/g, "-"), group: g.id })));
+/** The groups with the links they should show now. */
+export const groupsWith = (links: SiteLink[]): (Omit<SiteGroup, "items"> & { items: SiteLink[] })[] => SITE_GROUPS.map((g) => ({ ...g, items: links.filter((l) => l.group === g.id) }));
+
+/** The group a page belongs to. A page keeps its group when its link is hidden; an added link brings its page along. */
+export function groupForPath(pathname: string | null | undefined, links: SiteLink[] = []): SiteGroup | null {
   const p = (pathname || "").split("?")[0].replace(/\/$/, "") || "/";
   for (const g of SITE_GROUPS) {
     if (g.items.some((i) => p === i.href || p.startsWith(i.href + "/"))) return g;
   }
-  return null;
+  const added = links.find((l) => l.href !== "/" && (p === l.href || p.startsWith(l.href + "/")));
+  return SITE_GROUPS.find((g) => g.id === added?.group) ?? null;
 }
 
 // /write is the same page as /studio.

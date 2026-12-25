@@ -59,6 +59,7 @@ export function MenuEditor() {
                 <div className="fa-row fa-small"><button type="button" onClick={() => edit(place, n.id, { visible: !n.visible })}>{n.visible ? "Hide" : "Show"}</button><button type="button" onClick={() => write(list.filter((x) => x.id !== n.id), place)}>Take out of the menu</button></div></div>}
             </li>))}</ul>
           <button type="button" onClick={() => { const id = `item-${Date.now().toString(36)}`; write([...list, { id, label: "New link", href: "/", location: place, visible: false, order: 0 }], place); setOpen(place + id); }}>Add a link</button></section>); })}
+      <section><h3>Links under each menu item</h3><p className="fa-quiet">Point at a link in the row under the main menu to change it there, or open the <Link href="/admin?tab=collections&collection=links">whole list</Link>.</p></section>
       <section><h3>Banner</h3><p className="fa-quiet">A single line shown at the top of the site.</p>
         <label className="fa-tick"><input type="checkbox" checked={cms.announcement.enabled} onChange={(e) => cms.updateAnnouncement({ enabled: e.target.checked })} /><span>Show the banner</span></label>
         <TextField label="Words" value={cms.announcement.text} onSave={(text) => cms.updateAnnouncement({ text })} /><TextField label="Where it leads (optional)" value={cms.announcement.href} onSave={(href) => cms.updateAnnouncement({ href })} /></section>

@@ -23,7 +23,7 @@ export function PagesPanel() {
     </section>
   );
 }
-function Settings({ tab }: { tab: PanelTab }) { useEditingHere(); return <div className="fa-settings"><PanelBody tab={tab} /></div>; }
+function Settings({ tab }: { tab: PanelTab }) { const { ready } = useEditingHere(); return <div className="fa-settings">{ready ? <PanelBody tab={tab} /> : <p role="status">Opening…</p>}</div>; }
 function PageList() {
   const [older, setOlder] = useAdminEditMode(), cms = useVisualCms();
   const row = (href: string, label: string, blurb = "") => <li key={href}><div><Link className="fa-name" href={href}>{label}</Link>{blurb && <p>{blurb}</p>}</div><div className="fa-row fa-small"><Link className="fa-do" href={`${href}?edit`}>Edit this page</Link></div></li>;

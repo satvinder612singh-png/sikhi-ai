@@ -175,6 +175,8 @@ interface VisualCmsContextValue {
   finishEditing: () => Promise<boolean>;
   /** Whether publishing now would change anything for visitors. */
   differs: boolean;
+  /** The saved draft has been loaded, so what is on the page is the latest. */
+  ready: boolean;
   rollback: (targetVersion: number) => Promise<boolean>;
   /** Founder only: applies the reviewed site structure update. */
   applyStructureUpdate: (planFingerprint: string) => Promise<boolean>;
@@ -340,6 +342,7 @@ export function VisualCmsProvider({
   const [editMode, setEditModeState] = useState(false);
   const [previewDraft, setPreviewDraft] = useState(true);
   const [peek, setPeek] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => { if (!editMode) setPeek(false); }, [editMode]);
   const [mode, setModeState] = useState<CmsMode>("content");
   const [viewportPreview, setViewportPreview] =
@@ -478,6 +481,7 @@ export function VisualCmsProvider({
       const restored = decodeEditSession(restoreUnsavedRef.current, baseFingerprintRef.current, isWorkingSnapshot);
       restoreUnsavedRef.current = null;
       editorReadyRef.current = true;
+      setReady(true);
       const serverBase = sessionBaseRef.current;
       // Only unsaved changes need protecting: a stored session whose working copy equals what it was based on
       // (for example just Undo history after a publish) is simply replaced by the latest version.
@@ -652,6 +656,7 @@ export function VisualCmsProvider({
       if (editMode) window.sessionStorage.setItem(EDIT_FLAG_KEY, "1");
       else {
         editorReadyRef.current = false;
+        setReady(false);
         window.sessionStorage.removeItem(EDIT_FLAG_KEY);
         window.sessionStorage.removeItem(UNSAVED_KEY);
       }
@@ -736,7 +741,7 @@ export function VisualCmsProvider({
       "data-cms-magnetic",
       effectiveTokens.magneticCards ? "on" : "off"
     );
-    root.setAttribute("data-cms-edit-mode", editMode && !peek ? "on" : "off");
+    root.setAttribute("data-cms-edit-mode", editMode && ready && !peek ? "on" : "off");
     root.setAttribute("data-cms-heading-font", effectiveTokens.headingFont);
     root.setAttribute("data-cms-body-font", effectiveTokens.bodyFont);
     root.setAttribute("data-cms-heading-scale", effectiveTokens.headingScale);
@@ -753,7 +758,7 @@ export function VisualCmsProvider({
     for (const [name, value] of Object.entries(nextVars)) {
       root.style.setProperty(name, value);
     }
-  }, [effectiveTokens, editMode, peek]);
+  }, [effectiveTokens, editMode, ready, peek]);
 
   const registerSlotMeta = useCallback((meta: CmsSlotMeta) => {
     const existing = slotRegistryRef.current[meta.slotKey];
@@ -1565,7 +1570,8 @@ export function VisualCmsProvider({
     revisions,
     capabilities,
     canEdit,
-    editMode: editMode && !peek,
+    // Controls appear once the saved draft is loaded. A change made before that would be replaced by it.
+    editMode: editMode && ready && !peek,
     editing: editMode,
     peek,
     setPeek,
@@ -1628,6 +1634,7 @@ export function VisualCmsProvider({
     discardDraft,
     finishEditing,
     differs,
+    ready,
     rollback,
     applyStructureUpdate,
     revertStructureUpdate,
@@ -1638,7 +1645,7 @@ export function VisualCmsProvider({
 
   return (
     <VisualCmsContext.Provider value={value}>
-      <div style={previewShellStyle} className={editMode && canEdit && !peek ? "cms-editing-shell" : undefined}>{children}</div>
+      <div style={previewShellStyle} className={editMode && ready && canEdit && !peek ? "cms-editing-shell" : undefined}>{children}</div>
       {canEdit && editMode && viewportPreview !== "desktop" && <DeviceFrame device={viewportPreview} working={working} />}
       <PageWords />
       {canEdit && !isDeviceFrame && !isVisitorPreviewFrame() && <FounderBar />}
@@ -1721,6 +1728,7 @@ export function useVisualCms(): VisualCmsContextValue {
       discardDraft: async () => false,
       finishEditing: async () => true,
       differs: false,
+      ready: false,
       rollback: async () => false,
       applyStructureUpdate: async () => false,
       revertStructureUpdate: async () => false,

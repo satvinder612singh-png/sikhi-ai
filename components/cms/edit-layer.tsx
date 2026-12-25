@@ -8,7 +8,7 @@ import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { areaOf, blockText, editableText, originalPicture, originalWords } from "@/components/cms/page-words";
 import { messageOf, uploadPicture } from "@/components/founder/client";
 import { useCurrentUserRole } from "@/lib/admin-command";
-import { applyRecords, collectionOf, recordKey, stateOf } from "@/lib/collections";
+import { applyRecords, collectionOf, recordKey, reorder, stateOf } from "@/lib/collections";
 import { BLOCKS, blockKey, pictureAddress, pictureKey, squash, wordsKey } from "@/lib/page-words";
 import { CollectionForm } from "./collection-form";
 import { SidePanel } from "./side-panel";
@@ -107,15 +107,17 @@ function EntryTools({ spot, style, onEdit }: { spot: Extract<Spot, { kind: "entr
   const cms = useVisualCms(), collection = collectionOf(spot.collection), record = cms.records[recordKey(spot.collection, spot.id)], hidden = Boolean(record?.hidden);
   if (spot.collection === "article") return <div className="ce-tools" style={style} role="toolbar" aria-label="Article"><Link href={`/admin/articles/${encodeURIComponent(spot.id)}`}><Pencil size={14} aria-hidden />Edit article</Link></div>;
   if (!collection) return null;
-  const move = (by: -1 | 1) => {
+  const move = async (by: -1 | 1) => {
+    // Only the entries in view change places. Others, on another page or behind a filter, stay where they are.
+    const { collectionDefaults } = await import("@/lib/collection-defaults"), all = applyRecords(spot.collection, collectionDefaults(spot.collection), cms.records, "all").map((e) => e.id);
     const list = spot.el.parentElement?.closest("[data-edit-list]") ?? document, ids = [...new Set([...list.querySelectorAll<HTMLElement>(`[data-edit-record^="${spot.collection}:"]`)].map((el) => el.dataset.editRecord!.split(/:(.*)/s)[1]))];
     const from = ids.indexOf(spot.id), to = from + by; if (to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]]; cms.orderRecords(spot.collection, ids);
+    [ids[from], ids[to]] = [ids[to], ids[from]]; cms.orderRecords(spot.collection, reorder(all, ids));
   };
   return (
     <div className="ce-tools" style={style} role="toolbar" aria-label={collection.one}>
       <button type="button" onClick={onEdit}><Pencil size={14} aria-hidden />Edit {collection.one}</button>
-      {!collection.sortBy && collection.canAdd && <><button type="button" aria-label="Move earlier" title="Move earlier" onClick={() => move(-1)}><ArrowUp size={15} aria-hidden /></button><button type="button" aria-label="Move later" title="Move later" onClick={() => move(1)}><ArrowDown size={15} aria-hidden /></button></>}
+      {!collection.sortBy && collection.canAdd && <><button type="button" aria-label="Move earlier" title="Move earlier" onClick={() => void move(-1)}><ArrowUp size={15} aria-hidden /></button><button type="button" aria-label="Move later" title="Move later" onClick={() => void move(1)}><ArrowDown size={15} aria-hidden /></button></>}
       <button type="button" onClick={() => cms.updateRecord(spot.collection, spot.id, { hidden: !hidden })}>{hidden ? <Eye size={15} aria-hidden /> : <EyeOff size={15} aria-hidden />}{hidden ? "Show" : "Hide"}</button>
     </div>
   );

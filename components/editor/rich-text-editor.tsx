@@ -22,11 +22,13 @@ import "@/components/rich-text/rich-text.css";
 import "./editor.css";
 
 const N = schema.nodes, M = schema.marks;
-export type EditorHandle = { markdown: () => string; selection: () => string; insert: (markdown: string) => void; note: (text: string) => void; focus: () => void };
+export type EditorHandle = { /** Something was changed that has not been reported yet. */ busy: () => boolean; markdown: () => string; selection: () => string; insert: (markdown: string) => void; note: (text: string) => void; focus: () => void };
 type Props = {
   /** The text to start with. Give the editor a new `key` to load a different text. */
   value: string;
+  /** Reports the text a moment after a change. `onTouch` is told at once that there is one. */
   onChange: (markdown: string) => void;
+  onTouch?: () => void;
   label: string;
   placeholder?: string;
   sources?: StructuredCitation[];
@@ -91,13 +93,13 @@ function plugins(placeholder: string, openLink: Command) {
   ];
 }
 
-export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextEditor({ value, onChange, label, placeholder = "Start writing…", sources = [], onSource, onUpload, children }, ref) {
-  const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), change = useRef(onChange), timer = useRef<ReturnType<typeof setTimeout>>(undefined), pending = useRef(false);
+export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextEditor({ value, onChange, onTouch, label, placeholder = "Start writing…", sources = [], onSource, onUpload, children }, ref) {
+  const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), change = useRef(onChange), touch = useRef(onTouch), timer = useRef<ReturnType<typeof setTimeout>>(undefined), pending = useRef(false);
   const [state, setState] = useState<EditorState | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [notice, setNotice] = useState("");
   const canUpload = useRef(Boolean(onUpload));
-  change.current = onChange; canUpload.current = Boolean(onUpload);
+  change.current = onChange; touch.current = onTouch; canUpload.current = Boolean(onUpload);
 
   const flush = useCallback(() => { clearTimeout(timer.current); if (pending.current && view.current) { pending.current = false; change.current(toMarkdown(view.current.state.doc)); } }, []);
   const openLink = useCallback<Command>((s) => {
@@ -116,7 +118,7 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
         const next = editor.state.apply(tr);
         editor.updateState(next);
         setState(next);
-        if (tr.docChanged) { pending.current = true; clearTimeout(timer.current); timer.current = setTimeout(flush, 500); }
+        if (tr.docChanged) { if (!pending.current) touch.current?.(); pending.current = true; clearTimeout(timer.current); timer.current = setTimeout(flush, 500); }
       },
       // Text copied from a chat, a note or a research file is read as Markdown, so its headings and tables arrive whole.
       clipboardTextParser: (raw, $context, plain) => (plain || $context.parent.type.spec.code ? sliceOf(raw.replace(/([\\`*_[\]#>~|-])/g, "\\$1")) : sliceOf(raw)),
@@ -166,6 +168,7 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
     v.focus();
   }, []);
   useImperativeHandle(ref, () => ({
+    busy: () => pending.current,
     markdown: () => { clearTimeout(timer.current); pending.current = false; return view.current ? toMarkdown(view.current.state.doc) : value; },
     selection: () => { const v = view.current; if (!v || v.state.selection.empty) return ""; const { $from, $to } = v.state.selection; const from = $from.depth ? $from.before(1) : $from.pos, to = $to.depth ? $to.after(1) : $to.pos; return toMarkdown(schema.topNodeType.create(null, v.state.doc.slice(from, to).content) as Doc); },
     insert, note: (text) => { const v = view.current; if (v) { v.dispatch(v.state.tr.insert(v.state.selection.to, N.note.create({ text })).scrollIntoView()); v.focus(); } }, focus: () => view.current?.focus(),

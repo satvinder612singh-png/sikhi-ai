@@ -31,7 +31,7 @@ export function CollectionsPanel() {
 }
 function Entries({ collection }: { collection: Collection }) {
   const cms = useEditingHere(), base = useDefaults(collection.id), [query, setQuery] = useState(""), [open, setOpen] = useState<string | null>(null), [archived, setArchived] = useState(false);
-  const all = useMemo(() => (base ? applyRecords(collection.id, base, cms.records, "all") : null), [base, collection.id, cms.records]);
+  const all = useMemo(() => (base && cms.ready ? applyRecords(collection.id, base, cms.records, "all") : null), [base, cms.ready, collection.id, cms.records]);
   const state = (id: string) => stateOf(cms.records[recordKey(collection.id, id)]);
   const list = (all ?? []).filter((e) => (archived ? state(e.id) === "archived" : state(e.id) !== "archived")).filter((e) => !query.trim() || JSON.stringify(e).toLowerCase().includes(query.trim().toLowerCase()));
   const old = (all ?? []).filter((e) => state(e.id) === "archived").length, sorted = Boolean(collection.sortBy), orderable = !sorted && collection.canAdd && !query && !archived;
@@ -40,7 +40,7 @@ function Entries({ collection }: { collection: Collection }) {
   return (
     <>
       <div className="fa-filter fa-two"><label><span className="sr-only">Search</span><input type="search" placeholder={`Search ${collection.label.toLowerCase()}`} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-        <div className="fa-row">{collection.canAdd && <button type="button" className="fa-primary" onClick={add}>Add {/^[aeiou]/.test(collection.one) ? "an" : "a"} {collection.one}</button>}{collection.id !== "topics" && <Link className="fa-do" href={collection.page}>View the page</Link>}{(old > 0 || archived) && <button type="button" aria-pressed={archived} onClick={() => setArchived(!archived)}>{archived ? "Back to the list" : `Archive ${old}`}</button>}</div></div>
+        <div className="fa-row">{collection.canAdd && <button type="button" className="fa-primary" disabled={!all} onClick={add}>Add {/^[aeiou]/.test(collection.one) ? "an" : "a"} {collection.one}</button>}{collection.id !== "topics" && <Link className="fa-do" href={collection.page}>View the page</Link>}{(old > 0 || archived) && <button type="button" aria-pressed={archived} onClick={() => setArchived(!archived)}>{archived ? "Back to the list" : `Archive ${old}`}</button>}</div></div>
       {collection.note && <p className="fa-quiet">{collection.note}</p>}
       {!all ? <p role="status">Opening…</p> : !list.length ? <p className="fa-empty">{query ? "Nothing matches." : "Nothing here."}</p> : (
         <ul className="fa-list">{list.map((e, i) => { const s = state(e.id), record = cms.records[recordKey(collection.id, e.id)], missing = missingFields(collection, e); return (
