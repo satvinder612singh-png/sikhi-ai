@@ -115,8 +115,23 @@ export function KnowledgeMap({ data, initialId }: { data: RecordData; initialId:
     // Topic names stand back once you are among the single records.
     const topicAlpha = Math.max(0.25, Math.min(1, 1.6 - (close - 1) * 0.5)) * (1 - blend.current * 0.6);
     if (!focus) {
-      const size = Math.min(23, (w < 620 ? 13 : 18) * Math.max(1, close ** 0.2)); ctx.font = `600 ${size}px ${heading}`;
-      for (const t of TOPICS) { const c = centres.get(t.id); if (!c || !c.count) continue; const tw = ctx.measureText(t.label).width, x = Math.max(tw / 2 + 8, Math.min(w - tw / 2 - 8, v.x + c.x * v.k)), out = c.y > 0 ? 1 : -1; let y = v.y + c.nameY * v.k + out * 14; if (y < 4 || y > h - 4) continue; for (let i = 0; i < 4 && !free([x - tw / 2, y - size * 0.6, x + tw / 2, y + size * 0.6]); i += 1) y = Math.max(size * 0.6, Math.min(h - size * 0.6, y + out * 9)); taken.push([x - tw / 2, y - size * 0.6, x + tw / 2, y + size * 0.6]); ctx.lineWidth = 5; ctx.strokeStyle = alpha(bg, 0.85); ctx.strokeText(t.label, x, y); ctx.fillStyle = alpha(accent, topicAlpha); ctx.fillText(t.label, x, y); }
+      const full = Math.min(23, (w < 620 ? 13 : w < 1000 ? 16 : 18) * Math.max(1, close ** 0.2)), names: typeof taken = [], hits = (list: typeof taken, b: (typeof taken)[number]) => list.some((t) => b[0] < t[2] + 4 && b[2] + 4 > t[0] && b[1] < t[3] + 2 && b[3] + 2 > t[1]);
+      for (const t of TOPICS) {
+        const c = centres.get(t.id), at = c && { x: v.x + c.x * v.k, y: v.y + c.nameY * v.k + (c.y > 0 ? 14 : -14) }, out = c && c.y > 0 ? 1 : -1;
+        if (!c?.count || !at || at.y < 4 || at.y > h - 4) continue;
+        // Near its group, the name takes the closest spot clear of dots and of other names. It may cross a dot, but never another name.
+        let best: { x: number; y: number; size: number; box: (typeof taken)[number]; cost: number } | null = null;
+        for (const size of [full, full * 0.86]) { ctx.font = `600 ${size}px ${heading}`; const half = ctx.measureText(t.label).width / 2;
+          for (let dy = -3; dy <= 6; dy += 1) for (let dx = -3; dx <= 3; dx += 1) {
+            const x = Math.max(half + 8, Math.min(w - half - 8, at.x + dx * 24)), y = Math.max(size * 0.6, Math.min(h - size * 0.6, at.y + out * dy * 9)), box: (typeof taken)[number] = [x - half, y - size * 0.6, x + half, y + size * 0.6];
+            if (hits(names, box)) continue;
+            const cost = Math.hypot(x - at.x, y - at.y) + (hits(taken, box) ? 70 : 0) + (size < full ? 12 : 0);
+            if (!best || cost < best.cost) best = { x, y, size, box, cost };
+          } }
+        if (!best) continue;
+        names.push(best.box); ctx.font = `600 ${best.size}px ${heading}`; ctx.lineWidth = 5; ctx.strokeStyle = alpha(bg, 0.85); ctx.strokeText(t.label, best.x, best.y); ctx.fillStyle = alpha(accent, topicAlpha); ctx.fillText(t.label, best.x, best.y);
+      }
+      taken.push(...names);
     }
     const wrap = (name: string, font: string, room: number) => { ctx.font = font; const wide = (t: string) => ctx.measureText(t).width; if (wide(name) <= room) return [name];
       // Two lines of nearly equal length, so no short word is left alone on the second.
