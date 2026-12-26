@@ -141,7 +141,7 @@ export const CURATED_SIKH_HISTORY_HIGHLIGHTS: DailyHistoryEntry[] = [
     summary:
       "After compiling the Damdami Bir including the Bani of Guru Tegh Bahadur Ji, Guru Gobind Singh Ji conferred eternal Spiritual Sovereignty on the Granth.",
     sourceAttribution: "Sainapati, Sri Gur Sobha • Bhat Vahis (Talauda Pargana Jind)",
-    exploreHref: "/sources",
+    exploreHref: "/khoji?record=event-nanded-1708",
   },
   {
     id: "hist-mai-bhago",

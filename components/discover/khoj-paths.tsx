@@ -30,7 +30,7 @@ export function KhojPaths({ section }: { section: "learn" | "sangat" | "research
     <div className="khoj-actions">
       <Link href="/dictionary"><BookOpen size={16} aria-hidden />{pa ? "ਸ਼ਬਦ ਕੋਸ਼" : "Look up a word"}</Link>
       <Link href="/khoji">{pa ? "ਖੋਜੀ ਇਤਿਹਾਸ" : "Khoji History"}<ArrowUpRight size={16} aria-hidden /></Link>
-      <Link href="/sources">{pa ? "ਸਰੋਤ" : "Explore sources"}<ArrowUpRight size={16} aria-hidden /></Link>
+      <Link href="/history">{pa ? "ਇਤਿਹਾਸ ਸਮਾਂ-ਰੇਖਾ" : "History timeline"}<ArrowUpRight size={16} aria-hidden /></Link>
     </div>
   );
 }

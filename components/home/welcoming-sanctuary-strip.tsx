@@ -423,7 +423,7 @@ function SanctuaryForAccount() {
               <span>{t("home.cta_learning_path")}</span>
             </Link>
             <Link
-              href="/sources"
+              href="/history"
               style={{
                 backgroundColor: "var(--bg-tertiary)",
                 borderColor: "var(--border-subtle)",
@@ -431,7 +431,7 @@ function SanctuaryForAccount() {
               className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <BookOpen className="h-4 w-4 text-gold shrink-0" />
-              <span>Sources</span>
+              <span>History</span>
             </Link>
             <Link
               href="/gurmukhi"
@@ -914,10 +914,10 @@ function SanctuaryForAccount() {
                       </span>
                     )}
                     <Link
-                      href="/sources"
+                      href="/khoji"
                       className="font-bold text-gold hover:underline inline-flex items-center gap-1"
                     >
-                      Explore Sources <ArrowUpRight className="h-3.5 w-3.5" />
+                      Explore Khoji <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </CmsMagneticCard>

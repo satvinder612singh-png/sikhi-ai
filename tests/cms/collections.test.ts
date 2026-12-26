@@ -154,14 +154,14 @@ describe("the links under each menu item", () => {
     const { groupForPath, groupsWith, SITE_GROUPS, SITE_LINKS } = await import("@/lib/site-structure"), { reorder } = await import("@/lib/collections");
     expect(new Set(SITE_LINKS.map((l) => l.id)).size).toBe(SITE_GROUPS.flatMap((g) => g.items).length);
     const all = SITE_LINKS.map((l) => l.id), research = groupsWith(SITE_LINKS)[0].items.map((l) => l.id), moved = [research[1], research[0], ...research.slice(2)];
-    const records = sanitizeRecords({ "links:sources": { hidden: true }, "links:history": { values: { label: "Timeline of history" } }, "links:links-new": { added: true, values: { label: "Letters", href: "/p/letters", group: "learn" } }, "links:@order": { order: reorder(all, moved) } });
+    const records = sanitizeRecords({ "links:matriarchs": { hidden: true }, "links:history": { values: { label: "Timeline of history" } }, "links:links-new": { added: true, values: { label: "Letters", href: "/p/letters", group: "learn" } }, "links:@order": { order: reorder(all, moved) } });
     const groups = groupsWith(applyRecords("links", SITE_LINKS, records)), of = (id: string) => groups.find((g) => g.id === id)!.items.map((i) => i.label);
     expect(of("research").slice(0, 2)).toEqual(["Timeline of history", "Khoji"]);
     expect(of("research")).toContain("Timeline of history");
-    expect(of("research")).not.toContain("Sources");
+    expect(of("research")).not.toContain("The Spirit of Kaur");
     expect(of("learn").at(-1)).toBe("Letters");
     expect(of("sangat")).toEqual(SITE_GROUPS[3].items.map((i) => i.label));
-    expect(groupForPath("/sources")?.id).toBe("research");
+    expect(groupForPath("/history")?.id).toBe("research");
     expect(groupForPath("/p/letters")).toBeNull();
     expect(groupForPath("/p/letters", applyRecords("links", SITE_LINKS, records))?.id).toBe("learn");
   });

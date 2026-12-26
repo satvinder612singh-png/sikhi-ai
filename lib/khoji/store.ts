@@ -8,7 +8,7 @@ import { BoundedTtlCache } from "@/lib/bounded-cache";
 import {
   extractLevels, publicLevels, PUBLISHABLE_TYPES, statusProblem, type KhojiItem, type KhojiItemType, type PublishContext,
 } from "./research-package";
-import type { KhojiLevels, KhojiLibrary, KhojiLink, KhojiRecord, KhojiResearch, KhojiSource } from "./types";
+import type { KhojiArticleRef, KhojiLevels, KhojiLibrary, KhojiLink, KhojiRecord, KhojiResearch, KhojiSource } from "./types";
 
 export const KHOJI_ITEMS = "khoji_items";
 export const KHOJI_TEXTS = "khoji_texts";
@@ -20,7 +20,7 @@ const keyOf = (type: string, id: string) => `${type}--${id}`;
 const hashOf = (item: KhojiItem) => createHash("sha256").update(JSON.stringify([item.data, item.text ?? null])).digest("hex");
 const flat = (s: Stored) => ({ ...s.data, id: s.id, status: s.status });
 
-const publicCache = new BoundedTtlCache<KhojiLibrary & { documents: string[] }>({ maxEntries: 1, defaultTtlMs: 60_000 });
+const publicCache = new BoundedTtlCache<KhojiLibrary & { documents: string[]; articles: KhojiArticleRef[] }>({ maxEntries: 1, defaultTtlMs: 60_000 });
 export const clearPublicKhojiCache = () => publicCache.clear();
 
 async function readAll(db: Firestore): Promise<Stored[]> {
@@ -54,10 +54,13 @@ const VISITOR_SOURCE = ["title", "creator", "locator", "url", "establishes", "li
 const only = (data: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => data[k] !== undefined).map((k) => [k, data[k]]));
 
 /** What visitors may read: published entries only, with internal fields removed. */
-export async function readPublished(db: Firestore): Promise<KhojiLibrary & { documents: string[] }> {
+export async function readPublished(db: Firestore): Promise<KhojiLibrary & { documents: string[]; articles: KhojiArticleRef[] }> {
   const cached = publicCache.get("all");
   if (cached) return cached;
-  const snap = await db.collection(KHOJI_ITEMS).where("status", "==", "published").get();
+  const [snap, articleSnap] = await Promise.all([
+    db.collection(KHOJI_ITEMS).where("status", "==", "published").get(),
+    db.collection("articles").where("status", "==", "published").select("slug", "title", "summary_short", "category", "publication_mode", "verification", "review_status", "khoji_ids", "origin_doc_id").get().catch(() => null),
+  ]);
   const all = snap.docs.map((d) => d.data() as Stored).filter((x) => PUBLISHABLE_TYPES.has(x.type));
   const documents = all.filter((x) => x.type === "document").map((x) => x.id);
   const records = all.filter((x) => x.type === "record").map((x) => ({
@@ -73,7 +76,29 @@ export async function readPublished(db: Firestore): Promise<KhojiLibrary & { doc
     const found = await db.getAll(...wanted.slice(i, i + 300).map((id) => db.collection(KHOJI_ITEMS).doc(keyOf("source", id))));
     for (const d of found) if (d.exists) { const s = d.data() as Stored; sources.push({ ...only(s.data, VISITOR_SOURCE), id: s.id } as unknown as KhojiSource); }
   }
-  const result = { records, links, sources, documents };
+  const articles: KhojiArticleRef[] = [];
+  for (const d of articleSnap?.docs ?? []) {
+    const a = d.data() as Record<string, unknown>;
+    const slug = typeof a.slug === "string" ? a.slug.trim() : "";
+    const title = typeof a.title === "string" ? a.title.trim() : "";
+    if (!slug || !title) continue;
+    const khojiIds = Array.isArray(a.khoji_ids) ? a.khoji_ids.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
+    const originDocId = typeof a.origin_doc_id === "string" && a.origin_doc_id.trim() ? a.origin_doc_id.trim() : null;
+    if (!khojiIds.length && !originDocId) continue;
+    articles.push({
+      id: d.id,
+      slug,
+      title,
+      summary: typeof a.summary_short === "string" ? a.summary_short : "",
+      ...(typeof a.category === "string" && a.category ? { category: a.category } : {}),
+      publication_mode: a.publication_mode === "excerpt" || a.publication_mode === "reference" ? a.publication_mode : "full",
+      verification: a.verification === "unverified" || a.verification === "sources_checked" ? a.verification : null,
+      review_status: typeof a.review_status === "string" ? a.review_status : null,
+      khojiIds,
+      originDocId,
+    });
+  }
+  const result = { records, links, sources, documents, articles };
   publicCache.set("all", result);
   return result;
 }

@@ -74,7 +74,21 @@ export type KhojiDocument = {
 /** The five parts of a location file that readers see. Research notes outside these parts are never sent to visitors. */
 export type KhojiLevels = Partial<Record<1 | 2 | 3 | 4 | 5, string>>;
 
-export type KhojiLibrary = { records: KhojiRecord[]; links: KhojiLink[]; sources: KhojiSource[] };
+/** Published article connected to one or more Khoji entries or a research dossier. */
+export type KhojiArticleRef = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  category?: string;
+  publication_mode?: "full" | "excerpt" | "reference";
+  verification?: "unverified" | "sources_checked" | null;
+  review_status?: string | null;
+  khojiIds: string[];
+  originDocId?: string | null;
+};
+
+export type KhojiLibrary = { records: KhojiRecord[]; links: KhojiLink[]; sources: KhojiSource[]; articles?: KhojiArticleRef[] };
 export type KhojiResearch = KhojiLibrary & {
   claims: KhojiClaim[]; corrections: KhojiCorrection[]; visuals: KhojiVisual[]; gaps: KhojiGap[]; documents: KhojiDocument[];
 };
