@@ -10,7 +10,7 @@ import { sanitizeCitationsList } from "@/lib/citations";
 import { serializeTimestamp, writeServerModerationLog } from "@/lib/firebase/admin";
 import { invalidatePublicContentCache } from "@/lib/public-content-cache";
 import { extractLevels, publicLevels } from "@/lib/khoji/research-package";
-import { KHOJI_ITEMS, readResearchText } from "@/lib/khoji/store";
+import { clearPublicKhojiCache, KHOJI_ITEMS, readResearchText } from "@/lib/khoji/store";
 import { countWords } from "@/lib/rich-text/markdown";
 import { Refused, type Founder } from "./access";
 import { needsReason, slugify, type ArticleFields, type ArticleOrigin, type Check, type OpenCorrection, type OriginState, type Version, type VersionKind, type WorkingCopy } from "./article-types";
@@ -18,9 +18,9 @@ import { MAX_BYTES, publicationChecks, publicText } from "./articles";
 
 export const FOUNDER_ARTICLES = "founder_articles";
 const AUTOSAVE_GAP = 5 * 60_000, KEPT_AUTOSAVES = 40;
-const FIELDS = ["title", "slug", "summary", "body", "excerpt", "cover_image_url", "cover_alt", "cover_credit", "author_name", "category", "tags", "citations", "source_name", "source_url", "mode", "verification", "reader_note"] as const satisfies readonly (keyof ArticleFields)[];
+const FIELDS = ["title", "slug", "summary", "body", "excerpt", "cover_image_url", "cover_alt", "cover_credit", "author_name", "category", "tags", "citations", "source_name", "source_url", "mode", "verification", "reader_note", "khoji_ids"] as const satisfies readonly (keyof ArticleFields)[];
 type Stored = WorkingCopy & { words: number; versions: number; public_updated_at: string | null };
-const blank: ArticleFields = { title: "", slug: "", summary: "", body: "", excerpt: "", cover_image_url: null, cover_alt: "", cover_credit: "", author_name: "", category: "", tags: [], citations: [], source_name: "", source_url: null, mode: "full", verification: "unverified", reader_note: "" };
+const blank: ArticleFields = { title: "", slug: "", summary: "", body: "", excerpt: "", cover_image_url: null, cover_alt: "", cover_credit: "", author_name: "", category: "", tags: [], citations: [], source_name: "", source_url: null, mode: "full", verification: "unverified", reader_note: "", khoji_ids: [] };
 const fieldsOf = (a: ArticleFields): ArticleFields => Object.fromEntries(FIELDS.map((k) => [k, a[k] ?? blank[k]])) as ArticleFields;
 const same = (a: ArticleFields, b: ArticleFields) => JSON.stringify(fieldsOf(a)) === JSON.stringify(fieldsOf(b));
 const refOf = (db: Firestore, id: string) => db.collection(FOUNDER_ARTICLES).doc(id);
@@ -73,7 +73,7 @@ export async function listFounderArticles(db: Firestore, uid: string): Promise<A
 const fromPublic = (a: ArticleRecord): ArticleFields => ({
   ...blank, title: a.title, slug: a.slug, summary: a.summary_short, body: a.publication_mode === "excerpt" ? "" : a.content_markdown, excerpt: a.publication_mode === "excerpt" ? a.content_markdown : "",
   cover_image_url: a.cover_image_url, cover_alt: a.cover_alt ?? "", cover_credit: a.cover_credit ?? "", author_name: a.author_name, category: a.category, tags: a.tags.filter((t) => t !== "Featured"), citations: a.citations ?? [],
-  source_name: a.source_name, source_url: a.source_url, mode: a.publication_mode ?? "full", verification: a.verification ?? "unverified", reader_note: a.reader_note ?? "",
+  source_name: a.source_name, source_url: a.source_url, mode: a.publication_mode ?? "full", verification: a.verification ?? "unverified", reader_note: a.reader_note ?? "", khoji_ids: a.khoji_ids ?? [],
 });
 
 async function create(db: Firestore, founder: Founder, id: string, fields: ArticleFields, more: Partial<Stored>, note: string): Promise<Stored> {
@@ -99,7 +99,17 @@ export function articleFromResearch(title: string, markdown: string, part: Artic
   // The file's own first heading becomes the article title instead of being repeated in the text.
   return { title, body: text.replace(/^# [^\n]*\n+/, "") };
 }
-export async function createArticle(db: Firestore, founder: Founder, input: { title?: string; from?: { id: string; part: ArticleOrigin["part"] } }): Promise<Stored> {
+export async function createArticle(db: Firestore, founder: Founder, input: { title?: string; from?: { id: string; part: ArticleOrigin["part"] }; import?: { title: string; body: string; summary?: string; khoji_ids?: string[] } }): Promise<Stored> {
+  if (input.import) {
+    const rawBody = input.import.body.replace(/\r\n?/g, "\n").replace(/\u0000/g, "").trim();
+    const headingTitle = /^#\s+(.+)$/m.exec(rawBody)?.[1]?.replace(/[*_`]/g, "").trim();
+    const title = (input.import.title || headingTitle || "Untitled article").trim().slice(0, 180);
+    const body = rawBody.replace(/^#\s+[^\n]*\n+/, "").trim();
+    const summary = (input.import.summary ?? "").trim().slice(0, 600);
+    const khoji_ids = [...new Set((input.import.khoji_ids ?? []).map((x) => x.trim()).filter((x) => /^[A-Za-z0-9._-]{1,120}$/.test(x)))].slice(0, 24);
+    if (!body) throw new Refused("The imported file has no text.");
+    return create(db, founder, crypto.randomUUID(), { ...blank, title, slug: slugify(title), summary, body, khoji_ids }, {}, `Imported “${title}”`);
+  }
   if (!input.from) {
     const title = (input.title ?? "").trim().slice(0, 180);
     // An article that was started and never written in is used again, so empty drafts do not pile up.
@@ -111,8 +121,10 @@ export async function createArticle(db: Firestore, founder: Founder, input: { ti
   if (!item || !markdown) throw new Refused("That research file has no text.", 404);
   const name = String(item.data?.title || id), made = articleFromResearch(name, markdown, part);
   if (!made.body.trim()) throw new Refused("That research file has no reading levels. Use the complete text instead.");
+  const relatedSnap = await db.collection(KHOJI_ITEMS).where("type", "==", "record").get().catch(() => null);
+  const khojiIds = [...new Set((relatedSnap?.docs ?? []).map((d) => d.data()).filter((r) => r.data?.docId === id).flatMap((r) => [String(r.id), ...(typeof r.data?.sameAs === "string" && r.data.sameAs ? [r.data.sameAs] : [])]).filter((x) => /^[A-Za-z0-9._-]{1,120}$/.test(x)))].slice(0, 24);
   const { sourcesForArticle } = await import("./research");
-  return create(db, founder, crypto.randomUUID(), { ...blank, ...made, slug: slugify(made.title), citations: sanitizeCitationsList(await sourcesForArticle(db, id), 200) }, { origin: { id, title: name, part } }, `Started from the research file “${name}”`);
+  return create(db, founder, crypto.randomUUID(), { ...blank, ...made, slug: slugify(made.title), khoji_ids: khojiIds, citations: sanitizeCitationsList(await sourcesForArticle(db, id), 200) }, { origin: { id, title: name, part } }, `Started from the research file “${name}”`);
 }
 
 export type OpenArticle = {
@@ -195,7 +207,7 @@ async function originState(db: Firestore, origin: ArticleOrigin | null): Promise
     corrections: corrections.docs.map((d) => d.data()).filter((c) => c.data?.docId === origin.id && c.status !== "resolved").map((c): OpenCorrection => ({ id: c.id, where: String(c.data.where ?? ""), severity: String(c.data.severity ?? ""), finding: String(c.data.finding ?? "") })),
   };
 }
-const refresh = () => invalidatePublicContentCache("articles", "universal_search");
+const refresh = () => { clearPublicKhojiCache(); return invalidatePublicContentCache("articles", "universal_search"); };
 /** An independent review covers the text that was reviewed. It does not carry over to a changed text. */
 function reviewKept(existing: ArticleRecord | null, copy: ArticleFields): boolean {
   return existing?.review_status === "independently_reviewed" && !hasSubstantiveArticleEdit(existing, { title: copy.title, summary_short: copy.summary, content_markdown: publicText(copy), source_name: copy.source_name || "LearnSikhi", source_url: copy.source_url, citations: copy.citations });
@@ -226,6 +238,7 @@ export async function publishArticle(db: Firestore, founder: Founder, id: string
     publication_tier: existing?.publication_tier ?? (copy.origin || copy.citations.length ? "scholarly" : "community"), publication_mode: copy.mode, verification: copy.verification, reader_note: copy.reader_note || null, published_rev: copy.rev,
     review_status: reviewed ? "independently_reviewed" : "unreviewed", reviewed_by_uid: reviewed ? existing!.reviewed_by_uid : null, reviewed_by_name: reviewed ? existing!.reviewed_by_name : null, reviewed_at: reviewed ? existing!.reviewed_at : null, review_note: reviewed ? existing!.review_note : null,
     is_featured: existing?.is_featured ?? false, hidden_reason: null, hidden_by: null, hidden_at: null,
+    khoji_ids: copy.khoji_ids ?? [], origin_doc_id: copy.origin?.id ?? existing?.origin_doc_id ?? null,
     // Lists are ordered by this date, so it is the day the article was first published, not the day it was started.
     created_at: existing && (existing.status === "published" || existing.published_rev) ? existing.created_at : at, updated_at: at,
   });

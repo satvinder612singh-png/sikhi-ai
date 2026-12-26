@@ -11,6 +11,8 @@ export type ArticleFields = {
   author_name: string; category: string; tags: string[]; citations: StructuredCitation[];
   source_name: string; source_url: string | null;
   mode: PublicationMode; verification: Verification; reader_note: string;
+  /** Optional Khoji entry IDs (events, places, people, journeys) this article connects to. */
+  khoji_ids: string[];
 };
 export type WorkingCopy = ArticleFields & {
   id: string; rev: number; author_id: string | null; origin: ArticleOrigin | null; archived: boolean;

@@ -60,6 +60,10 @@ export interface ArticleRecord {
   cover_credit?: string | null;
   /** Which saved state of the Founder's private working copy is live. */
   published_rev?: number | null;
+  /** Optional Khoji entry IDs this published article connects to. */
+  khoji_ids?: string[];
+  /** Optional research dossier ID this article originated from (for Khoji timeline linking). */
+  origin_doc_id?: string | null;
 }
 
 export interface ApprovedSourceRecord {
@@ -292,6 +296,8 @@ function docToArticle(
     cover_alt: typeof data.cover_alt === "string" ? data.cover_alt : null,
     cover_credit: typeof data.cover_credit === "string" ? data.cover_credit : null,
     published_rev: typeof data.published_rev === "number" ? data.published_rev : null,
+    khoji_ids: Array.isArray(data.khoji_ids) ? data.khoji_ids.filter((x): x is string => typeof x === "string" && x.length > 0) : [],
+    origin_doc_id: typeof data.origin_doc_id === "string" && data.origin_doc_id.trim() ? data.origin_doc_id.trim() : null,
   };
 }
 
@@ -585,7 +591,7 @@ export async function upsertArticleRecord(article: ArticleRecord): Promise<{
           : null,
         created_at: createdTs,
         updated_at: updatedTs,
-        ...Object.fromEntries((["publication_mode", "verification", "reader_note", "cover_alt", "cover_credit", "published_rev"] as const).filter((k) => article[k] !== undefined).map((k) => [k, article[k]])),
+        ...Object.fromEntries((["publication_mode", "verification", "reader_note", "cover_alt", "cover_credit", "published_rev", "khoji_ids", "origin_doc_id"] as const).filter((k) => article[k] !== undefined).map((k) => [k, article[k]])),
       },
       { merge: true }
     );

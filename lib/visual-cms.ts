@@ -253,22 +253,13 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
     order: 5,
   },
   {
-    id: "sources",
-    label: "Sources",
-    sub: "Primary texts and archival references",
-    href: "/sources",
-    location: "footer",
-    visible: true,
-    order: 6,
-  },
-  {
     id: "dictionary",
     label: "Dictionary",
     sub: "Bilingual vocabulary comparisons",
     href: "/dictionary",
     location: "footer",
     visible: true,
-    order: 7,
+    order: 6,
   },
   {
     id: "sikhinterest",
@@ -277,7 +268,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
     href: "/sikhinterest",
     location: "footer",
     visible: true,
-    order: 8,
+    order: 7,
   },
   {
     id: "qna",
@@ -286,7 +277,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
     href: "/qna",
     location: "footer",
     visible: true,
-    order: 9,
+    order: 8,
   },
   {
     id: "circles",
@@ -295,7 +286,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
     href: "/circles",
     location: "footer",
     visible: true,
-    order: 10,
+    order: 9,
   },
   {
     id: "studio",
@@ -304,7 +295,7 @@ export const DEFAULT_CMS_NAVIGATION: CmsNavItem[] = [
     href: "/studio",
     location: "footer",
     visible: true,
-    order: 11,
+    order: 10,
   },
 ];
 

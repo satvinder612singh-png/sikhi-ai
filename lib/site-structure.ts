@@ -37,11 +37,6 @@ export const SITE_GROUPS: SiteGroup[] = [
         blurb: "Women of Sikh history.",
       },
       {
-        href: "/sources",
-        label: "Sources",
-        blurb: "Primary texts, archival records and historical references.",
-      },
-      {
         href: "/research",
         label: "Research Studio",
         blurb: "Collections, citations, comparisons and scholarly review tools.",

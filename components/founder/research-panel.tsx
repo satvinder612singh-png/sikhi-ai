@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { ArticleMarkdownRenderer } from "@/components/articles/markdown-renderer";
 import type { ResearchDetail, ResearchFile } from "@/lib/founder/research";
 import { invalidDocument } from "@/lib/founder/research-files";
+import { MISSING_RESEARCH_GAPS } from "@/lib/khoji/nanak-chronology";
 import { STATUS_LABEL, type KhojiStatus } from "@/lib/khoji/types";
 import { useNewArticle } from "./articles-panel";
 import { founder, FounderError, messageOf } from "./client";
@@ -62,6 +63,18 @@ export function ResearchPanel() {
           </li>
         ))}</ul>
       )}
+      <section className="fa-more" aria-labelledby="fa-missing-heading" style={{ marginTop: "1.5rem" }}>
+        <h2 id="fa-missing-heading">Missing research dossiers</h2>
+        <p className="fa-quiet">These original dossiers are not yet in the archive. No replacement narratives have been generated.</p>
+        <ul className="fa-facts">
+          {MISSING_RESEARCH_GAPS.map((g) => (
+            <li key={g.id}>
+              <p><b>{g.batch}: {g.title}</b> ({g.period})</p>
+              <p className="fa-quiet">{g.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }

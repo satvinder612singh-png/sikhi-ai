@@ -153,8 +153,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Preeminent Sikh exegete and primary scribe of the 1604 Adi Granth (Kartarpur Bir); author of 40 Vaars foundational to Sikh historiography.",
     primaryCitation: "Vaar 1 & Vaar 26; Kartarpur Bir Scribal Tradition",
-    href: "/sources",
-    sectionLabel: "Historical Sources",
+    href: "/history",
+    sectionLabel: "Sikh History",
     tags: ["scribe", "vaaran", "adi-granth", "exegesis"],
   },
   {
@@ -354,8 +354,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Primary 1604 manuscript compiled by Guru Arjan Dev Ji and scribed predominantly by Bhai Gurdas Ji; structured across 31 classical Raags.",
     primaryCitation: "Kartarpur Pothi Colophon (Samvat 1661 / 1604 CE)",
-    href: "/sources",
-    sectionLabel: "Digital Catalogue",
+    href: "/history",
+    sectionLabel: "Sikh History",
     tags: ["manuscript", "kartarpur-bir", "adi-granth", "1604"],
   },
   {
@@ -367,8 +367,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Final canonical recension of Sri Guru Granth Sahib Ji (1,430 Angs) incorporating Guru Tegh Bahadur Ji's hymns at Damdama Sahib.",
     primaryCitation: "SGGS Canonical Text (Ang 1–1430); Gurinder Singh Mann (2001)",
-    href: "/sources",
-    sectionLabel: "Digital Catalogue",
+    href: "/ang/1",
+    sectionLabel: "Open Ang 1",
     tags: ["manuscript", "damdama-bir", "sggs", "1430"],
   },
   {
@@ -380,8 +380,8 @@ export const KNOWLEDGE_NODES: KnowledgeNode[] = [
     summary:
       "Near-contemporary court chronicle recounting Vaisakhi 1699 Khalsa initiation and the 1708 Nanded Guruship mandate.",
     primaryCitation: "Dr. Ganda Singh (ed.), Sri Gur Sobha (Punjabi University Patiala)",
-    href: "/sources",
-    sectionLabel: "Historical Sources",
+    href: "/history",
+    sectionLabel: "Sikh History",
     tags: ["manuscript", "chronicle", "sainapati", "khalsa"],
   },
 

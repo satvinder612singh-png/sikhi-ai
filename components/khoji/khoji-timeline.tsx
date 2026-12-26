@@ -1,7 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { DATE_CERTAINTY_LABEL, dateCertainty, neighboursOf, spans } from "@/lib/khoji/library";
+import { ArrowUpRight, BookOpen } from "lucide-react";
+import { articlesForRecord, DATE_CERTAINTY_LABEL, dateCertainty, neighboursOf, spans } from "@/lib/khoji/library";
+import { GURU_NANAK_CHRONOLOGY } from "@/lib/khoji/nanak-chronology";
+import { KHOJI_CENTRE } from "@/lib/khoji/public-library";
 import { KIND_META, RELATION_META, WORLD_ZONES, type KhojiKind, type KhojiLibrary, type KhojiRecord } from "@/lib/khoji/types";
 import { EvidenceMark, KindIcon } from "./marks";
 
@@ -14,7 +18,25 @@ const PERIODS = [
 /** Also the order of entries that share a year. */
 const DATED: KhojiKind[] = ["event", "person", "place", "site", "journey", "manuscript", "world"];
 
-export function KhojiTimeline({ library, selectedId, onSelect, pa }: { library: KhojiLibrary; selectedId: string | null; onSelect: (id: string) => void; pa: boolean }) {
+const missingByRecordId = new Map(
+  GURU_NANAK_CHRONOLOGY.flatMap((s) => (s.missingResearch ? s.recordIds.map((id) => [id, s.missingResearch!] as const) : []))
+);
+
+export function KhojiTimeline({
+  library,
+  selectedId,
+  onSelect,
+  pa,
+  documents = [],
+  founder = false,
+}: {
+  library: KhojiLibrary;
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+  pa: boolean;
+  documents?: string[];
+  founder?: boolean;
+}) {
   const [period, setPeriod] = useState("life");
   const [topic, setTopic] = useState<KhojiKind | "">("");
   const [place, setPlace] = useState("");
@@ -22,7 +44,7 @@ export function KhojiTimeline({ library, selectedId, onSelect, pa }: { library: 
   const range = PERIODS.find((p) => p.id === period)!;
   const hasWorld = library.records.some((r) => r.kind === "world" && r.yearStart != null);
   const places = useMemo(() => library.records.filter((r) => (r.kind === "place" || r.kind === "site") && neighboursOf(library, r.id).some((n) => n.record.yearStart != null)).sort((a, b) => a.title.localeCompare(b.title)), [library]);
-  const near = useMemo(() => place ? new Set([place, ...neighboursOf(library, place).map((n) => n.record.id)]) : null, [library, place]);
+  const near = useMemo(() => (place ? new Set([place, ...neighboursOf(library, place).map((n) => n.record.id)]) : null), [library, place]);
   const entries = useMemo(() => library.records.filter((r) =>
     DATED.includes(r.kind) && r.yearStart != null && r.yearStart >= range.from && r.yearStart <= range.to &&
     (!topic || r.kind === topic) && (!near || near.has(r.id)) && (lane === "both" || (lane === "world") === (r.kind === "world")))
@@ -32,12 +54,27 @@ export function KhojiTimeline({ library, selectedId, onSelect, pa }: { library: 
   const step = period === "life" ? 10 : period === "gurus" ? 25 : 50;
   const groups = new Map<number, KhojiRecord[]>();
   for (const r of entries) { const g = Math.floor(r.yearStart! / step) * step; groups.set(g, [...(groups.get(g) ?? []), r]); }
+  const docSet = useMemo(() => new Set(documents), [documents]);
 
   return (
     <section aria-label={pa ? "ਸਮਾਂ-ਰੇਖਾ" : "Timeline"} className="kj-timeline">
       <div className="kj-periods" role="group" aria-label="Period">
         {PERIODS.map((p) => <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}><strong>{pa ? p.pa : p.en}</strong><small>{p.hint}</small></button>)}
       </div>
+
+      {period === "life" && (
+        <div className="kj-guide-banner">
+          <div>
+            <strong>{pa ? "ਗੁਰੂ ਨਾਨਕ ਦੇਵ ਜੀ ਦਾ ਪੂਰਾ ਜੀਵਨ-ਕ੍ਰਮ (੧੪੬੯–੧੫੩੯)" : "Read Sri Guru Nanak Dev Ji’s life chronologically (1469–1539)"}</strong>
+            <p className="kj-quiet">Follow each stage from Talwandi to Kartarpur Sahib, connected to full published articles and missing-research notes.</p>
+          </div>
+          <button type="button" className="kj-primary kj-btn-sm" onClick={() => onSelect(KHOJI_CENTRE)}>
+            <BookOpen size={15} aria-hidden />
+            {pa ? "ਜੀਵਨ-ਕ੍ਰਮ ਖੋਲ੍ਹੋ" : "Open reading guide"}
+          </button>
+        </div>
+      )}
+
       <div className="kj-filters">
         <label>{pa ? "ਵਿਸ਼ਾ" : "Topic"}<select value={topic} onChange={(e) => setTopic(e.target.value as KhojiKind | "")}><option value="">Everything</option>{available.map((k) => <option key={k} value={k}>{KIND_META[k].plural}</option>)}</select></label>
         <label>{pa ? "ਅਸਥਾਨ" : "Place"}<select value={place} onChange={(e) => setPlace(e.target.value)}><option value="">Everywhere</option>{places.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
@@ -50,13 +87,37 @@ export function KhojiTimeline({ library, selectedId, onSelect, pa }: { library: 
           <h3>{g}s</h3>
           <ol>{list.map((r) => {
             const sure = dateCertainty(r);
+            const articles = articlesForRecord(r, library.articles ?? []);
+            const hasDoc = [r.docId, ...(r.research ?? []).map((x) => x.docId)].some((d) => Boolean(d && docSet.has(d)));
+            const missing = missingByRecordId.get(r.id);
             return (
               <li key={r.id} className={`kj-d-${sure}${r.kind === "world" ? " kj-world" : ""}`}>
-                <button type="button" aria-current={selectedId === r.id || undefined} onClick={() => onSelect(r.id)}>
-                  <span className="kj-when">{r.period || r.yearStart}{sure !== "stated" && <small>{DATE_CERTAINTY_LABEL[sure]}</small>}</span>
-                  <span className="kj-what"><strong>{(pa && r.titlePa) || r.title}</strong><span>{r.summary}</span>
-                    <small><KindIcon kind={r.kind} size={13} />{r.kind === "world" && r.relation?.length ? RELATION_META[r.relation[0]]?.label : KIND_META[r.kind].en}{r.region ? ` · ${r.region}` : ""}</small></span>
-                </button>
+                <div className="kj-timeline-row">
+                  <button type="button" aria-current={selectedId === r.id || undefined} onClick={() => onSelect(r.id)}>
+                    <span className="kj-when">{r.period || r.yearStart}{sure !== "stated" && <small>{DATE_CERTAINTY_LABEL[sure]}</small>}</span>
+                    <span className="kj-what">
+                      <strong>{(pa && r.titlePa) || r.title}</strong>
+                      <span>{r.summary}</span>
+                      <small className="kj-row-meta">
+                        <span className="kj-row-kind"><KindIcon kind={r.kind} size={13} />{r.kind === "world" && r.relation?.length ? RELATION_META[r.relation[0]]?.label : KIND_META[r.kind].en}{r.region ? ` · ${r.region}` : ""}</span>
+                        {articles.length > 0 ? (
+                          <span className="kj-pill-read">Complete article</span>
+                        ) : hasDoc ? (
+                          <span className="kj-pill-read">{founder ? "Research draft (Founder)" : "Full narrative"}</span>
+                        ) : missing ? (
+                          <span className="kj-pill-missing">Missing research ({missing.batch})</span>
+                        ) : null}
+                      </small>
+                    </span>
+                  </button>
+                  {articles[0] && (
+                    <Link className="kj-timeline-article-link" href={`/sikhstacks/${encodeURIComponent(articles[0].slug)}`} title={`Open article: ${articles[0].title}`}>
+                      <BookOpen size={14} aria-hidden />
+                      <span>{pa ? "ਲੇਖ" : "Read article"}</span>
+                      <ArrowUpRight size={13} aria-hidden />
+                    </Link>
+                  )}
+                </div>
               </li>
             );
           })}</ol>

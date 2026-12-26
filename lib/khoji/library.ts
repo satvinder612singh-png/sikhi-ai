@@ -1,5 +1,5 @@
 /** Reading helpers shared by the graph, map, timeline and reader. Pure functions, no storage. */
-import type { KhojiKind, KhojiLibrary, KhojiLink, KhojiRecord } from "./types";
+import type { KhojiArticleRef, KhojiKind, KhojiLibrary, KhojiLink, KhojiRecord } from "./types";
 import { KIND_ORDER } from "./types";
 
 /**
@@ -29,7 +29,29 @@ export function mergeLibrary(base: KhojiLibrary, extra: KhojiLibrary): KhojiLibr
     if (from !== to && records.has(from) && records.has(to)) links.set(`x:${l.id}`, { ...l, id: `x:${l.id}`, from, to });
   }
   const sources = new Map([...base.sources, ...extra.sources].map((s) => [s.id, s]));
-  return { records: [...records.values()], links: [...links.values()], sources: [...sources.values()] };
+  const articles = new Map([...(base.articles ?? []), ...(extra.articles ?? [])].map((a) => [a.id, a]));
+  return { records: [...records.values()], links: [...links.values()], sources: [...sources.values()], ...(articles.size ? { articles: [...articles.values()] } : {}) };
+}
+
+const normDocId = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Finds published articles linked to a Khoji entry by explicit entry ID or matching source document ID. */
+export function articlesForRecord(record: KhojiRecord, articles: KhojiArticleRef[] = []): KhojiArticleRef[] {
+  if (!articles.length) return [];
+  const ids = new Set([record.id, record.sameAs, ...(record.research ?? []).map((r) => r.id)].filter(Boolean) as string[]);
+  const docs = new Set([record.docId, ...(record.research ?? []).map((r) => r.docId)].map(normDocId).filter(Boolean));
+  return articles.filter((a) => {
+    if (a.khojiIds.some((id) => ids.has(id))) return true;
+    const origin = normDocId(a.originDocId);
+    return Boolean(origin && docs.has(origin));
+  });
+}
+
+/** Dated Sikh-history entries in chronological reading order for Prev / Next navigation. */
+export function chronologicalSequence(library: KhojiLibrary): KhojiRecord[] {
+  return library.records
+    .filter((r) => r.yearStart != null && r.kind !== "world" && (r.kind === "event" || r.kind === "journey" || r.kind === "place" || r.kind === "site"))
+    .sort((a, b) => a.yearStart! - b.yearStart! || (a.kind === "event" ? -1 : 1) - (b.kind === "event" ? -1 : 1) || a.title.localeCompare(b.title));
 }
 
 export type Neighbour = { record: KhojiRecord; links: KhojiLink[] };

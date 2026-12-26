@@ -3,23 +3,25 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Eye, History, X } from "lucide-react";
 import { ArticleView, type ShownArticle } from "@/components/articles/article-view";
 import type { EditorHandle } from "@/components/editor/rich-text-editor";
 import { SourceList } from "@/components/editor/source-list";
-import { formatCitationHarvard } from "@/lib/citations";
+import { formatCitationHarvard, sanitizeSafeExternalUrl } from "@/lib/citations";
 import { useCollection } from "@/components/cms/use-collection";
 import { TOPIC_DEFAULTS } from "@/lib/collections";
 import { slugify, type ArticleFields, type Version, type VersionKind } from "@/lib/founder/article-types";
 import type { OpenArticle } from "@/lib/founder/articles-store";
+import { getPublicKhojiLibrary } from "@/lib/khoji/public-library";
+import { KIND_META } from "@/lib/khoji/types";
 import { countWords } from "@/lib/rich-text/markdown";
 import { founder, FounderError, messageOf, uploadPicture, when } from "./client";
 import { PublishDialog } from "./publish-dialog";
 import "./founder.css";
 
 const RichTextEditor = dynamic(() => import("@/components/editor/rich-text-editor").then((m) => m.RichTextEditor), { ssr: false, loading: () => <p role="status" className="fa-quiet">Opening the editor…</p> });
-const KEYS = ["title", "slug", "summary", "body", "excerpt", "cover_image_url", "cover_alt", "cover_credit", "author_name", "category", "tags", "citations", "source_name", "source_url", "mode", "verification", "reader_note"] as const;
+const KEYS = ["title", "slug", "summary", "body", "excerpt", "cover_image_url", "cover_alt", "cover_credit", "author_name", "category", "tags", "citations", "source_name", "source_url", "mode", "verification", "reader_note", "khoji_ids"] as const;
 const pick = (a: ArticleFields) => Object.fromEntries(KEYS.map((k) => [k, a[k]])) as ArticleFields;
 const KIND: Record<VersionKind, string> = { created: "Started", autosave: "Saved automatically", saved: "Saved by you", published: "Published", unpublished: "Taken off the website", archived: "Archived", restored: "Restored" };
 type Save = "saved" | "waiting" | "saving" | "failed" | "conflict";
@@ -170,6 +172,7 @@ export function ArticleEditor({ id }: { id: string }) {
           <label className="fa-field">Topics<TagInput value={form.tags} onChange={(tags) => set({ tags })} /><small>Separate them with commas.</small></label>
           <label className="fa-field">Note for readers<textarea rows={3} value={form.reader_note} maxLength={600} onChange={(e) => set({ reader_note: e.target.value })} placeholder="For example, what is still uncertain" /></label>
           <label className="fa-field">Web address<input value={form.slug} onChange={(e) => set({ slug: e.target.value })} onBlur={(e) => set({ slug: slugify(e.target.value) })} spellCheck={false} /><small>learnsikhi.com/articles/{form.slug || "…"}</small></label>
+          <details className="fa-more" open={(form.khoji_ids?.length ?? 0) > 0}><summary>Connected Khoji entries ({form.khoji_ids?.length ?? 0})</summary><KhojiLinksPicker value={form.khoji_ids ?? []} onChange={(khoji_ids) => set({ khoji_ids })} /></details>
           <details className="fa-more" open={form.citations.length > 0}><summary>Sources ({form.citations.length})</summary><SourceList sources={form.citations} onChange={(citations) => set({ citations })} onCite={(s) => { if (tab !== "body") setTab("body"); body.current?.note(formatCitationHarvard(s)); setMessage("Added as a footnote where the cursor was."); }} /></details>
           <div className="fa-more fa-stack">
             {isLive && <Link href={`/articles/${live.slug}`} target="_blank">View it on the website</Link>}
@@ -181,7 +184,7 @@ export function ArticleEditor({ id }: { id: string }) {
       </div>
 
       {panel === "publish" && <PublishDialog id={id} fields={form} live={isLive} onSave={flush} onClose={() => { setPanel(null); void refresh(false).catch(() => {}); }} onExcerpt={() => { setPanel(null); setTab(form.excerpt ? "excerpt" : "body"); setMessage(form.excerpt ? "" : "Select a passage and press “Add to excerpt”."); }} onDone={(next) => { show(next as OpenArticle, false); setPanel(null); setMessage("Published. Readers can see it now."); }} />}
-      {panel === "preview" && <Overlay title="Preview: what readers will see" onClose={() => setPanel(null)}><div className="fa-paper"><ArticleView article={shown} />{form.citations.length > 0 && <section className="fa-preview-sources"><h2>Sources</h2><ol>{form.citations.map((c) => <li key={c.id}>{formatCitationHarvard(c)}</li>)}</ol></section>}</div></Overlay>}
+      {panel === "preview" && <Overlay title="Preview: what readers will see" onClose={() => setPanel(null)}><div className="fa-paper"><ArticleView article={shown} />{form.citations.length > 0 && <section className="fa-preview-sources"><h2>Sources</h2><ol>{form.citations.map((c) => { const url = sanitizeSafeExternalUrl(c.url); return <li key={c.id}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{formatCitationHarvard(c)}</a> : formatCitationHarvard(c)}</li>; })}</ol></section>}</div></Overlay>}
       {panel === "history" && <Overlay title="History" onClose={() => setPanel(null)}><VersionList id={id} versions={data.versions} onRestore={(v) => void act("restore_version", { version: v.id }, `Version ${v.n} is back. The text you had is kept in the history.`)} /></Overlay>}
     </div>
   );
@@ -189,6 +192,34 @@ export function ArticleEditor({ id }: { id: string }) {
 
 function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes: () => void; onNo: () => void }) {
   return <div className="fa-confirm" role="group" aria-label={text}><p>{text}</p><div className="fa-row"><button type="button" className="fa-primary" autoFocus onClick={onYes}>{yes}</button><button type="button" onClick={onNo}>Keep it</button></div></div>;
+}
+function KhojiLinksPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
+  const [query, setQuery] = useState("");
+  const entries = useMemo(() => {
+    const lib = getPublicKhojiLibrary();
+    return [...lib.records].sort((a, b) => (a.yearStart ?? 9999) - (b.yearStart ?? 9999) || a.title.localeCompare(b.title));
+  }, []);
+  const selected = new Set(value);
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return entries.filter((r) => selected.has(r.id) || (q ? `${r.title} ${r.period ?? ""} ${KIND_META[r.kind].en}`.toLowerCase().includes(q) : ["event", "journey", "place"].includes(r.kind))).slice(0, q ? 20 : 12);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, query, value.join(",")]);
+  const toggle = (id: string) => onChange(selected.has(id) ? value.filter((x) => x !== id) : [...value, id].slice(0, 24));
+  return (
+    <div style={{ display: "grid", gap: "0.45rem", marginTop: "0.5rem" }}>
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search events, places, people…" aria-label="Search Khoji entries to connect" />
+      <div style={{ display: "grid", gap: "0.25rem", maxHeight: "13rem", overflow: "auto" }}>
+        {shown.map((r) => (
+          <label key={r.id} style={{ display: "flex", gap: "0.45rem", alignItems: "flex-start", fontSize: "0.84rem", cursor: "pointer" }}>
+            <input type="checkbox" checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+            <span>{r.title}{r.period ? ` (${r.period})` : ""}</span>
+          </label>
+        ))}
+      </div>
+      <small className="fa-quiet">Published articles appear automatically inside these Khoji timeline events and records.</small>
+    </div>
+  );
 }
 function TagInput({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
   const [text, setText] = useState(value.join(", "));

@@ -5,7 +5,6 @@ const PUBLIC_RESEARCH_FIRST_ROUTES = [
   "/",
   "/khoji",
   "/research",
-  "/sources",
   "/history",
   "/matriarchs",
   "/learn",

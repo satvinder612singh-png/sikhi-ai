@@ -1,5 +1,6 @@
 {
-  "/library": "/sources",
+  "/library": "/khoji",
+  "/sources": "/khoji",
   "/knowledge-graph": "/khoji",
   "/heritage": "/khoji",
   "/explore": "/",

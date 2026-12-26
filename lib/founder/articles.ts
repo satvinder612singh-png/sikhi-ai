@@ -30,6 +30,9 @@ export function cleanFields(input: Record<string, unknown>): Partial<ArticleFiel
   if (input.mode === "full" || input.mode === "excerpt" || input.mode === "reference") put("mode", input.mode);
   if (input.verification === "unverified" || input.verification === "sources_checked") put("verification", input.verification);
   if ("reader_note" in input && typeof input.reader_note === "string") put("reader_note", input.reader_note.trim().slice(0, 600));
+  if (Array.isArray(input.khoji_ids)) {
+    put("khoji_ids", [...new Set(input.khoji_ids.map((id) => (typeof id === "string" ? id.trim() : "")).filter((id) => /^[A-Za-z0-9._-]{1,120}$/.test(id)))].slice(0, 24));
+  }
   return out;
 }
 

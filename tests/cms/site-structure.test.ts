@@ -11,7 +11,7 @@ describe("site structure (research-first)", () => {
   it("organises active sections around Research, Education, Publishing, and Collaboration", () => {
     expect(SITE_GROUPS.map((g) => g.id)).toEqual(["research", "learn", "publications", "sangat"]);
     const g = (id: string) => SITE_GROUPS.find((x) => x.id === id)!.items.map((i) => i.href);
-    expect(g("research")).toEqual(["/khoji", "/history", "/matriarchs", "/sources", "/research"]);
+    expect(g("research")).toEqual(["/khoji", "/history", "/matriarchs", "/research"]);
     expect(g("learn")).toEqual(["/learn", "/dictionary", "/gurmukhi", "/exhibitions"]);
     expect(g("publications")).toEqual(["/sikhstacks", "/sikhinterest", "/studio"]);
     expect(g("sangat")).toEqual(["/sangat", "/qna", "/circles"]);

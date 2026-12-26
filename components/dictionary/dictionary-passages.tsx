@@ -156,8 +156,8 @@ export function DictionaryPassages({
         </div>
       </div>
       <div className="ws-actions">
-        <Link href="/sources">
-          {t("Primary sources", "ਮੁੱਖ ਸਰੋਤ")} · {t("Ang", "ਅੰਗ")} {ang} <ArrowUpRight size={16} />
+        <Link href={`/ang/${ang}`}>
+          {t("Open Ang", "ਅੰਗ ਖੋਲ੍ਹੋ")} {ang} <ArrowUpRight size={16} />
         </Link>
         <details>
           <summary>{t("About the sources", "ਸਰੋਤਾਂ ਬਾਰੇ")}</summary>
