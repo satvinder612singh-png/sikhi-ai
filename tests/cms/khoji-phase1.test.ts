@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -26,6 +26,7 @@ import {
 } from "@/lib/knowledge/schema";
 
 const ROOT = process.cwd();
+const CORPUS = path.join(process.env.KHOJI_PRIVATE_CORPUS_DIR?.trim() || path.join(ROOT, "data/private/khoji-research"), "imported-corpus.json");
 const ORIGINAL_ENV = { ...process.env };
 
 afterEach(() => {
@@ -258,8 +259,8 @@ describe("Khoji Phase 1 — Canonical Reconciled Architecture, Security & Perfor
     expect(elapsed).toBeLessThan(3000);
   });
 
-  it.skipIf(!existsSync(path.join(ROOT, "data/private/khoji-research/imported-corpus.json")))("verifies reconciled canonical corpus (802,328 B, 102,315 words, 132 claims, 46 A–F rows)", () => {
-    const corpusPath = path.join(ROOT, "data/private/khoji-research/imported-corpus.json");
+  it.skipIf(!existsSync(CORPUS))("verifies reconciled canonical corpus (802,328 B, 102,315 words, 132 claims, 46 A–F rows)", () => {
+    const corpusPath = CORPUS;
     const raw = JSON.parse(readFileSync(corpusPath, "utf8")) as {
       inventoryStats: {
         draftDocuments: number;
@@ -273,6 +274,11 @@ describe("Khoji Phase 1 — Canonical Reconciled Architecture, Security & Perfor
       };
       documents: {
         slug: string;
+        batch: string;
+        byteCount: number;
+        isAudit: boolean;
+        hyphenSplitWordCount: number;
+        whitespaceWordCount: number;
         wordCount: number;
         editorialApproval: string;
         fullMarkdown: string;
@@ -287,19 +293,21 @@ describe("Khoji Phase 1 — Canonical Reconciled Architecture, Security & Perfor
       }[];
     };
 
-    expect(raw.inventoryStats.draftDocuments).toBe(16);
-    expect(raw.inventoryStats.draftBytes).toBe(748282);
-    expect(raw.inventoryStats.auditDocuments).toBe(1);
-    expect(raw.inventoryStats.auditBytes).toBe(54046);
-    expect(raw.inventoryStats.draftBytes + raw.inventoryStats.auditBytes).toBe(802328);
-    expect(raw.inventoryStats.totalWordCount).toBe(102315);
-    expect(raw.inventoryStats.hyphenSplitWordCount).toBe(105068);
-    expect(raw.inventoryStats.whitespaceWordCount).toBe(109344);
+    // More research was added later. Everything in the first import must stay exactly as it was.
+    const isRecovered = (slug?: string) => !/^batch-(03a-0[1-5]|03b-0[2-4]|03b-05[a-i])-/.test(slug ?? "");
+    const first = raw.documents.filter((d) => !isRecovered(d.slug)), sum = (f: (d: (typeof first)[number]) => number) => first.reduce((n, d) => n + f(d), 0);
+    expect(first.filter((d) => !d.isAudit)).toHaveLength(16);
+    expect(first.filter((d) => !d.isAudit).reduce((n, d) => n + d.byteCount, 0)).toBe(748282);
+    expect(first.filter((d) => d.isAudit).map((d) => d.byteCount)).toEqual([54046]);
+    expect(sum((d) => d.byteCount)).toBe(802328);
+    expect(sum((d) => d.wordCount)).toBe(102315);
+    expect(sum((d) => d.hyphenSplitWordCount)).toBe(105068);
+    expect(sum((d) => d.whitespaceWordCount)).toBe(109344);
     expect(raw.inventoryStats.duplicatePairs).toBe(3);
 
-    expect(raw.claims).toHaveLength(132);
+    expect(raw.claims.filter((c) => !isRecovered(c.sourceDocumentSlug) && !c.id.startsWith("claim-finding-"))).toHaveLength(132);
     expect(
-      raw.claims.filter((c) => c.sourceDocumentSlug === "batch-03b-05f-remaining-himalayan-claims-and-routes")
+      raw.claims.filter((c) => c.sourceDocumentSlug === "batch-03b-05f-remaining-himalayan-claims-and-routes" && !c.id.startsWith("claim-finding-"))
     ).toHaveLength(16);
     expect(
       raw.claims.filter((c) => c.sourceDocumentSlug === "batch-03b-04-assam")
@@ -320,9 +328,10 @@ describe("Khoji Phase 1 — Canonical Reconciled Architecture, Security & Perfor
     expect(assamDoc?.levels.length).toBeGreaterThanOrEqual(4);
 
     // Exact A–F distribution across all 46 parallel world history rows
-    expect(raw.parallelWorldHistory).toHaveLength(46);
+    const firstRows = raw.parallelWorldHistory.filter((r) => r.id.startsWith("h05g-"));
+    expect(firstRows).toHaveLength(46);
     const counts: Record<ParallelRelationClass, number> = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
-    for (const row of raw.parallelWorldHistory) {
+    for (const row of firstRows) {
       counts[row.parallelClass] += 1;
       if (row.parallelClass === "C" || row.parallelClass === "D" || row.parallelClass === "E" || row.parallelClass === "F") {
         expect(row.linkType).toBe("chronological_coincidence");
@@ -339,6 +348,7 @@ describe("Khoji Phase 1 — Canonical Reconciled Architecture, Security & Perfor
 
   it("enforces server-only repository isolation, deduplicated hubs, and standalone stripping", () => {
     const previewPage = readFileSync(path.join(ROOT, "app/khoji-preview/page.tsx"), "utf8");
+    const viewPage = readFileSync(path.join(ROOT, "app/khoji-preview/[view]/page.tsx"), "utf8");
     const readerPage = readFileSync(
       path.join(ROOT, "app/khoji-preview/research/[slug]/page.tsx"),
       "utf8"
@@ -350,25 +360,20 @@ describe("Khoji Phase 1 — Canonical Reconciled Architecture, Security & Perfor
     expect(previewPage).toContain("KhojiAccessGate");
     expect(previewPage).toContain("notFound()");
     expect(previewPage).toContain("index: false");
-    expect(readerPage).toContain("isKhojiPreviewEnabled()");
-    expect(readerPage).toContain("KhojiAccessGate");
+    for (const page of [readerPage, viewPage]) for (const guard of ["isKhojiPreviewEnabled()", "KhojiAccessGate", "notFound()", "index: false"]) expect(page).toContain(guard);
     expect(pkgScript).toContain("rmSync(standalonePrivate");
-    expect(serverRepo).toContain("UDASI_SLUG_TO_HUB_ID.has(doc.slug)");
+    expect(serverRepo).toContain("hubIdBySlug.has(doc.slug)");
 
-    const clientFiles = [
-      "components/khoji/khoji-access-gate.tsx",
-      "components/khoji/khoji-workspace-client.tsx",
-      "components/khoji/khoji-knowledge-map.tsx",
-      "components/khoji/khoji-research-library.tsx",
-      "components/khoji/khoji-research-reader.tsx",
-      "components/khoji/khoji-markdown.tsx",
-    ];
+    const preview = "components/khoji/preview";
+    const clientFiles = ["components/khoji/khoji-access-gate.tsx", "components/khoji/khoji-editorial-studio.tsx", ...readdirSync(path.join(ROOT, preview)).map((f) => `${preview}/${f}`)];
     for (const rel of clientFiles) {
       const src = readFileSync(path.join(ROOT, rel), "utf8");
       expect(src, `Client bundle leaked data/private in ${rel}`).not.toContain("data/private");
       expect(src, `Client bundle imported server-repository in ${rel}`).not.toContain(
         "server-repository"
       );
+      // A type is erased when the page is built; a value from the server would not be.
+      expect(src, `${rel} takes a value from server-only code`).not.toMatch(/import (?!type)[^;]*from "@\/lib\/(knowledge\/(editorial-state|import|totals|reader-props|chapter-html)|khoji-design\/store)/);
     }
   });
 });

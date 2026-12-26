@@ -11,6 +11,8 @@ const nextConfig = {
   // Unpublished research is kept outside this repository. If someone has a local copy,
   // it must still never be copied into a deployment.
   outputFileTracingExcludes: { "/**": ["./data/private/**"] },
+  // The published edition of the Khoji research is read by the server when a page is asked for.
+  outputFileTracingIncludes: { "/khoji/**": ["./data/khoji-public/dataset.json"], "/khoji": ["./data/khoji-public/dataset.json"], "/api/khoji/public-search": ["./data/khoji-public/dataset.json"] },
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

@@ -6,6 +6,7 @@ import type {
   HistoricalPeriodCoverage,
   KnowledgeDataset,
   MissingResearchRecord,
+  ResearchDocumentRecord,
   SikhStacksEssayDraft,
   SourceInspectionStatus,
   SourceVerificationItem,
@@ -44,8 +45,12 @@ function loadEditorialNotes(): EditorialNotes {
   }
 }
 
-export function buildMissingResearchRegister(): MissingResearchRecord[] {
-  return loadEditorialNotes().missingResearch;
+/** Research is missing only while none of its files is in the corpus, so an older notes file cannot report it again. */
+export function buildMissingResearchRegister(documents: Pick<ResearchDocumentRecord, "filename">[] = []): MissingResearchRecord[] {
+  return loadEditorialNotes().missingResearch.filter((m) => {
+    const batch = m.id.match(/^missing-(batch-\d\d[a-z]?(?:-\d\d)?)(?:-|$)/)?.[1];
+    return !batch || !documents.some((d) => d.filename.startsWith(`${batch.replaceAll("-", "_")}_`));
+  });
 }
 
 /**
@@ -53,7 +58,8 @@ export function buildMissingResearchRegister(): MissingResearchRecord[] {
  * Epistemological rule: ZERO items start as `directly_inspected`.
  */
 export function buildVerificationQueue(
-  dataset: KnowledgeDataset
+  dataset: KnowledgeDataset,
+  importedItems: SourceVerificationItem[] = []
 ): SourceVerificationItem[] {
   const queue: SourceVerificationItem[] = [];
 
@@ -114,7 +120,8 @@ export function buildVerificationQueue(
     });
   }
 
-  // 3. Open questions recorded in the private notes
+  // 3. Open gaps recorded inside imported batches, then open questions from the private notes
+  queue.push(...importedItems);
   for (const { claimsFromDocument, ...item } of loadEditorialNotes().verificationItems) {
     queue.push({
       ...item,
@@ -137,14 +144,15 @@ export function buildPeriodCoverage(
   dataset: KnowledgeDataset,
   missingResearch: MissingResearchRecord[]
 ): HistoricalPeriodCoverage[] {
-  const docs = dataset.documents;
-  const approved = docs.filter((d) => d.editorialApproval === "approved").length;
-  const drafts = docs.filter((d) => !d.isAudit).length;
+  const drafts = dataset.documents.filter((d) => !d.isAudit).length;
 
   return loadEditorialNotes().periods.map((p) => {
     const [from, to] = p.years.match(/\d{4}/g)?.map(Number) ?? [0, 0];
-    // Every imported dossier belongs to the period of Guru Nanak Dev Ji.
-    const holdsDossiers = p.id === "period-1469-1539";
+    // A dossier belongs to the period of Guru Nanak Dev Ji unless its record names another.
+    const docs = dataset.documents.filter((d) => (d.periodId ?? "period-1469-1539") === p.id);
+    const approved = docs.filter((d) => d.editorialApproval === "approved").length;
+    const slugs = new Set(docs.map((d) => d.slug));
+    const isLife = p.id === "period-1469-1539";
     const isLater = p.id === "period-1539-1708";
     const start = isLater ? from + 1 : from;
     const end = p.id === "period-1300-1469" ? to - 1 : to;
@@ -153,18 +161,16 @@ export function buildPeriodCoverage(
       summary: p.summary
         .replace("{draftDossiers}", String(drafts))
         .replace("{totalWords}", dataset.inventoryStats.totalWordCount.toLocaleString("en-GB")),
-      dedicatedDossiers: holdsDossiers ? docs.length : 0,
-      approvedDossiers: holdsDossiers ? approved : 0,
-      draftOrHeldDossiers: holdsDossiers ? docs.length - approved : 0,
+      dedicatedDossiers: docs.length,
+      approvedDossiers: approved,
+      draftOrHeldDossiers: docs.length - approved,
       baselineEntities: dataset.entities.filter(
         (e) => e.startYear !== null && e.startYear >= start && e.startYear <= end
       ).length,
-      indexedClaims: holdsDossiers
-        ? dataset.claims.filter((c) => c.sourceDocumentSlug !== null).length
-        : isLater
+      indexedClaims: isLater
         ? dataset.claims.filter((c) => c.sourceDocumentSlug === null).length
-        : 0,
-      missingBatches: holdsDossiers ? missingResearch.map((m) => m.item) : [],
+        : dataset.claims.filter((c) => c.sourceDocumentSlug && slugs.has(c.sourceDocumentSlug)).length,
+      missingBatches: isLife ? missingResearch.map((m) => m.item) : [],
     };
   });
 }

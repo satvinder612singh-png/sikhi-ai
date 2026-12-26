@@ -15,12 +15,13 @@ import {
 } from "@/lib/knowledge/schema";
 
 const ROOT = process.cwd();
+const CORPUS = path.join(process.env.KHOJI_PRIVATE_CORPUS_DIR?.trim() || path.join(ROOT, "data/private/khoji-research"), "imported-corpus.json");
 
 describe("Khoji Phase 2 — Parallel History, Historical World Atlas & Synchronisation", () => {
-  it.skipIf(!existsSync(path.join(ROOT, "data/private/khoji-research/imported-corpus.json")))("verifies all 11 regional essays, 13 comparative themes, 30 source rows, 46 geocoded events, and 11 Himalayan routes", () => {
-    const corpusPath = path.join(ROOT, "data/private/khoji-research/imported-corpus.json");
+  it.skipIf(!existsSync(CORPUS))("verifies all 11 regional essays, 13 comparative themes, 30 source rows, 46 geocoded events, and 11 Himalayan routes", () => {
+    const corpusPath = CORPUS;
     const raw = JSON.parse(readFileSync(corpusPath, "utf8")) as {
-      inventoryStats: { draftBytes: number; auditBytes: number; totalWordCount: number };
+      documents: { slug: string; byteCount: number; wordCount: number }[];
       parallelWorldHistory: {
         id: string;
         parallelClass: ParallelRelationClass;
@@ -35,12 +36,14 @@ describe("Khoji Phase 2 — Parallel History, Historical World Atlas & Synchroni
     };
 
     // Phase 1 corpus integrity remains untouched
-    expect(raw.inventoryStats.draftBytes + raw.inventoryStats.auditBytes).toBe(802328);
-    expect(raw.inventoryStats.totalWordCount).toBe(102315);
+    const first = raw.documents.filter((d) => /^batch-(03a-0[1-5]|03b-0[2-4]|03b-05[a-i])-/.test(d.slug));
+    expect(first.reduce((n, d) => n + d.byteCount, 0)).toBe(802328);
+    expect(first.reduce((n, d) => n + d.wordCount, 0)).toBe(102315);
 
     // Phase 2 Parallel History completeness
-    expect(raw.parallelWorldHistory).toHaveLength(46);
-    expect(raw.parallelWorldHistory.every((e) => Boolean(e.coordinates))).toBe(true);
+    const firstRows = raw.parallelWorldHistory.filter((r) => r.id.startsWith("h05g-"));
+    expect(firstRows).toHaveLength(46);
+    expect(firstRows.every((e) => Boolean(e.coordinates))).toBe(true);
     expect(raw.regionalEssays).toHaveLength(11);
     expect(raw.regionalEssays.every((e) => e.wordCount > 100 && e.markdown.trim().length > 300)).toBe(true);
     expect(raw.comparativeThemes).toHaveLength(13);
@@ -51,7 +54,7 @@ describe("Khoji Phase 2 — Parallel History, Historical World Atlas & Synchroni
 
     // Exact A–F distribution & non-influence rule
     const counts: Record<ParallelRelationClass, number> = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
-    for (const ev of raw.parallelWorldHistory) {
+    for (const ev of firstRows) {
       counts[ev.parallelClass] += 1;
       if (["C", "D", "E", "F"].includes(ev.parallelClass)) {
         expect(ev.linkType).toBe("chronological_coincidence");
@@ -133,39 +136,18 @@ describe("Khoji Phase 2 — Parallel History, Historical World Atlas & Synchroni
     expect(leaked.ok).toBe(false);
   });
 
-  it("isolates Leaflet & Natural Earth world-atlas to the lazy map component only", () => {
-    const mapSrc = readFileSync(
-      path.join(ROOT, "components/khoji/khoji-world-atlas-map.tsx"),
-      "utf8"
-    );
-    expect(mapSrc).toContain("world-atlas/land-110m.json");
-    expect(mapSrc).toContain("zero modern borders");
+  it("draws the atlas from land only, with no borders, and keeps scrolling under its own control", () => {
+    const atlas = readFileSync(path.join(ROOT, "components/khoji/preview/world-atlas.tsx"), "utf8"), canvas = readFileSync(path.join(ROOT, "components/khoji/preview/use-canvas-view.ts"), "utf8");
+    expect(atlas).toContain("world-atlas/land-110m.json");
+    expect(atlas).not.toMatch(/world-atlas\/countries/);
+    expect(atlas).not.toContain("leaflet");
+    expect(canvas).toContain("passive: false");
+    expect(canvas).not.toContain("onWheel=");
+  });
 
-    const atlasWrapper = readFileSync(
-      path.join(ROOT, "components/khoji/khoji-world-atlas.tsx"),
-      "utf8"
-    );
-    expect(atlasWrapper).toContain("ssr: false");
-    expect(atlasWrapper).not.toContain("world-atlas/land-110m.json");
-
-    const otherClients = [
-      "components/khoji/khoji-workspace-client.tsx",
-      "components/khoji/khoji-parallel-history.tsx",
-      "components/khoji/khoji-knowledge-map.tsx",
-      "components/khoji/khoji-research-library.tsx",
-    ];
-    for (const rel of otherClients) {
-      const src = readFileSync(path.join(ROOT, rel), "utf8");
-      expect(src, `${rel} must not statically import leaflet`).not.toContain('from "leaflet"');
-      expect(src, `${rel} must not reference data/private`).not.toContain("data/private");
-    }
-
-    // Confirm passive wheel fix uses native addEventListener with passive: false
-    const kmSrc = readFileSync(
-      path.join(ROOT, "components/khoji/khoji-knowledge-map.tsx"),
-      "utf8"
-    );
-    expect(kmSrc).toContain("passive: false");
-    expect(kmSrc).not.toContain("onWheel=");
+  it("never lets a proposed journey appear among the trade routes", () => {
+    const atlas = readFileSync(path.join(ROOT, "components/khoji/preview/world-atlas.tsx"), "utf8");
+    expect(atlas).toContain('r.routeKind === "historical_trade_route" ? layers.trade : layers.journeys');
+    expect(HISTORICAL_TRADE_ROUTES.every((r) => r.routeKind === "historical_trade_route")).toBe(true);
   });
 });

@@ -9,6 +9,9 @@ import {
   HISTORICAL_TRADE_ROUTES,
   UDASI_HUB_COORDINATES,
 } from "@/lib/knowledge/historical-atlas-data";
+import { decorateCorrections, readEditorialState, updateEditorialState } from "@/lib/knowledge/editorial-state";
+import { founderEdits } from "@/lib/knowledge/founder-edits";
+import { readJourneys } from "@/lib/knowledge/private-studies";
 import {
   buildMissingResearchRegister,
   buildPeriodCoverage,
@@ -22,7 +25,11 @@ import {
   PARALLEL_RELATION_LABELS,
   WORLD_HISTORY_REGION_LABELS,
   type CanonicalEntity,
+  type CanonicalSource,
   type ClaimUpdatePatch,
+  type EditorialCorrection,
+  type GeoCoordinate,
+  type ResearchVisualAsset,
   type DocumentReviewPatch,
   type HistoricalAtlasRoute,
   type HistoricalClaim,
@@ -61,6 +68,22 @@ interface ImportedCorpusPayload {
   parallelSources?: ParallelSourceRecord[];
   pendingVerificationFlags?: string[];
   himalayanRoutes?: ImportedHimalayanRouteRow[];
+  /** Records read from the registers of Batches 01 and 02, already mapped onto canonical ids by the importer. */
+  recovered?: {
+    entities: CanonicalEntity[];
+    extensions: { id: string; documentSlugs: string[]; aliases: string[]; coordinates?: GeoCoordinate | null }[];
+    relations: KnowledgeRelation[];
+    sources: CanonicalSource[];
+    verificationItems: SourceVerificationItem[];
+    /** Dossiers whose own place is the entity on the map, so no second “document” entity is made for them. */
+    hubs: Record<string, string>;
+  };
+  corrections?: EditorialCorrection[];
+  visualAssets?: ResearchVisualAsset[];
+  timeline?: KnowledgeDataset["timeline"];
+  diagrams?: KnowledgeDataset["diagrams"];
+  /** Gurmukhi spellings of names, for records that have none. */
+  gurmukhiNames?: Record<string, string>;
 }
 
 function resolveCorpusPath(): string | null {
@@ -74,10 +97,24 @@ function resolveCorpusPath(): string | null {
   );
 }
 
-// In-memory preview review overlays (strictly server preview memory; never writes to prod Firestore).
-const previewClaimOverrides = new Map<string, HistoricalClaim>();
-const previewDocumentOverrides = new Map<string, ResearchDocumentRecord>();
-const previewVerificationOverrides = new Map<string, SourceVerificationItem>();
+// Review decisions are kept in `editorial-state.json` beside the private corpus, never in Firestore. An import
+// rebuilds the corpus and leaves that file alone, so a decision outlives every import.
+const previewClaimOverrides = {
+  get: (id: string) => readEditorialState().claims[id],
+  set: (id: string, value: HistoricalClaim) => updateEditorialState((s) => { s.claims[id] = value; }),
+};
+const previewDocumentOverrides = {
+  // Only the review fields are kept, so a later import can still bring in a corrected text.
+  apply: (doc: ResearchDocumentRecord): ResearchDocumentRecord => ({ ...doc, ...(readEditorialState().documents[doc.slug] ?? {}) }),
+  set: (slug: string, d: ResearchDocumentRecord) =>
+    updateEditorialState((s) => {
+      s.documents[slug] = { editorialApproval: d.editorialApproval, verificationStatus: d.verificationStatus, reviewerNotes: d.reviewerNotes ?? null, approvalHistory: d.approvalHistory ?? [] };
+    }),
+};
+const previewVerificationOverrides = {
+  get: (id: string) => readEditorialState().verification[id],
+  set: (id: string, value: SourceVerificationItem) => updateEditorialState((s) => { s.verification[id] = value; }),
+};
 
 function loadImportedCorpus(): ImportedCorpusPayload | null {
   try {
@@ -144,6 +181,8 @@ export function getPublicKnowledgeDataset(): KnowledgeDataset {
     missingResearch: [],
     periodCoverage: [],
     sikhStacksEssays: [],
+    corrections: [],
+    visualAssets: [],
   };
 }
 
@@ -164,7 +203,7 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
   }
 
   const mergedDocs = corpus.documents.map(
-    (d) => previewDocumentOverrides.get(d.slug) ?? d
+    (d) => previewDocumentOverrides.apply(d)
   );
 
   const entityMap = new Map<string, CanonicalEntity>(
@@ -183,9 +222,27 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
 
   const docBySlug = new Map(mergedDocs.map((d) => [d.slug, d]));
 
+  // Recovered records come first, so that dossier links below can reach them. An existing record is never replaced.
+  const recovered = corpus.recovered;
+  const hubIdBySlug = new Map([...UDASI_SLUG_TO_HUB_ID, ...Object.entries(recovered?.hubs ?? {})]);
+  for (const e of recovered?.entities ?? []) {
+    if (!entityMap.has(e.id)) entityMap.set(e.id, { ...e, documentSlugs: [...e.documentSlugs] });
+  }
+  for (const x of recovered?.extensions ?? []) {
+    const e = entityMap.get(x.id);
+    if (!e) continue;
+    entityMap.set(e.id, {
+      ...e,
+      aliases: Array.from(new Set([...e.aliases, ...x.aliases])).filter((a) => a !== e.label),
+      documentSlugs: Array.from(new Set([...e.documentSlugs, ...x.documentSlugs])),
+      coordinates: e.coordinates ?? x.coordinates ?? null,
+    });
+  }
+
   for (const hub of UDASI_DOSSIER_HUBS) {
     const doc = docBySlug.get(hub.slug);
     if (!doc) continue;
+    const registerSlugs = recovered?.extensions.find((x) => x.id === hub.id)?.documentSlugs ?? [];
     entityMap.set(hub.id, {
       id: hub.id,
       kind: "place",
@@ -201,7 +258,7 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
       verificationStatus: doc.verificationStatus,
       editorialApproval: doc.editorialApproval,
       sourceIds: [],
-      documentSlugs: [hub.slug],
+      documentSlugs: Array.from(new Set([hub.slug, ...registerSlugs])),
       href: `/khoji-preview/research/${hub.slug}`,
       sectionLabel: `${doc.batch.replace(/_/g, " ")} Dossier`,
       tags: ["udasi-research", doc.batch.toLowerCase()],
@@ -243,21 +300,17 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
   }
 
   for (const doc of mergedDocs) {
-    if (UDASI_SLUG_TO_HUB_ID.has(doc.slug)) continue;
+    if (hubIdBySlug.has(doc.slug)) continue;
 
     const docEntityId = `doc-${doc.slug}`;
+    const isFirstAudit = doc.slug.startsWith("batch-03b-05i-");
+    const isRecovered = !isFirstAudit && !/^batch-03b-05[fgh]-/.test(doc.slug);
     if (!entityMap.has(docEntityId)) {
       entityMap.set(docEntityId, {
         id: docEntityId,
         kind: "publication",
-        label: doc.isAudit
-          ? "Audit 01 · Sumer / Kailash & Siddhas"
-          : doc.slug.includes("parallel-world-history")
-          ? "Parallel World History (1469–1539)"
-          : doc.slug.includes("visual-assets")
-          ? "Himalayan Visual Assets & Rights"
-          : "Remaining Himalayan Claims & Routes",
-        aliases: [doc.title, doc.filename, doc.batch],
+        label: doc.title,
+        aliases: [...(doc.originalTitle ? [doc.originalTitle] : []), doc.filename, doc.batch],
         summary: doc.summary,
         eraOrDate: doc.slug.includes("1469") ? "1469–1539 CE" : null,
         startYear: doc.slug.includes("1469") ? 1469 : null,
@@ -274,6 +327,8 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
           doc.isAudit ? "audit" : "draft",
           ...(doc.slug.includes("parallel-world-history")
             ? ["parallel-world-history"]
+            : isRecovered
+            ? []
             : ["udasi-research"]),
         ],
       });
@@ -443,8 +498,8 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
         verificationStatus: "unreviewed",
         editorialApproval: "draft",
         sourceIds: [],
-        documentSlugs: [parallelDocSlug],
-        href: `/khoji-preview/research/${parallelDocSlug}`,
+        documentSlugs: [row.sourceDocumentSlug],
+        href: `/khoji-preview/research/${row.sourceDocumentSlug}`,
         sectionLabel: `${WORLD_HISTORY_REGION_LABELS[row.region]} · Class ${pClass}`,
         tags: ["parallel-world-history", row.region, row.linkType, `class-${pClass.toLowerCase()}`],
       });
@@ -465,6 +520,14 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
         parallelClass: pClass,
       });
     }
+  }
+
+  // Links from the recovered registers. Both ends exist by now, world events included.
+  // A chapter that is shown as its place on the map is linked through that place.
+  const shownAs = (id: string) => (id.startsWith("doc-") && hubIdBySlug.get(id.slice(4))) || id;
+  for (const rel of recovered?.relations ?? []) {
+    const sourceId = shownAs(rel.sourceId), targetId = shownAs(rel.targetId);
+    if (sourceId !== targetId) addRelation({ ...rel, sourceId, targetId });
   }
 
   const himalayanAtlasRoutes: HistoricalAtlasRoute[] = (corpus.himalayanRoutes ?? [])
@@ -499,7 +562,7 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
         c.entityIds.map((eid) => {
           if (eid.startsWith("doc-")) {
             const slug = eid.slice(4);
-            const hubId = UDASI_SLUG_TO_HUB_ID.get(slug);
+            const hubId = hubIdBySlug.get(slug);
             if (hubId) return hubId;
           }
           return eid;
@@ -513,12 +576,19 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
     (c) => previewClaimOverrides.get(c.id) ?? c
   );
 
+  // A record without a Gurmukhi name takes the one the research gives it, or the spelling kept with the private names.
+  for (const e of entityMap.values()) {
+    const name = e.labelPa ? null : corpus.gurmukhiNames?.[e.id] ?? e.aliases.find((a) => /^[\u0A00-\u0A7F\s.]+$/.test(a));
+    if (name) entityMap.set(e.id, { ...e, labelPa: name });
+  }
+
   const partialDataset: KnowledgeDataset = {
     ...base,
     scope: "preview",
     entities: Array.from(entityMap.values()),
     relations,
     claims: mergedClaims,
+    sources: [...base.sources, ...(recovered?.sources ?? []).filter((s) => !base.sources.some((b) => b.id === s.id))],
     documents: mergedDocs,
     parallelWorldHistory: corpus.parallelWorldHistory,
     regionalEssays: corpus.regionalEssays ?? [],
@@ -528,10 +598,15 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
     atlasRoutes,
     historicalPolities: HISTORICAL_POLITIES_1469_1539,
     inventoryStats: corpus.inventoryStats,
+    corrections: decorateCorrections([...(corpus.corrections ?? []), ...founderEdits(mergedDocs)]),
+    visualAssets: corpus.visualAssets ?? [],
+    timeline: corpus.timeline,
+    diagrams: corpus.diagrams ?? [],
+    journeys: readJourneys(),
   };
 
-  const missingResearch = buildMissingResearchRegister();
-  const verificationQueue = buildVerificationQueue(partialDataset).map(
+  const missingResearch = buildMissingResearchRegister(mergedDocs);
+  const verificationQueue = buildVerificationQueue(partialDataset, recovered?.verificationItems).map(
     (item) => previewVerificationOverrides.get(item.id) ?? item
   );
   const periodCoverage = buildPeriodCoverage(partialDataset, missingResearch);
@@ -557,7 +632,7 @@ export function getResearchDocumentBySlug(
   if (!corpus) return null;
   const doc = corpus.documents.find((d) => d.slug === slug);
   if (!doc) return null;
-  return previewDocumentOverrides.get(slug) ?? doc;
+  return previewDocumentOverrides.apply(doc);
 }
 
 export function updatePreviewClaim(

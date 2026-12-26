@@ -152,6 +152,8 @@ export interface GeoCoordinate {
 }
 
 export interface CanonicalEntity {
+  /** Set in the public edition, where a chapter’s address no longer says which topic it belongs to. */
+  topicId?: string;
   id: CanonicalId;
   kind: EntityKind;
   label: string;
@@ -199,6 +201,99 @@ export interface CanonicalSource {
   locator?: string | null;
   provenanceNote?: string | null;
   editorialApproval: EditorialApproval;
+  /** Every place the chapters cite this work. One work is one source, however often it is cited. */
+  citations?: SourceCitation[];
+}
+
+/** A flow that came as a dataset beside a chapter. It never holds an amount: the importer refuses one that does. */
+export interface ResearchDiagram {
+  id: string;
+  documentSlug: string;
+  file: string;
+  order: number;
+  name: string;
+  nodes: { id: string; label: string; category: string; layer: string }[];
+  edges: { source: string; target: string; relation: string; layer: string }[];
+  layers: Record<string, string>;
+}
+
+export interface SourceCitation {
+  ref: string;
+  /** The work as this chapter’s own register writes it. */
+  title?: string;
+  author?: string | null;
+  documentSlug: string;
+  locator: string | null;
+  urls: string[];
+  inspection: string | null;
+  establishes: string | null;
+}
+
+export type CorrectionDecision = "proposed" | "accepted" | "rejected" | "needs_investigation" | "awaiting_verification";
+
+export interface CorrectionPassage {
+  text: string;
+  /** How often the words stand in the chapter. Only a passage found exactly once can be replaced. */
+  count: number;
+  start: number;
+  end: number;
+}
+
+export interface CorrectionHistoryEntry {
+  at: string;
+  actor: string;
+  action: string;
+  decision: CorrectionDecision;
+  replacement: string | null;
+  note: string | null;
+}
+
+/** A correction proposed by an audit. It never changes the original chapter. */
+export interface EditorialCorrection {
+  id: string;
+  kind: "error" | "question" | "improvement";
+  auditIds: string[];
+  registerSlug: string;
+  auditSlug: string | null;
+  documentSlug: string | null;
+  section: string | null;
+  originalPassage: string | null;
+  passages: CorrectionPassage[];
+  problem: string | null;
+  proposedReplacement: string | null;
+  /** True when the replacement is the new wording itself, not an instruction to an editor. */
+  replacementIsText: boolean;
+  evidence: string | null;
+  evidenceUrls: string[];
+  evidenceAvailability: "linked" | "partly" | "not-available" | "none-given";
+  evidenceBarrier: string | null;
+  closureAction: string | null;
+  outstandingId: string | null;
+  priority: "P0" | "P1" | "P2" | "P3";
+  registerStatus: string | null;
+  claimIds: string[];
+  claimRefs: string[];
+  touchesGurbani: boolean;
+  /** Set by the founder's decisions; an import never sets these. */
+  decision?: CorrectionDecision;
+  replacement?: string | null;
+  placeInText?: boolean;
+  decisionNote?: string | null;
+  history?: CorrectionHistoryEntry[];
+  proposalChanged?: boolean;
+}
+
+export interface ResearchVisualAsset {
+  id: string;
+  ref: string;
+  title: string;
+  creator: string;
+  pageUrl: string | null;
+  dimensions: string;
+  licence: string;
+  limitation: string;
+  classHeading: string;
+  documentSlug: string;
 }
 
 export interface ResearchLevelSection {
@@ -242,6 +337,8 @@ export interface ParallelWorldHistoryEntry {
   disputeNote?: string | null;
   kgTags?: string[];
   themeIds?: string[];
+  /** The columns of the comparison this event belongs to; one event can touch two regions. */
+  lanes?: string[];
   coordinates?: GeoCoordinate | null;
 }
 
@@ -303,6 +400,19 @@ export interface HistoricalAtlasRoute {
   waypoints: AtlasRouteWaypoint[];
 }
 
+/** A journey as a tradition tells it, for study. Its places are records of the research; the order is one telling. */
+export interface StudyJourney {
+  id: string;
+  name: string;
+  namePa?: string | null;
+  /** “tradition”: told in the Janamsakhis. “disputed”: shown place by place, with no line between. */
+  standing: "tradition" | "disputed";
+  caution: string;
+  /** Record ids, in the order one tradition gives. */
+  stops: { id: string; note?: string | null }[];
+  otherTellings?: { source: string; text: string }[];
+}
+
 export interface HistoricalPolityZone {
   id: string;
   name: string;
@@ -343,7 +453,10 @@ export type VerificationQueueWorkstream =
   | "himalayan_part_6_routes"
   | "pakpattan_ang_1384"
   | "foundations_gurbani_6"
-  | "bhai_gurdas_kabitt_100";
+  | "bhai_gurdas_kabitt_100"
+  | "batches_01_02_open_gaps"
+  | "himalayan_outstanding_evidence"
+  | "dossier_open_questions";
 
 export interface SourceVerificationItem {
   id: string;
@@ -459,6 +572,18 @@ export const VERIFICATION_WORKSTREAM_META: Record<
     label: "Bhai Gurdas Kabitt 100 (Kabitt Savaiye)",
     shortLabel: "Kabitt 100",
   },
+  batches_01_02_open_gaps: {
+    label: "Open gaps recorded in Batches 01 and 02",
+    shortLabel: "Batches 01–02 Gaps",
+  },
+  himalayan_outstanding_evidence: {
+    label: "Himalayan audits: evidence still to be found or opened",
+    shortLabel: "Outstanding evidence",
+  },
+  dossier_open_questions: {
+    label: "Open questions recorded in the chapters",
+    shortLabel: "Chapter questions",
+  },
 };
 
 export interface DocumentReviewPatch {
@@ -475,10 +600,13 @@ export interface VerificationUpdatePatch {
 }
 
 export interface ResearchDocumentRecord {
+  topicId?: string;
   slug: string;
   filename: string;
   driveFileId?: string | null;
-  batch: "Batch_03A" | "Batch_03B" | "Historical_Audit" | "Local_Report";
+  batch: `Batch_${string}` | "Historical_Audit" | "Local_Report";
+  /** The coverage period this dossier belongs to. Without one it counts towards 1469–1539. */
+  periodId?: string;
   title: string;
   subtitle?: string | null;
   byteCount: number;
@@ -509,6 +637,21 @@ export interface ResearchDocumentRecord {
   reviewerNotes?: string | null;
   approvalHistory?: DocumentReviewHistoryEntry[];
   importedAt: string;
+  /** When this file first came in. A later import does not change it. */
+  addedAt?: string;
+  /** How this text came to exist, when that matters to a reader, such as a reconstruction. */
+  provenanceNote?: string | null;
+  /** The heading inside the file, when readers see a shorter title. */
+  originalTitle?: string;
+  /** A register or other working text, not a chapter to read. */
+  registerOnly?: boolean;
+  /** The chapters an expansion adds to, and the expansions a chapter has. */
+  extendsSlugs?: string[];
+  expansionSlugs?: string[];
+  /** The chapter an audit checks, and the audits a chapter has. */
+  auditsSlug?: string | null;
+  auditSlugs?: string[];
+  supersededBy?: string | null;
 }
 
 export interface KnowledgeDataset {
@@ -531,6 +674,12 @@ export interface KnowledgeDataset {
   missingResearch?: MissingResearchRecord[];
   periodCoverage?: HistoricalPeriodCoverage[];
   sikhStacksEssays?: SikhStacksEssayDraft[];
+  corrections?: EditorialCorrection[];
+  visualAssets?: ResearchVisualAsset[];
+  /** Dated claims and records that stand beside the world events, with their columns. */
+  diagrams?: ResearchDiagram[];
+  journeys?: StudyJourney[];
+  timeline?: { claims: Record<string, string[]>; entities: Record<string, string[]> };
   inventoryStats: {
     draftDocuments: number;
     draftBytes: number;
@@ -1061,7 +1210,11 @@ export function validateKnowledgeDataset(dataset: KnowledgeDataset): {
       (dataset.verificationQueue?.length ?? 0) > 0 ||
       (dataset.missingResearch?.length ?? 0) > 0 ||
       (dataset.periodCoverage?.length ?? 0) > 0 ||
-      (dataset.sikhStacksEssays?.length ?? 0) > 0
+      (dataset.sikhStacksEssays?.length ?? 0) > 0 ||
+      (dataset.corrections?.length ?? 0) > 0 ||
+      (dataset.visualAssets?.length ?? 0) > 0 ||
+      (dataset.diagrams?.length ?? 0) > 0 ||
+      Object.keys(dataset.timeline?.claims ?? {}).length > 0
     ) {
       errors.push("Public dataset scope must never include unpublished Phase 2/3 draft research arrays");
     }

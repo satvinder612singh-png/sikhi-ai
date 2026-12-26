@@ -15,6 +15,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
   }
 
+  // The Windows start file opens the preview by sending its key in a form, so the key never stands in an address.
+  const isForm = (req.headers.get("content-type") ?? "").startsWith("application/x-www-form-urlencoded");
+  if (isForm) {
+    const form = await req.formData();
+    if (!verifyKhojiPreviewToken(String(form.get("token") ?? ""))) {
+      return new NextResponse("This key does not match. Close the preview and start it again.", { status: 401, headers: { "Cache-Control": "no-store" } });
+    }
+    // A relative address keeps the visitor on the host they came to.
+    const res = new NextResponse(null, { status: 303, headers: { Location: "/khoji-preview", "Cache-Control": "no-store" } });
+    res.cookies.set(KHOJI_PREVIEW_COOKIE_NAME, signKhojiPreviewSession(), getKhojiCookieOptions(req.nextUrl.protocol === "https:"));
+    return res;
+  }
+
   let body: { token?: string } = {};
   try {
     body = (await req.json()) as { token?: string };

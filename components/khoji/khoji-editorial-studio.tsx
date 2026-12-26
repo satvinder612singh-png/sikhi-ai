@@ -44,7 +44,6 @@ export type StudioSubTab =
 interface KhojiEditorialStudioProps {
   dataset: KnowledgeDataset;
   activeSubTab: StudioSubTab;
-  onChangeSubTab: (tab: StudioSubTab) => void;
   onUpdateDocumentReview: (
     slug: string,
     patch: DocumentReviewPatch
@@ -61,7 +60,6 @@ interface KhojiEditorialStudioProps {
 export function KhojiEditorialStudio({
   dataset,
   activeSubTab,
-  onChangeSubTab,
   onUpdateDocumentReview,
   onUpdateClaim,
   onUpdateVerification,
@@ -93,14 +91,6 @@ export function KhojiEditorialStudio({
   const [vqFeedback, setVqFeedback] = useState<string | null>(null);
   const [vqBusyId, setVqBusyId] = useState<string | null>(null);
 
-  const subTabs: { id: StudioSubTab; label: string; icon: React.ReactNode }[] = [
-    { id: "review", label: "Corpus & Claims", icon: <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" /> },
-    { id: "coverage", label: "Coverage", icon: <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" /> },
-    { id: "verification", label: `Verification Queue (${dataset.verificationQueue?.length ?? 0})`, icon: <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" /> },
-    { id: "essays", label: `SikhStacks Essays (${dataset.sikhStacksEssays?.length ?? 0})`, icon: <Feather className="h-3.5 w-3.5" aria-hidden="true" /> },
-    { id: "missing", label: `Missing & Unresolved (${dataset.missingResearch?.length ?? 0})`, icon: <FileWarning className="h-3.5 w-3.5" aria-hidden="true" /> },
-  ];
-
   const filteredDocs = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
     return dataset.documents.filter((d) => {
@@ -108,7 +98,8 @@ export function KhojiEditorialStudio({
       return (
         d.title.toLowerCase().includes(q) ||
         d.filename.toLowerCase().includes(q) ||
-        d.batch.toLowerCase().includes(q)
+        d.batch.toLowerCase().includes(q) ||
+        d.summary.toLowerCase().includes(q)
       );
     });
   }, [dataset.documents, docSearch]);
@@ -164,7 +155,7 @@ export function KhojiEditorialStudio({
       return;
     }
     setEditingDocSlug(null);
-    setDocFeedback("Document review recorded in preview session.");
+    setDocFeedback("Document review saved.");
   };
 
   const submitVqReview = async (itemId: string) => {
@@ -182,7 +173,7 @@ export function KhojiEditorialStudio({
       return;
     }
     setEditingVqId(null);
-    setVqFeedback("Source inspection update recorded in preview session.");
+    setVqFeedback("Source inspection update saved.");
   };
 
   return (
@@ -204,44 +195,10 @@ export function KhojiEditorialStudio({
           <p className="leading-relaxed opacity-90">
             Historical certainty and editorial approval are tracked separately. All{" "}
             {dataset.inventoryStats.draftDocuments} research drafts remain unpublished, and
-            preview edits stay strictly in server memory without altering production Firestore or
-            archived originals.
+            your decisions are saved in the private research folder. The live site and the
+            original files are not changed.
           </p>
         </div>
-      </div>
-
-      {/* Sub-tab Strip */}
-      <div
-        role="tablist"
-        aria-label="Editorial Studio sections"
-        style={{
-          backgroundColor: "var(--dp-surface)",
-          borderColor: "var(--dp-border)",
-        }}
-        className="flex flex-wrap items-center gap-1 rounded-2xl border p-1.5"
-      >
-        {subTabs.map((t) => {
-          const active = activeSubTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onChangeSubTab(t.id)}
-              style={{
-                backgroundColor: active
-                  ? "var(--dp-pill-active-bg)"
-                  : "transparent",
-                color: active ? "var(--dp-pill-active-fg)" : "var(--dp-ink)",
-              }}
-              className="discover-focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition whitespace-nowrap"
-            >
-              {t.icon}
-              <span>{t.label}</span>
-            </button>
-          );
-        })}
       </div>
 
       {/* 1. CORPUS & CLAIMS REVIEW */}
@@ -819,7 +776,7 @@ export function KhojiEditorialStudio({
                   </tr>
                 </thead>
                 <tbody>
-                  {(["Batch_03A", "Batch_03B", "Historical_Audit"] as const).map((b) => {
+                  {(["Batch_01", "Batch_02", "Batch_03A", "Batch_03B", "Historical_Audit"] as const).map((b) => {
                     const docs = dataset.documents.filter((d) => d.batch === b);
                     return (
                       <tr key={b}>
@@ -1247,7 +1204,8 @@ export function KhojiEditorialStudio({
             </h2>
             <p style={{ color: "var(--dp-ink-muted)" }} className="text-xs sm:text-sm">
               Forensic search completed across authorised Google Drive (including Trash, Docs, and
-              Colab notebooks) and local Downloads. Zero missing originals were regenerated.
+              Colab notebooks) and local Downloads. Zero missing originals were regenerated. A batch leaves
+              this list once its files are in the private corpus.
             </p>
             <div className="space-y-3">
               {(dataset.missingResearch ?? []).map((m) => (

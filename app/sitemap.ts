@@ -23,7 +23,9 @@ const PUBLIC_RESEARCH_FIRST_ROUTES = [
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
-  return PUBLIC_RESEARCH_FIRST_ROUTES.map((route) => ({
+  // Draft chapters are open to readers but stay out of search engines until an editor has checked them (see robots.ts).
+  const khoji = ["map", "atlas", "timeline", "parallel", "economics", "population", "library"].map((v) => `/khoji/${v}`);
+  return [...PUBLIC_RESEARCH_FIRST_ROUTES, ...khoji].map((route) => ({
     url: `${SITE_URL}${route}`,
     lastModified: now,
     changeFrequency: route === "/" || route === "/sikhstacks" ? "daily" : "weekly",

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPublicBaselineDataset } from "@/lib/knowledge/adapters";
@@ -204,9 +204,8 @@ describe("Khoji Phase 3 — Historical Integrity, Editorial Guardrails & Discove
 
   it("keeps Phase 3 client components free of server-only imports and private canary strings", () => {
     const clientFiles = [
-      "components/khoji/khoji-beginner-journeys.tsx",
       "components/khoji/khoji-editorial-studio.tsx",
-      "components/khoji/khoji-workspace-client.tsx",
+      ...readdirSync(path.join(ROOT, "components/khoji/preview")).map((f) => `components/khoji/preview/${f}`),
     ];
     const canaries = [
       "server-repository",

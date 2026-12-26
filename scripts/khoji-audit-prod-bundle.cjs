@@ -18,6 +18,16 @@ const CANARIES = [
   "batch_03a_01_achal_batala",
   "ASSAM-C001",
   "ERRATUM-ANG-1384",
+  "batch_01_01_world_before",
+  "batch_02_05_bhai_mardana",
+  "tl-1398-timur-raid",
+  "unres-15c-punjab-archives",
+  "claim-b02-dispute-",
+  "batch_03b_01_gaya",
+  "batch_03b_06_kashmir",
+  "batch_03b_07_sindh",
+  "batch_03c_01_political_power",
+  "master_himalayan_correction_register",
 ];
 
 function walkFiles(dir) {
