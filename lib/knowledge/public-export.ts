@@ -16,7 +16,7 @@ import { groupChapters, topicOf } from "@/lib/khoji-design/topics";
  * Run from a machine that has the private research; the result is `data/khoji-public/dataset.json`.
  */
 export const WRONG_HERE = "\uE001", WRONG_GURBANI = "\uE002";
-export interface PublicNote { found: string[]; gurbani: boolean; open: number; unopened: boolean }
+export interface PublicNote { found: string[]; gurbani: boolean; open: number; unopened: boolean; /** Passages are missing. The reader is told once, above the chapter. */ left?: boolean }
 export interface PublicKhoji { version: 1; publishedAt: string; data: KnowledgeDataset; notes: Record<string, PublicNote>; studies: PublicStudies }
 type PublicStudies = { population: PopulationPlace[]; economics: EconomicsPlan | null };
 

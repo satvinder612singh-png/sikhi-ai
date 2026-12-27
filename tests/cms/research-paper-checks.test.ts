@@ -16,7 +16,8 @@ it.runIf(process.env.KHOJI_PRIVATE_CORPUS_DIR && file && existsSync(file))("ever
   expect(list.chapters).toHaveLength(shown.documents.length);
   expect([...list.chapters.flatMap((c) => c.corrections), ...list.general].map((c) => c.id).sort()).toEqual((data.corrections ?? []).map((c) => c.id).sort());
   expect([...list.chapters.flatMap((c) => c.claims), ...list.claims].map((c) => c.id).sort()).toEqual(data.claims.map((c) => c.id).sort());
-  expect(list.chapters.flatMap((c) => c.corrections.filter((x) => x.critical)).map((c) => [c.id, c.gurbani]).sort()).toEqual([["AUD06C-001", true], ["H08A-M001", true], ["H08A-M002", true]]);
+  // The points of a chapter that is not public are kept in the general part of the list.
+  expect([...list.chapters.flatMap((c) => c.corrections.filter((x) => x.critical)), ...list.general].filter((c) => ["AUD06C-001", "H08A-M001", "H08A-M002"].includes(c.id)).map((c) => [c.id, c.gurbani]).sort()).toEqual([["AUD06C-001", true], ["H08A-M001", true], ["H08A-M002", true]]);
   const withheld = Object.fromEntries(list.chapters.map((c) => [c.slug, c.withheld]));
   for (const c of list.chapters) {
     const chapter = readChapter(c.slug, withheld)!; expect(c.text).toBe(chapter.texts[c.slug]);

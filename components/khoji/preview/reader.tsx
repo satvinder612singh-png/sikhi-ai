@@ -102,6 +102,7 @@ export function Reader({ document: doc, parts, sources, claims, places, records,
             {notice !== undefined && <section className="ks-caution" aria-label="Before you read">
               <p><strong>This is a research draft.</strong> No editor has checked it yet, so please do not quote it as fact.{notice?.unopened && " Its sources had not been opened when it was written."} Read any Gurbani in a verified source, because lines here may be copied wrongly.</p>
               {notice && notice.found.length > 0 && <details open={notice.gurbani}><summary>{notice.found.length} {notice.found.length === 1 ? "mistake" : "mistakes"} already found in this chapter</summary><ul>{notice.found.map((f) => <li key={f}>{f}</li>)}</ul><p>The text has not been corrected yet. Where we could find the exact words, they carry a “Known mistake” label.</p></details>}
+              {notice?.left && <p>Some passages are not shown here while they are being checked.</p>}
               {notice && notice.open > 0 && <p>{notice.open} more {notice.open === 1 ? "point waits" : "points wait"} to be checked.</p>}
             </section>}
             {doc.provenanceNote && <p className="ks-note">{doc.provenanceNote}</p>}

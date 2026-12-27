@@ -50,7 +50,7 @@ it("takes out a register with everything under it, and nothing after it", () => 
 describe.runIf(existsSync(FILE))("the published edition", () => {
   const raw = existsSync(FILE) ? readFileSync(FILE, "utf8") : "{}", edition = JSON.parse(raw) as PublicKhoji, { data } = edition;
   it("holds chapters only, all of them drafts", () => {
-    expect(data.documents).toHaveLength(51);
+    expect(data.documents).toHaveLength(50);
     for (const d of data.documents) { expect(d.isAudit || d.registerOnly).toBe(false); expect(d.editorialApproval).toBe("draft"); expect(d.verificationStatus).toBe("unverified"); expect(d.slug).not.toMatch(/batch|audit|register/); }
   });
   it("holds no decisions, reviewers’ notes or working notes", () => {
@@ -74,8 +74,26 @@ describe.runIf(existsSync(FILE))("the published edition", () => {
     expect(raw).not.toMatch(/Ang 75[67]|Ang 899|erratum pending/);
   });
   it("marks other known mistakes where they stand and lists them for the reader", () => {
-    const sumer = data.documents.find((d) => d.slug === "sumer-kailash-siddhas")!;
-    expect(edition.notes[sumer.slug].found.length).toBeGreaterThan(1); expect(edition.notes[sumer.slug].open).toBeGreaterThan(0);
+    const world = data.documents.find((d) => d.slug === "parallel-world-history-1469-1539")!;
+    expect(edition.notes[world.slug].found.length).toBeGreaterThan(1); expect(edition.notes[world.slug].open).toBeGreaterThan(0);
+  });
+  it("shows no working notes, evidence codes, error messages or \"checked by us\" labels", () => {
+    const working = /PERMISSION|INACCESSIBLE|guardrail|\bR&D\b|dossier|An editor decides|GIS check|Section 1H|Chapters? \**0\d|cross-batch|cross-link|verbatim-verified|directly (?:verified|inspected)|verified (?:on|via)|\(`?[EL][1-7]`?\)|`Class [A-F]`/i;
+    const left: string[] = [], look = (o: unknown, at: string): void => { if (typeof o === "string") { if (working.test(o)) left.push(`${at}: ${o.match(working)![0]}`); } else if (Array.isArray(o)) o.forEach((x, i) => look(x, `${at}[${i}]`)); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (!/^(id|sourceIds?|targetId)$/.test(k)) look(v, `${at}.${k}`); };
+    look(data, "data");
+    expect(left).toEqual([]);
+  });
+  it("tells the reader once when passages are missing", () => {
+    for (const d of data.documents) { const inside = d.fullMarkdown.split(LEFT_OUT).length - 1; expect(inside + (edition.notes[d.slug]?.left ? 1 : 0), d.slug).toBeLessThanOrEqual(1); }
+    expect(Object.values(edition.notes).filter((n) => n.left).length).toBeGreaterThan(0);
+  });
+  it("keeps no trace of a chapter that is not published", () => {
+    const slugs = new Set(data.documents.map((d) => d.slug)), sources = new Set(data.sources.map((s) => s.id)), entities = new Set(data.entities.map((e) => e.id));
+    for (const s of data.sources) for (const c of s.citations ?? []) expect(slugs.has(c.documentSlug), s.id).toBe(true);
+    for (const e of data.entities) for (const s of e.documentSlugs) expect(slugs.has(s), e.id).toBe(true);
+    for (const r of data.relations) expect(entities.has(r.sourceId) && entities.has(r.targetId), r.id).toBe(true);
+    for (const d of data.documents) for (const s of d.sourceIds) expect(sources.has(s), d.slug).toBe(true);
+    for (const s of Object.keys(edition.notes)) expect(slugs.has(s), s).toBe(true);
   });
   it("links only to chapters that are published", () => {
     const slugs = new Set(data.documents.map((d) => d.slug));
