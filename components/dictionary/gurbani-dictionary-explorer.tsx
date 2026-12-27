@@ -20,6 +20,7 @@ import {
 import { angHref } from "@/lib/ang-reference";
 import { studyPaths } from "@/lib/dictionary-passages";
 import { searchStudyWords } from "@/lib/dictionary-search";
+import { useDictionaryAccess } from "@/components/words/client";
 import { DictionaryPassages } from "./dictionary-passages";
 
 export function GurbaniDictionaryExplorer() {
@@ -31,6 +32,7 @@ function DictionaryForAccount() {
   const { user, authReady } = useAuth();
   const { locale } = useLocale();
   const t = (en: string, pa: string) => (locale === "pa" ? pa : en);
+  const next = useDictionaryAccess();
   const [params, setParams] = useState(() => new URLSearchParams());
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -183,6 +185,11 @@ function DictionaryForAccount() {
               </label>
             </div>
           </CmsSection>
+          {next.open && (
+            <p className="ws-private">
+              <Link href="/dictionary/words">{t("Open the full dictionary", "ਪੂਰਾ ਸ਼ਬਦਕੋਸ਼ ਖੋਲ੍ਹੋ")}</Link>
+            </p>
+          )}
           <div role="status" className="sr-only">
             {matches.length} {t("results", "ਨਤੀਜੇ")} {word?.gurmukhi}
           </div>

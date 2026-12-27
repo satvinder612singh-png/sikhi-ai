@@ -13,6 +13,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Bookmark, ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import type { PuratanChapterSample } from "@/lib/puratan-library";
+import { useDictionaryAccess } from "@/components/words/client";
+import dynamic from "next/dynamic";
+
+const WordPanel = dynamic(() => import("@/components/words/panel").then((m) => m.WordPanel), { ssr: false });
+const LineWords = dynamic(() => import("@/components/words/parts").then((m) => m.LineWords), { ssr: false });
 
 export interface LiveAngVerse {
   verseId: number;
@@ -75,6 +80,7 @@ export function LiveAngPanel({
       return next;
     });
   }, []);
+  const { open: dictionary } = useDictionaryAccess(), [lookedUp, setLookedUp] = useState<string | null>(null), closeWord = useCallback(() => setLookedUp(null), []);
   const layers = effectiveLayers(prefs);
   const surface = prefs.surface === "theme" ? null : READING_SURFACES[prefs.surface];
   // Escape leaves distraction-free mode.
@@ -451,7 +457,7 @@ export function LiveAngPanel({
                       style={{ color: "var(--text-primary)" }}
                       className={`font-gurmukhi ${GURMUKHI_SIZE_CLASS[prefs.textSize]} ${prefs.lineSpacing === "relaxed" ? "leading-[1.9]" : "leading-snug"}`}
                     >
-                      {larivaar ? v.larivaarUnicode : v.gurmukhiUnicode}
+                      {larivaar ? v.larivaarUnicode : dictionary ? <LineWords text={v.gurmukhiUnicode} onWord={setLookedUp} plain /> : v.gurmukhiUnicode}
                     </p>
                     {layers.transliteration && v.transliteration && (
                       <p
@@ -599,6 +605,7 @@ export function LiveAngPanel({
           </section>
         )}
       </div>
+      {dictionary && <WordPanel word={lookedUp} onClose={closeWord} onWord={setLookedUp} />}
     </div>
   );
 }

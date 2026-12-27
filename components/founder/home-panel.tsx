@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { AdminOverviewStats } from "@/app/api/admin/overview/route";
 import type { ArticleListItem } from "@/lib/founder/articles-store";
@@ -10,7 +11,7 @@ import "./founder.css";
 
 /** Where the Founder starts: write, edit the website, carry on, and see what is waiting. */
 export function HomePanel({ stats, onOpen }: { stats: AdminOverviewStats | null; onOpen: (section: string) => void }) {
-  const [recent, setRecent] = useState<ArticleListItem[] | null>(null), create = useNewArticle();
+  const [recent, setRecent] = useState<ArticleListItem[] | null>(null), create = useNewArticle(), router = useRouter();
   useEffect(() => { let live = true; founder<{ articles: ArticleListItem[] }>("articles").then((d) => live && setRecent(d.articles.filter((a) => a.mine && a.state !== "archived").slice(0, 5))).catch(() => live && setRecent([])); return () => { live = false; }; }, []);
   const waiting = ([["editorial", stats?.pendingArticles?.count, "article waiting for review", "articles waiting for review"], ["applications", stats?.pendingRoleApps?.count, "application to help", "applications to help"], ["moderation", stats?.pendingReports?.count, "report from a member", "reports from members"]] as const).filter(([, n]) => (n ?? 0) > 0);
   return (
@@ -23,6 +24,7 @@ export function HomePanel({ stats, onOpen }: { stats: AdminOverviewStats | null;
         <button type="button" onClick={() => onOpen("collections")}><b>Edit a collection</b><span>Timeline, places, women of Sikh history and more</span></button>
         <button type="button" onClick={() => onOpen("articles")}><b>Remove an article</b><span>Take one off the website, or put it back</span></button>
         <button type="button" onClick={() => onOpen("websites")}><b>Remove an outside website</b><span>Choose which sites LearnSikhi names as sources</span></button>
+        <button type="button" onClick={() => router.push("/dictionary/words/manage")}><b>Show or hide the dictionary</b><span>Upload the words, then switch it on for everyone</span></button>
       </div>
       {create.problem && <p role="alert" className="fa-problem">{create.problem}</p>}
       {waiting.length > 0 && <div><h2>Waiting for you</h2><ul className="fa-list fa-tight">{waiting.map(([section, n, one, many]) => <li key={section}><button type="button" className="fa-name" onClick={() => onOpen(section)}>{n} {n === 1 ? one : many}</button></li>)}</ul></div>}
