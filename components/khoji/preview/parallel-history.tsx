@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
+import { PaperLinks } from "@/components/khoji/paper-links";
 import { useKhojiBase } from "@/components/khoji/preview/design-context";
 import { PARALLEL_RELATION_LABELS, type ParallelComparativeTheme } from "@/lib/knowledge/schema";
 import { LANES, SUBJECTS, type LaneId, type TimelineItem } from "@/lib/knowledge/timeline";
@@ -51,6 +52,7 @@ export function ParallelHistory({ items, themes }: { items: TimelineItem[]; them
           {picked.people.length > 0 && <p><strong>People: </strong>{picked.people.join(", ")}</p>}
           {picked.parallelClass && <p className="ks-note">Connection to the Sikh story: {PARALLEL_RELATION_LABELS[picked.parallelClass].toLowerCase()}.</p>}{picked.note && !/^none\.?$/i.test(picked.note) && <p className="ks-note">{picked.note}</p>}
           <p className="ks-actions">{picked.recordId && <Link className="ks-button" href={`${base}/map?node=${encodeURIComponent(picked.recordId)}`}>See on the map</Link>}{picked.documentSlug && <Link className="ks-button" href={`${base}/research/${picked.documentSlug}`}>Open the chapter</Link>}</p>
+          {picked.recordId && <PaperLinks record={picked.recordId} section />}
           {meanwhile.length > 0 && <section><h3>In the same years elsewhere</h3><ul className="ks-links">{meanwhile.map((m) => <li key={m.id}><button type="button" className="ks-textbutton" onClick={() => setOpen(m.id)}>{m.title}</button><small>{m.yearLabel}</small></li>)}</ul></section>}
         </aside>}
       </div>

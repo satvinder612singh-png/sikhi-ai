@@ -318,12 +318,12 @@ function WordExplorerForAccount({
           )}
 
           {/* Related Gurbani Occurrences */}
-          <div className="space-y-2">
+          {entry && entry.occurrences.length > 0 && <div className="space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
               <BookOpen className="h-3.5 w-3.5" />
               {t("dictionary.occurrences")}
             </h3>
-            {entry?.occurrences.map((occ, idx) => (
+            {entry.occurrences.map((occ, idx) => (
               <Link
                 key={`cur-${idx}`}
                 href={angHref(occ.ang)}
@@ -339,8 +339,7 @@ function WordExplorerForAccount({
                 </span>
               </Link>
             ))}
-
-          </div>
+          </div>}
         </aside>
       </div>
     </ModalPortal>

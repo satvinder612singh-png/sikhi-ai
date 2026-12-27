@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AArrowDown, AArrowUp, Maximize2, Minimize2, MoveHorizontal, X } from "lucide-react";
+import { PaperLinks } from "@/components/khoji/paper-links";
 import { useKhojiBase, useKhojiDesign } from "@/components/khoji/preview/design-context";
 import { EvidenceBadge } from "@/components/khoji/preview/record-panel";
 import { num } from "@/lib/khoji-design/settings";
@@ -17,13 +18,15 @@ export interface ReaderClaim { id: string; ref: string | null; assertion: string
 export interface ReaderRecord { id: string; label: string; hasPlace: boolean; relation: string }
 export interface ReaderProps {
   document: DocumentCard & { originalTitle: string | null }; parts: ReaderPart[]; sources: ReaderSource[]; claims: ReaderClaim[]; places: ReaderRecord[]; records: ReaderRecord[]; visuals: ResearchVisualAsset[];
-  related: { slug: string; title: string; why: string }[]; version: "original" | "reviewed" | "file"; accepted: { placed: string[]; byHand: string[] }; proposed: number; find: string | null;
+  related: { slug: string; title: string; why: string }[]; version: "original" | "reviewed" | "file" | "staged"; accepted: { placed: string[]; byHand: string[] }; proposed: number; find: string | null;
   /** Set in the public edition only: what a reader must know before trusting the chapter. */
   notice?: PublicNote | null;
+  /** A corrected copy that waits for a person’s approval. */
+  staged?: { awaiting: string[]; corrections: string[]; removed: number; added: number } | null;
 }
 const WIDTHS = [52, 60, 68, 78, 92];
 
-export function Reader({ document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice }: ReaderProps) {
+export function Reader({ document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice, staged }: ReaderProps) {
   const { settings } = useKhojiDesign(), base = useKhojiBase();
   const [part, setPart] = useState(find ? "whole" : parts[0].key), [size, setSize] = useState<number | null>(null), [width, setWidth] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [progress, setProgress] = useState(0), [here, setHere] = useState<string | null>(null), [note, setNote] = useState<{ ref: string; top: number } | null>(null), [allRefs, setAllRefs] = useState(false);
   const body = useRef<HTMLDivElement>(null), shell = useRef<HTMLDivElement>(null), current = parts.find((p) => p.key === part) ?? parts[0];
@@ -95,17 +98,20 @@ export function Reader({ document: doc, parts, sources, claims, places, records,
           <header className="ks-articlehead">
             <h1>{doc.title}</h1>
             <p className="ks-badges"><span className="ks-status">{doc.isAudit ? "Audit" : doc.registerOnly ? "Register" : notice === undefined ? "Unpublished draft" : "Research draft, not yet checked"}</span><span className="ks-meta">{Math.max(1, Math.round(doc.wordCount / 230))} min read in full</span>{!doc.isAudit && notice === undefined && <Link href={`${base}/studio?tab=edit&chapter=${doc.slug}`}>Edit this chapter</Link>}</p>
+            <PaperLinks chapter={doc.slug} />
             {notice !== undefined && <section className="ks-caution" aria-label="Before you read">
               <p><strong>This is a research draft.</strong> No editor has checked it yet, so please do not quote it as fact.{notice?.unopened && " Its sources had not been opened when it was written."} Read any Gurbani in a verified source, because lines here may be copied wrongly.</p>
               {notice && notice.found.length > 0 && <details open={notice.gurbani}><summary>{notice.found.length} {notice.found.length === 1 ? "mistake" : "mistakes"} already found in this chapter</summary><ul>{notice.found.map((f) => <li key={f}>{f}</li>)}</ul><p>The text has not been corrected yet. Where we could find the exact words, they carry a “Known mistake” label.</p></details>}
               {notice && notice.open > 0 && <p>{notice.open} more {notice.open === 1 ? "point waits" : "points wait"} to be checked.</p>}
             </section>}
             {doc.provenanceNote && <p className="ks-note">{doc.provenanceNote}</p>}
-            {notice === undefined && (proposed > 0 || accepted.placed.length + accepted.byHand.length > 0 || version !== "original") && <p className="ks-versions">
+            {notice === undefined && (staged || proposed > 0 || accepted.placed.length + accepted.byHand.length > 0 || version !== "original") && <p className="ks-versions">
               <Link href={versionLink("original")} aria-current={version === "original" || undefined}>Original</Link>
               {accepted.placed.length + accepted.byHand.length > 0 && <Link href={versionLink("reviewed")} aria-current={version === "reviewed" || undefined}>With your accepted corrections</Link>}
+              {staged && <Link href={versionLink("staged")} aria-current={version === "staged" || undefined}>Corrected copy, not approved</Link>}
               {proposed > 0 && <Link href={`${base}/studio?tab=corrections&chapter=${doc.slug}`}>{proposed} {proposed === 1 ? "correction waits" : "corrections wait"} for you</Link>}
             </p>}
+            {version === "staged" && staged && <section className="ks-caution" aria-label="Before you read"><p><strong>This corrected copy is not approved.</strong> It was prepared for a person to check. {staged.awaiting.length} critical Gurbani {staged.awaiting.length === 1 ? "correction waits" : "corrections wait"} for approval ({staged.awaiting.join(", ")}). The original chapter is unchanged.</p><p>Choose “What changed” to see every line that differs: {staged.removed} taken out, {staged.added} put in.</p></section>}
             {version === "reviewed" && <p className="ks-note">{accepted.placed.length} accepted {accepted.placed.length === 1 ? "correction is" : "corrections are"} shown in this copy{accepted.placed.length > 0 && ` (${accepted.placed.join(", ")})`}. {accepted.byHand.length > 0 && `${accepted.byHand.length} more must be placed by hand: ${accepted.byHand.join(", ")}. `}The original is unchanged.</p>}
             {current.from && <p className="ks-note">This level comes from <Link href={`${base}/research/${current.from.slug}`}>{current.from.title}</Link>.</p>}
           </header>
@@ -114,7 +120,7 @@ export function Reader({ document: doc, parts, sources, claims, places, records,
           <div ref={body} className="ks-article" onClick={onText} dangerouslySetInnerHTML={html} />
           {sources.length > 0 && <section className="ks-refs" aria-label="References"><h2>References</h2><ol>{refs.map((s) => <li key={s.ref} value={s.n}><details><summary>{s.author && `${s.author}, `}<em>{s.title}</em></summary>{s.locator && <p>Where: {s.locator}</p>}{s.establishes && <p>{s.establishes}</p>}{s.inspection && <p className="ks-meta">Recorded check: {s.inspection}</p>}{s.urls.map((u) => <p key={u}><a href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70)}</a></p>)}{current.html.includes(`data-ref="${s.ref}"`) && <button type="button" className="ks-textbutton" onClick={() => goFirst(s.ref)}>Go to where it is cited</button>}</details></li>)}</ol>{sources.length > 6 && <button type="button" className="ks-textbutton" onClick={() => setAllRefs(!allRefs)}>{allRefs ? "Show fewer" : `Show all ${sources.length}`}</button>}</section>}
           {claims.length > 0 && <details className="ks-details"><summary>Claims and their evidence ({claims.length})</summary><ul className="ks-claims">{claims.map((c) => <li key={c.id}><p>{c.assertion}</p><EvidenceBadge value={c.evidence} />{c.note && <small>{c.note}</small>}</li>)}</ul></details>}
-          {visuals.length > 0 && <details className="ks-details"><summary>Pictures recorded for this chapter ({visuals.length})</summary><ul className="ks-links">{visuals.map((v) => <li key={v.id}>{v.pageUrl ? <a href={v.pageUrl} target="_blank" rel="noopener noreferrer">{v.title}</a> : v.title}<small>{v.licence}</small></li>)}</ul></details>}
+          {visuals.length > 0 && <details className="ks-details"><summary>Pictures recorded for this chapter ({visuals.length})</summary><ul className="ks-links">{visuals.map((v) => <li key={v.id}>{v.pageUrl && v.clearance !== "blocked" ? <a href={v.pageUrl} target="_blank" rel="noopener noreferrer">{v.title}</a> : v.title}<small>{v.licence}{v.clearance && v.clearance !== "eligible" && `. ${v.clearance === "blocked" ? "Never use" : "Not cleared for use"}: ${v.clearanceNote}`}</small></li>)}</ul></details>}
           {version !== "file" && !doc.isAudit && notice === undefined && <p className="ks-meta"><Link href={versionLink("file")}>Show the complete original file</Link>, including the research notes this page leaves out.</p>}
         </article>
         <aside className="ks-side" aria-label="Connected research">

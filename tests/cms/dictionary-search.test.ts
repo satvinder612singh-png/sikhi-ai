@@ -19,6 +19,9 @@ describe("Study word search", () => {
     for (const text of ["naam", "naamu", "Naam(u)"])
       expect(searchStudyWords(text)[0].gurmukhi).toBe("ਨਾਮੁ");
     expect(searchStudyWords("ਨਾਮੂ").some((e) => e.gurmukhi === "ਨਾਮੁ")).toBe(false);
+    // Everyday spellings, in both scripts.
+    for (const [text, word] of [["ਸ਼ਬਦ", "ਸਬਦੁ"], ["ਵਿਚਾਰ", "ਵੀਚਾਰੁ"], ["ardas", "ਅਰਦਾਸਿ"], ["vichar", "ਵੀਚਾਰੁ"], ["bhana", "ਭਾਣਾ"], ["akal", "ਅਕਾਲ"], ["hukum", "ਹੁਕਮੁ"], ["nam", "ਨਾਮੁ"], ["ik onkar", "ੴ"], ["ਨਾਮ", "ਨਾਮੁ"]])
+      expect(searchStudyWords(text)[0]?.gurmukhi, text).toBe(word);
     expect(searchStudyWords("not an entry")).toEqual([]);
   });
 });

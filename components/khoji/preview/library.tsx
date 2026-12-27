@@ -27,7 +27,7 @@ export function Library({ documents, corrections }: { documents: DocumentCard[];
   }, [query]);
 
   const chapters = documents.filter((d) => !d.isAudit && !d.registerOnly && !d.extendsSlugs?.length), added = (slug: string) => documents.filter((d) => d.extendsSlugs?.includes(slug));
-  const by = new Map(documents.map((d) => [d.slug, d])), working = documents.filter((d) => d.isAudit || d.registerOnly), shownOnce = new Set<string>();
+  const by = new Map(documents.map((d) => [d.slug, d])), working = documents.filter((d) => d.isAudit || d.registerOnly);
   const Item = ({ d }: { d: DocumentCard }) => {
     const extra = added(d.slug), open = corrections[d.slug] ?? 0;
     return (
@@ -50,7 +50,6 @@ export function Library({ documents, corrections }: { documents: DocumentCard[];
       ) : (
         <>
           {groupChapters(chapters).map((g) => <section key={g.id}><h2>{g.label}</h2><ul className="ks-chapters">{g.list.map((d) => <Item key={d.slug} d={d} />)}</ul></section>)}
-          {chapters.some((d) => !shownOnce.has(d.slug)) && <section><h2>New research</h2><ul className="ks-chapters">{chapters.filter((d) => !shownOnce.has(d.slug)).map((d) => <Item key={d.slug} d={d} />)}</ul></section>}
           {working.length > 0 && <details className="ks-details"><summary>Audits and registers ({working.length})</summary><p>Working papers behind the chapters.</p><ul className="ks-links">{working.map((d) => <li key={d.slug}><Link href={`${base}/research/${d.slug}`}>{d.title}</Link>{d.supersededBy && <small>Replaced by a newer version</small>}</li>)}</ul></details>}
         </>
       )}

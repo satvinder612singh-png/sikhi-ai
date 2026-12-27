@@ -59,7 +59,7 @@ export default async function KhojiResearchReaderPage({
   if (!doc) {
     notFound();
   }
-  const view = query.version === "reviewed" || query.version === "file" ? query.version : "original";
+  const view = query.version === "reviewed" || query.version === "file" || query.version === "staged" ? query.version : "original";
   return (
     <KhojiShell design={readDesignState()}>
       <Reader {...buildReaderProps(doc, getPreviewKnowledgeDataset(), view, typeof query.find === "string" ? query.find.slice(0, 120) : null)} />

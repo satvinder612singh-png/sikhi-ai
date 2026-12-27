@@ -10,8 +10,9 @@ export const TOPICS = [
   { id: "south", label: "South India, Sri Lanka and Gujarat", test: /^batch-03b-0[89]/ },
   { id: "east", label: "The east", test: /^batch-03b-0[1-4]-/ },
   { id: "himalaya", label: "Himalaya and Kashmir", test: /^batch-03b-05[a-gi-s]-|^batch-03b-06/ },
-  { id: "world", label: "The wider world", test: /^batch-03b-05h-|^batch-01-05-/ },
+  { id: "world", label: "The wider world", test: /^batch-03b-05h-|^batch-01-05-|^batch-06/ },
   { id: "kartarpur", label: "Kartarpur", test: /^batch-04/ },
+  { id: "teachings", label: "Teachings and texts", test: /^batch-05/ },
   { id: "later", label: "Later Sikh history", test: /^$/ },
 ] as const;
 export type TopicId = (typeof TOPICS)[number]["id"] | "centre";

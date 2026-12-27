@@ -232,7 +232,7 @@ d("firestore.rules — Lane A hardening", () => {
     for (const db of [env.unauthenticatedContext().firestore(), env.authenticatedContext("m1").firestore(), founder]) {
       await assertFails(getDoc(doc(db, "khoji_items", "record--a")));
       await assertFails(getDocs(query(collection(db, "khoji_items"), where("status", "==", "published"), limit(5))));
-      for (const name of ["khoji_items", "khoji_texts", "khoji_log"]) await assertFails(setDoc(doc(db, name, "x"), { status: "published" }));
+      for (const name of ["khoji_items", "khoji_texts", "khoji_log", "paper_checks", "paper_reviews", "research_papers"]) await assertFails(setDoc(doc(db, name, "x"), { status: "published" }));
     }
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { angHref } from "@/lib/ang-reference";
 import Link from "next/link";
 
 import { ArrowUpRight, ArrowLeft, ArrowRight, BookOpen, Files, ScanLine, Library } from "lucide-react";
@@ -156,8 +157,8 @@ export function DictionaryPassages({
         </div>
       </div>
       <div className="ws-actions">
-        <Link href="/sources">
-          {t("Primary sources", "ਮੁੱਖ ਸਰੋਤ")} · {t("Ang", "ਅੰਗ")} {ang} <ArrowUpRight size={16} />
+        <Link href={angHref(ang)}>
+          {t("Read Ang", "ਅੰਗ ਪੜ੍ਹੋ")} {ang} <ArrowUpRight size={16} />
         </Link>
         <details>
           <summary>{t("About the sources", "ਸਰੋਤਾਂ ਬਾਰੇ")}</summary>

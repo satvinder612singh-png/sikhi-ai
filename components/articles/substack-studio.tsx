@@ -836,7 +836,7 @@ export function SubstackPublishingStudio() {
                     type="url"
                     value={sourceUrl}
                     onChange={(e) => setSourceUrl(e.target.value)}
-                    placeholder="https://manglacharan.com/..."
+                    placeholder="https://"
                     style={{
                       backgroundColor: "var(--theme-card-darker)",
                       borderColor: "var(--border-subtle)",

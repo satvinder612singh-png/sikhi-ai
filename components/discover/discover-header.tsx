@@ -12,7 +12,8 @@ import { SANGAT_CHAT_ENABLED } from "@/lib/public-feature-gates";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
-import { isRemovedPublicHref } from "@/lib/public-feature-gates";
+import { useHiddenPages } from "@/components/cms/hidden-pages";
+import { isClosedHref, openHref } from "@/lib/page-visibility";
 import { mainMenu } from "@/lib/visual-cms";
 import { SikhHeritageAvatar } from "@/components/sangat/sikh-heritage-avatar";
 
@@ -36,7 +37,7 @@ export function DiscoverHeader({
   const { locale, setLocale, t } = useLocale();
   const { user, signOut } = useAuth();
   const { isAdmin, isPageEditor } = useCurrentUserRole();
-  const { navigation } = useVisualCms();
+  const { navigation } = useVisualCms(), closed = useHiddenPages();
   const { myProfile, totalBadgeCount, openCommandPalette, openInbox } =
     useSangatSocial();
 
@@ -90,8 +91,8 @@ export function DiscoverHeader({
 
   // The sections behind the built-in menu items. A link the Founder adds is current when its own page is open.
   const sections: Record<string, string[]> = { "/": ["discover"], "/khoji": ["research"], "/learn": ["learn", "dictionary"], "/sikhstacks": ["sikhstacks", "publications", "sikhinterest"], "/sangat": ["sangat"] };
-  const primaryLinks = mainMenu(navigation).filter((item) => item.visible && !isRemovedPublicHref(item.href)).map((item) => ({
-    href: item.href, labelEn: item.label, labelPa: item.labelPa || item.label,
+  const primaryLinks = mainMenu(navigation).filter((item) => item.visible && openHref(item.href, closed)).map((item) => ({
+    href: openHref(item.href, closed)!, labelEn: item.label, labelPa: item.labelPa || item.label,
     active: sections[item.href]?.includes(activeSection) ?? (pathname === item.href || pathname.startsWith(`${item.href}/`)),
   }));
 

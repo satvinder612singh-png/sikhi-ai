@@ -58,7 +58,7 @@ export default async function KhojiPreviewPage({ searchParams }: { searchParams:
       <Overview
         totals={collectionTotals(dataset)}
         latest={newest.map(documentCard)}
-        waiting={(dataset.corrections ?? []).filter((c) => c.decision === "proposed").length}
+        waiting={(dataset.corrections ?? []).filter((c) => c.decision === "proposed" && !c.partOf).length}
       />
     </KhojiShell>
   );

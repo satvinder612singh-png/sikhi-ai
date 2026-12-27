@@ -553,12 +553,6 @@ export function DiscoverFeed({
             >
               {locale === "pa" ? "ਖੋਜ ਸਟੂਡੀਓ" : "Research Studio"}
             </Link>
-            <Link
-              href="/sources"
-              className="discover-focus-ring rounded hover:underline underline-offset-4"
-            >
-              {locale === "pa" ? "ਸਰੋਤ" : "Sources"}
-            </Link>
           </div>
         </div>
       </footer>

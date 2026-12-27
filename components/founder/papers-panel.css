@@ -1,0 +1,12 @@
+.fp-list, .fp-form { display: grid; gap: 1.1rem; min-width: 0; } .fp-form { max-width: 44rem; } .fp-form fieldset { display: grid; gap: 0.5rem; } .fp-form legend { font-weight: 700; margin-bottom: 0.4rem; }
+.fp-card { display: grid; gap: 0.7rem; padding: 1.1rem 1.2rem; border: 1px solid var(--fa-line); border-radius: 14px; background: var(--fa-raised); overflow-wrap: anywhere; }
+.fp-card q { display: block; margin-top: 0.25rem; quotes: none; padding: 0.35rem 0.7rem; border-radius: 8px; background: var(--fa-soft); }
+.fp-parts { display: grid; gap: 1.6rem; min-width: 0; } .fp-parts > div { display: grid; gap: 1.2rem; min-width: 0; align-content: start; } .fp-parts h2 { font-size: 1.5rem; outline: none; }
+.fp-parts > ol { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.fa .fp-parts > ol button { display: grid; gap: 0.35rem; width: 100%; height: auto; padding: 0.7rem 0.85rem; text-align: left; justify-items: start; justify-content: start; border-radius: 12px; border-color: transparent; background: none; font-weight: 600; white-space: normal; line-height: 1.35; }
+.fa .fp-parts > ol [aria-current] { background: var(--fa-soft); border-color: var(--fa-line); }
+.fp-text { padding: 1.4rem clamp(1rem, 3vw, 2rem); border: 1px solid var(--fa-line); border-radius: 16px; background: var(--fa-raised); max-width: 48rem; min-width: 0; }
+.fp-decide { display: grid; gap: 0.9rem; max-width: 48rem; } .fp-refs { display: grid; gap: 0.7rem; list-style: decimal; padding-left: 1.8rem; overflow-wrap: anywhere; max-width: 52rem; }
+.fp-preview { padding: 0 clamp(1rem, 4vw, 3rem) 4rem; max-width: 1240px; margin: 0 auto; min-height: 0; }
+@media (min-width: 1100px) { .fp-parts { grid-template-columns: 17rem minmax(0, 1fr); } .fp-parts > ol { position: sticky; top: 5.5rem; max-height: calc(100vh - 7rem); overflow: auto; } }
+.fa .fa-list .fp-point { display: block; font-size: 1rem; color: inherit; margin-top: 0.3rem; }

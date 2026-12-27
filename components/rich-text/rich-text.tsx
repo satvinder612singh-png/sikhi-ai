@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useId, useMemo, type ReactNode } from "react";
+import { createElement, Fragment, useId, useMemo, type ReactNode } from "react";
 import { sanitizeMarkdownHref } from "@/lib/citations";
 import { isLocalPicture } from "@/lib/local-picture";
 import { GURMUKHI, headingsOf, mostlyGurmukhi, parseInline, parseMarkdown, pictureOf, plainOf, type Heading, type Picture, type Token } from "@/lib/rich-text/markdown";
@@ -12,7 +12,10 @@ export const safePicture = (src: string): string | null => {
   return isLocalPicture(src) ? src : null;
 };
 
+/** A numbered citation in a research paper points to the reference list on the same page. */
+const CITED = /\uE010(\d{1,4})\uE011/;
 function letters(text: string, key: string): ReactNode {
+  if (CITED.test(text)) return text.split(CITED).map((part, i) => (i % 2 ? <sup key={`${key}c${i}`} className="rt-noteref"><a href={`#ref-${part}`} aria-label={`Reference ${part}`}>[{part}]</a></sup> : part ? <Fragment key={`${key}c${i}`}>{letters(part, `${key}c${i}`)}</Fragment> : null));
   if (!GURMUKHI.test(text)) return text;
   return text.split(/([\u0A00-\u0A7F।॥][\u0A00-\u0A7F।॥\s,;:]*[\u0A00-\u0A7F।॥]|[\u0A00-\u0A7F])/g).map((part, i) => (GURMUKHI.test(part) ? <span key={`${key}${i}`} lang="pa" className="rt-pa">{part}</span> : part));
 }

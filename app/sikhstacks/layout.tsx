@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
+import { hideableLayout } from "@/lib/page-visibility-server";
 import "../discover.css";
 import "./stacks.css";
 
 export const metadata: Metadata = {
   title: "SikhStacks · LearnSikhi",
 };
-
-export default function StacksLayout({ children }: { children: React.ReactNode }) {
-  return children;
-}
+export const dynamic = "force-dynamic";
+export default hideableLayout("/sikhstacks");

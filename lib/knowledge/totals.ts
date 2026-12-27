@@ -8,6 +8,6 @@ export function collectionTotals(d: KnowledgeDataset) {
   return {
     documents: d.documents.length, chapters: d.documents.filter((x) => !x.isAudit && !x.registerOnly && !x.extendsSlugs?.length).length, words: d.inventoryStats.totalWordCount,
     people: kinds.filter((k) => k === "person").length, places: kinds.filter((k) => k === "place").length, events: timelineItems(d).length, connections: d.relations.length, sources: d.sources.length, claims: d.claims.length,
-    corrections: d.corrections?.length ?? 0, toVerify: d.verificationQueue?.length ?? 0,
+    corrections: d.corrections?.filter((c) => !c.partOf).length ?? 0, toVerify: d.verificationQueue?.length ?? 0,
   };
 }

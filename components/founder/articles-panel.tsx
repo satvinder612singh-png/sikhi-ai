@@ -8,10 +8,10 @@ import type { ArticleListItem } from "@/lib/founder/articles-store";
 import { founder, messageOf, when } from "./client";
 import "./founder.css";
 
-const VIEWS = { all: "All", draft: "Drafts", live: "On the website", review: "Waiting for review", archived: "Archived" } as const;
+const VIEWS = { all: "All", draft: "Drafts", live: "On the website", review: "Waiting for review", archived: "Removed" } as const;
 type View = keyof typeof VIEWS;
 const inView = (a: ArticleListItem, v: View) => (v === "all" ? a.state !== "archived" : v === "draft" ? a.state === "draft" : v === "archived" ? a.state === "archived" || a.state === "hidden" : a.state === v);
-export const STATE: Record<ArticleListItem["state"], [string, string]> = { draft: ["Draft", "draft"], live: ["On the website", "live"], review: ["Waiting for review", "newer"], hidden: ["Hidden by a moderator", "off"], archived: ["Archived", "off"] };
+export const STATE: Record<ArticleListItem["state"], [string, string]> = { draft: ["Draft", "draft"], live: ["On the website", "live"], review: ["Waiting for review", "newer"], hidden: ["Hidden by a moderator", "off"], archived: ["Removed", "off"] };
 export const StatePill = ({ a }: { a: Pick<ArticleListItem, "state" | "changed"> }) => <span className="fa-pill" data-state={a.changed ? "newer" : STATE[a.state][1]}>{a.changed ? "On the website, with newer changes" : STATE[a.state][0]}</span>;
 
 /** Starts an empty article and opens it. */
@@ -51,8 +51,8 @@ export function ArticlesPanel() {
             <div className="fa-row fa-small">
               <Link className="fa-do" href={`/admin/articles/${a.id}`}>Edit</Link>
               {a.state === "live" && <Link className="fa-do" href={`/articles/${a.slug}`}>View</Link>}
-              {a.state === "live" && <button type="button" disabled={busy === a.id} onClick={() => void act(a, "unpublish", `“${a.title}” is off the website. Its text is kept.`)}>Take down</button>}
-              {a.state === "archived" ? <button type="button" disabled={busy === a.id} onClick={() => void act(a, "restore", `“${a.title}” is back as a draft.`)}>Restore</button> : a.state !== "live" && a.state !== "hidden" && <button type="button" disabled={busy === a.id} onClick={() => void act(a, "archive", `“${a.title}” is in the archive.`)}>Archive</button>}
+              {a.state === "live" && <button type="button" disabled={busy === a.id} onClick={() => void act(a, "unpublish", `“${a.title}” is off the website. Its text is kept.`)}>Turn back into a draft</button>}
+              {a.state === "archived" ? <button type="button" disabled={busy === a.id} onClick={() => void act(a, "restore", `“${a.title}” is back as a draft.`)}>Put back</button> : a.state !== "hidden" && <button type="button" disabled={busy === a.id} onClick={() => void act(a, "archive", a.state === "live" ? `“${a.title}” is off the website. You can put it back from Removed.` : `“${a.title}” is in Removed.`)}>Remove</button>}
             </div>
           </li>
         ))}</ul>

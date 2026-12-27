@@ -477,9 +477,6 @@ function ArticleReader() {
                   <Link href="/learn" className="text-gold hover:underline">
                     Education Hub →
                   </Link>
-                  <Link href="/sources" className="text-gold hover:underline">
-                    Primary Sources →
-                  </Link>
                 </div>
               </div>
               {relatedArticles.length === 0 ? (

@@ -786,9 +786,9 @@ function WorkspaceForAccount() {
           <div className="space-y-2">
             {workspace.reading_history.length === 0 ? (
               <div className="rounded-xl border border-dashed p-3 text-xs text-[var(--theme-text-muted)]" style={{ borderColor: "var(--border-subtle)" }}>
-                No recent reading entries yet. Browse primary references in{" "}
-                <Link href="/sources" className="underline text-gold">
-                  Sources
+                No recent reading entries yet. Read a chapter in the{" "}
+                <Link href="/khoji/library" className="underline text-gold">
+                  Library
                 </Link>{" "}
                 or bookmark items from Search (`Ctrl+K`).
               </div>
@@ -944,12 +944,6 @@ function WorkspaceForAccount() {
                   className="text-gold font-semibold hover:underline"
                 >
                   Dictionary →
-                </Link>
-                <Link
-                  href="/sources"
-                  className="text-gold font-semibold hover:underline"
-                >
-                  Sources →
                 </Link>
               </div>
             </div>

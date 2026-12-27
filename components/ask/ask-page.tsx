@@ -26,8 +26,7 @@ function GurbaniPanel({ g }: { g: GurbaniLookup }) {
           </p>
         ) : (
           <p>
-            Khoj couldn’t find that line in Sri Guru Granth Sahib Ji. Check the spelling, or{" "}
-            <Link className="font-semibold underline" href="/sources">browse primary sources</Link>.
+            Khoj couldn’t find that line in Sri Guru Granth Sahib Ji. Check the spelling and try again.
           </p>
         )}
       </div>

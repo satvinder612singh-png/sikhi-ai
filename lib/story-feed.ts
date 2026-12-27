@@ -4,6 +4,8 @@ import type { SavedWorkspaceItem } from "@/lib/user-workspace";
 export const ROOT = "/sikhstacks";
 export const savedPath = ROOT + "?view=saved";
 export const discussionPath = ROOT + "?view=discussions";
+export const papersPath = ROOT + "/papers";
+export const paperPath = (slug: string, version?: number) => papersPath + "/" + encodeURIComponent(slug) + (version ? "?version=" + version : "");
 export const authorPath = (id: string) => ROOT + "?author=" + encodeURIComponent(id);
 export const readPath = (slug: string) => ROOT + "/" + encodeURIComponent(slug);
 export const loginPath = (slug: string) =>

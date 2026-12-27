@@ -33,7 +33,8 @@ import {
 } from "@/lib/page-layout-store";
 import { AdaptiveBrandPill } from "@/components/adaptive-brand-pill";
 import { discoveryHref } from "@/lib/discovery-links";
-import { isRemovedPublicHref } from "@/lib/public-feature-gates";
+import { useHiddenPages } from "@/components/cms/hidden-pages";
+import { isClosedHref } from "@/lib/page-visibility";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
 import { useAuth } from "@/components/auth-provider";
@@ -145,7 +146,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
     setEditMode: setVisualCmsEditMode,
     canEdit: canUseVisualCms,
   } = useVisualCms();
-  const pathname = usePathname();
+  const closed = useHiddenPages(), pathname = usePathname();
   const discoverShell =
     !/^\/(admin|granths\/read)(\/|$)/.test(pathname);
   const headerLinks = (() => {
@@ -154,7 +155,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         (item) =>
           item.visible &&
           (item.location === "header" || item.location === "both") &&
-          !isRemovedPublicHref(item.href)
+          !isClosedHref(item.href, closed)
       )
       .sort((a, b) => a.order - b.order)
       .map((item) => ({ href: item.href, title: item.label, sub: item.sub }));

@@ -29,7 +29,7 @@ export const UDASI_HUB_COORDINATES: Record<string, GeoCoordinate> = {
     lon: 73.39,
     precision: "exact_site",
     modernName: "Pakpattan (Ajodhan), Punjab, Pakistan",
-    uncertaintyNote: "Historic shrine town attested; open Ang 1384 Salok 119/120 erratum pending check.",
+    uncertaintyNote: "Historic shrine town attested; one point in its chapter is still being checked.",
   },
   "udasi-multan": {
     lat: 30.2,

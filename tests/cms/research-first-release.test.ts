@@ -67,8 +67,8 @@ describe("research-first release gates", () => {
     expect((await kirtanStreamHead(new NextRequest("https://site.test/api/kirtan-stream/validDriveFileId01"), streamCtx)).status).toBe(404);
   });
 
-  it("excludes removed and private routes from sitemap.xml and robots.txt", () => {
-    const urls = sitemap().map((entry) => entry.url);
+  it("excludes removed and private routes from sitemap.xml and robots.txt", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
     for (const forbidden of ["/granths", "/nitnem", "/foundations", "/news", "/khoji-preview", "/khoji/research", "/admin", "/workspace", "/studio"]) {
       expect(urls.some((u) => new URL(u).pathname === forbidden || new URL(u).pathname.startsWith(`${forbidden}/`)), forbidden).toBe(false);
     }

@@ -1,3 +1,4 @@
+import { makeChecks } from "@/lib/papers/make-checks";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -5,17 +6,27 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { readEconomicsPlan, readPopulation } from "@/lib/knowledge/private-studies";
-import { INTERNAL, publicEdition, publicText, withoutNotes, WRONG_GURBANI, type PublicKhoji } from "@/lib/knowledge/public-export";
-import { HELD_GURBANI } from "@/lib/knowledge/public-findings";
+import { INTERNAL, linkKey, publicEdition, publicText, withoutNotes, withoutRegisters, WRONG_GURBANI, type PublicKhoji, plainAddresses } from "@/lib/knowledge/public-export";
+import { LEFT_OUT, type EditionNotes } from "@/lib/knowledge/public-findings";
 import { searchChapters } from "@/lib/knowledge/search";
 import { getPreviewKnowledgeDataset } from "@/lib/knowledge/server-repository";
 
 const FILE = path.join(process.cwd(), "data", "khoji-public", "dataset.json");
 
 // Publishing is a decision, so it is never part of a normal test run. With the private research on this machine:
-// KHOJI_PUBLISH=2026-12-26 KHOJI_PRIVATE_CORPUS_DIR=… npx vitest run tests/cms/khoji-public-edition.test.ts
+// The Founder's private list is made with it, because the two belong together. It must be written outside the website's files.
+// KHOJI_PUBLISH_ONLY names an earlier edition. Then no record is made public that was not in it, because new records need
+// their own decision.
+// KHOJI_PUBLISH=2026-12-27 PAPER_CHECKS_OUT=/a/private/folder/LearnSikhi-paper-checks.json KHOJI_PRIVATE_CORPUS_DIR=… npx vitest run tests/cms/khoji-public-edition.test.ts
 it.runIf(process.env.KHOJI_PUBLISH && process.env.KHOJI_PRIVATE_CORPUS_DIR)("writes the public edition", () => {
-  const edition = publicEdition(getPreviewKnowledgeDataset(), { population: readPopulation(), economics: readEconomicsPlan() }, process.env.KHOJI_PUBLISH!);
+  const out = path.resolve(process.env.PAPER_CHECKS_OUT ?? "");
+  if (!process.env.PAPER_CHECKS_OUT || out.startsWith(process.cwd() + path.sep)) throw new Error("Give a place outside the website’s files for the private list.");
+  const dir = process.env.KHOJI_PRIVATE_CORPUS_DIR!, notes = JSON.parse(readFileSync(path.join(dir, "public-edition-notes.json"), "utf8")) as EditionNotes, base = process.env.KHOJI_PUBLISH_ONLY && (JSON.parse(readFileSync(process.env.KHOJI_PUBLISH_ONLY, "utf8")) as PublicKhoji).data, withheld: Record<string, string[]> = {}, private_ = getPreviewKnowledgeDataset();
+  // Two places were recorded twice; the older record stands for both.
+  const same: Record<string, string> = { "place-kartarpur": "loc-kartarpur-ravi", "place-goindwal-sahib": "loc-goindwal" }, id = (x: string) => same[x] ?? x, addresses = plainAddresses(private_.documents.filter((d) => !d.isAudit && !d.registerOnly).map((d) => d.slug)), old = new Map([...addresses].map(([a, b]) => [`doc-${b}`, `doc-${a}`])), back = (x: string) => old.get(x) ?? id(x);
+  if (base) notes.already = { records: base.entities.map((e) => back(e.id)), links: base.relations.map((r) => linkKey({ ...r, sourceId: back(r.sourceId), targetId: back(r.targetId) })), sources: base.sources.map((s) => s.id), events: base.parallelWorldHistory.map((w) => w.id) };
+  const edition = publicEdition(private_, { population: readPopulation(), economics: readEconomicsPlan() }, process.env.KHOJI_PUBLISH!, notes, withheld);
+  writeFileSync(out, JSON.stringify(makeChecks(private_, edition, notes, withheld, existsSync(path.join(dir, "prepared-papers.json")) ? JSON.parse(readFileSync(path.join(dir, "prepared-papers.json"), "utf8")) : [])));
   mkdirSync(path.dirname(FILE), { recursive: true });
   writeFileSync(FILE, `${JSON.stringify(edition)}\n`);
 });
@@ -32,10 +43,14 @@ describe("leaving out working notes", () => {
   });
 });
 
+it("takes out a register with everything under it, and nothing after it", () => {
+  expect(withoutRegisters("## A\nkept\n### Claim Register\nC1\n#### More\nC2\n### B\nalso kept")).toBe("## A\nkept\n### B\nalso kept");
+});
+
 describe.runIf(existsSync(FILE))("the published edition", () => {
   const raw = existsSync(FILE) ? readFileSync(FILE, "utf8") : "{}", edition = JSON.parse(raw) as PublicKhoji, { data } = edition;
   it("holds chapters only, all of them drafts", () => {
-    expect(data.documents).toHaveLength(43);
+    expect(data.documents).toHaveLength(51);
     for (const d of data.documents) { expect(d.isAudit || d.registerOnly).toBe(false); expect(d.editorialApproval).toBe("draft"); expect(d.verificationStatus).toBe("unverified"); expect(d.slug).not.toMatch(/batch|audit|register/); }
   });
   it("holds no decisions, reviewers’ notes or working notes", () => {
@@ -46,16 +61,21 @@ describe.runIf(existsSync(FILE))("the published edition", () => {
     for (const d of data.documents) for (const l of d.fullMarkdown.split("\n")) if (INTERNAL.test(l)) left.push(`${d.slug}: ${l.slice(0, 80)}`);
     expect(left).toEqual([]);
   });
-  it("leaves out Gurbani that is known to be misspelt, and says so", () => {
-    expect(raw).not.toContain(HELD_GURBANI.misspelt);
-    expect(raw).toContain("Please read Ang 757 in a verified source.");
+  it("holds no claim that nobody approved, and no register of them", () => {
+    expect(data.claims.every((c) => c.editorialApproval === "approved")).toBe(true);
+    expect(Object.keys(data.timeline?.claims ?? {})).toEqual([]);
+    expect(raw).not.toMatch(/[A-Z][A-Z0-9]{2,}-C\d{2,3}\b/);
+    for (const d of data.documents) { expect(d.levels.map((l) => l.level), d.slug).not.toContain(4); expect(d.fullMarkdown, d.slug).not.toMatch(/^#+ .*(claim register|unresolved)/im); }
+    for (const x of [...data.entities, ...data.relations]) if (x.editorialApproval === "held") expect("summary" in x ? x.summary : "").toBe("");
   });
-  it("marks known mistakes where they stand and lists them for the reader", () => {
+  it("leaves out Gurbani with a known mistake, says so, and does not give the correction away", () => {
+    expect(raw).not.toContain(WRONG_GURBANI); expect(raw).toContain(LEFT_OUT);
+    expect(Object.values(edition.notes).flatMap((n) => n.found).join(" ")).not.toMatch(/Gurbani|Ang|Raag|Salok|Shabad/);
+    expect(raw).not.toMatch(/Ang 75[67]|Ang 899|erratum pending/);
+  });
+  it("marks other known mistakes where they stand and lists them for the reader", () => {
     const sumer = data.documents.find((d) => d.slug === "sumer-kailash-siddhas")!;
-    expect(sumer.fullMarkdown).toContain(WRONG_GURBANI);
-    expect(edition.notes[sumer.slug].found.length).toBeGreaterThan(3);
-    expect(edition.notes[sumer.slug].gurbani).toBe(true);
-    expect(edition.notes["tibet-ladakh-pathar-sahib"].found.join(" ")).toContain("Guru Angad Dev Ji");
+    expect(edition.notes[sumer.slug].found.length).toBeGreaterThan(1); expect(edition.notes[sumer.slug].open).toBeGreaterThan(0);
   });
   it("links only to chapters that are published", () => {
     const slugs = new Set(data.documents.map((d) => d.slug));

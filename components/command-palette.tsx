@@ -1,5 +1,7 @@
 "use client";
 
+import { useHiddenPages } from "@/components/cms/hidden-pages";
+import { isClosedHref } from "@/lib/page-visibility";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { discoveryHref } from "@/lib/discovery-links";
@@ -186,7 +188,7 @@ export function CommandPalette({
     };
   }, [isOpen]);
 
-  const sources = useCollection("sources", SIKHI_SOURCES), addedEvents = useCollection<HistoricalEventRecord>("timeline", NO_EVENTS);
+  const closed = useHiddenPages(), sources = useCollection("sources", SIKHI_SOURCES), addedEvents = useCollection<HistoricalEventRecord>("timeline", NO_EVENTS);
   const staticItems = useMemo<UniversalSearchItem[]>(() => {
     const items = buildStaticUniversalSearchIndex(sources, addedEvents);
     const pages: UniversalSearchItem[] = [
@@ -197,8 +199,8 @@ export function CommandPalette({
     ];
     return [...pages, ...items.filter(item =>
       !pages.some(page => page.href === item.href) && !item.id.startsWith("art-")
-    )];
-  }, [sources, addedEvents]);
+    )].filter((item) => !isClosedHref(item.href, closed));
+  }, [sources, addedEvents, closed]);
 
   const allItems = useMemo<UniversalSearchItem[]>(() => {
     const seenTitleHrefs = new Set<string>();

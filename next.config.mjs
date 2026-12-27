@@ -12,7 +12,9 @@ const nextConfig = {
   // it must still never be copied into a deployment.
   outputFileTracingExcludes: { "/**": ["./data/private/**"] },
   // The published edition of the Khoji research is read by the server when a page is asked for.
-  outputFileTracingIncludes: { "/khoji/**": ["./data/khoji-public/dataset.json"], "/khoji": ["./data/khoji-public/dataset.json"], "/api/khoji/public-search": ["./data/khoji-public/dataset.json"] },
+  outputFileTracingIncludes: { "/khoji/**": ["./data/khoji-public/dataset.json"], "/khoji": ["./data/khoji-public/dataset.json"], "/api/khoji/public-search": ["./data/khoji-public/dataset.json"], "/api/founder/papers": ["./data/khoji-public/dataset.json"], "/api/founder/papers/[slug]": ["./data/khoji-public/dataset.json"], "/sikhstacks/papers/[slug]/pdf": ["./assets/paper-fonts/*"] },
+  // The PDF writer reads its own files from disk, so it is not bundled.
+  serverExternalPackages: ["pdfkit"],
   reactStrictMode: true,
   poweredByHeader: false,
   images: {

@@ -423,17 +423,6 @@ function SanctuaryForAccount() {
               <span>{t("home.cta_learning_path")}</span>
             </Link>
             <Link
-              href="/sources"
-              style={{
-                backgroundColor: "var(--bg-tertiary)",
-                borderColor: "var(--border-subtle)",
-              }}
-              className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs sm:text-sm font-semibold hover:border-gold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-            >
-              <BookOpen className="h-4 w-4 text-gold shrink-0" />
-              <span>Sources</span>
-            </Link>
-            <Link
               href="/gurmukhi"
               style={{
                 backgroundColor: "var(--bg-tertiary)",
@@ -913,12 +902,6 @@ function SanctuaryForAccount() {
                         8-Pehar Audio Sanctuary
                       </span>
                     )}
-                    <Link
-                      href="/sources"
-                      className="font-bold text-gold hover:underline inline-flex items-center gap-1"
-                    >
-                      Explore Sources <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
                   </div>
                 </CmsMagneticCard>
               );

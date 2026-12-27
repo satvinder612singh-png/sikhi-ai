@@ -148,6 +148,18 @@ const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAIAAABqhmJGAAACH0l
   const publishPages = async () => { await has(f, ".ce-state", "Draft saved"); await bar("Publish").click(); await f.click("text=Publish now"); return has(f, ".ce-notice", "Published"); };
   const see = async (url) => { await v.goto(BASE + url); await v.waitForTimeout(2500); return v.locator("body").innerText(); };
   let before = "";
+  await part("7b. Hiding and showing a whole page", async () => {
+    const row = (label) => f.locator(".fa-list li").filter({ has: f.getByRole("button", { name: new RegExp(`^(Hide|Show) ${label}$`) }) }), lands = async (url) => { await v.goto(BASE + url); await v.waitForTimeout(1500); return new URL(v.url()).pathname; }, links = async (href) => v.locator(`a[href="${href}"]`).count();
+    check("Sources starts hidden: its address leads to Khoji", (await lands("/sources")) === "/khoji"); check("and no menu links to it", (await links("/sources")) === 0);
+    await f.goto(`${BASE}/admin?tab=pages`); await row("Sources").waitFor(); await shot(f, "32-pages-hide"); check("Admin shows it as hidden", (await row("Sources").textContent()).includes("Hidden"));
+    await row("Sources").getByRole("button").click(); check("the Founder can show it again", await has(f, ".fa-toast", "Sources is back") && (await lands("/sources")) === "/sources" && (await links("/sources")) > 0);
+    await row("History").getByRole("button").click(); await has(f, ".fa-toast", "History is hidden"); check("another page is hidden at once", (await lands("/history")) === "/khoji" && (await links("/history")) === 0);
+    await f.reload(); await row("History").getByRole("button", { name: "Show History" }).click(); check("and shown again", await has(f, ".fa-toast", "History is back") && (await lands("/history")) === "/history");
+    await f.goto(`${BASE}/dictionary`); await f.locator(".ce-bar").getByRole("button", { name: "Hide this page" }).click(); await shot(f, "33-hide-this-page"); await f.locator(".ce-hide").getByRole("button", { name: "Hide", exact: true }).click(); await row("Dictionary").waitFor(); check("a page can be hidden from the page itself", (await row("Dictionary").textContent()).includes("Hidden") && (await lands("/dictionary")) === "/learn");
+    await row("Dictionary").getByRole("button").click(); await has(f, ".fa-toast", "Dictionary is back");
+    await f.goto(`${BASE}/`); check("the front page has no such button", (await f.locator(".ce-bar").waitFor(), await f.getByRole("button", { name: "Hide this page" }).count()) === 0);
+  });
+
   await part("8. Editing the website on the page itself", async () => {
     await f.goto(`${BASE}/`); await bar("Edit this page").click(); await f.waitForSelector(".ce-bar[data-editing]"); await f.waitForTimeout(1500);
     const heading = f.locator("main h1").first(), box = await heading.boundingBox(); before = (await heading.textContent()).trim(); await f.mouse.click(box.x + 30, box.y + box.height / 2); await f.waitForSelector(".ce-pop"); await shot(f, "11-edit-words"); await f.fill(".ce-pop textarea", "A synthetic front page heading"); await f.click(".ce-pop .fa-primary");
@@ -187,8 +199,21 @@ const PICTURE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0CAIAAABqhmJGAAACH0l
     await f.goto(`${BASE}/`); await f.waitForTimeout(2500); check("the Founder’s own copy went back too", await has(f, "main h1", before));
   });
 
+  await part("9b. Taking articles and outside websites off", async () => {
+    await f.goto(`${BASE}/admin`); await f.waitForSelector(".fa-start"); await f.getByRole("button", { name: /Remove an outside website/ }).click(); const site = (name) => f.locator(".fa-list li", { hasText: name });
+    const shown = async () => (await (await v.request.get(`${BASE}/api/approved-sources`)).json()).sources.map((x) => x.name);
+    await site("Study Sikhi").waitFor(); await shot(f, "30-outside-websites"); check("two websites start as removed", (await site("Bunga Azaadi").getByRole("button", { name: "Put back" }).count()) === 1 && !(await shown()).includes("Bunga Azaadi"));
+    await site("Study Sikhi").getByRole("button", { name: "Remove" }).click(); check("removing says so", await has(f, ".fa-toast", "Study Sikhi is off the website")); check("visitors no longer get it", !(await shown()).includes("Study Sikhi"));
+    await f.reload(); await site("Study Sikhi").waitFor(); check("it stays removed after opening the page again", (await site("Study Sikhi").getByRole("button", { name: "Put back" }).count()) === 1);
+    await site("Study Sikhi").getByRole("button", { name: "Put back" }).click(); check("it can be put back", await has(f, ".fa-toast", "Study Sikhi is back") && (await shown()).includes("Study Sikhi"));
+    await f.getByLabel("Name").fill("Synthetic archive"); await f.getByLabel("Address").fill("archive.example.org"); await f.getByRole("button", { name: "Add", exact: true }).click(); check("one can be added", await has(f, ".fa-toast", "Synthetic archive is on the list") && (await shown()).length === 5);
+    await f.goto(`${BASE}/admin?tab=articles`); const live = f.locator(".fa-list li", { has: f.getByRole("button", { name: "Turn back into a draft" }) }).first(); await live.waitFor(); const title = (await live.locator(".fa-name").textContent()).trim(), at = await live.getByRole("link", { name: "View" }).getAttribute("href"), seen = async () => (await v.request.get(`${BASE}/api${at}`)).status();
+    check("the article is on the website", (await seen()) === 200); await live.getByRole("button", { name: "Remove" }).click(); check("one press takes it off the website", await has(f, ".fa-toast", "is off the website") && (await seen()) === 404);
+    await f.getByRole("button", { name: /^Removed/ }).click(); await shot(f, "31-removed-articles"); await f.locator(".fa-list li", { hasText: title }).getByRole("button", { name: "Put back" }).click(); check("it comes back as a private draft", await has(f, ".fa-toast", "is back as a draft") && (await seen()) === 404);
+  });
+
   await part("10. Library records and learning questions", async () => {
-    await v.goto(`${BASE}/library`); check("the closed catalogue leads to Sources", v.url() === `${BASE}/sources`);
+    await v.goto(`${BASE}/library`); check("the closed catalogue leads to the Khoji library", v.url() === `${BASE}/khoji/library`);
     await f.goto(`${BASE}/admin?tab=library`); const card = f.locator(".fa-list li .fa-name").first(); await card.waitFor(); const name = (await card.textContent()).trim(), rec = name; await card.click();
     const form = f.locator(".ce-side .ce-form"); await form.waitFor(); check("a library record opens in Admin", (await form.getByLabel("Title", { exact: true }).inputValue()) === name, name); await shot(f, "18-library-record");
     await form.getByLabel("Summary").fill("ZZLIBRARY A synthetic summary for this check."); await form.getByRole("button", { name: "Save" }).click(); check("the change is saved", await has(f, ".fa-toast", "Saved")); const pub = async () => (await v.request.get(`${BASE}/api/library?limit=50`)).text(); check("visitors get the new details", (await pub()).includes("ZZLIBRARY"));

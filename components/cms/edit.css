@@ -31,3 +31,4 @@ html[data-cms-edit-mode="on"] .cms-editable-slot { cursor: text; } html[data-cms
 .ce-secnote { padding: 0.8rem; border-radius: 14px; font-size: 0.875rem; line-height: 1.5; box-shadow: 0 16px 40px -12px rgba(20, 20, 19, 0.6); } .ce-secnote * { color: inherit !important; } :is(.ce-sectab, .ce-secbtn, .ce-secnote button):focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
 html:is([data-cms-sidebar="open"], :has(.ce-side)) .ce-bar { left: calc((100vw - 25rem) / 2); max-width: calc(100vw - 26.5rem); } @media (min-width: 761px) { .ce-bar:has(.ce-notice) { width: min(50rem, calc(100vw - 1rem)); } } .ce-bar .ce-notice { max-width: none; }
 @media (max-width: 1000px) { html:is([data-cms-sidebar="open"], :has(.ce-side)) .ce-bar { visibility: hidden; } }
+.ce-hide { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }

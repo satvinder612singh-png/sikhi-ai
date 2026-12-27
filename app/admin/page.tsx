@@ -81,13 +81,14 @@ import { ArticlesPanel } from "@/components/founder/articles-panel";
 import { CollectionsPanel } from "@/components/founder/collections-panel";
 import { HomePanel } from "@/components/founder/home-panel";
 import { LibraryPanel } from "@/components/founder/library-panel";
+import { PapersPanel } from "@/components/founder/papers-panel";
 import { PagesPanel } from "@/components/founder/pages-panel";
 import { ResearchPanel } from "@/components/founder/research-panel";
 import "@/components/founder/founder.css";
 import { KirtanManagerPanel } from "@/components/admin/kirtan-manager-panel";
 import { AutomationCentre } from "@/components/admin/automation-centre";
 import { LibraryImporterPanel } from "@/components/admin/library-importer-panel";
-import { ScholarlySourcesPanel } from "@/components/admin/scholarly-sources-panel";
+import { WebsitesPanel } from "@/components/founder/websites-panel";
 import type {
   AdminOverviewStats,
   DashboardStatMetric,
@@ -105,7 +106,7 @@ import type { RoleApplicationRecord } from "@/app/api/role-applications/route";
 import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 
 type CommandSection =
-  | "home" | "articles" | "research" | "pages" | "collections" | "learning" | "recycle"
+  | "home" | "articles" | "websites" | "research" | "papers" | "pages" | "collections" | "learning" | "recycle"
   | "overview" | "kirtan" | "library" | "automation" | "content" | "editorial" | "moderation"
   | "applications" | "users" | "appearance" | "audit" | "diagnostics";
 
@@ -114,7 +115,9 @@ const NAV_ITEMS: { id: CommandSection; group: string; label: string; roles: Sang
   { id: "home", group: "Write", label: "Home", roles: ["founder"] },
   { id: "overview", group: "Write", label: "Overview", roles: ["sevadar"] },
   { id: "articles", group: "Write", label: "Articles", roles: ["founder"] },
+  { id: "websites", group: "Write", label: "Outside websites", roles: ["founder"] },
   { id: "research", group: "Write", label: "Research files", roles: ["founder"] },
+  { id: "papers", group: "Write", label: "Research papers", roles: ["founder"] },
   { id: "pages", group: "Website", label: "Pages and menu", roles: ["founder"] },
   { id: "collections", group: "Website", label: "Collections", roles: ["founder"] },
   { id: "library", group: "Website", label: "Library catalogue", roles: ["founder", "sevadar", "scholar"] },
@@ -1357,7 +1360,9 @@ export default function AdminCommandCenterPage() {
               ------------------------------------------------------------ */}
               {isFounder && section === "home" && <HomePanel stats={overviewStats} onOpen={(id) => setSection(id as CommandSection)} />}
               {isFounder && section === "articles" && <ArticlesPanel />}
+              {isFounder && section === "websites" && <WebsitesPanel />}
               {isFounder && section === "research" && <ResearchPanel />}
+              {isFounder && section === "papers" && <PapersPanel />}
               {isFounder && section === "pages" && <PagesPanel />}
               {isFounder && section === "collections" && <CollectionsPanel />}
               {isFounder && section === "learning" && <LearningPanel embedded />}
@@ -3303,7 +3308,6 @@ export default function AdminCommandCenterPage() {
                   </div>
                 </section>
 
-                {isFounder && <ScholarlySourcesPanel onToast={showToast} />}
                 </div>
               )}
 

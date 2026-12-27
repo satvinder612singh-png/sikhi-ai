@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { groupForPath } from "@/lib/site-structure";
 import { discoveryHref } from "@/lib/discovery-links";
-import { isRemovedPublicHref } from "@/lib/public-feature-gates";
+import { useHiddenPages } from "@/components/cms/hidden-pages";
+import { isClosedHref } from "@/lib/page-visibility";
 import { useSangatSocial } from "@/components/social/sangat-social-provider";
 import { useLocale } from "@/components/locale-provider";
 import { DiscoverHeader } from "./discover-header";
@@ -14,7 +15,7 @@ import "@/app/discover.css";
 type PageLink = { href: string; title: string };
 
 export function SectionNavigation({ links }: { links: PageLink[] }) {
-  const path = usePathname();
+  const path = usePathname(), closed = useHiddenPages();
   const router = useRouter();
   const { locale } = useLocale();
   const { memberRailOpen, toggleMemberRail } = useSangatSocial();
@@ -37,7 +38,7 @@ export function SectionNavigation({ links }: { links: PageLink[] }) {
     { href: "/ask", title: "Khoj AI" },
   ]) {
     const target = discoveryHref(link.href);
-    if (isRemovedPublicHref(target)) continue;
+    if (isClosedHref(target, closed)) continue;
     if (!primary.has(target) && !pages.has(target)) pages.set(target, link.title);
   }
   return (

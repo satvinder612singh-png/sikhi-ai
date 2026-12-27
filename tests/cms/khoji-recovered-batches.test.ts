@@ -99,7 +99,8 @@ describe("the recovered research itself (only where the private corpus is presen
     // All 76 Himalayan corrections, once each, and the two later audits. Nothing is decided by the import.
     const corrections = data.corrections ?? [], master = corrections.filter((c) => /-M\d+$/.test(c.id));
     expect(new Set(master.map((c) => c.id)).size).toBe(76);
-    expect(corrections).toHaveLength(88);
+    // 88 from the first audits; the consolidated list of 26 December makes 111, with some written out chapter by chapter.
+    expect(corrections.filter((c: { id: string }) => /^(H08A-M|GAYA-A|H1H-A)/.test(c.id))).toHaveLength(88);
     expect(corrections.every((c) => c.decision === "proposed" && !c.history?.length)).toBe(true);
     expect(data.documents.every((d) => d.editorialApproval === (d.isAudit ? "held" : "draft"))).toBe(true);
     expect(data.claims.filter((c) => c.sourceDocumentSlug && c.verificationStatus === "verified")).toEqual([]);
@@ -108,6 +109,6 @@ describe("the recovered research itself (only where the private corpus is presen
     expect(added).toHaveLength(49);
     for (const r of added) { expect(ids.has(r.sourceId) && ids.has(r.targetId), r.id).toBe(true); for (const s of r.sourceIds) expect(sources.has(s), s).toBe(true); }
     for (const c of data.claims.filter((x) => /^claim-b0[12]-/.test(x.id))) { for (const e of c.entityIds) expect(ids.has(e), `${c.id} ${e}`).toBe(true); for (const s of c.supportingSourceIds) expect(sources.has(s), s).toBe(true); }
-    expect(data.parallelWorldHistory).toHaveLength(52);
+    expect(data.parallelWorldHistory.filter((w) => !w.id.startsWith("w06a-"))).toHaveLength(52);
   });
 });

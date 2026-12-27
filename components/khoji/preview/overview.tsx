@@ -11,7 +11,7 @@ export function Overview({ totals: t, latest, waiting }: { totals: OverviewTotal
   const base = useKhojiBase(), { open } = useKhojiDesign();
   const n = (v: number) => v.toLocaleString("en-GB");
   const doors = [
-    { href: `${base}/library`, title: "Library", text: `Read ${n(t.chapters)} chapters, from a quick look to the full research desk.` },
+    { href: `${base}/library`, title: "Library", text: `Read ${n(t.chapters)} chapters, ${open ? "from a quick look to the full story." : "from a quick look to the full research desk."}` },
     { href: `${base}/map`, title: "Knowledge Map", text: `See how ${n(t.people)} people, ${n(t.places)} places and the sources connect.` },
     { href: `${base}/atlas`, title: "World Atlas", text: "Find each place, and see which journeys are tradition and which are disputed." },
     { href: `${base}/timeline`, title: "Timeline", text: "Follow Sikh history from 1469 to today, year by year." },
@@ -27,7 +27,7 @@ export function Overview({ totals: t, latest, waiting }: { totals: OverviewTotal
       {open && <section className="ks-caution" aria-label="Before you read"><p><strong>These chapters are research drafts.</strong> No editor has checked them yet, and some have known mistakes, which are marked. Please check a claim before you quote it, and read Gurbani in a verified source.</p><p><Link href="/khoji?view=connections">Open the earlier Khoji</Link></p></section>}
       <ul className="ks-doors">{doors.map((d) => <li key={d.href}><h2><Link href={d.href}>{d.title}</Link></h2><p>{d.text}</p></li>)}</ul>
       {latest.length > 0 && <section><h2>Newest research</h2><ul className="ks-chapters">{latest.map((d) => <li key={d.slug} className="ks-chapter"><h3><Link href={`${base}/research/${d.slug}`}>{d.title}</Link></h3><p>{d.summary}</p></li>)}</ul></section>}
-      <section><h2>What the collection holds</h2><dl className="ks-totals">{[["People", t.people], ["Places", t.places], ["Dated events", t.events], ["Connections", t.connections], ["Sources", t.sources], ["Claims", t.claims], ...(open ? [] : [["Corrections", t.corrections], ["Still to verify", t.toVerify]])].map(([k, v]) => <div key={k as string}><dt>{k}</dt><dd>{n(v as number)}</dd></div>)}</dl></section>
+      <section><h2>What the collection holds</h2><dl className="ks-totals">{[["People", t.people], ["Places", t.places], ["Dated events", t.events], ["Connections", t.connections], ["Sources", t.sources], ...(open ? [] : [["Claims", t.claims], ["Corrections", t.corrections], ["Still to verify", t.toVerify]])].map(([k, v]) => <div key={k as string}><dt>{k}</dt><dd>{n(v as number)}</dd></div>)}</dl></section>
     </div>
   );
 }

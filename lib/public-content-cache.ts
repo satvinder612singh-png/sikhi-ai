@@ -17,6 +17,7 @@ import { getSafeAdminDb } from "@/lib/firebase/admin";
 
 export type PublicCacheScope =
   | "articles"
+  | "papers"
   | "sikhinterest"
   | "sources"
   | "directory"

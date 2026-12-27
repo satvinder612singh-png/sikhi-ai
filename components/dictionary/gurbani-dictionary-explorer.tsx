@@ -17,6 +17,7 @@ import {
   readLocalSavedVocab,
 } from "@/components/dictionary/word-explorer-drawer";
 
+import { angHref } from "@/lib/ang-reference";
 import { studyPaths } from "@/lib/dictionary-passages";
 import { searchStudyWords } from "@/lib/dictionary-search";
 import { DictionaryPassages } from "./dictionary-passages";
@@ -278,7 +279,7 @@ function DictionaryForAccount() {
                     {word.occurrences.length > 0 && (
                       <div className="ws-links">
                         {word.occurrences.map(({ ang }) => (
-                          <Link key={ang} href="/sources">
+                          <Link key={ang} href={angHref(ang)}>
                             {t("Source Ang", "ਸਰੋਤ ਅੰਗ")} {ang}
                             <ArrowUpRight size={16} />
                           </Link>

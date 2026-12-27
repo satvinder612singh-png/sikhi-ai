@@ -74,6 +74,10 @@ export interface ApprovedSourceRecord {
   created_at: string;
 }
 
+/**
+ * The websites that ship with LearnSikhi. An entry set to inactive is off the site, and the Founder can put it back in
+ * Admin. Bunga Azaadi and Manglacharan were taken off at the Founder’s request on 26 December 2026.
+ */
 export const DEFAULT_APPROVED_SOURCES: ApprovedSourceRecord[] = [
   {
     id: "src-bunga-azaadi",
@@ -84,7 +88,7 @@ export const DEFAULT_APPROVED_SOURCES: ApprovedSourceRecord[] = [
     description:
       "In-depth Sikh political philosophy, sovereignty, colonial history, and Panthic discourse.",
     category: "Sikh Philosophy & Sovereignty",
-    is_active: true,
+    is_active: false,
     created_at: "2026-01-01T00:00:00.000Z",
   },
   {
@@ -96,7 +100,7 @@ export const DEFAULT_APPROVED_SOURCES: ApprovedSourceRecord[] = [
     description:
       "Translations and scholarly commentary on classical Braj and Gurmukhi Sikh Granths.",
     category: "Classical Granth Translations",
-    is_active: true,
+    is_active: false,
     created_at: "2026-01-01T00:00:00.000Z",
   },
   {
@@ -872,33 +876,26 @@ export async function wipeAllArticlesAndFeeds(): Promise<{
    APPROVED SIKH SOURCES WHITELIST (Cloud Firestore `approved_sources`)
 ============================================================================ */
 
-export async function listApprovedSources(): Promise<{
-  sources: ApprovedSourceRecord[];
-  backend: "approved_sources_collection" | "default";
-}> {
-  const { db } = getSafeAdminDb();
-  if (db) {
-    try {
-      const snap = await db
-        .collection("approved_sources")
-        .where("is_active", "==", true)
-        .get();
-      if (!snap.empty) {
-        const sources = snap.docs
-          .map((doc) =>
-            docToSource(doc.id, doc.data() as Record<string, unknown>)
-          )
-          .filter((s) => !isDisallowedInstitutionalDomain(s.domain) && !isDisallowedInstitutionalDomain(s.url) &&
-            (!s.rss_url || !isDisallowedInstitutionalDomain(s.rss_url)))
-          .sort((a, b) => a.name.localeCompare(b.name));
-        return { sources, backend: "approved_sources_collection" };
-      }
-    } catch {
-      // fall through to default
-    }
-  }
+const isAllowedSource = (s: ApprovedSourceRecord) =>
+  !isDisallowedInstitutionalDomain(s.domain) && !isDisallowedInstitutionalDomain(s.url) && (!s.rss_url || !isDisallowedInstitutionalDomain(s.rss_url));
 
-  return { sources: DEFAULT_APPROVED_SOURCES, backend: "default" };
+/** Every outside website, on or off the site. A saved entry always wins over the built-in one with the same id. */
+export async function listAllSources(): Promise<{ sources: ApprovedSourceRecord[]; backend: "approved_sources_collection" | "default" | "unavailable" }> {
+  const { db } = getSafeAdminDb();
+  if (!db) return { sources: DEFAULT_APPROVED_SOURCES, backend: "default" };
+  try {
+    const saved = (await db.collection("approved_sources").get()).docs.map((doc) => docToSource(doc.id, doc.data() as Record<string, unknown>)), ids = new Set(saved.map((s) => s.id));
+    const sources = [...saved, ...DEFAULT_APPROVED_SOURCES.filter((s) => !ids.has(s.id))].filter(isAllowedSource).sort((x, y) => x.name.localeCompare(y.name));
+    return { sources, backend: saved.length ? "approved_sources_collection" : "default" };
+  } catch {
+    // Without the saved list we cannot tell what was removed, so nothing is shown and nothing removed comes back.
+    return { sources: [], backend: "unavailable" };
+  }
+}
+
+export async function listApprovedSources() {
+  const { sources, backend } = await listAllSources();
+  return { sources: sources.filter((s) => s.is_active), backend };
 }
 
 export async function saveApprovedSource(
@@ -942,40 +939,22 @@ export async function saveApprovedSource(
   }
 }
 
-export async function removeApprovedSource(
-  idOrDomain: string
-): Promise<{ ok: boolean; error?: string }> {
-  const clean = idOrDomain.trim().toLowerCase();
+/** Takes a website off the site, or puts it back. The entry itself is kept, so a removal can always be undone. */
+export async function setSourceActive(idOrDomain: string, active: boolean): Promise<{ ok: boolean; missing?: boolean; error?: string }> {
   const { db, error } = getSafeAdminDb();
   if (!db) return { ok: false, error: error || "Firestore not configured" };
-
   try {
-    const byId = db.collection("approved_sources").doc(idOrDomain);
-    const snap = await byId.get();
-    if (snap.exists) {
-      const batch = db.batch();
-      batch.delete(byId);
-      addCacheEpochBumpToBatch(db, batch, "sources");
-      await batch.commit();
-      clearLocalPublicContentCache("sources");
-      return { ok: true };
-    }
-    const byDomain = await db
-      .collection("approved_sources")
-      .where("domain", "==", clean)
-      .get();
-    if (!byDomain.empty) {
-      const batch = db.batch();
-      byDomain.docs.forEach((d) => batch.delete(d.ref));
-      addCacheEpochBumpToBatch(db, batch, "sources");
-      await batch.commit();
-      clearLocalPublicContentCache("sources");
-    }
+    const { sources, backend } = await listAllSources();
+    if (backend === "unavailable") return { ok: false, error: "The list could not be read. Try again in a moment." };
+    const wanted = idOrDomain.trim(), found = sources.filter((s) => s.id === wanted || s.domain === wanted.toLowerCase());
+    if (!found.length) return { ok: false, missing: true, error: "That website is not in the list." };
+    const batch = db.batch();
+    for (const s of found) batch.set(db.collection("approved_sources").doc(s.id), { ...s, is_active: active, created_at: Timestamp.fromDate(new Date(s.created_at || Date.now())) }, { merge: true });
+    addCacheEpochBumpToBatch(db, batch, "sources");
+    await batch.commit();
+    clearLocalPublicContentCache("sources");
     return { ok: true };
   } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Failed to remove source",
-    };
+    return { ok: false, error: err instanceof Error ? err.message : "The change could not be saved." };
   }
 }

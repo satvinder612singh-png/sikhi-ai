@@ -127,8 +127,8 @@ export const LEARNING_PATHWAYS: LearningPathway[] = [
         summary:
           "How historians cross-check Hukamnamas, Vaars, Janamsakhis, and Bhat Vahis.",
         estimatedMinutes: 9,
-        href: "/sources",
-        reference: "Learn Sikhi Verified Archive Catalogue",
+        href: "/khoji/library",
+        reference: "Khoji Library",
       },
       {
         id: "ask_scholars_study",

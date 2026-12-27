@@ -3,25 +3,30 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, Clock3, PenLine, Compass, Maximize2, MessagesSquare, Minimize2, Type } from "lucide-react";
+import { ArrowLeft, Bookmark, Clock3, PenLine, Compass, FileText, Maximize2, MessagesSquare, Minimize2, Type } from "lucide-react";
 import { DiscoverHeader } from "@/components/discover/discover-header";
 import { useDiscoverSaves } from "@/components/discover/use-discover-saves";
 import { useLocale } from "@/components/locale-provider";
-import { articleSaves, discussionPath, ROOT, savedPath } from "@/lib/story-feed";
+import { articleSaves, discussionPath, papersPath, ROOT, savedPath } from "@/lib/story-feed";
 import { Author, Feed } from "./feed";
+import type { PaperCard } from "@/lib/papers/types";
+import { PaperStrip } from "./papers";
 import { Reader } from "./reader";
 import { Failure, Pending, Saves, useText } from "./shared";
 
-type Props = { slug?: string; author?: string; saved?: boolean; discussions?: boolean };
+type Props = { slug?: string; author?: string; saved?: boolean; discussions?: boolean; papers?: PaperCard[] };
 
-function Navigation({ author, saved, discussions }: Props) {
+export function Navigation({ author, saved, discussions, papers = [], onPapers = false }: Props & { onPapers?: boolean }) {
   const t = useText();
   return <div className="ss-left">
     <h1 className="ss-mast" lang="en"><Link href={ROOT}>Sikh<span>Stacks</span></Link></h1>
     <nav className="ss-tabs" aria-label={t("Stories", "ਲੇਖ")}>
-      <Link href={ROOT} aria-current={!author && !saved && !discussions ? "page" : undefined}>
+      <Link href={ROOT} aria-current={!author && !saved && !discussions && !onPapers ? "page" : undefined}>
         <Clock3 />{t("Latest", "ਨਵੇਂ ਲੇਖ")}
       </Link>
+      {(papers.length > 0 || onPapers) && <Link href={papersPath} aria-current={onPapers ? "page" : undefined}>
+        <FileText />{t("Research papers", "ਖੋਜ ਪੱਤਰ")}
+      </Link>}
       <Link href={savedPath} aria-current={saved ? "page" : undefined}>
         <Bookmark />{t("Saved", "ਸੰਭਾਲੇ ਹੋਏ")}
       </Link>
@@ -36,7 +41,7 @@ function Navigation({ author, saved, discussions }: Props) {
   </div>;
 }
 
-export function Stacks({ slug, author, saved, discussions }: Props) {
+export function Stacks({ slug, author, saved, discussions, papers = [] }: Props) {
   const { locale } = useLocale();
   const t = useText();
   const router = useRouter();
@@ -70,12 +75,13 @@ export function Stacks({ slug, author, saved, discussions }: Props) {
             {focus ? <Minimize2 /> : <Maximize2 />}
             {focus ? t("Exit focus", "ਧਿਆਨ ਮੋਡ ਬੰਦ ਕਰੋ") : t("Focus mode", "ਧਿਆਨ ਮੋਡ")}
           </button>
-        </nav> : <Navigation author={author} saved={saved} discussions={discussions} />}
+        </nav> : <Navigation author={author} saved={saved} discussions={discussions} papers={papers} />}
         <div className="ss-content">
         {saves.loadState === "error" && <Failure retry={saves.retryLoad} />}
         {saves.capacityMessage && <div role="alert" className="ss-note">{saves.capacityMessage}{" "}
           <Link className="ss-action" href="/#saved">{t("Manage in Discover", "ਖੋਜੋ ਵਿੱਚ ਪ੍ਰਬੰਧ ਕਰੋ")}</Link>
         </div>}
+        {!slug && !saved && !author && !discussions && <PaperStrip papers={papers} />}
         {slug ? <Reader slug={slug} focus={focus} size={size} /> :
           saved ? saves.loadingSaves ? <Pending /> : saves.loadState === "ready" &&
             <Feed key={JSON.stringify(items.map(i => [i.id, i.href]))} savedItems={items} /> :

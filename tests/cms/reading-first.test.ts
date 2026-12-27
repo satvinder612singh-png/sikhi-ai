@@ -23,9 +23,9 @@ describe("reading-first: catalogues and duplicate pages are closed", () => {
     const rules: Rule[] = await config.redirects();
     expect(rules.slice(0, 3).map((r) => [r.source, r.destination])).toEqual([["/", "/sikhstacks/:slug"], ["/sangat", "/sikhstacks/:slug"], ["/publications", "/sikhstacks/:slug"]]);
   });
-  it("lists no closed page in the menus or the sitemap", () => {
+  it("lists no closed page in the menus or the sitemap", async () => {
     for (const l of SITE_LINKS) expect(isRemovedPublicHref(l.href), l.href).toBe(false);
-    for (const e of sitemap()) expect(isRemovedPublicHref(new URL(e.url).pathname), e.url).toBe(false);
+    for (const e of (await sitemap())) expect(isRemovedPublicHref(new URL(e.url).pathname), e.url).toBe(false);
   });
   it("keeps the list of outside archives for the Founder, hidden from visitors", () => {
     expect(src("app/sources/page.tsx")).toMatch(/sectionKey="sources\.archives"[^>]* defaultHidden>/);

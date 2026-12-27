@@ -84,7 +84,7 @@ describe("public CMS response hides editor identity", () => {
 
   it("a cold read (cache miss) carries no editor identity, at any depth", async () => {
     const { text, cacheControl } = await publicBody();
-    expect(cache.writes).toBe(1);
+    expect(cache.writes).toBe(2); // the site settings, and which pages are hidden
     expect(text).not.toContain(MARK);
     expect(text).not.toContain("@example.invalid");
     expect(text).not.toMatch(/"(updated|deleted|saved|created)By"/);

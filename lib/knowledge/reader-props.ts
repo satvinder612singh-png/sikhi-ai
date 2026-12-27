@@ -15,7 +15,7 @@ export function buildReaderProps(doc: ResearchDocumentRecord, data: KnowledgeDat
   const sources: ReaderSource[] = cited.map(({ s, c }) => ({ n: 0, ref: c.ref, title: c.title ?? s.title, author: (c.title ? c.author : s.author) ?? null, locator: c.locator, urls: c.urls, establishes: c.establishes, inspection: c.inspection }))
     .sort((a, b) => a.ref.localeCompare(b.ref, "en", { numeric: true })).map((s, i) => ({ ...s, n: i + 1 }));
   const own = data.corrections?.filter((c) => c.documentSlug === doc.slug) ?? [], copy = reviewedCopy(doc.fullMarkdown, own);
-  const numbers = Object.fromEntries(sources.map((s) => [s.ref, s.n])), full = version === "reviewed" ? copy.markdown : doc.fullMarkdown;
+  const numbers = Object.fromEntries(sources.map((s) => [s.ref, s.n])), staged = data.stagingCopies?.find((s) => s.documentSlug === doc.slug) ?? null, full = version === "reviewed" ? copy.markdown : version === "staged" && staged ? staged.markdown : doc.fullMarkdown;
 
   const drawings = (data.diagrams ?? []).filter((d) => d.documentSlug === doc.slug).sort((a, b) => a.order - b.order).map(flowFigure);
   const parts: ReaderPart[] = [];
@@ -30,6 +30,12 @@ export function buildReaderProps(doc: ResearchDocumentRecord, data: KnowledgeDat
   }
   const whole = version === "file" || doc.isAudit || doc.registerOnly ? full : readingText(full).replace(/^#\s+.+\n/, "");
   parts.push({ key: "whole", label: version === "file" ? "Complete file" : "Whole chapter", ...(version === "file" ? chapterHtml(whole.replace(/^```mermaid/gm, "```text"), "w", numbers) : chapterHtml(whole, "w", numbers, drawings)) });
+
+  if (version === "staged" && staged) {
+    // Each line stands on its own, so a table row is shown as its cells and not as a broken table.
+    const lines = (list: string[]) => list.map((l) => `- ${l.replace(/^(?:[-*]|\d+\.|#+|>)\s+/, "").replace(/^\||\|$/g, "").replace(/\s*\|\s*/g, " · ")}`).join("\n");
+    parts.unshift({ key: "changes", label: "What changed", ...chapterHtml(`## Taken out\n\n${lines(staged.changed.removed)}\n\n## Put in\n\n${lines(staged.changed.added)}`, "c") });
+  }
 
   const entity = new Map(data.entities.map((e) => [e.id, e])), mine = data.entities.find((e) => e.id === `doc-${doc.slug}`) ?? data.entities.find((e) => e.href?.endsWith(`/research/${doc.slug}`) && e.tags.includes("udasi-research"));
   const linked = mine ? data.relations.filter((r) => r.sourceId === mine.id || r.targetId === mine.id).map((r) => ({ e: entity.get(r.sourceId === mine.id ? r.targetId : r.sourceId)!, label: r.label })).filter((x) => x.e) : [];
@@ -48,6 +54,7 @@ export function buildReaderProps(doc: ResearchDocumentRecord, data: KnowledgeDat
   if (doc.auditsSlug) related.unshift({ slug: doc.auditsSlug, title: title(doc.auditsSlug), why: "The chapter this audit checks" });
 
   return {
+    staged: staged && { awaiting: staged.awaitingApproval, corrections: staged.correctionIds, removed: staged.changed.removed.length, added: staged.changed.added.length },
     document: { ...documentCard(doc), originalTitle: doc.originalTitle ?? null }, parts, sources, version, find,
     claims: data.claims.filter((c) => c.sourceDocumentSlug === doc.slug).map((c) => ({ id: c.id, ref: c.sourceClaimRef ?? null, assertion: c.assertion, evidence: c.evidenceClassification, note: c.uncertaintyNote ?? null })),
     places: places.map(record), records: unique.filter((x) => !isPlace(x) && !x.e.id.startsWith("doc-")).map(record), visuals: (data.visualAssets ?? []).filter((v) => v.documentSlug === doc.slug), related,

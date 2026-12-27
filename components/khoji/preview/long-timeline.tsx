@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { PaperLinks } from "@/components/khoji/paper-links";
 import { useKhojiBase } from "@/components/khoji/preview/design-context";
 import { EvidenceBadge } from "@/components/khoji/preview/record-panel";
 import type { EvidenceClassification } from "@/lib/knowledge/schema";
@@ -31,7 +32,7 @@ export function LongTimeline({ events, last }: { events: LongEvent[]; last: numb
         {[1500, 1600, 1700, 1800, 1900, 2000].map((y) => <text key={y} x={x(y)} y="145" textAnchor="middle">{y}</text>)}
       </svg></div>
       <div className="ks-tabs" role="group" aria-label="Periods">{ERAS.map((e) => <button key={e.id} type="button" onClick={() => go(`era-${e.id}`)}>{e.label}</button>)}</div>
-      {ERAS.map((era) => { const list = shown.filter((e) => e.year >= era.from && e.year <= era.to); return list.length ? <section key={era.id} id={`era-${era.id}`} className="ks-erasection"><h2>{era.label} <small>{era.years}</small></h2><ol>{list.map((e) => <li key={e.id} id={`ev-${e.id}`} data-world={e.world || undefined}><p className="ks-eventyear">{e.label}</p><div><h3><Link href={`${base}/map?node=${encodeURIComponent(e.id)}`}>{e.title}</Link></h3>{e.titlePa && <p lang="pa" className="ks-pa">{e.titlePa}</p>}<p>{e.summary}</p><p className="ks-badges"><EvidenceBadge value={e.evidence} />{e.world && <span className="ks-status">World event</span>}{e.draft && <span className="ks-status">Draft</span>}{e.place && <small>{e.place}</small>}{e.chapter && <Link href={`${base}/research/${e.chapter}`}>Read the chapter</Link>}</p></div></li>)}</ol></section> : null; })}
+      {ERAS.map((era) => { const list = shown.filter((e) => e.year >= era.from && e.year <= era.to); return list.length ? <section key={era.id} id={`era-${era.id}`} className="ks-erasection"><h2>{era.label} <small>{era.years}</small></h2><ol>{list.map((e) => <li key={e.id} id={`ev-${e.id}`} data-world={e.world || undefined}><p className="ks-eventyear">{e.label}</p><div><h3><Link href={`${base}/map?node=${encodeURIComponent(e.id)}`}>{e.title}</Link></h3>{e.titlePa && <p lang="pa" className="ks-pa">{e.titlePa}</p>}<p>{e.summary}</p><p className="ks-badges"><EvidenceBadge value={e.evidence} />{e.world && <span className="ks-status">World event</span>}{e.draft && <span className="ks-status">Draft</span>}{e.place && <small>{e.place}</small>}{e.chapter && <Link href={`${base}/research/${e.chapter}`}>Read the chapter</Link>}<PaperLinks record={e.id} /></p></div></li>)}</ol></section> : null; })}
       {!shown.length && <p className="ks-empty">Nothing matches. <button type="button" className="ks-textbutton" onClick={() => setQuery("")}>Clear the search</button></p>}
     </div>
   );

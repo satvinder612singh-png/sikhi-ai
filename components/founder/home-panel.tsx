@@ -19,8 +19,10 @@ export function HomePanel({ stats, onOpen }: { stats: AdminOverviewStats | null;
       <div className="fa-start">
         <button type="button" disabled={create.busy} onClick={() => void create.start()}><b>{create.busy ? "Opening…" : "Write an article"}</b><span>Start with an empty page</span></button>
         <button type="button" onClick={() => onOpen("research")}><b>Use a research file</b><span>Read a dossier, or turn it into an article</span></button>
-        <button type="button" onClick={() => onOpen("pages")}><b>Edit a page</b><span>Change words, pictures, order and the menu</span></button>
-        <button type="button" onClick={() => onOpen("collections")}><b>Edit a collection</b><span>Timeline, sources, women of Sikh history and more</span></button>
+        <button type="button" onClick={() => onOpen("pages")}><b>Edit or hide a page</b><span>Change its words and pictures, or take it off the website</span></button>
+        <button type="button" onClick={() => onOpen("collections")}><b>Edit a collection</b><span>Timeline, places, women of Sikh history and more</span></button>
+        <button type="button" onClick={() => onOpen("articles")}><b>Remove an article</b><span>Take one off the website, or put it back</span></button>
+        <button type="button" onClick={() => onOpen("websites")}><b>Remove an outside website</b><span>Choose which sites LearnSikhi names as sources</span></button>
       </div>
       {create.problem && <p role="alert" className="fa-problem">{create.problem}</p>}
       {waiting.length > 0 && <div><h2>Waiting for you</h2><ul className="fa-list fa-tight">{waiting.map(([section, n, one, many]) => <li key={section}><button type="button" className="fa-name" onClick={() => onOpen(section)}>{n} {n === 1 ? one : many}</button></li>)}</ul></div>}

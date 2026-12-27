@@ -57,8 +57,8 @@ describe("direct Ang references", () => {
 });
 
 describe("site address", () => {
-  it("uses learnsikhi.com in the sitemap, the robots file and canonical links", () => {
-    for (const { url } of sitemap()) expect(url).toMatch(/^https:\/\/learnsikhi\.com\//);
+  it("uses learnsikhi.com in the sitemap, the robots file and canonical links", async () => {
+    for (const { url } of (await sitemap())) expect(url).toMatch(/^https:\/\/learnsikhi\.com\//);
     expect(robots().sitemap).toBe("https://learnsikhi.com/sitemap.xml");
     expect(readFileSync("app/layout.tsx", "utf8")).toContain("metadataBase: new URL(SITE_URL)");
   });

@@ -3,6 +3,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { buildPublicBaselineDataset } from "@/lib/knowledge/adapters";
+import { additiveMerge, type IncomingGraph } from "@/lib/knowledge/additive-merge";
 import {
   HIMALAYAN_ROUTE_WAYPOINTS,
   HISTORICAL_POLITIES_1469_1539,
@@ -27,7 +28,9 @@ import {
   type CanonicalEntity,
   type CanonicalSource,
   type ClaimUpdatePatch,
+  type CorrectionGroup,
   type EditorialCorrection,
+  type StagingCopy,
   type GeoCoordinate,
   type ResearchVisualAsset,
   type DocumentReviewPatch,
@@ -79,6 +82,10 @@ interface ImportedCorpusPayload {
     hubs: Record<string, string>;
   };
   corrections?: EditorialCorrection[];
+  correctionGroups?: CorrectionGroup[];
+  stagingCopies?: StagingCopy[];
+  /** Whole graphs waiting to be added to the records above, already matched by the importer. */
+  incomingGraphs?: IncomingGraph[];
   visualAssets?: ResearchVisualAsset[];
   timeline?: KnowledgeDataset["timeline"];
   diagrams?: KnowledgeDataset["diagrams"];
@@ -480,7 +487,8 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
 
       const evId = `world-ev-${row.id}`;
       const pClass = row.parallelClass ?? "E";
-      const isDirectOrNetwork = pClass === "A" || pClass === "B";
+      // Only a row that says so itself claims a link; its class alone does not.
+      const isDirectOrNetwork = (pClass === "A" || pClass === "B") && row.linkType === "documented_influence";
       entityMap.set(evId, {
         id: evId,
         kind: "event",
@@ -576,6 +584,10 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
     (c) => previewClaimOverrides.get(c.id) ?? c
   );
 
+  // Whole graphs come last, when every record they can match is there. They add; they never change what is held.
+  const merged = additiveMerge({ entities: Array.from(entityMap.values()), relations }, corpus.incomingGraphs ?? []);
+  for (const e of merged.entities) entityMap.set(e.id, e);
+
   // A record without a Gurmukhi name takes the one the research gives it, or the spelling kept with the private names.
   for (const e of entityMap.values()) {
     const name = e.labelPa ? null : corpus.gurmukhiNames?.[e.id] ?? e.aliases.find((a) => /^[\u0A00-\u0A7F\s.]+$/.test(a));
@@ -586,7 +598,7 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
     ...base,
     scope: "preview",
     entities: Array.from(entityMap.values()),
-    relations,
+    relations: merged.relations,
     claims: mergedClaims,
     sources: [...base.sources, ...(recovered?.sources ?? []).filter((s) => !base.sources.some((b) => b.id === s.id))],
     documents: mergedDocs,
@@ -599,6 +611,9 @@ export function getPreviewKnowledgeDataset(): KnowledgeDataset {
     historicalPolities: HISTORICAL_POLITIES_1469_1539,
     inventoryStats: corpus.inventoryStats,
     corrections: decorateCorrections([...(corpus.corrections ?? []), ...founderEdits(mergedDocs)]),
+    correctionGroups: corpus.correctionGroups ?? [],
+    stagingCopies: corpus.stagingCopies ?? [],
+    mergeLedger: merged.ledger,
     visualAssets: corpus.visualAssets ?? [],
     timeline: corpus.timeline,
     diagrams: corpus.diagrams ?? [],

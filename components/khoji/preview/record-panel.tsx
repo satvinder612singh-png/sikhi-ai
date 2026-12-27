@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
+import { PaperLinks } from "@/components/khoji/paper-links";
 import { useKhojiBase } from "@/components/khoji/preview/design-context";
 import { CATEGORIES, categoryOf } from "@/lib/khoji-design/settings";
 import { EDITORIAL_APPROVAL_META, EVIDENCE_CLASSIFICATION_META, type CanonicalEntity, type CanonicalSource, type HistoricalClaim, type KnowledgeRelation } from "@/lib/knowledge/schema";
@@ -53,6 +54,7 @@ export function RecordPanel({ id, data, onSelect, onClose, from, actions }: { id
         {from === "atlas" && <Link href={`${base}/map?node=${encodeURIComponent(id)}`} className="ks-button">See on the map</Link>}
         {actions}
       </p>
+      <PaperLinks record={id} section />
       {docs.length > 0 && <section><h3>Chapters</h3><ul className="ks-links">{some("docs", docs, 5).map((d) => <li key={d.slug}><Link href={`${base}/research/${d.slug}`}>{d.title}</Link></li>)}</ul><More k="docs" total={docs.length} n={5} /></section>}
       {groups.length > 0 && <section><h3>Connected to</h3>{groups.map((g) => <div key={g.id}><h4>{g.label}</h4><ul className="ks-links">{some(g.id, g.items, 5).map((l) => <li key={l.entity.id}><button type="button" className="ks-textbutton" onClick={() => onSelect(l.entity.id)}>{l.entity.label}</button><small>{l.labels.slice(0, 2).join("; ")}</small></li>)}</ul><More k={g.id} total={g.items.length} n={5} /></div>)}</section>}
       {claims.length > 0 && <section><h3>Claims</h3><ul className="ks-claims">{some("claims", claims, 3).map((c) => <li key={c.id}><p>{c.assertion}</p><EvidenceBadge value={c.evidenceClassification} /></li>)}</ul><More k="claims" total={claims.length} n={3} /></section>}

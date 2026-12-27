@@ -189,6 +189,10 @@ export interface KnowledgeRelation {
   impliesInfluence: boolean;
   parallelClass?: ParallelRelationClass | null;
   disputeNote?: string | null;
+  /** The incoming graph this link was added from, the research's own word for it, and the source it names. */
+  origin?: string;
+  researchType?: string;
+  sourceRef?: string | null;
 }
 
 export interface CanonicalSource {
@@ -251,7 +255,8 @@ export interface CorrectionHistoryEntry {
 /** A correction proposed by an audit. It never changes the original chapter. */
 export interface EditorialCorrection {
   id: string;
-  kind: "error" | "question" | "improvement";
+  /** “confirmation”: an audit checked this and found nothing to change. */
+  kind: "error" | "question" | "improvement" | "confirmation";
   auditIds: string[];
   registerSlug: string;
   auditSlug: string | null;
@@ -281,6 +286,26 @@ export interface EditorialCorrection {
   decisionNote?: string | null;
   history?: CorrectionHistoryEntry[];
   proposalChanged?: boolean;
+  /** The consolidated groups (REC-001 to REC-035) this item belongs to, and what the consolidated list says of it. */
+  groupIds?: string[];
+  consolidated?: { status: string; humanApproved: boolean; humanApproval: string; stream: string; target: string; writtenGroup: string; summary: string };
+  /** A range written out: every group in it, and every item in each group. */
+  expansion?: { groupId: string; items: { id: string; documentSlug: string | null }[] }[];
+  /** One item that covers several chapters has a part for each; a part names its item. */
+  partIds?: string[];
+  partOf?: string;
+  /** Gurbani that a person must check and approve before anything may use it. */
+  awaitingHumanApproval?: boolean;
+  stagingFile?: string;
+}
+
+export interface CorrectionGroup {
+  id: string; sourceIds: string; document: string; severity: string; classification: string; issue: string; action: string; overlap: string; status: string; educatorDecision: string | null; itemIds: string[];
+}
+
+/** A corrected copy someone prepared for a person to approve. It stands beside the chapter and never replaces it. */
+export interface StagingCopy {
+  documentSlug: string; filename: string; sha256: string; originalSha256: string; bytes: number; markdown: string; humanApproved: false; correctionIds: string[]; awaitingApproval: string[]; changed: { removed: string[]; added: string[] }; touchesGurbani: boolean;
 }
 
 export interface ResearchVisualAsset {
@@ -294,6 +319,9 @@ export interface ResearchVisualAsset {
   limitation: string;
   classHeading: string;
   documentSlug: string;
+  /** “blocked”: never to be used. “held”: rights not cleared. “eligible”: rated reusable by the research, cleared by nobody yet. */
+  clearance?: "blocked" | "held" | "eligible";
+  clearanceNote?: string;
 }
 
 export interface ResearchLevelSection {
@@ -561,7 +589,7 @@ export const VERIFICATION_WORKSTREAM_META: Record<
     shortLabel: "Part 6 Routes",
   },
   pakpattan_ang_1384: {
-    label: "Pakpattan Ang 1384 Salok 119/120 Erratum",
+    label: "Pakpattan Ang 1384 Erratum",
     shortLabel: "Ang 1384 Erratum",
   },
   foundations_gurbani_6: {
@@ -675,6 +703,9 @@ export interface KnowledgeDataset {
   periodCoverage?: HistoricalPeriodCoverage[];
   sikhStacksEssays?: SikhStacksEssayDraft[];
   corrections?: EditorialCorrection[];
+  correctionGroups?: CorrectionGroup[];
+  stagingCopies?: StagingCopy[];
+  mergeLedger?: import("@/lib/knowledge/additive-merge").MergeLedger;
   visualAssets?: ResearchVisualAsset[];
   /** Dated claims and records that stand beside the world events, with their columns. */
   diagrams?: ResearchDiagram[];

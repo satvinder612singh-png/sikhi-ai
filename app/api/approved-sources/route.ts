@@ -3,10 +3,11 @@ import { revalidatePath } from "next/cache";
 import crypto from "node:crypto";
 import {
   isDisallowedInstitutionalDomain,
+  listAllSources,
   listApprovedSources,
   normalizeDomain,
-  removeApprovedSource,
   saveApprovedSource,
+  setSourceActive,
   type ApprovedSourceRecord,
 } from "@/lib/articles-store";
 import { isBlockedHostOrIp } from "@/lib/proxy-security";
@@ -20,7 +21,15 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  // The full list, with the websites that were taken off, is for the Founder only.
+  if (new URL(req.url).searchParams.get("all") === "1") {
+    const denial = await sourceManagementDenial(req);
+    if (denial) return denial;
+    const all = await listAllSources();
+    if (all.backend === "unavailable") return NextResponse.json({ ok: false, error: "The list could not be read. Try again in a moment." }, { status: 503, headers: { "Cache-Control": "no-store, max-age=0" } });
+    return NextResponse.json({ ok: true, ...all }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  }
   const { hit: cached, epoch } = await getEpochValidatedPublicCache<{
     ok: true;
     backend: string;
@@ -48,7 +57,7 @@ export async function GET() {
     count: sources.length,
     sources,
   };
-  setEpochValidatedPublicCache("sources", "list", payload, epoch, 60_000);
+  if (backend !== "unavailable") setEpochValidatedPublicCache("sources", "list", payload, epoch, 60_000);
   return NextResponse.json(payload, {
     headers: {
       "Cache-Control": "no-store, max-age=0",
@@ -162,13 +171,21 @@ export async function DELETE(req: Request) {
     );
   }
 
-  const result = await removeApprovedSource(idOrDomain);
-  if (!result.ok) {
-    return NextResponse.json(
-      { ok: false, error: result.error || "Failed to remove source." },
-      { status: 500 }
-    );
-  }
+  return change(idOrDomain, false);
+}
+
+/** Puts a website back after it was taken off. */
+export async function PATCH(req: Request) {
+  const denial = await sourceManagementDenial(req);
+  if (denial) return denial;
+  const body = (await req.json().catch(() => null)) as { id?: unknown } | null, id = typeof body?.id === "string" ? body.id.trim().slice(0, 200) : "";
+  if (!id) return NextResponse.json({ ok: false, error: "Say which website to put back." }, { status: 400 });
+  return change(id, true);
+}
+
+async function change(idOrDomain: string, active: boolean) {
+  const result = await setSourceActive(idOrDomain, active);
+  if (!result.ok) return NextResponse.json({ ok: false, error: result.error || "The change could not be saved." }, { status: result.missing ? 404 : 500 });
   invalidatePublicContentCache("sources");
 
   try {

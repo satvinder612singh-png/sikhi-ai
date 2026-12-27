@@ -18,6 +18,7 @@ import { readPopulation } from "@/lib/knowledge/private-studies";
 import { getPreviewKnowledgeDataset } from "@/lib/knowledge/server-repository";
 import { economicsView, longEvents } from "@/lib/knowledge/study-views";
 import { timelineItems } from "@/lib/knowledge/timeline";
+import { mergeView } from "@/lib/knowledge/merge-view";
 import { documentCard, recordData } from "@/lib/knowledge/views";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +53,8 @@ export default async function KhojiViewPage({ params, searchParams }: Props) {
       }
       case "studio": {
         // The Studio lists chapters but never shows their text, so the text stays on the server.
-        const light = { ...data, documents: data.documents.map((d) => ({ ...d, fullMarkdown: "", levels: [], toc: [], evidenceRegisterMarkdown: null, sourceComparisonsMarkdown: null, footnotesMarkdown: null, relatedWorldHistory: [] })) };
-        return <Studio initial={light} cards={data.documents.map(documentCard)} tab={(one("tab") ?? "corrections") as StudioTab} chapter={one("chapter")} />;
+        const light = { ...data, mergeLedger: undefined, stagingCopies: undefined, documents: data.documents.map((d) => ({ ...d, fullMarkdown: "", levels: [], toc: [], evidenceRegisterMarkdown: null, sourceComparisonsMarkdown: null, footnotesMarkdown: null, relatedWorldHistory: [] })) };
+        return <Studio initial={light} cards={data.documents.map(documentCard)} tab={(one("tab") ?? "corrections") as StudioTab} chapter={one("chapter")} merged={mergeView(data)} />;
       }
       default: return <DesignStudio sampleChapter={data.documents.find((d) => d.levels.length === 5 && !d.isAudit)?.slug ?? null} />;
     }

@@ -46,7 +46,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     region: "Western Punjab",
     personalities: ["Guru Nanak Dev Ji", "Mata Tripta Ji"],
     connectedManuscripts: [
-      { title: "Janamsakhi Literature & Sources", href: "/sources" },
       { title: "Japji Sahib (SGGS Ang 1)", href: "/ang/1" },
     ],
     references: [
@@ -70,10 +69,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     place: "Kartarpur Sahib (Ravi)",
     region: "Punjab",
     personalities: ["Guru Nanak Dev Ji", "Guru Angad Dev Ji (Bhai Lehna)"],
-    connectedManuscripts: [
-      { title: "Kartarpur Heritage & Sources", href: "/sources" },
-      { title: "Sri Guru Granth Sahib Ji", href: "/sources" },
-    ],
+    connectedManuscripts: [],
     references: [
       { kind: "primary", citation: "Bhai Gurdas Ji, Vaar 1 (Pauri 38)" },
       {
@@ -119,7 +115,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Arjan Dev Ji", "Bhai Gurdas Ji", "Baba Buddha Ji"],
     connectedManuscripts: [
       { title: "Kartarpur Pothi Exhibition", href: "/exhibitions" },
-      { title: "Historical Sources", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Kartarpur Pothi Colophon (Samvat 1661 / 1604 CE)" },
@@ -142,7 +137,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Hargobind Sahib Ji", "Guru Arjan Dev Ji", "Baba Buddha Ji"],
     connectedManuscripts: [
       { title: "Akal Takht Architecture Exhibit", href: "/exhibitions" },
-      { title: "Verified Sources Catalogue", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Dabistan-i-Mazahib (c. 1645); Bhai Gurdas Ji Vaar 26" },
@@ -167,7 +161,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Tegh Bahadur Ji", "Bhai Mati Das Ji", "Bhai Sati Das Ji", "Bhai Dayala Ji"],
     connectedManuscripts: [
       { title: "Salok Mahalla 9 (SGGS Ang 1426)", href: "/ang/1426" },
-      { title: "Bachitra Natak Accounts", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Sri Guru Granth Sahib Ji, Salok Mahalla 9; Bhat Vahis" },
@@ -190,7 +183,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Guru Gobind Singh Ji", "Mata Sahib Kaur Ji", "Bhai Daya Singh Ji"],
     connectedManuscripts: [
       { title: "Sri Gur Sobha & Khalsa Painting", href: "/exhibitions" },
-      { title: "Five Ks & Rehat Studies", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Kavi Sainapati, Sri Gur Sobha (c. 1711 CE); Hukamnamas" },
@@ -236,10 +228,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     place: "Nanded (Takht Sri Hazur Sahib)",
     region: "Deccan (Maharashtra)",
     personalities: ["Guru Gobind Singh Ji", "Bhai Mani Singh Ji"],
-    connectedManuscripts: [
-      { title: "Sri Guru Granth Sahib Ji", href: "/sources" },
-      { title: "Primary Sources Concordance", href: "/sources" },
-    ],
+    connectedManuscripts: [],
     references: [
       { kind: "primary", citation: "Kavi Sainapati, Sri Gur Sobha (Ch. 18); Bhat Vahi Talauda" },
       {
@@ -259,9 +248,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     place: "Lohgarh & Sirhind",
     region: "Eastern Punjab",
     personalities: ["Baba Banda Singh Bahadur"],
-    connectedManuscripts: [
-      { title: "Historical Chronicles Archive", href: "/sources" },
-    ],
+    connectedManuscripts: [],
     references: [
       { kind: "primary", citation: "Khafi Khan, Muntakhab-ul-Lubab; Contemporary Sikh Coinage" },
       {
@@ -281,9 +268,7 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     place: "Lahore (Nakhas Chowk)",
     region: "Punjab",
     personalities: ["Bhai Mani Singh Ji"],
-    connectedManuscripts: [
-      { title: "Shaheeds & Sikh Scribes", href: "/sources" },
-    ],
+    connectedManuscripts: [],
     references: [
       { kind: "primary", citation: "Ratan Singh Bhangu, Sri Gur Panth Prakash; Bhat Vahis" },
       {
@@ -329,7 +314,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Bhai Kahn Singh Nabha", "Bhai Vir Singh Ji", "Prof. Puran Singh"],
     connectedManuscripts: [
       { title: "Mahan Kosh & Classical Literature", href: "/exhibitions" },
-      { title: "Academic Sources & Archives", href: "/sources" },
     ],
     references: [
       { kind: "primary", citation: "Bhai Kahn Singh Nabha, Hum Hindu Nahin (1898) & Mahan Kosh (1930)" },
@@ -374,7 +358,6 @@ export const SIKH_HISTORY_TIMELINE: HistoricalEventRecord[] = [
     personalities: ["Dr. Ganda Singh", "Prof. Harbans Singh"],
     connectedManuscripts: [
       { title: "Research Studio Archives", href: "/research" },
-      { title: "Learn Sikhi Historical Sources", href: "/sources" },
     ],
     references: [
       {

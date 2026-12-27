@@ -27,7 +27,7 @@ Node.js 20.9 or newer, a free program from https://nodejs.org (choose LTS). It i
 | World Atlas | Places and world events, with traditional and disputed places marked apart |
 | Parallel History | Nine regions side by side, 1469 to 1539 |
 | Library | Every chapter, with reading levels, references and evidence |
-| Editorial Studio | The 88 corrections, new research, claims and the list to verify |
+| Editorial Studio | The 111 corrections, what was merged, new research, claims and the list to verify |
 | Design Studio | Colours, type, the map and the atlas, with a live preview |
 
 ## Your work is saved in this folder

@@ -177,17 +177,6 @@ export function InteractiveHistoryExplorer() {
                 <Landmark className="h-3.5 w-3.5 text-gold" />
                 Exhibitions
               </Link>
-              <Link
-                href="/sources"
-                style={{
-                  backgroundColor: "var(--bg-tertiary)",
-                  borderColor: "var(--border-subtle)",
-                }}
-                className="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold hover:border-gold"
-              >
-                <BookOpen className="h-3.5 w-3.5 text-gold" />
-                Sources
-              </Link>
             </div>
           </div>
         </CmsSection>

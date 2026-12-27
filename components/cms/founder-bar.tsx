@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronDown, Eye, Monitor, Pencil, Redo2, Settings2, Smartphone, Undo2, X } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Monitor, Pencil, Redo2, Settings2, Smartphone, Undo2, X } from "lucide-react";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 import { when } from "@/components/founder/client";
 import { useCurrentUserRole } from "@/lib/admin-command";
 import { applyRecords, collectionOf, missingFields } from "@/lib/collections";
+import { founder, messageOf } from "@/components/founder/client";
+import { hideablePage } from "@/lib/page-visibility";
 import type { PanelTab } from "./edit-panel";
 import "@/components/founder/founder.css";
 import "./edit.css";
@@ -50,6 +52,7 @@ export function FounderBar() {
     return (
       <div data-cms-ui role="region" aria-label="Editing" className="fa ce-bar">
         <button type="button" className="fa-primary" onClick={() => cms.setEditMode(true)}><Pencil size={16} aria-hidden />Edit this page</button>
+        {isAdmin && hideablePage(path) && <HidePage key={path} page={hideablePage(path)!} />}
         {isAdmin && <Link href="/admin?tab=articles">Articles</Link>}<Link href="/admin">Admin</Link>
         <button type="button" className="ce-icon" aria-label="Fold this bar away" title="Fold away" onClick={() => fold(true)}><ChevronDown size={17} aria-hidden /></button>
       </div>
@@ -74,4 +77,12 @@ export function FounderBar() {
       </div>
     </>
   );
+}
+
+/** Takes the whole page off the website, after one question. */
+function HidePage({ page }: { page: string }) {
+  const [step, setStep] = useState<"" | "ask" | "busy">(""), [problem, setProblem] = useState("");
+  const hide = async () => { setStep("busy"); setProblem(""); try { await founder("pages", { method: "POST", body: { page, hide: true } }); window.location.assign("/admin?tab=pages"); } catch (e) { setProblem(messageOf(e)); setStep("ask"); } };
+  if (!step) return <button type="button" onClick={() => setStep("ask")}><EyeOff size={16} aria-hidden />Hide this page</button>;
+  return <span role="group" aria-label="Hide this page" className="ce-hide"><span role="status">{problem || "Hide it from visitors? You can show it again in Admin."}</span><button type="button" className="fa-primary" disabled={step === "busy"} onClick={() => void hide()}>{step === "busy" ? "Hiding…" : "Hide"}</button><button type="button" onClick={() => setStep("")}>Keep it</button></span>;
 }
