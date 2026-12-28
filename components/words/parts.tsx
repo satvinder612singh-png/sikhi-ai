@@ -3,7 +3,7 @@
 import { Bookmark, BookmarkCheck, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { WordCard } from "@/lib/words/types";
+import type { Hit, WordCard } from "@/lib/words/types";
 import { many, useSavedWords, useWordsText, wordHref } from "./client";
 
 const LETTER = /[\u0A05-\u0A39\u0A59-\u0A5E\u0A72-\u0A74]/;
@@ -25,7 +25,25 @@ export function Save({ w, r, meaning, ang }: { w: string; r: string; meaning: st
   const t = useWordsText(), saved = useSavedWords(), on = saved.has(w);
   return <><button type="button" className="dr-button" aria-pressed={on} disabled={!saved.ready} onClick={() => void saved.toggle({ w, r, meaning, ang })}>{on ? <BookmarkCheck size={17} aria-hidden /> : <Bookmark size={17} aria-hidden />}{on ? t("Saved", "ਸੰਭਾਲਿਆ") : t("Save word", "ਸ਼ਬਦ ਸੰਭਾਲੋ")}</button>{saved.error && <p role="alert" className="dr-error">{saved.error}</p>}</>;
 }
+const OFTEN = [1, 5, 25, 100, 500];
+/** Five small bars that show how often a word comes in the text. The number is beside them. */
+function Often({ n }: { n: number }) {
+  const t = useWordsText();
+  return <span className="wd-often"><i aria-hidden="true">{OFTEN.map((x) => <b key={x} data-on={n >= x || undefined} />)}</i>{t(many(n, "time"), `${n.toLocaleString("en-GB")} ਵਾਰ`)}</span>;
+}
+/** One search result, as a picture of the word: its spelling, its sound, its meaning and a line of Gurbani with the word marked. */
+export function FoundCard({ h }: { h: Hit }) {
+  const t = useWordsText(), why = { spelling: t("Spelling", "ਅੱਖਰ"), sound: t("Sounds like it", "ਆਵਾਜ਼"), meaning: t("In the meaning", "ਅਰਥ") };
+  return (
+    <span className="wd-found" data-by={h.by}>
+      <span className="wd-found-word"><b lang="pa" className="font-gurmukhi">{h.w}</b><small>{why[h.by]}</small></span>
+      <span className="wd-found-text"><em>{h.r}</em>{h.plain ? <span data-none>{t("Meaning not written yet", "ਅਰਥ ਹਾਲੇ ਨਹੀਂ ਲਿਖਿਆ")}</span> : <span>{h.en}</span>}</span>
+      {h.line && <span className="wd-found-line"><span lang="pa" className="font-gurmukhi"><LineWords text={h.line.t} word={h.w} /></span><small>{t(`Ang ${h.line.ang}`, `ਅੰਗ ${h.line.ang}`)}</small></span>}
+      <Often n={h.n} />
+    </span>
+  );
+}
 export function Cards({ words, wide }: { words: WordCard[]; wide?: boolean }) {
   const t = useWordsText();
-  return <ul className="dr-cards" data-wide={wide || undefined}>{words.map((w) => <li key={w.w}><Link href={wordHref(w.w)} prefetch={false}><b lang="pa" className="font-gurmukhi">{w.w}</b><span className="dr-card-roman">{w.r}</span><span className="dr-card-text">{w.en}</span><small>{t(many(w.n, "time"), `${w.n.toLocaleString("en-GB")} ਵਾਰ`)}{w.senses > 1 && t(`, ${w.senses} meanings`, `, ${w.senses} ਅਰਥ`)}{w.hidden && t(", hidden", ", ਲੁਕਿਆ")}</small></Link></li>)}</ul>;
+  return <ul className="dr-cards" data-wide={wide || undefined}>{words.map((w) => <li key={w.w}><Link href={wordHref(w.w)} prefetch={false} data-plain={w.plain || undefined}><b lang="pa" className="font-gurmukhi">{w.w}</b><span className="dr-card-roman">{w.r}</span><span className="dr-card-text">{w.plain ? t("Meaning not written yet", "ਅਰਥ ਹਾਲੇ ਨਹੀਂ ਲਿਖਿਆ") : w.en}</span><small>{t(many(w.n, "time"), `${w.n.toLocaleString("en-GB")} ਵਾਰ`)}{w.senses > 1 && t(`, ${w.senses} meanings`, `, ${w.senses} ਅਰਥ`)}{w.hidden && t(", hidden", ", ਲੁਕਿਆ")}</small></Link></li>)}</ul>;
 }

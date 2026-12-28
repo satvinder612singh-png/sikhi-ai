@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cards, home, letterWords, mayOpen, readSettings, saveEdit, saveSettings, search, study, uploadPack, whoAsks, wordView } from "@/lib/words/store";
+import { cards, everyLine, home, letterWords, mayOpen, readSettings, saveEdit, saveSettings, search, study, uploadPack, whoAsks, wordView } from "@/lib/words/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,9 +16,10 @@ export async function GET(req: Request) {
   if (p.has("settings")) { const me = who ?? (await whoAsks(req)); return me.founder ? json({ ok: true, settings: await readSettings() }) : json({ ok: false, error: "Only the Founder can open this." }, 403); }
   if (!who) return json({ ok: false, error: "Not found." }, 404);
   try {
-    if (p.has("q")) return json({ ok: true, hits: await search(who, p.get("q")!) });
+    if (p.has("q")) return json({ ok: true, ...(await search(who, p.get("q")!)) });
+    if (p.has("lines")) { const lines = await everyLine(who, p.get("lines")!.normalize("NFC"), Number(p.get("page")) || 0); return lines ? json({ ok: true, lines }) : json({ ok: false, error: "This word is not in the dictionary yet." }, 200); }
     if (word) { const view = await wordView(who, word); return view ? json({ ok: true, view }) : json({ ok: false, missing: true, error: "This word is not in the dictionary yet." }, 200); }
-    if (letter) return json({ ok: true, list: await letterWords(who, letter, Math.max(0, Number(p.get("page")) || 0)) });
+    if (letter) return json({ ok: true, list: await letterWords(who, letter, Math.max(0, Number(p.get("page")) || 0), p.get("every") === "1") });
     if (p.has("study")) return json({ ok: true, cards: await study(who, p.get("study") ? list(p.get("study")) : null) });
     if (p.has("words")) return json({ ok: true, words: await cards(who, list(p.get("words"))) });
     return json({ ok: true, home: await home(who) });

@@ -9,6 +9,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/firebase/admin", async () => (await import("./helpers/mock-admin")).adminModuleFactory());
 
 import * as api from "@/app/api/gurus/route";
+import { spots } from "@/components/gurus/map";
 import { split } from "@/components/gurus/reading";
 import { entryPage, forgetGurus, guruPage, isFounder, listGurus, move, saveEdit } from "@/lib/gurus/store";
 import { KINDS } from "@/lib/gurus/types";
@@ -85,4 +86,13 @@ describe("the file and the Founder's words", () => {
 it("splits a chapter into five levels, the research and its sources", () => {
   const t = "# Section 1: Five\n## Level 1: a\nA\n## **Level 2 — b**\nB\n## Level 3\nC\n## Level 4\nD\n## Level 5\nE\n# **SECTION 2: story**\nLong\n# Section 4: Bibliography\nBooks", r = split(t);
   expect(r.levels).toEqual(["A", "B", "C", "D", "E"]); expect(r.full).toContain("Long"); expect(r.sources).toContain("Books"); expect(split("Only text")).toEqual({ levels: [], full: "Only text", sources: "" });
+});
+
+describe("the map", () => {
+  const at = (id: string, lat: number, lon: number, more: object = {}) => ({ id, guru: G, kind: "event", batch: "01", n: 0, title: id, f: [], con: "life", lat, lon, ...more }) as never;
+  it("puts records that would touch under one mark, and leaves out what is outside the view", () => {
+    const list = [at("a", 31.55, 74.34), at("b", 31.56, 74.35, { con: "world" }), at("c", 29.95, 78.16), at("far", 51.5, -0.1)], s = spots(list, "punjab", 800);
+    expect(s.map((x) => x.items.map((e) => e.id))).toEqual([["a", "b"], ["c"]]); expect(s[0].con).toBe("life"); expect(s[1].x).toBeGreaterThan(s[0].x); expect(s[1].y).toBeGreaterThan(s[0].y); expect(spots(list, "world", 800).flatMap((x) => x.items)).toHaveLength(4);
+  });
+  it("holds only land and rivers in the public drawing", () => { const d = JSON.parse(readFileSync(path.join(process.cwd(), "public/maps/natural-earth.json"), "utf8")); expect(Object.keys(d).sort()).toEqual(["near", "rivers", "source", "world"]); for (const k of ["near", "rivers", "world"]) expect(d[k]).toMatch(/^[MLZ\d .-]+$/); });
 });

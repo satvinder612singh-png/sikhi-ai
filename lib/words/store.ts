@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { getSafeAdminDb, getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import { bare, compareWords, isGurmukhi, LETTERS, plainRoman, roughSound, soundKey } from "./gurmukhi";
-import type { Entry, Hit, HomeData, Pack, Sense, Settings, StudyCard, Who, WordCard, WordChange, WordEdit, WordView } from "./types";
+import { namedWord, noteFor } from "./notes";
+import type { Entry, Found, Hit, HomeData, Lines, Pack, Sense, Settings, StudyCard, Who, WordCard, WordChange, WordEdit, WordLine, WordView } from "./types";
 
 /**
  * Everything is in collections that browsers cannot read (the database rules close every collection they do not name).
@@ -14,7 +15,7 @@ const PRIVATE = "dictionary_private", EDITS = "dictionary_edits", AUDIO = "dicti
 const NONE: Settings = { live: false, scholars: false, file: null, parts: 0, words: 0, meanings: 0, uploadedAt: null };
 const FRESH = 15_000;
 type Item = { e: Entry; sounds: string[]; bare: string; at: number };
-type Loaded = { file: string; items: Map<string, Item>; ordered: Item[] };
+type Loaded = { file: string; items: Map<string, Item>; ordered: Item[]; text: Pack["text"]; where: Map<string, number[]>; check: Set<number> };
 type Recording = { by: string };
 let settingsCache: { at: number; value: Settings } | null = null, packCache: Loaded | null = null, loading: { file: string; job: Promise<Loaded> } | null = null, editCache: { at: number; edits: Map<string, WordEdit>; audio: Map<string, Recording> } | null = null;
 export function forgetDictionary() { settingsCache = packCache = loading = editCache = null; }
@@ -57,7 +58,23 @@ export function readPack(file: Buffer): Pack {
     seen.add(e.w);
     for (const m of e.m) for (const v of m.v) if (!v.t.split(/\s+/).includes(e.w)) throw new Error(`A line given for ${e.w} does not have the word in it.`);
   }
+  if (pack.text) {
+    const { writers, raags, lines } = pack.text;
+    if (!Array.isArray(writers) || !Array.isArray(raags) || !Array.isArray(lines) || !lines.every((v) => Array.isArray(v) && Number.isInteger(v[0]) && typeof v[5] === "string" && typeof writers[v[3]] === "string" && typeof raags[v[4]] === "string")) throw new Error("The lines of Gurbani in this file are not complete.");
+  }
   return pack;
+}
+const WORD = /[\u0A05-\u0A39\u0A59-\u0A5E\u0A72-\u0A74]/, NOT_WORD = /[\u0A66-\u0A6F\u0964\u0965]/;
+const FIRST: Record<string, string> = Object.fromEntries([..."ਉਊਓ"].map((c) => [c, "oora"]).concat([..."ਅਆਐਔ"].map((c) => [c, "aira"]), [..."ਇਈਏ"].map((c) => [c, "eeree"]), LETTERS.map(([id, c]) => [c, id])));
+/** Every spelling in the text gets its own page. Where no meaning has been written, the page says so and shows the lines. */
+function everyWord(p: Pack): { extra: Entry[]; at: Map<string, number[]>; check: Set<number> } {
+  const at = new Map<string, number[]>(), n = new Map<string, number>(), check = new Set<number>(), have = new Set(p.words.map((e) => e.w));
+  (p.text?.lines ?? []).forEach((v, i) => {
+    if (v[6]) check.add(v[0]);
+    for (const w of v[5].split(/\s+/)) if (WORD.test(w) && !NOT_WORD.test(w)) { n.set(w, (n.get(w) ?? 0) + 1); const list = at.get(w); if (!list) at.set(w, [i]); else if (list[list.length - 1] !== i) list.push(i); }
+  });
+  const extra = [...at].filter(([w]) => !have.has(w)).map(([w, list]): Entry => ({ w, r: "", l: FIRST[w[0]] ?? "", n: n.get(w)!, a: new Set(list.map((i) => p.text!.lines[i][1])).size, en: [], m: [] }));
+  return { extra, at, check };
 }
 async function load(): Promise<Loaded | null> {
   const s = await readSettings();
@@ -68,9 +85,9 @@ async function load(): Promise<Loaded | null> {
     const parts = await Promise.all(Array.from({ length: s.parts }, (_, i) => db().collection(PRIVATE).doc(`${file}_${i}`).get()));
     const whole = Buffer.concat(parts.map((p) => bytes(p.data()?.data)));
     if (createHash("sha256").update(whole).digest("hex").slice(0, 24) !== file) throw new Error("The stored dictionary is not complete. Upload the file again.");
-    const ordered = readPack(whole).words.map((e): Item => ({ e, bare: bare(e.w), at: 0, sounds: [...new Set([soundKey(plainRoman(e.r)), soundKey(roughSound(e.w))].filter(Boolean))] })).sort((a, b) => compareWords(a.e.w, b.e.w));
+    const p = readPack(whole), every = everyWord(p), ordered = [...p.words, ...every.extra].map((e): Item => ({ e, bare: bare(e.w), at: 0, sounds: [...new Set([soundKey(plainRoman(e.r)), soundKey(roughSound(e.w))].filter(Boolean))] })).sort((a, b) => compareWords(a.e.w, b.e.w));
     ordered.forEach((x, i) => { x.at = i; });
-    return (packCache = { file, ordered, items: new Map(ordered.map((x) => [x.e.w, x])) });
+    return (packCache = { file, ordered, items: new Map(ordered.map((x) => [x.e.w, x])), text: p.text, where: every.at, check: every.check });
   })() };
   try { return await loading.job; } catch (e) { loading = null; throw e; }
 }
@@ -83,7 +100,10 @@ const rows = (s: string | undefined) => s?.split("\n").map((x) => x.trim()).filt
 const sensesOf = (e: Entry, x?: WordEdit) => e.m.map((m): Sense => { const o = x?.senses?.[m.id]; return o ? { ...m, ...(o.t ? { t: o.t } : {}), ...(o.x ? { x: o.x } : {}), ...(o.p ? { p: o.p } : {}) } : m; });
 const shown = (e: Entry, x?: WordEdit) => sensesOf(e, x).filter((m) => !x?.senses?.[m.id]?.hide);
 const english = (e: Entry, x?: WordEdit) => rows(x?.en) ?? (e.m.length > 1 ? shown(e, x).map((m) => m.t ?? "").filter(Boolean) : e.en);
-const card = (e: Entry, x?: WordEdit): WordCard => ({ w: e.w, r: x?.r ?? plainRoman(e.r), en: english(e, x).join(" · "), n: e.n, senses: shown(e, x).length, ...(x?.hide ? { hidden: true } : {}) });
+/** No meaning in the file, none written by an editor, and no study note. */
+const plain = (e: Entry, x?: WordEdit) => !e.m.length && !x?.en;
+const roman = (e: Entry, x?: WordEdit) => x?.r ?? (plainRoman(e.r) || noteFor(e.w)?.r || roughSound(e.w));
+const card = (e: Entry, x?: WordEdit): WordCard => { const none = plain(e, x), note = none ? noteFor(e.w) : null; return { w: e.w, r: roman(e, x), en: note?.en ?? english(e, x).join(" · "), n: e.n, senses: shown(e, x).length, ...(none && !note ? { plain: true } : {}), ...(x?.hide ? { hidden: true } : {}) }; };
 async function open(who: Who) {
   const [p, h] = await Promise.all([load(), people()]);
   if (!p) throw new Error("The dictionary has not been uploaded yet.");
@@ -94,21 +114,21 @@ export const PAGE = 60;
 const STUDY = /^(Noun|Verb|Adjective|Compound noun|Sacred)/i;
 const londonDay = () => Math.floor(Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London" }).format(new Date())}T00:00:00Z`) / 86_400_000);
 export async function home(who: Who): Promise<HomeData> {
-  const o = await open(who), list = o.ordered.map((x) => x.e).filter(o.seen), top = [...list].sort((a, b) => b.n - a.n), count = new Map<string, number>();
+  const o = await open(who), every = o.ordered.map((x) => x.e).filter(o.seen), list = every.filter((e) => !plain(e, o.edits.get(e.w)) || noteFor(e.w)), top = [...list].sort((a, b) => b.n - a.n), count = new Map<string, number>();
   for (const e of list) count.set(e.l, (count.get(e.l) ?? 0) + 1);
   const study = top.filter((e) => STUDY.test(e.g?.kind ?? "") && e.m.every((m) => m.s === "computer" || m.s === "part") && !o.edits.get(e.w)?.hide).slice(0, 365), day = study.length ? study[(londonDay() * 149) % study.length] : null, c = (e: Entry) => card(e, o.edits.get(e.w));
-  return { count: list.length, letters: LETTERS.map(([id, letter, name]) => ({ id, letter, name, count: count.get(id) ?? 0 })), often: top.filter((e) => STUDY.test(e.g?.kind ?? "")).slice(0, 18).map(c), several: top.filter((e) => shown(e, o.edits.get(e.w)).length > 1).slice(0, 12).map(c), day: day && c(day) };
+  return { count: list.length, all: every.length, letters: LETTERS.map(([id, letter, name]) => ({ id, letter, name, count: count.get(id) ?? 0 })), often: top.filter((e) => STUDY.test(e.g?.kind ?? "")).slice(0, 18).map(c), several: top.filter((e) => shown(e, o.edits.get(e.w)).length > 1).slice(0, 12).map(c), day: day && c(day) };
 }
-export async function letterWords(who: Who, letter: string, page: number) {
-  const o = await open(who), list = o.ordered.map((x) => x.e).filter((e) => e.l === letter && o.seen(e));
-  return { total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), words: list.slice(page * PAGE, (page + 1) * PAGE).map((e) => card(e, o.edits.get(e.w))) };
+export async function letterWords(who: Who, letter: string, page: number, every = false) {
+  const o = await open(who), all = o.ordered.map((x) => x.e).filter((e) => e.l === letter && o.seen(e)), known = all.filter((e) => !card(e, o.edits.get(e.w)).plain), list = every ? all : known;
+  return { every, all: all.length, known: known.length, total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), words: list.slice(page * PAGE, (page + 1) * PAGE).map((e) => card(e, o.edits.get(e.w))) };
 }
 
 /** Finds a word by its spelling, its sound or its meaning. */
-export async function search(who: Who, query: string, limit = 12): Promise<Hit[]> {
+export async function search(who: Who, query: string, limit = 8): Promise<Found> {
   const q = query.normalize("NFC").trim().toLowerCase().slice(0, 80);
-  if (!q) return [];
-  const o = await open(who), hits: { x: Item; rank: number; by: Hit["by"] }[] = [], list = o.ordered.filter((x) => o.seen(x.e));
+  if (!q) return { hits: [], total: 0 };
+  const named = namedWord(q), o = await open(who), hits: { x: Item; rank: number; by: Hit["by"] }[] = [], list = o.ordered.filter((x) => o.seen(x.e));
   if (isGurmukhi(q)) {
     const b = bare(q);
     for (const x of list) {
@@ -119,21 +139,41 @@ export async function search(who: Who, query: string, limit = 12): Promise<Hit[]
   } else {
     const k = soundKey(q), bones = (s: string) => s.replace(/[aeiou]/g, ""), shape = bones(k), safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), word = new RegExp(`(^|[^a-z])${safe}([^a-z]|$)`), begin = new RegExp(`(^|[^a-z])${safe}`);
     for (const x of list) {
-      const m = english(x.e, o.edits.get(x.e.w)).join(" · ").toLowerCase(), at = m.search(word), rank = k && x.sounds.includes(k) ? 0 : at >= 0 && at < 40 ? 1 : k.length > 1 && x.sounds.some((s) => s.startsWith(k)) ? 2 : at >= 0 ? 3 : q.length > 2 && begin.test(m) ? 4 : shape.length > 2 && x.sounds.some((s) => bones(s) === shape && s[0] === k[0]) ? 5 : -1;
+      const m = x.e.m.length || o.edits.has(x.e.w) || noteFor(x.e.w) ? card(x.e, o.edits.get(x.e.w)).en.toLowerCase() : "", at = m.search(word), rank = k && x.sounds.includes(k) ? 0 : at >= 0 && at < 40 ? 1 : k.length > 1 && x.sounds.some((s) => s.startsWith(k)) ? 2 : at >= 0 ? 3 : q.length > 2 && begin.test(m) ? 4 : shape.length > 2 && x.sounds.some((s) => bones(s) === shape && s[0] === k[0]) ? 5 : -1;
       if (rank >= 0) hits.push({ x, rank, by: [0, 2, 5].includes(rank) ? "sound" : "meaning" });
     }
   }
-  return hits.sort((a, b) => a.rank - b.rank || b.x.e.n - a.x.e.n).slice(0, limit).map((h) => ({ ...card(h.x.e, o.edits.get(h.x.e.w)), by: h.by }));
+  if (named && !hits.some((h) => h.x.e.w === named)) { const x = o.items.get(named); if (x && o.seen(x.e)) hits.push({ x, rank: 0, by: isGurmukhi(q) ? "spelling" : "sound" }); }
+  // Words with a written meaning come first. The others follow in the same order.
+  const cards = hits.map((h) => ({ h, c: card(h.x.e, o.edits.get(h.x.e.w)), rank: h.x.e.w === named ? -8 : h.rank })), late = (c: WordCard, rank: number) => (c.plain && rank > 0 ? 1 : 0);
+  cards.sort((a, b) => late(a.c, a.rank) - late(b.c, b.rank) || a.rank - b.rank || b.c.n - a.c.n);
+  return { total: hits.length, hits: cards.slice(0, limit).map(({ h, c }): Hit => { const line = shortLine(o, h.x.e, o.edits.get(h.x.e.w)); return { ...c, by: h.by, ...(line ? { line } : {}) }; }) };
+}
+/** A short line of Gurbani with the word in it, to show beside a search result. */
+function shortLine(o: Loaded, e: Entry, x?: WordEdit): Hit["line"] | null {
+  const own = shown(e, x)[0]?.v.map((v) => ({ t: v.t, ang: v.ang })) ?? [], from = own.length ? own : (o.where.get(e.w) ?? []).slice(0, 60).map((i) => { const v = o.text!.lines[i]; return { t: v[5], ang: v[1] }; });
+  return from.length ? from.reduce((a, b) => (b.t.length < a.t.length ? b : a)) : null;
+}
+export const LINES = 20;
+const lineAt = (o: Loaded, i: number): WordLine => { const { lines, writers, raags } = o.text!, v = lines[i]; return { id: v[0], ang: v[1], line: v[2], by: writers[v[3]], raag: raags[v[4]], t: v[5], b: lines[i - 1]?.[5] ?? null, n: lines[i + 1]?.[5] ?? null, ...(v[6] ? { check: true as const } : {}) }; };
+/** Every line of Sri Guru Granth Sahib Ji that has this exact spelling. */
+export async function everyLine(who: Who, word: string, page = 0): Promise<Lines | null> {
+  const o = await open(who), e = o.items.get(word)?.e, list = o.where.get(word);
+  if (!e || !o.seen(e) || !list) return null;
+  const pages = Math.ceil(list.length / LINES), here = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
+  return { total: list.length, page: here, pages, items: list.slice(here * LINES, (here + 1) * LINES).map((i) => lineAt(o, i)) };
 }
 
 export async function wordView(who: Who, word: string): Promise<WordView | null> {
   const o = await open(who), x = o.items.get(word.normalize("NFC")) ?? o.items.get(word);
   if (!x || !o.seen(x.e)) return null;
-  const { e } = x, edit = o.edits.get(e.w), { sch, forms, like, ...rest } = e, senses = shown(e, edit), all = sensesOf(e, edit), beside = (d: 1 | -1) => { for (let i = x.at + d; i >= 0 && i < o.ordered.length; i += d) if (o.seen(o.ordered[i].e)) return o.ordered[i].e.w; return null; };
+  const { e } = x, edit = o.edits.get(e.w), { sch, forms, like, ...rest } = e, senses = shown(e, edit), all = sensesOf(e, edit), none = plain(e, edit), beside = (d: 1 | -1) => { for (let i = x.at + d; i >= 0 && i < o.ordered.length; i += d) { const y = o.ordered[i].e; if (o.seen(y) && (none || !plain(y, o.edits.get(y.w)))) return y.w; } return null; };
+  // Words with the same letters and other signs. They may be forms of one word or different words, so nothing is claimed about them.
+  const near = none ? o.ordered.filter((y) => y !== x && x.bare.length > 1 && y.bare === x.bare && o.seen(y.e)).map((y) => card(y.e, o.edits.get(y.e.w))).filter((c) => !c.plain).sort((a, b) => b.n - a.n).slice(0, 6) : [], note = noteFor(e.w), lines = await everyLine(who, e.w);
   const known = (w: string) => { const i = o.items.get(w); return i && o.seen(i.e) ? i.e.n : 0; }, related = [...(forms ?? []), ...(like ?? []).map((w) => ({ w, how: undefined }))].map((f) => ({ ...f, n: known(f.w) }));
   const changed = (["en", "pa", "r", "read", "now"] as const).some((f) => edit?.[f] !== undefined) || Object.values(edit?.senses ?? {}).some((s) => s.t || s.x || s.p), pa = rows(edit?.pa) ?? (e.m.length > 1 ? senses.map((m) => m.p ?? "").filter(Boolean) : e.pa);
   return {
-    ...rest, r: edit?.r ?? plainRoman(e.r), en: english(e, edit), pa, read: edit?.read ?? e.read, now: edit?.now ?? e.now, m: senses, related, before: beside(-1), after: beside(1),
+    ...rest, r: roman(e, edit), en: english(e, edit), pa, read: edit?.read ?? e.read, now: edit?.now ?? e.now, m: senses.map((m) => ({ ...m, v: m.v.map((v) => (o.check.has(v.id) ? { ...v, check: true as const } : v)) })), related, ...(none ? { plain: true, near } : {}), ...(note ? { note } : {}), ...(lines ? { lines } : {}), before: beside(-1), after: beside(1),
     ...(sch && (who.editor || (await readSettings()).scholars) ? { sch } : {}), ...(edit?.checked ? { checked: edit.checked } : {}), ...(changed ? { edited: true } : {}), ...(edit?.hide ? { hidden: true } : {}), ...(o.audio.has(e.w) ? { audio: o.audio.get(e.w) } : {}),
     ...(who.editor ? { edit: edit ?? { word: e.w, history: [] }, hiddenSenses: all.filter((m) => edit?.senses?.[m.id]?.hide), original: { en: e.en.join("\n"), pa: (e.pa ?? []).join("\n"), r: plainRoman(e.r), read: e.read ?? "", now: e.now ?? "", senses: Object.fromEntries(e.m.map((m) => [m.id, { t: m.t ?? "", x: m.x ?? "", p: m.p ?? "" }])) } } : {}),
   };
@@ -160,14 +200,14 @@ export async function saveSettings(who: Who, change: { live?: unknown; scholars?
 }
 export async function uploadPack(who: Who, file: Buffer) {
   if (!who.founder) throw new Error("Only the Founder can do this.");
-  const pack = readPack(file), old = await load().catch(() => null), have = new Set(pack.words.map((e) => e.w)), lost = old ? old.ordered.filter((x) => !have.has(x.e.w)).map((x) => x.e.w) : [];
+  const pack = readPack(file), old = await load().catch(() => null), have = new Set(pack.words.map((e) => e.w)), next = everyWord(pack), lost = old ? old.ordered.filter((x) => !have.has(x.e.w) && (x.e.m.length || !next.at.has(x.e.w))).map((x) => x.e.w) : [];
   if (lost.length) throw new Error(`This file would lose ${lost.length} words that are here now, such as ${lost.slice(0, 3).join(", ")}. Nothing was changed.`);
   const id = createHash("sha256").update(file).digest("hex").slice(0, 24), parts = Math.ceil(file.length / PART), box = db().collection(PRIVATE);
   for (let i = 0; i < parts; i += 1) await box.doc(`${id}_${i}`).set({ data: file.subarray(i * PART, (i + 1) * PART).toString("base64") });
-  await box.doc("settings").set({ file: id, parts, words: pack.words.length, meanings: pack.words.reduce((n, e) => n + e.m.length, 0), uploadedAt: new Date().toISOString() }, { merge: true });
+  await box.doc("settings").set({ file: id, parts, words: pack.words.length + next.extra.length, meanings: pack.words.reduce((n, e) => n + e.m.length, 0), uploadedAt: new Date().toISOString() }, { merge: true });
   const before = old?.ordered.length ?? 0; settingsCache = packCache = loading = null;
-  await load();
-  return { settings: await readSettings(), added: pack.words.length - before };
+  const now = await load();
+  return { settings: await readSettings(), added: (now?.ordered.length ?? 0) - before };
 }
 const FIELDS = ["en", "pa", "r", "read", "now", "hide", "checked"], SENSE = ["t", "x", "p", "hide"];
 export async function saveEdit(who: Who, word: string, set: Record<string, unknown>): Promise<WordView | null> {

@@ -97,3 +97,34 @@ html.dark .gr select, html.dark .gr-edit :is(input, textarea), html.dark .gr sel
 }
 html.dark .gr .gr-levels [aria-selected="true"] { color: #14171f; }
 .gr .wd-levels button { transition: none; }
+.gr-map { max-width: 1040px; }
+.gr-map > * + * { margin-top: 14px; }
+.gr-map .gr-filter { margin-bottom: 0; }
+.gr-map i { display: inline-block; flex: none; width: 15px; height: 15px; border: 2px solid var(--dp-surface); background: var(--dp-link); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--dp-ink); }
+.gr-map [data-con="region"] > i, .gr-map i[data-con="region"] { background: var(--dr-good); border-radius: 3px; }
+.gr-map [data-con="world"] > i, .gr-map i[data-con="world"] { background: var(--dp-ink-muted); border-radius: 2px; transform: rotate(45deg); }
+.gr-map [data-con="place"] > i, .gr-map i[data-con="place"] { background: var(--dp-surface); }
+.gr-year { display: grid; gap: 2px; max-width: 520px; font-size: 15px; }
+.gr-year b { font-size: 20px; display: inline; }
+.gr-year input { width: 100%; height: 44px; accent-color: var(--dp-link); }
+.gr-canvas { position: relative; overflow: hidden; border: 1px solid var(--dp-border); border-radius: 18px; background: var(--gr-sea, #dfe9ee); }
+.gr-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gr-canvas .land { fill: var(--gr-land, #f7f3e8); stroke: var(--dr-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.gr-canvas .river { fill: none; stroke: #6f9db4; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.gr-spot { position: absolute; display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; }
+.gr-spot i, .gr-spot > span { grid-area: 1 / 1; }
+.gr-spot > span { z-index: 1; font: 700 12px/1 system-ui, sans-serif; color: #fff; }
+.gr-spot:has(> span:not(:empty)) i { width: 24px; height: 24px; }
+.gr-spot[data-con="world"]:has(> span:not(:empty)) i { width: 20px; height: 20px; }
+.gr-spot[data-con="place"] > span { color: var(--dp-ink); }
+.gr-spot[aria-pressed="true"], .gr-spot:hover { z-index: 3; }
+.gr-spot[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--dp-ink), 0 0 0 6px var(--dp-marigold-bg); }
+.gr-name { position: absolute; z-index: 1; pointer-events: none; transform: translate(16px, -50%); white-space: nowrap; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--dp-ink); text-shadow: 0 0 3px var(--gr-land, #f7f3e8), 0 0 3px var(--gr-land, #f7f3e8), 0 0 5px var(--gr-land, #f7f3e8); }
+.gr-name[data-side="left"] { transform: translate(calc(-100% - 16px), -50%); }
+.gr-found { min-height: 60px; }
+.gr-found h2 { font: 700 22px/1.3 var(--font-serif), Georgia, serif; }
+.gr-found a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.gr-failed { position: absolute; left: 16px; bottom: 12px; font-size: 14px; }
+html.dark .gr-canvas { --gr-sea: #131b24; --gr-land: #262a30; }
+html.dark .gr-canvas .river { stroke: #4d7f99; }
+html.dark .gr-spot:not([data-con="place"]) > span { color: #14171f; }

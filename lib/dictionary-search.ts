@@ -1,7 +1,7 @@
 import { GURBANI_DICTIONARY_ENTRIES, normalizeGurmukhiLookupToken } from "./gurbani-dictionary";
 
 // Search hints only. Never rewrite the word, its pronunciation or its gloss.
-const aliases: Record<string, string[]> = {
+export const STUDY_NAMES: Record<string, string[]> = {
   "dict-ik-oankaar": ["ik onkar", "ek onkar", "ikonkar", "ik oankar", "ek oankaar", "onkar"],
   "dict-sat": ["sat", "satnam", "sati"],
   "dict-naam": ["nam", "ਨਾਮ"],
@@ -37,7 +37,7 @@ const index = GURBANI_DICTIONARY_ENTRIES.map((entry) => {
     roman,
     roman.replace(/[()]/g, ""),
     roman.replace(/\([a-z]+\)$/, ""),
-    ...(aliases[entry.id] ?? []).map(normalize),
+    ...(STUDY_NAMES[entry.id] ?? []).map(normalize),
   ];
   return {
     entry,
