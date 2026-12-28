@@ -21,7 +21,7 @@ import { colorOverrideVars, COLOR_VAR_NAMES } from "@/lib/design-tokens";
 import { getFreshAuthHeaders, useCurrentUserRole } from "@/lib/admin-command";
 import { AREA_MODE, changedAreas, type CmsMode } from "@/lib/cms-modes";
 import { recordKey, type CmsRecord, type CmsRecords, type RecordValue } from "@/lib/collections";
-import { setHiddenPages } from "@/components/cms/hidden-pages";
+import { setHiddenPages, setKhojiOpen } from "@/components/cms/hidden-pages";
 import type { CmsBlock, CmsPage, CmsRecycleItem } from "@/lib/cms-pages";
 import { buildSectionTemplate, type CmsSectionTemplateId } from "@/lib/cms-section-templates";
 import {
@@ -251,8 +251,9 @@ async function fetchPublishedCmsOnce(force = false): Promise<VisualCmsState> {
         ok?: boolean;
         published?: unknown;
         hiddenPages?: unknown;
+        khojiOpen?: unknown;
       } | null;
-      setHiddenPages(json?.hiddenPages);
+      setHiddenPages(json?.hiddenPages); setKhojiOpen(json?.khojiOpen);
       const state = normalizeVisualCmsState(json?.published);
       writeClientCache(state);
       return state;

@@ -1,0 +1,148 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+import { getSafeAdminDb } from "@/lib/firebase/admin";
+import { edition } from "@/lib/gurus/edition";
+import { everyRecord, isFounder, move, Refused } from "@/lib/gurus/store";
+import { readPublicKhoji } from "@/lib/knowledge/public-khoji";
+import { buildNetwork, detailOf, type Changes, type Input, type Patch } from "./build";
+import { APART, guruBySlug } from "./curated";
+import { fold, mainWords } from "./text";
+import { type Detail, type Edge, EVIDENCE, type Ev, KINDS, linkKey, LINKS, type LinkType, type Network, type Node } from "./types";
+
+/**
+ * Khoji reads one set of records: the public research files in the code, and what the Founder has added, changed or hidden.
+ * The Founder’s part lives in collections that browsers cannot read. Who may see what is decided here, for every request.
+ */
+const BOX = "khoji_one", ADDED = "khoji_one_added", LOG = "khoji_one_log";
+const db = () => { const { db: d, error } = getSafeAdminDb(); if (!d) throw new Error(error ?? "The database is not available."); return d; };
+export { isFounder, Refused };
+type Settings = { open: boolean; rev: number };
+export async function readOne(): Promise<Settings> { try { const s = await db().collection(BOX).doc("settings").get(), d = (s.exists ? s.data() : {}) as Partial<Settings>; return { open: d.open === true, rev: Number(d.rev) || 0 }; } catch { return { open: false, rev: 0 }; } }
+/** Is the new Khoji there for this person? Until the Founder opens it, only the Founder. */
+export async function mayOpen(founder: boolean): Promise<boolean> { return founder || (await readOne()).open; }
+
+type Added = { node: Node; text?: string; source?: string; open?: boolean };
+let kept: { rev: number; changes: Changes } | null = null;
+async function readChanges(): Promise<{ rev: number; changes: Changes }> {
+  // Read here without the fallback of readOne: if the settings cannot be read, nothing is shown, so a hidden record can never come back by mistake.
+  const now = await db().collection(BOX).doc("settings").get(), rev = Number((now.exists ? (now.data() as Partial<Settings>) : {}).rev) || 0; if (kept?.rev === rev) return kept;
+  const [c, a] = await Promise.all([db().collection(BOX).doc("changes").get(), rev ? db().collection(ADDED).get() : null]), d = (c.exists ? c.data() : {}) as { json?: string };
+  const base = d.json ? (JSON.parse(d.json) as Changes) : {}; return (kept = { rev, changes: { ...base, added: a?.docs.map((x) => JSON.parse(String((x.data() as { json: string }).json)) as Added) ?? [] } });
+}
+type Built = { key: string; input: Input; net: ReturnType<typeof buildNetwork> };
+const cache = new Map<boolean, Built>();
+export function forgetOne() { cache.clear(); kept = null; }
+async function built(founder: boolean): Promise<Built> {
+  const [{ rev, changes }, { key, list }] = await Promise.all([readChanges(), everyRecord()]), id = `${rev}-${key}`, old = cache.get(founder); if (old?.key === id) return old;
+  const input: Input = { data: readPublicKhoji().data, entries: list, debates: edition()?.debates, changes, founder }, net = buildNetwork(input); net.rev = createHash("sha256").update(id).digest("hex").slice(0, 10);
+  const next = { key: id, input, net }; cache.set(founder, next); return next;
+}
+export async function network(founder: boolean): Promise<Network> { const { origin: _o, ...net } = (await built(founder)).net; return net; }
+export async function detail(founder: boolean, id: string): Promise<Detail | null> { const b = await built(founder), d = detailOf(b.input, b.net, id); return d; }
+type Parts = [id: string, parts: [text: string, folded: string][]][];
+const read = new WeakMap<Built, Parts>();
+/** The paragraphs of every chapter this person may read, made ready for searching once. */
+function paragraphs(b: Built): Parts {
+  let r = read.get(b); if (r) return r; const there = new Set(b.net.nodes.map((n) => n.id));
+  const texts: [string, string][] = [...b.input.data.documents.map((d): [string, string] => [`doc-${d.slug}`, d.fullMarkdown]), ...b.input.entries.filter((s) => s.e.kind === "chapter").map((s): [string, string] => [s.e.id, s.e.text ?? ""])];
+  r = texts.filter(([id]) => there.has(id)).map(([id, text]) => [id, text.split(/\n+/).filter((p) => p.length >= 40 && !/^\s*(#|\||>|- .*https?:)/.test(p)).map((p): [string, string] => [p, ` ${fold(p)} `])]);
+  read.set(b, r); return r;
+}
+/** Words inside the chapters. Only a short piece around the words is given back. */
+export async function inChapters(founder: boolean, q: string): Promise<{ id: string; say: string }[]> {
+  const b = await built(founder), want = mainWords(q).slice(0, 6); if (!want.length || want.join("").length < 3) return [];
+  const out: { id: string; say: string; n: number }[] = [];
+  for (const [id, parts] of paragraphs(b)) {
+    let best = "", n = 0; for (const [p, f] of parts) if (want.every((w) => f.includes(` ${w}`))) { n += 1; if (!best) best = p; }
+    if (n) { const clean = best.replace(/[*_`#>]/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim(), first = clean.toLowerCase().search(new RegExp(q.trim().split(/\s+/)[0].replace(/[^\p{L}\p{N}]/gu, "").toLowerCase() || "$^", "u")), from = Math.max(0, first - 60); out.push({ id, n, say: `${from ? "…" : ""}${clean.slice(from, from + 170).trim()}${clean.length > from + 170 ? "…" : ""}` }); }
+  }
+  return out.sort((a, c) => c.n - a.n).slice(0, 12).map(({ id, say }) => ({ id, say }));
+}
+
+/* The Founder’s desk. Every step checks again who is asking, writes down what was there before, and can be undone. */
+const only = (founder: boolean) => { if (!founder) throw new Refused("Only the Founder can do this."); };
+export type Step =
+  | { do: "open"; to: boolean } | { do: "edit"; id: string; set: Patch } | { do: "hide"; id: string; to: boolean } | { do: "publish"; id: string; to: boolean }
+  | { do: "add"; node: Partial<Node>; text?: string; source?: string } | { do: "link"; a: string; b: string; t: LinkType; say?: string; ev?: Ev[]; src?: string } | { do: "unlink"; key: string } | { do: "relink"; key: string }
+  | { do: "merge"; keep: string; gone: string } | { do: "apart"; a: string; b: string } | { do: "import"; records: unknown } | { do: "undo"; log: string };
+type Kept = Changes & { apart?: [string, string][] };
+const clip = (s: unknown, n: number) => (typeof s === "string" ? s.replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, n) : "");
+const evOf = (x: unknown): Ev[] | undefined => { const l = Array.isArray(x) ? x.filter((e): e is Ev => typeof e === "string" && e in EVIDENCE) : []; return l.length ? [...new Set(l)] : undefined; };
+const num = (x: unknown, lo: number, hi: number): number | undefined => { const n = typeof x === "string" && x.trim() ? Number(x) : x; if (n === undefined || n === null || n === "") return undefined; if (typeof n !== "number" || !Number.isFinite(n) || n < lo || n > hi) throw new Refused(`${String(x)} is not possible here.`); return n; };
+function cleanPatch(set: Patch): Patch {
+  const out: Patch = {}; for (const [k, n] of [["label", 200], ["pa", 200], ["sum", 1200], ["date", 120], ["prec", 60], ["text", 60_000], ["source", 600]] as const) if (typeof set[k] === "string") out[k] = clip(set[k], n);
+  if (out.label === "") throw new Refused("A record needs a name."); for (const [k, lo, hi] of [["y0", -3000, 2100], ["y1", -3000, 2100], ["lat", -90, 90], ["lon", -180, 180]] as const) if (k in set) out[k] = set[k] === null ? null : num(set[k], lo, hi) ?? null;
+  if (out.y0 != null && out.y1 != null && out.y1 < out.y0) throw new Refused("The second year is before the first."); if ((out.lat == null) !== (out.lon == null) && ("lat" in set || "lon" in set)) throw new Refused("A position needs both numbers."); if (set.ev) out.ev = evOf(set.ev); return out;
+}
+function cleanNode(n: Partial<Node>, id: string): Node {
+  const label = clip(n.label, 200); if (!label) throw new Refused("A record needs a name."); if (!n.kind || !KINDS.includes(n.kind) || n.kind === "topic") throw new Refused(`${label}: choose what kind of record it is.`);
+  const p = cleanPatch({ label, ...(n.sum ? { sum: n.sum } : {}), ...(n.date ? { date: n.date } : {}), ...(n.pa ? { pa: n.pa } : {}), ...(n.prec ? { prec: n.prec } : {}), ...(n.y0 !== undefined ? { y0: n.y0 } : {}), ...(n.y1 !== undefined ? { y1: n.y1 } : {}), ...(n.lat !== undefined || n.lon !== undefined ? { lat: n.lat, lon: n.lon } : {}) });
+  const node = Object.fromEntries(Object.entries({ id, kind: n.kind, ...p }).filter(([, v]) => v !== null && v !== undefined && v !== "")) as unknown as Node, ev = evOf(n.ev), g = (Array.isArray(n.g) ? n.g : []).map((x) => guruBySlug(String(x))?.id).filter((x): x is string => Boolean(x)), alt = (Array.isArray(n.alt) ? n.alt : []).map((x) => clip(x, 120)).filter(Boolean).slice(0, 20);
+  if (ev) node.ev = ev; if (g.length) node.g = g; if (alt.length) node.alt = alt; return node;
+}
+const MAX = 900_000;
+async function write(say: string, change: (k: Kept) => void | Promise<void>, extra?: { add?: Added[]; before?: { id: string; json: string | null }[] }): Promise<void> {
+  const box = db().collection(BOX), at = new Date().toISOString(), log = db().collection(LOG).doc(`${at.replace(/[^0-9]/g, "")}-${createHash("sha256").update(say + at).digest("hex").slice(0, 6)}`);
+  await db().runTransaction(async (tx) => {
+    const [s, c] = [await tx.get(box.doc("settings")), await tx.get(box.doc("changes"))], before = String((c.data() as { json?: string } | undefined)?.json ?? "{}"), next = JSON.parse(before) as Kept; await change(next);
+    const json = JSON.stringify(next); if (json.length > MAX) throw new Refused("The desk is full. Ask for the changes to be moved into the research file.");
+    tx.set(log, { at, say, before, added: (extra?.before ?? []).map((b) => ({ id: b.id, json: b.json })) }); tx.set(box.doc("changes"), { json, changedAt: at }); for (const a of extra?.add ?? []) tx.set(db().collection(ADDED).doc(a.node.id), { json: JSON.stringify(a), changedAt: at });
+    tx.set(box.doc("settings"), { rev: (Number((s.data() as Settings | undefined)?.rev) || 0) + 1 }, { merge: true });
+  }); forgetOne();
+}
+const addedOf = async (id: string) => { const s = await db().collection(ADDED).doc(id).get(); return s.exists ? String((s.data() as { json: string }).json) : null; };
+
+export async function step(founder: boolean, s: Step): Promise<{ say: string; id?: string }> {
+  only(founder); const { net } = await built(true), here = (i: string) => { const n = net.nodes.find((x) => x.id === (net.was[i] ?? i)); if (!n) throw new Refused("That record is not here."); return n; };
+  switch (s.do) {
+    case "open": { if (typeof s.to !== "boolean") throw new Refused("Nothing was chosen."); await write(s.to ? "Opened the new Khoji to everyone" : "Made the new Khoji private again", () => {}); await db().collection(BOX).doc("settings").set({ open: s.to }, { merge: true }); return { say: s.to ? "The new Khoji is open to everyone." : "Only you can see the new Khoji now." }; }
+    case "edit": { const n = here(s.id), set = cleanPatch(s.set ?? {}); if (n.kind === "gurbani" && (set.text !== undefined || set.label !== undefined || set.pa !== undefined)) throw new Refused("Gurbani cannot be changed here."); if (!Object.keys(set).length) throw new Refused("Nothing was changed."); await write(`Changed ${n.label}`, (k) => { (k.patch ??= {})[n.id] = { ...k.patch[n.id], ...set }; }); return { say: "Saved.", id: n.id }; }
+    case "hide": { const n = here(s.id); if (n.kind === "topic") throw new Refused("A topic follows its records. Hide the records instead."); const all = net.origin.get(n.id) ?? [n.id]; const inGurus = (await everyRecord()).list.filter((x) => all.includes(x.e.id));
+      // The Guru pages follow the same choice, so a hidden record is hidden everywhere.
+      for (const g of new Set(inGurus.map((x) => x.e.guru))) await move(true, { guru: g, ids: inGurus.filter((x) => x.e.guru === g).map((x) => x.e.id), hide: s.to });
+      await write(`${s.to ? "Hid" : "Showed"} ${n.label}`, (k) => { const h = new Set(k.hidden ?? []); for (const i of all) if (s.to) h.add(i); else h.delete(i); k.hidden = [...h]; }); return { say: s.to ? "Visitors cannot see it now." : "Visitors can see it again." }; }
+    case "publish": { const n = here(s.id), mine = (await everyRecord()).list.filter((x) => (net.origin.get(n.id) ?? []).includes(x.e.id)); if (mine.length) { let done = 0; for (const x of mine) done += (await move(true, { guru: x.e.guru, ...(x.e.kind === "chapter" ? { chapter: x.e.id } : { ids: [x.e.id] }), to: s.to ? "published" : "review", ...(s.to ? { override: true } : {}) })).done; forgetOne(); return { say: s.to ? `Public now, marked as a draft (${done} records).` : `Private again (${done} records).` }; }
+      const json = await addedOf(n.id); if (!json) throw new Refused("This record is part of the published research. You can hide it instead."); const a = JSON.parse(json) as Added; await write(`${s.to ? "Published" : "Took back"} ${a.node.label}`, () => {}, { add: [{ ...a, open: s.to }], before: [{ id: n.id, json }] }); return { say: s.to ? "It is public now, marked as a draft." : "It is private again." }; }
+    case "add": { const id = `own-${createHash("sha256").update(JSON.stringify(s.node) + Date.now()).digest("hex").slice(0, 10)}`, node = cleanNode(s.node, id), text = clip(s.text, 200_000), source = clip(s.source, 600); await write(`Added ${node.label}`, () => {}, { add: [{ node, ...(text ? { text } : {}), ...(source ? { source } : {}) }], before: [{ id, json: null }] }); return { say: "Added. Only you can see it until you publish it.", id }; }
+    case "link": { const a = here(s.a), b = here(s.b); if (a.id === b.id) throw new Refused("A record cannot be linked with itself."); if (!(s.t in LINKS) || ["part", "in"].includes(s.t)) throw new Refused("Choose how they are linked."); const src = clip(s.src, 400); if (!src) throw new Refused("Write the source of this link first."); const ev = evOf(s.ev), say = clip(s.say, 80), e: Edge & { id: string } = { id: `link-${Date.now().toString(36)}`, a: a.id, b: b.id, t: s.t, src, ...(say ? { say } : {}), ...(ev ? { ev } : {}), ...(ev?.includes("E7") ? { dis: true as const } : {}) }; await write(`Linked ${a.label} and ${b.label}`, (k) => { k.links = [...(k.links ?? []).filter((l) => linkKey(l) !== linkKey(e)), e]; k.cut = (k.cut ?? []).filter((c) => c !== linkKey(e)); }); return { say: "Linked." }; }
+    case "unlink": case "relink": { const key = clip(s.key, 300), on = s.do === "relink"; if (!on && !net.edges.some((e) => linkKey(e) === key)) throw new Refused("That link is not here."); await write(on ? "Put a link back" : "Took a link away", (k) => { const c = new Set(k.cut ?? []); if (on) c.delete(key); else c.add(key); k.cut = [...c]; }); return { say: on ? "The link is back." : "The link is off. You can undo this." }; }
+    case "merge": { const a = here(s.keep), b = here(s.gone); if (a.id === b.id) throw new Refused("They are already one record."); if (a.kind !== b.kind) throw new Refused("They are different kinds of record."); await write(`Joined ${b.label} with ${a.label}`, (k) => { k.merges = [...(k.merges ?? []), [a.id, b.id]]; }); return { say: "They are one record now. Both keep their own words and numbers." }; }
+    case "apart": { const a = here(s.a), b = here(s.b); await write(`Kept ${a.label} and ${b.label} apart`, (k) => { k.apart = [...(k.apart ?? []), [a.id, b.id]]; }); return { say: "They stay apart." }; }
+    case "import": return bring(s.records);
+    case "undo": { const ref = await db().collection(LOG).doc(clip(s.log, 80)).get(); if (!ref.exists) throw new Refused("That step is not in the history."); const l = ref.data() as { say: string; before: string; added: { id: string; json: string | null }[] }, now = await Promise.all(l.added.map(async (a) => ({ id: a.id, json: await addedOf(a.id) })));
+      await write(`Went back to before: ${l.say}`, (k) => { for (const x of Object.keys(k)) delete (k as Record<string, unknown>)[x]; Object.assign(k, JSON.parse(l.before)); }, { before: now, add: l.added.filter((a) => a.json).map((a) => JSON.parse(a.json!) as Added) });
+      // A record that did not exist then becomes private and hidden. It is never deleted.
+      const born = l.added.filter((a) => !a.json).map((a) => a.id); if (born.length) await write("Set aside a record that was added later", (k) => { k.hidden = [...new Set([...(k.hidden ?? []), ...born])]; }); return { say: "Done. Everything on the desk is as it was before that step." }; }
+    default: throw new Refused("That is not a step.");
+  }
+}
+/** Research from any assistant comes in as private records. Nothing is published, joined or believed by itself. */
+async function bring(x: unknown): Promise<{ say: string }> {
+  const list = Array.isArray(x) ? x : Array.isArray((x as { records?: unknown[] })?.records) ? (x as { records: unknown[] }).records : null; if (!list?.length) throw new Refused("There are no records in this file. It should be a list, and each record needs a “label” and a “kind”."); if (list.length > 400) throw new Refused("Please bring in at most 400 records at a time.");
+  const { net } = await built(true), taken = new Set([...net.nodes.map((n) => n.id), ...Object.keys(net.was)]), add: Added[] = [], links: (Edge & { id: string })[] = [], names = new Map<string, string>(); let twice = 0;
+  for (const r0 of list) {
+    const r = r0 as Partial<Node> & { text?: string; source?: string; links?: { to?: string; type?: string; source?: string; say?: string }[] }, label = clip(r?.label, 200), id = `in-${createHash("sha256").update(JSON.stringify([r?.kind, label, r?.date ?? "", clip(r?.text, 4000)])).digest("hex").slice(0, 12)}`; if (taken.has(id)) { twice += 1; continue; } taken.add(id);
+    const node = cleanNode({ ...r, label }, id); if (node.kind === "gurbani") throw new Refused(`${label}: Gurbani cannot be brought in this way. It has to be checked against the text first.`); if (node.kind === "guru") throw new Refused(`${label}: a Guru is added by hand.`);
+    add.push({ node, ...(clip(r.text, 200_000) ? { text: clip(r.text, 200_000) } : {}), ...(clip(r.source, 600) ? { source: clip(r.source, 600) } : {}) }); names.set(fold(label), id);
+  }
+  list.forEach((r0) => { const r = r0 as { label?: string; links?: { to?: string; type?: string; source?: string; say?: string }[] }, a = names.get(fold(r.label ?? "")); if (!a) return; for (const l of Array.isArray(r.links) ? r.links.slice(0, 40) : []) { const to = clip(l?.to, 200), b = names.get(fold(to)) ?? net.was[to] ?? net.nodes.find((n) => n.id === to || fold(n.label) === fold(to))?.id, t = (l.type && l.type in LINKS && !["part", "in"].includes(l.type) ? l.type : "related") as LinkType; if (b && a !== b) links.push({ id: `link-${a}-${links.length}`, a, b, t, src: clip(l.source, 400) || "Brought in without a source", ...(clip(l.say, 80) ? { say: clip(l.say, 80) } : {}), auto: true }); } });
+  for (let i = 0; i < add.length; i += 200) { const part = add.slice(i, i + 200); await write(`Brought in ${part.length} records`, (k) => { if (!i) k.links = [...(k.links ?? []), ...links]; }, { add: part, before: part.map((a) => ({ id: a.node.id, json: null })) }); }
+  return { say: `${add.length} new records came in as private drafts${twice ? `; ${twice} were already here` : ""}. Look under “To decide” for records that may be the same as yours.` };
+}
+
+export type Pair = { a: Node; b: Node; why: string };
+/** Records that may be the same, or may belong together. These are questions for the Founder, never decisions. */
+export async function proposals(founder: boolean): Promise<Pair[]> {
+  only(founder); const { net } = await built(true), { changes } = await readChanges(), no = new Set([...APART, ...((changes as Kept).apart ?? [])].map(([a, b]) => [net.was[a] ?? a, net.was[b] ?? b].sort().join("|"))), out: (Pair & { n: number })[] = [], list = net.nodes.filter((n) => ["person", "place", "event", "sakhi", "work", "teaching", "community", "power"].includes(n.kind)), bare = (s: string) => mainWords(s.replace(/\([^)]*\)/g, ""));
+  const keys = list.map((n) => [n.label, ...(n.alt ?? [])].map(bare).filter((k) => k.length));
+  for (let i = 0; i < list.length; i += 1) for (let j = i + 1; j < list.length; j += 1) {
+    const a = list[i], b = list[j]; if (a.kind !== b.kind || no.has([a.id, b.id].sort().join("|"))) continue;
+    if (a.kind === "event" && (a.y0 === undefined || b.y0 === undefined || Math.abs(a.y0 - b.y0) > 1)) continue;
+    let n = 0; for (const x of keys[i]) for (const y of keys[j]) { const both = x.filter((w) => y.includes(w)).length; if (both === x.length && both === y.length) n = Math.max(n, 3); else if ((both === x.length || both === y.length) && both > 0 && !(both === 1 && Math.max(x.length, y.length) > 3 && a.kind !== "person")) n = Math.max(n, both >= 2 ? 2 : 1); }
+    const close = a.lat !== undefined && b.lat !== undefined ? Math.hypot((a.lat - b.lat) * 111, (a.lon! - b.lon!) * 95) : null; if (!n || (close !== null && close > 25)) continue; if (a.kind === "event" && n < 2) continue;
+    out.push({ a, b, n: n + (close !== null && close < 1 ? 1 : 0), why: n === 3 ? "One of their names is the same." : close !== null && close < 3 ? "Their names are alike and they are in the same spot." : "Their names are alike." });
+  }
+  return out.sort((x, y) => y.n - x.n).slice(0, 80).map(({ n: _n, ...p }) => p);
+}
+export async function history(founder: boolean): Promise<{ id: string; at: string; say: string }[]> { only(founder); const s = await db().collection(LOG).orderBy("at", "desc").limit(60).get(); return s.docs.map((d) => { const x = d.data() as { at: string; say: string }; return { id: d.id, at: x.at, say: x.say }; }); }

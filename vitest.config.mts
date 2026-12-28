@@ -8,7 +8,7 @@ import { defineConfig } from "vitest/config";
  *    (run through `firebase emulators:exec`, see package.json)
  */
 export default defineConfig({
-  resolve: { alias: { "@": path.resolve(__dirname) } },
+  resolve: { alias: { "@": path.resolve(__dirname), "server-only": path.resolve(__dirname, "node_modules/next/dist/compiled/server-only/empty.js") } },
   // tsconfig keeps jsx:"preserve" for Next.js; tests must compile JSX themselves.
   oxc: { jsx: { runtime: "automatic" } },
   test: {

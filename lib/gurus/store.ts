@@ -89,6 +89,13 @@ export async function listGurus(founder: boolean): Promise<{ guru: Guru; open: n
   const shown = all.filter((g) => founder || g.open > 0);
   return shown.length ? all.filter((g) => founder || g.open > 0 || g.guru.href) : [];
 }
+/** Every record with the Founder’s wording and its standing, for Khoji, which shows all the research together. */
+export async function everyRecord(): Promise<{ key: string; list: { e: Entry; draft: boolean; priv: boolean; hid: boolean }[] }> {
+  const p = await load(); if (!p) return { key: "none", list: [] };
+  const [marks, edits] = await Promise.all([Promise.all(p.gurus.map(async (g) => [g.slug, await marksOf(g.slug)] as const)), db().collection(EDITS).get()]), m = new Map(marks), x = new Map(edits.docs.map((d) => [d.id, d.data() as Edit]));
+  const list = p.list.map((e) => { const k = m.get(e.guru)?.[e.id], set = x.get(e.id)?.set; return { e: set && Object.keys(set).length ? { ...e, title: set.title ?? e.title, ...(set.text ? { text: set.text } : {}), f: e.f.map(([a, v], i): [string, string] => [a, set[`f${i}`] ?? v]).filter(([, v]) => v !== "") } : e, draft: isDraft(e, k), priv: statusOf(e, k) !== "published", hid: Boolean(k?.h) }; });
+  return { key: createHash("sha256").update(JSON.stringify([p.file, marks, [...x].map(([id, v]) => [id, v.set])])).digest("hex").slice(0, 16), list };
+}
 /** A debate is part of its chapter. When the chapter is hidden, the debate is hidden too. */
 const debateOf = (id: string) => edition()?.debates?.find((d) => d.entry === id);
 export async function guruPage(founder: boolean, slug: string, kinds: readonly Kind[]): Promise<{ guru: Guru; debates: Debate[]; counts: Partial<Record<Kind, number>>; items: Shown[] } | null> {

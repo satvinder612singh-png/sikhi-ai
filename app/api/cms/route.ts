@@ -1,3 +1,4 @@
+import { readOne } from "@/lib/khoji-one/store";
 import { readHiddenPages } from "@/lib/page-visibility-server";
 import { legacyPublishedRevision, newCmsRevisionId } from "@/lib/visual-cms";
 import {
@@ -285,11 +286,11 @@ export async function GET(req: NextRequest) {
   if (mode !== "editor") {
     try {
       const { state, fallback } = await readPublishedCmsState(bypassCache);
-      const pub = toPublicVisualCmsState(state), hiddenPages = await readHiddenPages();
+      const pub = toPublicVisualCmsState(state), [hiddenPages, { open: khojiOpen }] = await Promise.all([readHiddenPages(), readOne()]);
       // Always revalidate: browsers and CDNs may keep a copy but must ask us
       // first, and a matching ETag costs only a 304. A fresh publish therefore
       // reaches returning visitors on their very next request.
-      const etag = contentEtag({ pub, hiddenPages });
+      const etag = contentEtag({ pub, hiddenPages, khojiOpen });
       const headers = {
         "Cache-Control": "public, max-age=0, must-revalidate",
         ETag: etag,
@@ -298,7 +299,7 @@ export async function GET(req: NextRequest) {
         return new NextResponse(null, { status: 304, headers });
       }
       return NextResponse.json(
-        { ok: true, published: pub, hiddenPages, ...(fallback ? { fallback: true } : {}) },
+        { ok: true, published: pub, hiddenPages, khojiOpen, ...(fallback ? { fallback: true } : {}) },
         { headers: fallback ? { "Cache-Control": "no-store, max-age=0" } : headers }
       );
     } catch {

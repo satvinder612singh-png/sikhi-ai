@@ -318,6 +318,10 @@ export const DEFAULT_MAIN_MENU: CmsNavItem[] = [
 ].map((item, i) => ({ ...item, location: "main", visible: true, order: 100 + i }));
 export const mainMenu = (navigation: CmsNavItem[]): CmsNavItem[] => { const own = navigation.filter((n) => n.location === "main"); return own.length ? own : DEFAULT_MAIN_MENU; };
 
+/** The four parts of the site once the new Khoji is open. The logo leads to Discover. A menu the Founder made himself is never changed. */
+const FOUR: Record<string, [string, string]> = { "main-research": ["Khoji", "ਖੋਜੀ"], "main-education": ["Learn", "ਸਿੱਖੋ"], "main-publishing": ["SikhStacks", "ਸਿੱਖਸਟੈਕਸ"], "main-collaboration": ["Sangat", "ਸੰਗਤ"] };
+export const fourParts = (navigation: CmsNavItem[]): CmsNavItem[] => (navigation.some((n) => n.location === "main") ? mainMenu(navigation) : DEFAULT_MAIN_MENU.flatMap((n) => (FOUR[n.id] ? [{ ...n, label: FOUR[n.id][0], labelPa: FOUR[n.id][1] }] : [])));
+
 export const DEFAULT_CMS_VISUAL_TOKENS: CmsVisualTokens = {
   magneticCards: false,
   magneticIntensity: "subtle",
