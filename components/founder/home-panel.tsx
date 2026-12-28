@@ -25,6 +25,7 @@ export function HomePanel({ stats, onOpen }: { stats: AdminOverviewStats | null;
         <button type="button" onClick={() => onOpen("articles")}><b>Remove an article</b><span>Take one off the website, or put it back</span></button>
         <button type="button" onClick={() => onOpen("websites")}><b>Remove an outside website</b><span>Choose which sites LearnSikhi names as sources</span></button>
         <button type="button" onClick={() => router.push("/dictionary/words/manage")}><b>Show or hide the dictionary</b><span>Upload the words, then switch it on for everyone</span></button>
+        <button type="button" onClick={() => router.push("/gurus/manage")}><b>Research on the Gurus</b><span>Read it in private, edit it, and choose what to publish</span></button>
       </div>
       {create.problem && <p role="alert" className="fa-problem">{create.problem}</p>}
       {waiting.length > 0 && <div><h2>Waiting for you</h2><ul className="fa-list fa-tight">{waiting.map(([section, n, one, many]) => <li key={section}><button type="button" className="fa-name" onClick={() => onOpen(section)}>{n} {n === 1 ? one : many}</button></li>)}</ul></div>}

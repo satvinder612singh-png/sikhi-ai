@@ -1,0 +1,27 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Cards, entryHref, Facts, Marks } from "@/components/gurus/parts";
+import { Reading } from "@/components/gurus/reading";
+import { EntryTools } from "@/components/gurus/tools";
+import { entryPage, isFounder } from "@/lib/gurus/store";
+import { KIND_NAME, KINDS, NOTES } from "@/lib/gurus/types";
+
+export default async function Page({ params }: { params: Promise<{ guru: string; id: string }> }) {
+  const founder = await isFounder(), { guru: slug, id } = await params, page = await entryPage(founder, slug, id);
+  if (!page) notFound();
+  const { guru, entry: e, near, before, after } = page, chapter = e.kind === "chapter";
+  return (
+    <>
+      <p className="dr-crumb"><Link href="/gurus">The Gurus</Link> / <Link href={`/gurus/${slug}`}>{guru.name}</Link></p>
+      <div className="gr-entry">
+        <small className="gr-kind">{KIND_NAME[e.kind][0]}{e.date && `, ${e.date}`} <Marks e={e} /></small>
+        {e.kind === "gurbani" ? <h1 lang="pa" className="font-gurmukhi gr-bani">{(e.text ?? e.title).split("\n").map((l, i) => <span key={i}>{l}</span>)}</h1> : <h1 className="dr-title">{e.title}</h1>}
+        {founder && <EntryTools key={JSON.stringify([e.f, e.title, e.status, e.hidden])} e={e} />}
+        {chapter ? <Reading text={e.text ?? ""} /> : <>{e.text && e.kind !== "gurbani" && <div className="gr-text">{e.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}<Facts e={e} skip={["When"].filter(() => Boolean(e.date))} />{e.lat !== undefined && e.lon !== undefined && <p><a className="dr-button" href={`https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lon}#map=12/${e.lat}/${e.lon}`} target="_blank" rel="noopener noreferrer">See it on a map</a></p>}</>}
+      </div>
+      {chapter ? KINDS.filter((k) => k !== "chapter" && near.some((y) => y.kind === k)).map((k) => <details key={k} className="dr-part"><summary><h3>{KIND_NAME[k][1]} ({near.filter((y) => y.kind === k).length}){NOTES.includes(k) && founder && " – your notes"}</h3></summary><div><Cards items={near.filter((y) => y.kind === k)} /></div></details>)
+        : near.length > 0 && <section className="dr-end"><h2>Read the chapter</h2><Cards items={near} /></section>}
+      <nav className="gr-next" aria-label="More">{before ? <Link href={entryHref(before)} prefetch={false}>← {before.title}</Link> : <span />}{after && <Link href={entryHref(after)} prefetch={false}>{after.title} →</Link>}</nav>
+    </>
+  );
+}
