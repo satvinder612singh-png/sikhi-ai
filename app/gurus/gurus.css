@@ -129,3 +129,23 @@ html.dark .gr-canvas { --gr-sea: #131b24; --gr-land: #262a30; }
 html.dark .gr-canvas .river { stroke: #4d7f99; }
 html.dark .gr-spot:not([data-con="place"]) > span { color: #14171f; }
 .gr-note { max-width: 860px; margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: var(--dp-surface-subtle); font-size: 14.5px; }
+
+/* Where the sources differ. Each kind of evidence has its own heading and edge, so it is never told apart by colour alone. */
+.gr-about { max-width: 860px; margin-top: 16px; line-height: 1.6; }
+.gr-debate { max-width: 860px; margin: 30px 0 10px; padding: 20px 22px 4px; border: 1px solid var(--dp-border); border-radius: 18px; background: var(--dp-surface); scroll-margin-top: 90px; }
+.gr-debate > h2 { font-size: 22px; margin-bottom: 8px; }
+.gr-debate p { line-height: 1.6; }
+.gr-debate .dr-part { border-bottom: 0; margin-top: 10px; }
+.gr-debate section { margin-top: 24px; padding-left: 16px; border-left: 4px solid var(--dr-line); }
+.gr-debate section:first-child { margin-top: 0; }
+.gr-debate section[data-kind="accepted"] { border-color: var(--dp-link); }
+.gr-debate section[data-kind="established"] { border-color: var(--dr-good); }
+.gr-debate section[data-kind="tradition"] { border-left-style: double; border-left-width: 6px; }
+.gr-debate section[data-kind="disputed"] { border-left-style: dashed; }
+.gr-debate h4 { font-size: 18px; font-weight: 700; }
+.gr-debate section + p, .gr-debate section ~ h4 { margin-top: 24px; }
+.gr-debate li { padding: 12px 0; border-bottom: 1px solid var(--dp-border); }
+.gr-debate li:last-child { border-bottom: 0; }
+.gr-debate li p { margin: 4px 0 0; }
+.gr-debate .gr-from { font-size: 14.5px; color: var(--dp-ink-muted); }
+.gr-debate .gr-from .gr-pill { margin-left: 0; }

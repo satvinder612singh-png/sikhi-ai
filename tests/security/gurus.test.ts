@@ -14,7 +14,7 @@ import * as api from "@/app/api/gurus/route";
 import { spots } from "@/components/gurus/map";
 import { split } from "@/components/gurus/reading";
 import { entryPage, forgetGurus, guruPage, isFounder, listGurus, move, saveEdit } from "@/lib/gurus/store";
-import { KINDS } from "@/lib/gurus/types";
+import { KINDS, type Debate } from "@/lib/gurus/types";
 
 const U = "https://site.test/api/gurus", G = "guru-one";
 const rec = (id: string, kind: string, batch: string, more: object = {}) => ({ id, guru: G, kind, batch, n: 0, title: `SECRET ${id}`, text: `SECRET text ${id}`, f: [["Source", `SECRET source ${id}`]], s: "complete", ...more });
@@ -100,7 +100,7 @@ describe("the map", () => {
 });
 
 describe("the public edition", () => {
-  const real = JSON.parse(readFileSync(path.join(process.cwd(), "data/gurus-public/edition.json"), "utf8")) as { gurus: { slug: string; href?: string }[]; entries: { id: string; kind: string; guru: string; s: string; title: string; text?: string; f: [string, string][]; warn?: string }[] };
+  const real = JSON.parse(readFileSync(path.join(process.cwd(), "data/gurus-public/edition.json"), "utf8")) as { debates: Debate[]; gurus: { slug: string; href?: string }[]; entries: { id: string; kind: string; guru: string; s: string; title: string; text?: string; f: [string, string][]; warn?: string }[] };
   const OPEN = { gurus: [{ slug: G, name: "Guru One", no: 2, years: "1", about: "a" }], entries: [{ ...rec("ch-1", "chapter", "01"), n: 0, title: "Open", text: "OPEN words", f: [], s: "published" }] };
   beforeEach(() => { resetState(); forgetGurus(); box.live = OPEN; return () => { box.live = null; forgetGurus(); }; });
   it("is there for visitors as a draft, and the Founder can take it down and put it back", async () => {
@@ -112,6 +112,18 @@ describe("the public edition", () => {
     founder(); expect((await call("POST", file(LIST))).body.ok).toBe(true); signInAs(null); const all = await seen(); expect(all).toContain("OPEN words"); expect(all).not.toContain("SECRET");
   });
   it("shows nothing when the switches cannot be read", async () => { const c = state.db.collection; state.db.collection = () => { throw new Error("down"); }; signInAs(null); await expect(listGurus(false)).rejects.toThrow(); state.db.collection = c; });
+  it("shows a debate only while its chapter is open", async () => {
+    box.live = { ...OPEN, debates: [{ entry: "ch-1", title: "Two dates", label: "Date", statement: "ONE", groups: [], changes: [] }] }; signInAs(null); expect((await entryPage(false, G, "ch-1"))!.debate?.statement).toBe("ONE"); expect((await guruPage(false, G, KINDS))!.debates).toHaveLength(1);
+    founder(); await go({ ids: ["ch-1"], hide: true }); signInAs(null); expect(await seen()).not.toContain("ONE");
+  });
+  it("gives the birth date of the third Guru in the wording the Founder approved, with every other date, source and correction", () => {
+    const SAY = "5 May 1479 is the commonly accepted birth date of Sri Guru Amar Das Ji, supported by modern Sikh institutional and academic references. Earlier historical accounts differ, and the earliest surviving evidence for this date remains under investigation.";
+    const [d] = real.debates, text = real.entries.find((e) => e.id === "F013-B02")!.text!; expect(d.entry).toBe("F013-B02"); expect(d.statement).toBe(SAY); expect(text.split(SAY)).toHaveLength(3); expect(text).not.toMatch(/best supported/i);
+    for (const id of ["F013-B01-T06", "F013-B02-T01", "F013-B15-T01"]) expect(real.entries.find((e) => e.id === id)!.f).toContainEqual(["About this date", SAY]);
+    expect(d.groups.map((g) => g.kind)).toEqual(["accepted", "established", "tradition", "disputed"]); for (const g of d.groups) for (const r of g.rows) { expect(r.source && r.written && r.how, r.date).toBeTruthy(); expect(["Direct", "Indirect"]).toContain(r.evidence); }
+    for (const y of ["1467", "1474", "1469", "1509"]) expect(JSON.stringify(d.groups)).toContain(y); expect(d.changes[0].was).toBe("1479 is the best supported year.");
+    expect(JSON.stringify(real.debates)).not.toMatch(/[\u0A00-\u0A7F]/); // No Gurmukhi here: nothing in it could be mistaken for checked Gurbani.
+  });
   it("has both lives, no working notes and no quotation that is known to be wrong", () => {
     const of = (g: string) => real.entries.filter((e) => e.guru === g && e.kind === "chapter"); expect(of("guru-angad-dev")).toHaveLength(14); expect(of("guru-amar-das")).toHaveLength(15);
     for (const e of real.entries) { expect(["claim", "question", "picture", "paper"], e.id).not.toContain(e.kind); expect(e.warn, e.id).toBeUndefined(); expect(e.s).toBe("published"); expect(JSON.stringify([e.title, e.text ?? "", e.f]), e.id).not.toMatch(/gemini|chatgpt|google drive|\.json\b|\.csv\b|directly inspected|\bBatch \d/i); }

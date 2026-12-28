@@ -17,13 +17,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const tabs = PARTS.filter(([, , kinds]) => kinds.some((k) => page!.counts[k]));
   let here = all;
   if (!page.items.length && !part && tabs.length) { here = tabs[0]; page = (await guruPage(founder, slug, here[2]))!; }
-  const { guru, items } = page, of = (k: Kind) => items.filter((e) => e.kind === k);
+  const { guru, items, debates } = page, of = (k: Kind) => items.filter((e) => e.kind === k);
   return (
     <>
       <p className="dr-crumb"><Link href="/gurus">The Gurus</Link></p>
       <h1 className="dr-title">{guru.name}</h1><p className="dr-muted">{guru.years}. {guru.about}</p>
       {founder && <p className="wd-hidden">Preview: visitors only see what you publish. <Link className="wd-link" href="/gurus/manage">Your research desk</Link></p>}
       <p className="gr-note">Draft research, prepared with AI help. A scholar has not checked it yet. Dates and stories are given with their sources, so you can check them too.</p>
+      {debates.map((d) => <p key={d.entry} className="gr-about"><b>{d.label}.</b> {d.statement} <Link className="wd-link" href={`/gurus/${slug}/${d.entry}#debate`}>See the other accounts</Link></p>)}
       <nav className="dr-tabs" aria-label={guru.name}>{tabs.map(([id, name]) => <Link key={id} href={id === "read" ? `/gurus/${slug}` : `/gurus/${slug}?part=${id}`} aria-current={id === here[0] ? "page" : undefined}>{name}</Link>)}</nav>
       {!items.length && <p>There is nothing here yet.</p>}
       {here[0] === "read" ? <ol className="gr-read">{items.map((e) => <li key={e.id}><Link href={entryHref(e)}><b>{e.title}</b><span>{e.f.find(([a]) => a === "In short")?.[1]}</span></Link><small><Marks e={e} /></small></li>)}</ol>

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { getSafeAdminDb, getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import { edition } from "./edition";
-import { KINDS, NOTES, STATUSES, type Change, type Edit, type Entry, type EntryView, type Guru, type Kind, type Mark, type Pack, type Progress, type Settings, type Shown, type Status } from "./types";
+import { KINDS, NOTES, STATUSES, type Change, type Debate, type Edit, type Entry, type EntryView, type Guru, type Kind, type Mark, type Pack, type Progress, type Settings, type Shown, type Status } from "./types";
 
 /**
  * Everything is in collections that browsers cannot read (the database rules close every collection they do not name).
@@ -89,16 +89,18 @@ export async function listGurus(founder: boolean): Promise<{ guru: Guru; open: n
   const shown = all.filter((g) => founder || g.open > 0);
   return shown.length ? all.filter((g) => founder || g.open > 0 || g.guru.href) : [];
 }
-export async function guruPage(founder: boolean, slug: string, kinds: readonly Kind[]): Promise<{ guru: Guru; counts: Partial<Record<Kind, number>>; items: Shown[] } | null> {
+/** A debate is part of its chapter. When the chapter is hidden, the debate is hidden too. */
+const debateOf = (id: string) => edition()?.debates?.find((d) => d.entry === id);
+export async function guruPage(founder: boolean, slug: string, kinds: readonly Kind[]): Promise<{ guru: Guru; debates: Debate[]; counts: Partial<Record<Kind, number>>; items: Shown[] } | null> {
   const p = await load(), guru = p?.gurus.find((g) => g.slug === slug);
   if (!p || !guru || guru.href) return null;
   const m = await marksOf(slug), list = p.list.filter((e) => e.guru === slug && (founder || isPublic(e, m[e.id])));
   if (!list.length) return null;
   const counts: Partial<Record<Kind, number>> = {}; for (const e of list) counts[e.kind] = (counts[e.kind] ?? 0) + 1;
   const wanted = list.filter((e) => kinds.includes(e.kind)), x = await editsOf(wanted.map((e) => e.id));
-  return { guru, counts, items: wanted.map((e) => show(e, founder, m[e.id], x.get(e.id), true)) };
+  return { guru, debates: list.flatMap((e) => debateOf(e.id) ?? []), counts, items: wanted.map((e) => show(e, founder, m[e.id], x.get(e.id), true)) };
 }
-export async function entryPage(founder: boolean, slug: string, id: string): Promise<{ guru: Guru; entry: EntryView; near: Shown[]; before: Shown | null; after: Shown | null } | null> {
+export async function entryPage(founder: boolean, slug: string, id: string): Promise<{ guru: Guru; debate?: Debate; entry: EntryView; near: Shown[]; before: Shown | null; after: Shown | null } | null> {
   const p = await load(), e = p?.byId.get(id), guru = p?.gurus.find((g) => g.slug === slug);
   if (!p || !e || !guru || e.guru !== slug) return null;
   const m = await marksOf(slug), open = (y: Entry) => founder || isPublic(y, m[y.id]);
@@ -106,7 +108,7 @@ export async function entryPage(founder: boolean, slug: string, id: string): Pro
   const same = p.list.filter((y) => y.guru === slug && y.kind === e.kind && open(y)), at = same.indexOf(e);
   const beside = p.list.filter((y) => y.guru === slug && y.id !== id && open(y) && (e.kind === "chapter" ? y.batch === e.batch && y.kind !== "chapter" : y.kind === "chapter" && y.batch === e.batch));
   const x = await editsOf([id, ...beside.map((y) => y.id)]), edit = x.get(id), brief = (y?: Entry) => (y ? show(y, founder, m[y.id], x.get(y.id), true) : null);
-  return { guru, entry: { ...show(e, founder, m[id], edit), ...(founder ? { history: edit?.history ?? [], labels: e.f.map(([a]) => a), original: { title: e.title, ...(e.text !== undefined ? { text: e.text } : {}), ...Object.fromEntries(e.f.map(([, v], i) => [`f${i}`, v])) } } : {}) }, near: beside.map((y) => brief(y)!), before: brief(same[at - 1]), after: brief(same[at + 1]) };
+  return { guru, ...(debateOf(id) ? { debate: debateOf(id) } : {}), entry: { ...show(e, founder, m[id], edit), ...(founder ? { history: edit?.history ?? [], labels: e.f.map(([a]) => a), original: { title: e.title, ...(e.text !== undefined ? { text: e.text } : {}), ...Object.fromEntries(e.f.map(([, v], i) => [`f${i}`, v])) } } : {}) }, near: beside.map((y) => brief(y)!), before: brief(same[at - 1]), after: brief(same[at + 1]) };
 }
 
 /* The Founder's own tools. Every one of them checks again who is asking. */
