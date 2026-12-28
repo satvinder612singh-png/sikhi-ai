@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Lives } from "@/components/gurus/lives";
 import { DiscoverFeed } from "@/components/discover/discover-feed";
 
 export const dynamic = "force-dynamic";
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function DiscoverPage() {
-  return <DiscoverFeed />;
+  return <DiscoverFeed lives={<Lives />} />;
 }

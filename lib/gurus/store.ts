@@ -3,11 +3,12 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { getSafeAdminDb, getVerifiedUserWithRole } from "@/lib/firebase/admin";
+import { edition } from "./edition";
 import { KINDS, NOTES, STATUSES, type Change, type Edit, type Entry, type EntryView, type Guru, type Kind, type Mark, type Pack, type Progress, type Settings, type Shown, type Status } from "./types";
 
 /**
  * Everything is in collections that browsers cannot read (the database rules close every collection they do not name).
- * Each entry is private until the Founder publishes it. Who may see what is decided here, for every request, from the database itself.
+ * Each entry is private until the Founder publishes it, except the public edition, which the Founder can hide here too. Who may see what is decided here, for every request, from the database itself.
  * The uploaded file is never changed. The Founder's wording is kept beside it.
  */
 const BOX = "guru_research", EDITS = "guru_research_edits", PART = 650_000;
@@ -43,23 +44,27 @@ export function readPack(file: Buffer): Pack {
   }
   return p;
 }
+const build = (file: string, gurus: Guru[], entries: Entry[]): Loaded => { const list = [...entries].sort((a, b) => a.n - b.n); return { file, gurus: [...gurus].sort((a, b) => a.no - b.no), list, byId: new Map(list.map((e) => [e.id, e])) }; };
 async function load(): Promise<Loaded | null> {
-  const s = await readSettings();
-  if (!s.file) return null;
+  const s = await readSettings(), open = edition();
+  if (!s.file) return open ? (pack?.file === "edition" ? pack : (pack = build("edition", open.gurus, open.entries))) : null;
   if (pack?.file === s.file) return pack;
   const file = s.file;
   if (loading?.file !== file) loading = { file, job: (async () => {
     const parts = await Promise.all(Array.from({ length: s.parts }, (_, i) => db().collection(BOX).doc(`${file}_${i}`).get()));
     const whole = Buffer.concat(parts.map((p) => Buffer.from(String((p.data() as { data?: string } | undefined)?.data ?? ""), "base64")));
     if (createHash("sha256").update(whole).digest("hex").slice(0, 24) !== file) throw new Error("The stored research is not complete. Upload the file again.");
-    const p = readPack(whole), list = [...p.entries].sort((a, b) => a.n - b.n);
-    return (pack = { file, gurus: [...p.gurus].sort((a, b) => a.no - b.no), list, byId: new Map(list.map((e) => [e.id, e])) });
+    // Where a record is already public, its public words are used, because unverified quotations were taken out of them.
+    const p = readPack(whole), live = new Map((open?.entries ?? []).map((e) => [e.id, e])), here = new Set(p.entries.map((e) => e.id));
+    return (pack = build(file, p.gurus, [...p.entries.map((e) => (live.has(e.id) ? { ...live.get(e.id)!, ...(e.warn ? { warn: e.warn } : {}) } : e)), ...[...live.values()].filter((e) => !here.has(e.id))]));
   })() };
   try { return await loading.job; } catch (e) { loading = null; throw e; }
 }
 /** Read fresh every time, so that hiding something works at once on every server. */
 async function marksOf(guru: string): Promise<Record<string, Mark>> { const snap = await db().collection(BOX).doc(`marks_${guru}`).get(); return ((snap.data() as { marks?: Record<string, Mark> } | undefined)?.marks) ?? {}; }
 const statusOf = (e: Entry, m?: Mark): Status => m?.s ?? e.s ?? "draft";
+/** The public edition is always shown as a draft, until the Founder approves a record. */
+const isDraft = (e: Entry, m?: Mark) => statusOf(e, m) === "published" && (Boolean(m?.d) || !m?.s);
 const isPublic = (e: Entry, m?: Mark) => statusOf(e, m) === "published" && !m?.h;
 async function editsOf(ids: string[]): Promise<Map<string, Edit>> {
   const out = new Map<string, Edit>();
@@ -71,7 +76,7 @@ function show(e: Entry, founder: boolean, m?: Mark, x?: Edit, brief = false): Sh
   const { s: _s, warn, text, ...rest } = e, set = x?.set ?? {}, status = statusOf(e, m);
   return {
     ...rest, title: set.title ?? e.title, f: e.f.map(([a, v], i): [string, string] => [a, set[`f${i}`] ?? v]).filter(([, v]) => v !== ""),
-    ...(brief && e.kind === "chapter" ? {} : text !== undefined || set.text ? { text: set.text ?? text } : {}), ...(m?.d && status === "published" ? { draft: true as const } : {}),
+    ...(brief && e.kind === "chapter" ? {} : text !== undefined || set.text ? { text: set.text ?? text } : {}), ...(isDraft(e, m) ? { draft: true as const } : {}),
     ...(founder ? { status, ...(m?.h ? { hidden: true as const } : {}), ...(warn ? { warn } : {}), ...(Object.keys(set).length ? { edited: true as const } : {}) } : {}),
   };
 }
@@ -114,8 +119,8 @@ export async function progress(founder: boolean): Promise<Progress[]> {
     const m = await marksOf(guru.slug), list = p.list.filter((e) => e.guru === guru.slug), by = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>;
     for (const e of list) by[statusOf(e, m[e.id])] += 1;
     return {
-      guru, total: list.length, by, hidden: list.filter((e) => m[e.id]?.h).length, draftLabel: list.filter((e) => m[e.id]?.d && isPublic(e, m[e.id])).length, warnings: list.filter((e) => e.warn).length, questions: list.filter((e) => e.kind === "question").length,
-      chapters: list.filter((e) => e.kind === "chapter").map((e, _i, all) => { const with_ = all.find((y) => y.batch === e.batch) === e ? list.filter((y) => y.batch === e.batch && y.kind !== "chapter" && !NOTES.includes(y.kind)) : []; return { id: e.id, batch: e.batch, title: e.title, status: statusOf(e, m[e.id]), hidden: Boolean(m[e.id]?.h), draft: Boolean(m[e.id]?.d), ...(e.warn ? { warn: e.warn } : {}), records: with_.length, live: with_.filter((y) => isPublic(y, m[y.id])).length }; }),
+      guru, total: list.length, by, hidden: list.filter((e) => m[e.id]?.h).length, draftLabel: list.filter((e) => isDraft(e, m[e.id]) && isPublic(e, m[e.id])).length, warnings: list.filter((e) => e.warn).length, questions: list.filter((e) => e.kind === "question").length,
+      chapters: list.filter((e) => e.kind === "chapter").map((e, _i, all) => { const with_ = all.find((y) => y.batch === e.batch) === e ? list.filter((y) => y.batch === e.batch && y.kind !== "chapter" && !NOTES.includes(y.kind)) : []; return { id: e.id, batch: e.batch, title: e.title, status: statusOf(e, m[e.id]), hidden: Boolean(m[e.id]?.h), draft: isDraft(e, m[e.id]), ...(e.warn ? { warn: e.warn } : {}), records: with_.length, live: with_.filter((y) => isPublic(y, m[y.id])).length }; }),
     };
   }));
 }

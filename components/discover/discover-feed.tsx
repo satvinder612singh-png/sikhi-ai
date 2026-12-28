@@ -61,7 +61,9 @@ const NO_TRACKS: PlayableKirtanEntry[] = [];
 
 export function DiscoverFeed({
   initialPlayableKirtan = NO_TRACKS,
+  lives,
 }: {
+  lives?: React.ReactNode;
   /** Tests can explicitly supply audio fixtures. The homepage has no tracks. */
   initialPlayableKirtan?: PlayableKirtanEntry[];
 }) {
@@ -320,6 +322,7 @@ export function DiscoverFeed({
         <CmsSection sectionKey="home.discover.khoji" label="Khoji panel" defaultOrder={1}>
         <KhojiPanel className="mb-6" />
         </CmsSection>
+        {lives}
 
         {/* Non-blocking articles error banner (never substitutes starter articles) */}
         {articlesStatus === "error" && (

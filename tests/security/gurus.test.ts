@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FOUNDER_EMAIL, resetState, signInAs, state } from "./helpers/mock-admin";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/gurus/edition", () => ({ edition: () => box.live }));
+const box = vi.hoisted(() => ({ live: null as unknown }));
 vi.mock("@/lib/firebase/admin", async () => (await import("./helpers/mock-admin")).adminModuleFactory());
 
 import * as api from "@/app/api/gurus/route";
@@ -95,4 +97,24 @@ describe("the map", () => {
     expect(s.map((x) => x.items.map((e) => e.id))).toEqual([["a", "b"], ["c"]]); expect(s[0].con).toBe("life"); expect(s[1].x).toBeGreaterThan(s[0].x); expect(s[1].y).toBeGreaterThan(s[0].y); expect(spots(list, "world", 800).flatMap((x) => x.items)).toHaveLength(4);
   });
   it("holds only land and rivers in the public drawing", () => { const d = JSON.parse(readFileSync(path.join(process.cwd(), "public/maps/natural-earth.json"), "utf8")); expect(Object.keys(d).sort()).toEqual(["near", "rivers", "source", "world"]); for (const k of ["near", "rivers", "world"]) expect(d[k]).toMatch(/^[MLZ\d .-]+$/); });
+});
+
+describe("the public edition", () => {
+  const real = JSON.parse(readFileSync(path.join(process.cwd(), "data/gurus-public/edition.json"), "utf8")) as { gurus: { slug: string; href?: string }[]; entries: { id: string; kind: string; guru: string; s: string; title: string; text?: string; f: [string, string][]; warn?: string }[] };
+  const OPEN = { gurus: [{ slug: G, name: "Guru One", no: 2, years: "1", about: "a" }], entries: [{ ...rec("ch-1", "chapter", "01"), n: 0, title: "Open", text: "OPEN words", f: [], s: "published" }] };
+  beforeEach(() => { resetState(); forgetGurus(); box.live = OPEN; return () => { box.live = null; forgetGurus(); }; });
+  it("is there for visitors as a draft, and the Founder can take it down and put it back", async () => {
+    signInAs(null); expect((await entryPage(false, G, "ch-1"))!.entry).toMatchObject({ text: "OPEN words", draft: true });
+    founder(); await go({ ids: ["ch-1"], hide: true }); signInAs(null); expect(await entryPage(false, G, "ch-1")).toBeNull(); expect(await listGurus(false)).toEqual([]);
+    founder(); await go({ ids: ["ch-1"], hide: false }); await go({ all: true, to: "review" }); signInAs(null); expect(await listGurus(false)).toEqual([]);
+  });
+  it("keeps its own words after a private file is uploaded, and the file stays private", async () => {
+    founder(); expect((await call("POST", file(LIST))).body.ok).toBe(true); signInAs(null); const all = await seen(); expect(all).toContain("OPEN words"); expect(all).not.toContain("SECRET");
+  });
+  it("shows nothing when the switches cannot be read", async () => { const c = state.db.collection; state.db.collection = () => { throw new Error("down"); }; signInAs(null); await expect(listGurus(false)).rejects.toThrow(); state.db.collection = c; });
+  it("has both lives, no working notes and no quotation that is known to be wrong", () => {
+    const of = (g: string) => real.entries.filter((e) => e.guru === g && e.kind === "chapter"); expect(of("guru-angad-dev")).toHaveLength(14); expect(of("guru-amar-das")).toHaveLength(15);
+    for (const e of real.entries) { expect(["claim", "question", "picture", "paper"], e.id).not.toContain(e.kind); expect(e.warn, e.id).toBeUndefined(); expect(e.s).toBe("published"); expect(JSON.stringify([e.title, e.text ?? "", e.f]), e.id).not.toMatch(/gemini|chatgpt|google drive|\.json\b|\.csv\b|directly inspected|\bBatch \d/i); }
+    for (const e of of("guru-angad-dev")) expect(split(e.text!).levels, e.id).toHaveLength(5);
+  });
 });

@@ -128,3 +128,4 @@ html.dark .gr .gr-levels [aria-selected="true"] { color: #14171f; }
 html.dark .gr-canvas { --gr-sea: #131b24; --gr-land: #262a30; }
 html.dark .gr-canvas .river { stroke: #4d7f99; }
 html.dark .gr-spot:not([data-con="place"]) > span { color: #14171f; }
+.gr-note { max-width: 860px; margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: var(--dp-surface-subtle); font-size: 14.5px; }

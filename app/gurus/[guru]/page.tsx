@@ -23,6 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <p className="dr-crumb"><Link href="/gurus">The Gurus</Link></p>
       <h1 className="dr-title">{guru.name}</h1><p className="dr-muted">{guru.years}. {guru.about}</p>
       {founder && <p className="wd-hidden">Preview: visitors only see what you publish. <Link className="wd-link" href="/gurus/manage">Your research desk</Link></p>}
+      <p className="gr-note">Draft research, prepared with AI help. A scholar has not checked it yet. Dates and stories are given with their sources, so you can check them too.</p>
       <nav className="dr-tabs" aria-label={guru.name}>{tabs.map(([id, name]) => <Link key={id} href={id === "read" ? `/gurus/${slug}` : `/gurus/${slug}?part=${id}`} aria-current={id === here[0] ? "page" : undefined}>{name}</Link>)}</nav>
       {!items.length && <p>There is nothing here yet.</p>}
       {here[0] === "read" ? <ol className="gr-read">{items.map((e) => <li key={e.id}><Link href={entryHref(e)}><b>{e.title}</b><span>{e.f.find(([a]) => a === "In short")?.[1]}</span></Link><small><Marks e={e} /></small></li>)}</ol>
