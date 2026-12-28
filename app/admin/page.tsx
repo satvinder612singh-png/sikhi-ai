@@ -2112,20 +2112,17 @@ export default function AdminCommandCenterPage() {
                     </div>
                   </div>
 
-                  {/* Administrator Default Site Theme (6 Modern Heritage Presets) */}
+                  {/* Administrator Default Site Theme  */}
                   <div className="space-y-2.5">
                     <label className="block text-xs font-extrabold uppercase tracking-[0.18em] text-[var(--accent-primary)]">
-                      Default Site Theme (6 Modern Presets)
+                      Default colour
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {(
                         [
-                          { id: "ivory", label: "Ivory Editorial", desc: "Crisp sunlit paper & warm gold", bg: "#FAF8F4", accent: "#B4831D" },
-                          { id: "parchment", label: "Puratan Parchment", desc: "Warm manuscript sepia & brass", bg: "#F4ECD8", accent: "#9A6B16" },
-                          { id: "indigo", label: "Midnight Heritage", desc: "Deep charcoal & Darbar gold", bg: "#0E1015", accent: "#D4AF37" },
-                          { id: "emerald", label: "Emerald Sanctuary", desc: "Serene pine forest & gold", bg: "#0B1612", accent: "#D4AF37" },
-                          { id: "sapphire", label: "Royal Sapphire", desc: "Deep blue night & luminous gold", bg: "#0B1222", accent: "#EAB308" },
-                          { id: "obsidian", label: "Titanium OLED", desc: "True black high-contrast studio", bg: "#000000", accent: "#E5C158" },
+                          { id: "ivory", label: "Light", desc: "Plain white", bg: "#FFFFFF", accent: "#B4831D" },
+                          { id: "sapphire", label: "Blue", desc: "Deep blue", bg: "#0B1222", accent: "#EAB308" },
+                          { id: "obsidian", label: "Dark", desc: "Pure black", bg: "#000000", accent: "#E5C158" },
                         ] as { id: SiteDefaultThemeId; label: string; desc: string; bg: string; accent: string }[]
                       ).map((t) => {
                         const active = (appearance.default_theme || "ivory") === t.id;

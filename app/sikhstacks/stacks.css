@@ -213,3 +213,16 @@
 @media (max-width: 389px) {
   .ss-tabs a:not(:last-child) svg { display: none; }
 }
+
+/* Research on the Gurus, shown above the articles. */
+.ss-shelf { margin-bottom: 34px; padding: 20px; border: 1px solid var(--dp-border); border-radius: 18px; background: var(--dp-surface); }
+.ss-shelf h2 { font: 700 24px/1.25 var(--font-serif), Georgia, serif; }
+.ss-shelf > p { margin-top: 8px; padding: 9px 13px; border-radius: 12px; background: var(--dp-marigold-bg); font-size: 14.5px; }
+.ss-shelf a { text-decoration: underline; text-underline-offset: 3px; }
+.ss-shelf > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 22px; margin-top: 16px; }
+.ss-shelf h3 { font-size: 18px; font-weight: 700; }
+.ss-shelf article p { font-size: 14.5px; color: var(--dp-ink-muted); }
+.ss-shelf ol { margin: 8px 0; }
+.ss-shelf li { padding: 8px 0; border-top: 1px solid var(--dp-border); font-size: 15px; }
+.ss-shelf .ss-more { display: inline-block; padding: 8px 0; font-weight: 600; color: var(--dp-link); }
+.ss-shelf .gr-pill { display: inline-block; padding: 1px 9px; border-radius: 20px; background: var(--dp-surface-subtle); font-size: 12.5px; font-weight: 600; }

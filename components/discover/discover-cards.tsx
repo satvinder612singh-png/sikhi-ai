@@ -172,7 +172,7 @@ export function ArtworkCard({
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <span
               style={{
-                backgroundColor: "rgba(255,255,255,0.65)",
+                backgroundColor: "var(--dp-surface)",
                 color: "var(--dp-ink)",
                 borderColor: "var(--dp-border)",
               }}
@@ -370,7 +370,7 @@ export function QuestionCard({
           {item.hasScholarAnswer && (
             <span
               style={{
-                backgroundColor: "rgba(255,255,255,0.65)",
+                backgroundColor: "var(--dp-surface)",
                 borderColor: "var(--dp-marigold-border)",
               }}
               className="rounded-full border px-2 py-0.5 text-[10px] font-semibold"

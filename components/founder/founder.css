@@ -1,5 +1,5 @@
 /* The Founder's admin. Every rule is scoped to .fa; colours come from the site theme. */
-.fa { --fa-line: var(--border-subtle); --fa-soft: var(--bg-tertiary); --fa-raised: #fffdf8; --fa-muted: var(--theme-text-muted); --fa-ink: var(--text-primary); --ed-raised: var(--fa-raised); color: var(--fa-ink); font-family: var(--font-sans), system-ui, sans-serif; line-height: 1.5; }
+.fa { --fa-line: var(--border-subtle); --fa-soft: var(--bg-tertiary); --fa-raised: #ffffff; --fa-muted: var(--theme-text-muted); --fa-ink: var(--text-primary); --ed-raised: var(--fa-raised); color: var(--fa-ink); font-family: var(--font-sans), system-ui, sans-serif; line-height: 1.5; }
 html.dark .fa { --fa-raised: #1b1f29; }
 .fa :is(h1, h2, h3) { font-family: var(--font-sans), system-ui, sans-serif; font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .fa .av h1, .fa .rt :is(h1, h2, h3, h4) { font-family: var(--font-serif), Georgia, serif; }

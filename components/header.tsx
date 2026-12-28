@@ -1191,7 +1191,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <Sparkles className="h-4 w-4 text-gold shrink-0" />
               <span>Khoj AI</span>
             </Link>
-            <ThemeSwitcher />
+            <ThemeSwitcher inline />
             <button
               type="button"
               onClick={() => setLocale(locale === "en" ? "pa" : "en")}
@@ -1778,12 +1778,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
-                      { id: "indigo", label: "Midnight Heritage" },
-                      { id: "ivory", label: "Ivory Editorial" },
-                      { id: "obsidian", label: "Titanium OLED" },
-                      { id: "emerald", label: "Emerald Sanctuary" },
-                      { id: "sapphire", label: "Royal Sapphire" },
-                      { id: "parchment", label: "Puratan Parchment" },
+                      { id: "ivory", label: "Light" },
+                      { id: "obsidian", label: "Dark" },
+                      { id: "sapphire", label: "Blue" },
                     ] as const
                   ).map((th) => (
                     <button

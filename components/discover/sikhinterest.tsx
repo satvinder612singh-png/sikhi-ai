@@ -1050,7 +1050,7 @@ export function SikhInterest() {
                   onClick={() => void handleRetryPendingRename()}
                   style={{
                     backgroundColor: "var(--dp-link)",
-                    color: "#ffffff",
+                    color: "var(--dp-on-link, #ffffff)",
                   }}
                   className={`discover-focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                 >
@@ -1107,7 +1107,7 @@ export function SikhInterest() {
             <button
               type="button"
               onClick={() => void retryLoadSaves()}
-              style={{ backgroundColor: "var(--dp-link)", color: "#ffffff" }}
+              style={{ backgroundColor: "var(--dp-link)", color: "var(--dp-on-link, #ffffff)" }}
               className="discover-focus-ring inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1162,7 +1162,7 @@ export function SikhInterest() {
                     setSearchQuery("");
                     setActiveTopic("all");
                   }}
-                  style={{ backgroundColor: "var(--dp-link)", color: "#ffffff" }}
+                  style={{ backgroundColor: "var(--dp-link)", color: "var(--dp-on-link, #ffffff)" }}
                   className={`discover-focus-ring mt-5 inline-flex min-h-[42px] items-center rounded-full px-5 py-2 text-sm font-semibold ${gurmukhiClass}`}
                 >
                   {locale === "pa" ? "ਸਭ ਕਲਾ ਵੇਖੋ" : "Show all art"}
@@ -1246,7 +1246,7 @@ export function SikhInterest() {
                           disabled={renameBusy || !renameDraft.trim()}
                           style={{
                             backgroundColor: "var(--dp-link)",
-                            color: "#ffffff",
+                            color: "var(--dp-on-link, #ffffff)",
                           }}
                           className={`discover-focus-ring inline-flex min-h-[38px] items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                         >
@@ -1304,7 +1304,7 @@ export function SikhInterest() {
                         }}
                         style={{
                           backgroundColor: "var(--dp-link)",
-                          color: "#ffffff",
+                          color: "var(--dp-on-link, #ffffff)",
                         }}
                         className={`discover-focus-ring inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                       >
@@ -1372,7 +1372,7 @@ export function SikhInterest() {
                     <button
                       type="button"
                       onClick={() => switchViewMode("grid", null)}
-                      style={{ backgroundColor: "var(--dp-link)", color: "#ffffff" }}
+                      style={{ backgroundColor: "var(--dp-link)", color: "var(--dp-on-link, #ffffff)" }}
                       className={`discover-focus-ring mt-4 inline-flex min-h-[40px] items-center rounded-full px-5 py-2 text-sm font-semibold ${gurmukhiClass}`}
                     >
                       {locale === "pa"
@@ -1509,7 +1509,7 @@ export function SikhInterest() {
                       setAddToBoardName(null);
                       setCreateBoardOpen(true);
                     }}
-                    style={{ backgroundColor: "var(--dp-link)", color: "#ffffff" }}
+                    style={{ backgroundColor: "var(--dp-link)", color: "var(--dp-on-link, #ffffff)" }}
                     className={`discover-focus-ring inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                   >
                     <FolderPlus className="h-4 w-4" aria-hidden="true" />
@@ -1603,7 +1603,7 @@ export function SikhInterest() {
                     }}
                     style={{
                       backgroundColor: "var(--dp-link)",
-                      color: "#ffffff",
+                      color: "var(--dp-on-link, #ffffff)",
                     }}
                     className={`discover-focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                   >

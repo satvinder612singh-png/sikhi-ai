@@ -194,7 +194,7 @@ export function DiscoverHeader({
               <span
                 style={{
                   backgroundColor: "var(--dp-link)",
-                  color: "#ffffff",
+                  color: "var(--dp-on-link, #ffffff)",
                 }}
                 className="absolute -top-1 -right-1 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[10px] font-bold"
               >
@@ -208,7 +208,7 @@ export function DiscoverHeader({
             href="/qna?ask=1"
             style={{
               backgroundColor: "var(--dp-link)",
-              color: "#ffffff",
+              color: "var(--dp-on-link, #ffffff)",
             }}
             className={`discover-focus-ring hidden sm:inline-flex min-h-[40px] items-center justify-center rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition hover:brightness-95 ${
               locale === "pa" ? "font-gurmukhi" : ""
@@ -300,7 +300,7 @@ export function DiscoverHeader({
                         <span
                           style={{
                             backgroundColor: "var(--dp-link)",
-                            color: "#ffffff",
+                            color: "var(--dp-on-link, #ffffff)",
                           }}
                           className="rounded-full px-1.5 py-0.5 text-[10px] font-bold"
                         >
@@ -429,7 +429,7 @@ export function DiscoverHeader({
             onClick={() => setMobileMenuOpen(false)}
             style={{
               backgroundColor: "var(--dp-link)",
-              color: "#ffffff",
+              color: "var(--dp-on-link, #ffffff)",
             }}
             className={`discover-focus-ring flex min-h-[44px] w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold ${
               locale === "pa" ? "font-gurmukhi" : ""
@@ -456,8 +456,8 @@ export function DiscoverHeader({
               >
                 {locale === "en" ? "ਪੰਜਾਬੀ" : "English (EN)"}
               </button>
-              <ThemeSwitcher compactBelow2xl />
             </div>
+            <ThemeSwitcher inline />
 
             {user ? (
               <div className="flex flex-wrap items-center gap-2">

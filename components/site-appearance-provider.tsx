@@ -6,31 +6,14 @@ import { ArrowUpRight, Megaphone, X } from "lucide-react";
 import {
   DEFAULT_SITE_APPEARANCE,
   type SiteAppearanceSettings,
-  type SiteDefaultThemeId,
 } from "@/lib/admin-command";
-import {
-  BG_EFFECT_CHANGED_EVENT,
-  BG_EFFECT_STORAGE_KEY,
-} from "@/components/ambient-background";
+import { BG_EFFECT_CHANGED_EVENT } from "@/components/ambient-background";
+import { isDarkChoice, paintTheme, themeChoice } from "@/lib/theme-choice";
 import { useVisualCms } from "@/components/cms/visual-cms-provider";
 
 const APPEARANCE_CACHE_KEY = "learnsikhi_site_appearance_v1";
 const APPEARANCE_SYNC_KEY = "learnsikhi_site_appearance_sync_v1";
 const THEME_STORAGE_KEY = "learn_sikhi_theme_v2";
-const VALID_THEMES: SiteDefaultThemeId[] = [
-  "ivory",
-  "parchment",
-  "indigo",
-  "emerald",
-  "sapphire",
-  "obsidian",
-];
-const DARK_THEMES = new Set<SiteDefaultThemeId>([
-  "indigo",
-  "emerald",
-  "sapphire",
-  "obsidian",
-]);
 export const SITE_APPEARANCE_UPDATED_EVENT = "learnsikhi-appearance-updated";
 export const SITE_THEME_CHANGED_EVENT = "learnsikhi-theme-changed";
 
@@ -86,25 +69,13 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
       String(settings.watermark_scale)
     );
   }
-  let userBgOverride: string | null = null;
-  try {
-    userBgOverride = window.localStorage.getItem(BG_EFFECT_STORAGE_KEY);
-  } catch {
-    userBgOverride = null;
-  }
-  if (!userBgOverride) {
-    root.setAttribute("data-bg-effect", defaultBg);
-    window.dispatchEvent(new Event(BG_EFFECT_CHANGED_EVENT));
-  }
+  root.setAttribute("data-bg-effect", defaultBg);
+  window.dispatchEvent(new Event(BG_EFFECT_CHANGED_EVENT));
 
   // Single authoritative theme precedence:
   // User's explicit personal preference (`learn_sikhi_theme_v2`) overrides the
   // administrator's default site theme; otherwise apply `settings.default_theme`.
-  const adminDefault: SiteDefaultThemeId = VALID_THEMES.includes(
-    (settings.default_theme || "ivory") as SiteDefaultThemeId
-  )
-    ? (settings.default_theme as SiteDefaultThemeId)
-    : "ivory";
+  const adminDefault = themeChoice(settings.default_theme) ?? "ivory";
   root.setAttribute("data-site-default-theme", adminDefault);
 
   let userOverride: string | null = null;
@@ -114,16 +85,10 @@ function applyAppearanceToDocument(settings: SiteAppearanceSettings) {
     userOverride = null;
   }
 
-  const effectiveTheme =
-    userOverride && VALID_THEMES.includes(userOverride as SiteDefaultThemeId)
-      ? (userOverride as SiteDefaultThemeId)
-      : adminDefault;
-  const activeIsDark = DARK_THEMES.has(effectiveTheme);
+  const chosen = themeChoice(userOverride), activeIsDark = isDarkChoice(chosen ?? adminDefault);
 
-  if (!userOverride || !VALID_THEMES.includes(userOverride as SiteDefaultThemeId)) {
-    root.setAttribute("data-theme", adminDefault);
-    root.classList.toggle("dark", activeIsDark);
-    root.style.colorScheme = activeIsDark ? "dark" : "light";
+  if (!chosen) {
+    paintTheme(adminDefault);
     window.dispatchEvent(
       new CustomEvent(SITE_THEME_CHANGED_EVENT, {
         detail: { theme: adminDefault, source: "site_default" },

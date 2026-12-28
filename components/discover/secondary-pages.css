@@ -1,12 +1,12 @@
 /* Keep secondary page styles scoped to the shared navigation.
    Limit colour changes to the default light theme and the page containing this header. */
 :where(html:not([data-theme]), html[data-theme="ivory"]):not(.dark) :has(> header[data-discover-shell]) {
-  --bg-primary: #fcfbf8;
+  --bg-primary: #ffffff;
   --bg-surface: #fff;
-  --bg-secondary: #f7f6f2;
-  --bg-tertiary: #f3f1eb;
+  --bg-secondary: #f7f8fb;
+  --bg-tertiary: #f3f4f8;
   --card-bg: #fff;
-  --card-hover: #fcfbf8;
+  --card-hover: #f7f8fb;
   --card-border: rgba(20,26,63,.14);
   --border-subtle: rgba(20,26,63,.11);
   --text-primary: #141a3f;

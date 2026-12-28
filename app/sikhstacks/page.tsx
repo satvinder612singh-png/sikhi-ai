@@ -1,3 +1,4 @@
+import { GuruShelf } from "@/components/gurus/shelf";
 import { Stacks } from "@/components/stories/stacks";
 import { livePapers } from "@/lib/papers/public";
 
@@ -12,6 +13,7 @@ export default async function SikhStacksPage({
   const papers = await livePapers();
   return <Stacks
     papers={papers}
+    shelf={author || view ? undefined : <GuruShelf />}
     author={typeof author === "string" && !view ? author : undefined}
     saved={view === "saved"}
     discussions={view === "discussions"}

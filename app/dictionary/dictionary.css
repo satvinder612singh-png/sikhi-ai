@@ -1,7 +1,7 @@
 .dictionary-study {
-  --dp-bg: #fcfbf8;
+  --dp-bg: #ffffff;
   --dp-surface: #ffffff;
-  --dp-surface-subtle: #f3f1eb;
+  --dp-surface-subtle: #f3f4f8;
   --dp-border: rgba(20, 26, 63, 0.11);
   --dp-border-strong: rgba(20, 26, 63, 0.22);
   --dp-ink: #141a3f;

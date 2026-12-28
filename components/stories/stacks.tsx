@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Bookmark, Clock3, PenLine, Compass, FileText, Maximize2, MessagesSquare, Minimize2, Type } from "lucide-react";
 import { DiscoverHeader } from "@/components/discover/discover-header";
 import { useDiscoverSaves } from "@/components/discover/use-discover-saves";
@@ -14,7 +14,7 @@ import { PaperStrip } from "./papers";
 import { Reader } from "./reader";
 import { Failure, Pending, Saves, useText } from "./shared";
 
-type Props = { slug?: string; author?: string; saved?: boolean; discussions?: boolean; papers?: PaperCard[] };
+type Props = { slug?: string; author?: string; saved?: boolean; discussions?: boolean; papers?: PaperCard[]; shelf?: ReactNode };
 
 export function Navigation({ author, saved, discussions, papers = [], onPapers = false }: Props & { onPapers?: boolean }) {
   const t = useText();
@@ -41,7 +41,7 @@ export function Navigation({ author, saved, discussions, papers = [], onPapers =
   </div>;
 }
 
-export function Stacks({ slug, author, saved, discussions, papers = [] }: Props) {
+export function Stacks({ slug, author, saved, discussions, papers = [], shelf }: Props) {
   const { locale } = useLocale();
   const t = useText();
   const router = useRouter();
@@ -81,7 +81,7 @@ export function Stacks({ slug, author, saved, discussions, papers = [] }: Props)
         {saves.capacityMessage && <div role="alert" className="ss-note">{saves.capacityMessage}{" "}
           <Link className="ss-action" href="/#saved">{t("Manage in Discover", "ਖੋਜੋ ਵਿੱਚ ਪ੍ਰਬੰਧ ਕਰੋ")}</Link>
         </div>}
-        {!slug && !saved && !author && !discussions && <PaperStrip papers={papers} />}
+        {!slug && !saved && !author && !discussions && <>{shelf}<PaperStrip papers={papers} /></>}
         {slug ? <Reader slug={slug} focus={focus} size={size} /> :
           saved ? saves.loadingSaves ? <Pending /> : saves.loadState === "ready" &&
             <Feed key={JSON.stringify(items.map(i => [i.id, i.href]))} savedItems={items} /> :

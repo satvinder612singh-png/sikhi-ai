@@ -1798,3 +1798,18 @@ html:not([data-cms-sidebar="open"]) .cms-editing-shell { padding-right: 0; }
 @media (min-width: 640px) {
   html[data-cms-sidebar="open"] .cms-device-overlay { right: min(400px, 92vw); }
 }
+
+/* The light look is plain white, with cool greys. It has no cream, so a phone has nothing to turn brown. */
+html[data-theme="ivory"] {
+  color-scheme: only light;
+  --bg-primary: #ffffff; --bg-surface: rgba(255, 255, 255, 0.92); --bg-secondary: #ffffff; --bg-tertiary: #f3f4f8;
+  --card-bg: #ffffff; --card-border: rgba(20, 26, 63, 0.13); --card-hover: #f7f8fb; --modal-bg: #ffffff; --modal-border: rgba(20, 26, 63, 0.18); --border-subtle: rgba(20, 26, 63, 0.13);
+  --brand-pill-bg: rgba(255, 255, 255, 0.9); --brand-pill-bg-scrolled: rgba(255, 255, 255, 0.96); --header-glass-bg: rgba(255, 255, 255, 0.92); --header-glass-bg-scrolled: rgba(255, 255, 255, 0.96);
+  --theme-bg-primary: #ffffff; --theme-bg-secondary: #f3f4f8; --theme-card-dark: #ffffff; --theme-card-darker: #f3f4f8; --bg-ivory: #ffffff; --border-gold: #e1e4ec; --border-gold-light: #d3d7e2;
+  --watermark-glow: rgba(24, 66, 230, 0.05); --watermark-gold-glow: transparent;
+}
+/* A phone app can draw the page under the camera, the clock and the navigation bar. These are all zero in an ordinary browser. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background-color: var(--bg-primary); }
+body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+[data-site-part="header"].sticky { padding-top: env(safe-area-inset-top, 0px); }
+#main-content { padding-bottom: env(safe-area-inset-bottom, 0px); }

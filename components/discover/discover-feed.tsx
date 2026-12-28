@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
+import { StartHere } from "./start-here";
 import { KhojiPanel } from "./khoji-panel";
 import { useAuth } from "@/components/auth-provider";
 import { DiscoverHeader } from "@/components/discover/discover-header";
@@ -309,77 +310,10 @@ export function DiscoverFeed({
             </svg>
           </h1>
 
-          {/* Keep discovery destinations visible without crowding the topic filters. */}
-          <div className="mt-3 sm:mt-4 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-            <div
-              role="tablist"
-              aria-label={locale === "pa" ? "ਵਿਸ਼ਾ ਫਿਲਟਰ" : "Discover topic filters"}
-              className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:py-1 sm:flex-wrap"
-            >
-              {availableFilters.map((filterOpt) => {
-                const selected = activeFilter === filterOpt.id;
-                const label = locale === "pa" ? filterOpt.labelPa : filterOpt.labelEn;
-                return (
-                  <button
-                    key={filterOpt.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveFilter(filterOpt.id)}
-                    style={{
-                      backgroundColor: selected
-                        ? "var(--dp-pill-active-bg)"
-                        : "var(--dp-surface)",
-                      color: selected ? "var(--dp-pill-active-fg)" : "var(--dp-ink)",
-                      borderColor: selected
-                        ? "var(--dp-pill-active-bg)"
-                        : "var(--dp-border)",
-                    }}
-                    className={`discover-focus-ring inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-4 py-1.5 text-sm transition ${
-                      selected ? "font-semibold" : "font-medium hover:opacity-90"
-                    } ${gurmukhiClass}`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 lg:shrink-0 max-sm:gap-1.5 max-sm:[&>a]:px-2.5 max-sm:[&>a]:text-[13px] max-sm:[&>a>svg]:hidden">
-              <Link
-                href="/sikhinterest"
-                style={{
-                  backgroundColor: "var(--dp-lilac-bg)",
-                  borderColor: "var(--dp-lilac-border)",
-                  color: "var(--dp-ink)",
-                }}
-                className={`discover-focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition hover:brightness-95 ${gurmukhiClass}`}
-              >
-                <span>SikhInterest<span className="hidden xl:inline">{locale === "pa" ? " · ਕਲਾ ਵੇਖੋ" : " · Browse art"}</span></span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/sikhstacks"
-                style={{
-                  backgroundColor: "var(--dp-sage-bg)",
-                  borderColor: "var(--dp-sage-border)",
-                  color: "var(--dp-ink)",
-                }}
-                className={`discover-focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition hover:brightness-95 ${gurmukhiClass}`}
-              >
-                <span>SikhStacks<span className="hidden xl:inline">{locale === "pa" ? " · ਲੇਖ ਪੜ੍ਹੋ" : " · Read stories"}</span></span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/dictionary"
-                style={{ backgroundColor: "var(--dp-marigold-bg)", borderColor: "var(--dp-marigold-border)" }}
-                className={`discover-focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition hover:brightness-95 ${gurmukhiClass}`}
-              >
-                {locale === "pa" ? "ਸ਼ਬਦਕੋਸ਼" : "Dictionary"}
-                <ArrowRight className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
+          <p style={{ color: "var(--dp-ink-muted)" }} className={`mt-2 max-w-2xl text-base sm:text-lg leading-relaxed ${gurmukhiClass}`}>
+            {locale === "pa" ? "ਇੱਥੇ ਤੁਸੀਂ ਸਿੱਖ ਇਤਿਹਾਸ, ਗੁਰਬਾਣੀ ਦੇ ਸ਼ਬਦ, ਗੁਰਮੁਖੀ ਤੇ ਕਲਾ ਬਾਰੇ ਸਿੱਖ ਸਕਦੇ ਹੋ। ਦੱਸੋ, ਕਿੱਥੋਂ ਸ਼ੁਰੂ ਕਰੀਏ?" : "Learn about Sikh history, the words of Gurbani, Gurmukhi and art. Choose where you want to start."}
+          </p>
+          <StartHere />
         </section>
         </CmsSection>
 
@@ -421,6 +355,43 @@ export function DiscoverFeed({
           </div>
         )}
 
+        <h2 className={`mb-2 font-serif text-2xl font-bold ${gurmukhiClass}`}>{locale === "pa" ? "ਅੱਜ ਵੇਖੋ" : "Have a look around"}</h2>
+          <div className="mb-4 flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <div
+              role="tablist"
+              aria-label={locale === "pa" ? "ਵਿਸ਼ਾ ਫਿਲਟਰ" : "Discover topic filters"}
+              className="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar py-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:py-1 sm:flex-wrap"
+            >
+              {availableFilters.map((filterOpt) => {
+                const selected = activeFilter === filterOpt.id;
+                const label = locale === "pa" ? filterOpt.labelPa : filterOpt.labelEn;
+                return (
+                  <button
+                    key={filterOpt.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveFilter(filterOpt.id)}
+                    style={{
+                      backgroundColor: selected
+                        ? "var(--dp-pill-active-bg)"
+                        : "var(--dp-surface)",
+                      color: selected ? "var(--dp-pill-active-fg)" : "var(--dp-ink)",
+                      borderColor: selected
+                        ? "var(--dp-pill-active-bg)"
+                        : "var(--dp-border)",
+                    }}
+                    className={`discover-focus-ring inline-flex min-h-[38px] shrink-0 whitespace-nowrap items-center justify-center rounded-full border px-4 py-1.5 text-sm transition ${
+                      selected ? "font-semibold" : "font-medium hover:opacity-90"
+                    } ${gurmukhiClass}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+          </div>
         {/* Beginner direct activities strip when "New to Sikhi" filter is active */}
         {activeFilter === "new" && (
           <section
@@ -453,7 +424,7 @@ export function DiscoverFeed({
                 href="/khoji"
                 style={{
                   backgroundColor: "var(--dp-link)",
-                  color: "#ffffff",
+                  color: "var(--dp-on-link, #ffffff)",
                 }}
                 className={`discover-focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold ${gurmukhiClass}`}
               >
@@ -691,7 +662,7 @@ export function DiscoverFeed({
                   href={inspectedArtwork.href}
                   style={{
                     backgroundColor: "var(--dp-link)",
-                    color: "#ffffff",
+                    color: "var(--dp-on-link, #ffffff)",
                   }}
                   className="discover-focus-ring inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold"
                 >
@@ -819,7 +790,7 @@ export function DiscoverFeed({
                     onClick={() => void retryLoadSaves()}
                     style={{
                       backgroundColor: "var(--dp-link)",
-                      color: "#ffffff",
+                      color: "var(--dp-on-link, #ffffff)",
                     }}
                     className="discover-focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold"
                   >
@@ -938,7 +909,7 @@ export function DiscoverFeed({
                     onClick={() => setSavedDrawerOpen(false)}
                     style={{
                       backgroundColor: "var(--dp-link)",
-                      color: "#ffffff",
+                      color: "var(--dp-on-link, #ffffff)",
                     }}
                     className="discover-focus-ring flex min-h-[42px] w-full items-center justify-center rounded-full text-sm font-semibold"
                   >

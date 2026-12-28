@@ -330,7 +330,7 @@ export function BoardPickerModal({
             <button
               type="button"
               onClick={() => void onRetryLoad()}
-              style={{ backgroundColor: "var(--dp-link)", color: "#ffffff" }}
+              style={{ backgroundColor: "var(--dp-link)", color: "var(--dp-on-link, #ffffff)" }}
               className="discover-focus-ring inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -411,7 +411,7 @@ export function BoardPickerModal({
                 onClick={() => void handleConfirmMove()}
                 style={{
                   backgroundColor: "var(--dp-link)",
-                  color: "#ffffff",
+                  color: "var(--dp-on-link, #ffffff)",
                 }}
                 className={`discover-focus-ring inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 py-1 text-xs font-semibold disabled:opacity-50 ${gurmukhiClass}`}
               >
@@ -466,7 +466,7 @@ export function BoardPickerModal({
                   }
                   style={{
                     backgroundColor: "var(--dp-link)",
-                    color: "#ffffff",
+                    color: "var(--dp-on-link, #ffffff)",
                   }}
                   className={`discover-focus-ring inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                 >
@@ -1005,7 +1005,7 @@ export function CreateBoardModal({
                           <span
                             style={{
                               backgroundColor: "var(--dp-link)",
-                              color: "#ffffff",
+                              color: "var(--dp-on-link, #ffffff)",
                             }}
                             className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full shadow"
                           >
@@ -1096,7 +1096,7 @@ export function CreateBoardModal({
                   onClick={() => void executeBatchSave(pendingMoveConfirm.targetBoard)}
                   style={{
                     backgroundColor: "var(--dp-link)",
-                    color: "#ffffff",
+                    color: "var(--dp-on-link, #ffffff)",
                   }}
                   className={`discover-focus-ring inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-1 text-xs font-semibold disabled:opacity-50 ${gurmukhiClass}`}
                 >
@@ -1197,7 +1197,7 @@ export function CreateBoardModal({
                 disabled={submitting || savesLoadState !== "ready"}
                 style={{
                   backgroundColor: "var(--dp-link)",
-                  color: "#ffffff",
+                  color: "var(--dp-on-link, #ffffff)",
                 }}
                 className={`discover-focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-5 py-1.5 text-sm font-semibold disabled:opacity-50 ${gurmukhiClass}`}
               >
@@ -1339,7 +1339,7 @@ export function ArtworkDetailModal({
             <button
               type="button"
               onClick={onClose}
-              style={{ backgroundColor: "var(--dp-link)", color: "#ffffff" }}
+              style={{ backgroundColor: "var(--dp-link)", color: "var(--dp-on-link, #ffffff)" }}
               className={`discover-focus-ring mt-5 inline-flex min-h-[42px] items-center rounded-full px-5 py-2 text-sm font-semibold ${gurmukhiClass}`}
             >
               {locale === "pa" ? "SikhInterest ਤੇ ਵਾਪਸ ਜਾਓ" : "Return to SikhInterest"}

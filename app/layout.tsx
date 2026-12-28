@@ -65,17 +65,22 @@ export const metadata: Metadata = {
   description:
     "A safe space for Sikhs and scholars to share knowledge, sources, books, and work together.",
   applicationName: "Learn Sikhi",
+  appleWebApp: { capable: true, title: "LearnSikhi", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F1115",
+  themeColor: "#ffffff",
+  width: "device-width",
+  initialScale: 1,
+  // Lets the page fill the screen of a phone app. globals.css then keeps the content clear of the camera and the bars.
+  viewportFit: "cover",
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
-    var valid = { ivory: 1, parchment: 1, indigo: 1, emerald: 1, sapphire: 1, obsidian: 1 };
-    var darkSet = { indigo: 1, emerald: 1, sapphire: 1, obsidian: 1 };
+    var valid = { ivory: "ivory", parchment: "ivory", sapphire: "sapphire", obsidian: "obsidian", indigo: "obsidian", emerald: "obsidian" };
     var userTheme = window.localStorage.getItem("learn_sikhi_theme_v2");
     var siteDefault = "ivory";
     var cachedSite = window.localStorage.getItem("learnsikhi_site_appearance_sync_v1");
@@ -83,7 +88,7 @@ const THEME_INIT_SCRIPT = `
       var parsed = JSON.parse(cachedSite);
       var d = parsed && parsed.data;
       if (d) {
-        if (d.default_theme && valid[d.default_theme]) siteDefault = d.default_theme;
+        if (d.default_theme && valid[d.default_theme]) siteDefault = valid[d.default_theme];
         if (d.featured_accent) document.documentElement.setAttribute("data-featured-accent", d.featured_accent);
         if (d.card_surface_style) document.documentElement.setAttribute("data-card-surface", d.card_surface_style);
         if (d.font_scale) document.documentElement.setAttribute("data-font-scale", d.font_scale);
@@ -91,15 +96,16 @@ const THEME_INIT_SCRIPT = `
         if (d.background_effect) document.documentElement.setAttribute("data-bg-effect", d.background_effect);
       }
     }
-    var theme = (userTheme && valid[userTheme]) ? userTheme : siteDefault;
+    var theme = (userTheme && valid[userTheme]) || siteDefault;
     var root = document.documentElement;
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-site-default-theme", siteDefault);
-    var isDark = Boolean(darkSet[theme]);
+    var isDark = theme !== "ivory";
     root.classList.toggle("dark", isDark);
     root.style.colorScheme = isDark ? "dark" : "light";
-    var userBg = window.localStorage.getItem("learn_sikhi_bg_effect_v1");
-    if (userBg) root.setAttribute("data-bg-effect", userBg);
+    root.style.colorScheme = isDark ? "only dark" : "only light";
+    var bar = document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.setAttribute("content", theme === "ivory" ? "#ffffff" : theme === "sapphire" ? "#0a1120" : "#000000");
     var userFontScale = window.localStorage.getItem("learn_sikhi_font_scale_v1");
     if (userFontScale) root.setAttribute("data-font-scale", userFontScale);
     var userGurmukhiScale = window.localStorage.getItem("learn_sikhi_gurmukhi_scale_v1");

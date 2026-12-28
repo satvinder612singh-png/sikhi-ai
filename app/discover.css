@@ -1,15 +1,16 @@
 /* Shared Discover palette. Keep reader and editorial controls outside this scope. */
 
 .discover-preview-root {
-  --dp-bg: #fcfbf8;
+  --dp-bg: #ffffff;
   --dp-surface: #ffffff;
   --dp-panel-surface: #ffffff;
-  --dp-surface-subtle: #f3f1eb;
+  --dp-surface-subtle: #f3f4f8;
   --dp-border: rgba(20, 26, 63, 0.11);
   --dp-border-strong: rgba(20, 26, 63, 0.22);
   --dp-ink: #141a3f;
   --dp-ink-muted: #525d75;
   --dp-link: #1842e6;
+  --dp-on-link: #ffffff;
   --dp-link-hover: #1233b8;
   --dp-nav-underline: #1842e6;
   --dp-pill-active-bg: #141a3f;
@@ -45,6 +46,7 @@ html.dark .discover-preview-root {
   --dp-ink: #f5f2eb;
   --dp-ink-muted: #c2c8d6;
   --dp-link: #8fb0ff;
+  --dp-on-link: #11152b;
   --dp-link-hover: #b4cbff;
   --dp-nav-underline: #8fb0ff;
   --dp-pill-active-bg: #f5f2eb;
@@ -180,3 +182,18 @@ html[data-reduced-motion="true"] .dp-wave-bar-playing {
 @media (min-width: 680px) {
   .dp-shortcuts a { width: 16%; max-width: 148px; }
 }
+
+/* The six ways in, at the top of Discover. */
+.dp-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0 20px; }
+.dp-ways a { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 14px 16px; border: 1px solid var(--dp-border); border-radius: 18px; background: var(--dp-surface); color: var(--dp-ink); }
+.dp-ways a:hover { border-color: var(--dp-ink); }
+.dp-ways i { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px; background: var(--dp-marigold-bg); }
+.dp-ways i[data-tone="lilac"] { background: var(--dp-lilac-bg); }
+.dp-ways i[data-tone="sage"] { background: var(--dp-sage-bg); }
+.dp-ways i svg { width: 24px; height: 24px; }
+.dp-ways span { flex: 1; min-width: 0; }
+.dp-ways b { display: block; font-size: 17px; line-height: 1.3; }
+.dp-ways small { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.45; color: var(--dp-ink-muted); }
+.dp-ways .dp-go { flex: none; width: 18px; height: 18px; color: var(--dp-link); }
+@media (max-width: 1080px) { .dp-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .dp-ways { grid-template-columns: minmax(0, 1fr); gap: 9px; } .dp-ways a { min-height: 76px; padding: 11px 13px; } .dp-ways i { width: 44px; height: 44px; } }

@@ -45,6 +45,10 @@ function Note({ note, t }: { note: StudyNote; t: T }) {
   return <section className="wd-note"><h2>{t("Study note", "ਅਧਿਐਨ ਨੋਟ")}</h2><p><strong>{note.en}</strong></p><p lang="pa" className="font-gurmukhi">{note.pa}</p><p>{note.about}</p><Link className="wd-link" href={`/dictionary?word=${note.slug}`}>{t("Open the full study note", "ਪੂਰਾ ਨੋਟ ਖੋਲ੍ਹੋ")}</Link></section>;
 }
 /** A word that is in the text and has no written meaning yet. */
+/** Words that look nearly the same, on the same page, so that a reader can press one and compare the meanings. */
+function SameLetters({ v, t }: { v: WordView; t: T }) {
+  return <>{v.near?.length ? <section><h2>{t("Same letters, different signs", "ਉਹੀ ਅੱਖਰ, ਵੱਖਰੀਆਂ ਲਗਾਂ")}</h2><p className="dr-muted">{t("These have a written meaning. They may be forms of this word or different words.", "ਇਨ੍ਹਾਂ ਦਾ ਅਰਥ ਲਿਖਿਆ ਹੈ। ਇਹ ਇਸੇ ਸ਼ਬਦ ਦੇ ਰੂਪ ਜਾਂ ਵੱਖਰੇ ਸ਼ਬਦ ਹੋ ਸਕਦੇ ਹਨ।")}</p><Cards words={v.near} /></section> : null}</>;
+}
 function PlainWord({ first, editor }: { first: WordView; editor: boolean }) {
   const t = useWordsText(), [v, setV] = useState(first), [editing, setEditing] = useState(false);
   return (
@@ -62,7 +66,7 @@ function PlainWord({ first, editor }: { first: WordView; editor: boolean }) {
         </div>
         <div className="ws-evidence">
           {v.note && <Note note={v.note} t={t} />}
-          {v.near?.length ? <section><h2>{t("Same letters, different signs", "ਉਹੀ ਅੱਖਰ, ਵੱਖਰੀਆਂ ਲਗਾਂ")}</h2><p className="dr-muted">{t("These have a written meaning. They may be forms of this word or different words.", "ਇਨ੍ਹਾਂ ਦਾ ਅਰਥ ਲਿਖਿਆ ਹੈ। ਇਹ ਇਸੇ ਸ਼ਬਦ ਦੇ ਰੂਪ ਜਾਂ ਵੱਖਰੇ ਸ਼ਬਦ ਹੋ ਸਕਦੇ ਹਨ।")}</p><Cards words={v.near} /></section> : null}
+          <SameLetters v={v} t={t} />
           {v.lines && <EveryLine word={v.w} first={v.lines} t={t} />}
         </div>
       </div>
@@ -103,6 +107,7 @@ export function WordPage({ first, editor, scholarsShown }: { first: WordView; ed
           {several ? <ol className="wd-senses">{v.m.map((m, i) => <li key={m.id}><div className="wd-sense"><b aria-hidden="true">{i + 1}</b><div><h3>{m.t}</h3>{m.x && <p>{m.x}</p>}{m.p && <p lang="pa" className="font-gurmukhi">{m.p}</p>}{m.s === "differ" && <p className="wd-differ">{t("Scholars differ about this line.", "ਇਸ ਪੰਗਤੀ ਬਾਰੇ ਵਿਦਵਾਨਾਂ ਵਿੱਚ ਮਤਭੇਦ ਹੈ।")}</p>}{m.s === "draft" && <p className="wd-differ">{t("First draft. Not supported by the sources yet.", "ਪਹਿਲਾ ਖਰੜਾ।")}</p>}</div></div><ul>{m.v.slice(0, level > 1 ? 3 : 1).map((x) => <Passage key={x.id} v={x} word={v.w} t={t} />)}</ul></li>)}</ol>
             : <>{["differ", "draft"].includes(v.m[0]?.s) && <p className="wd-differ">{v.m[0].s === "differ" ? t("Scholars differ about this word.", "ਇਸ ਸ਼ਬਦ ਬਾਰੇ ਵਿਦਵਾਨਾਂ ਵਿੱਚ ਮਤਭੇਦ ਹੈ।") : t("First draft. Not supported by the sources yet.", "ਪਹਿਲਾ ਖਰੜਾ।")}</p>}<ul>{v.m[0]?.v.map((x) => <Passage key={x.id} v={x} word={v.w} t={t} />)}</ul>{level > 1 && v.m[0]?.why && <p className="wd-why">{v.m[0].why}</p>}</>}
           {v.note && <Note note={v.note} t={t} />}
+          <SameLetters v={v} t={t} />
         </div>
       </div>
       {editing && <EditWord view={v} onView={setV} />}

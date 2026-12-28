@@ -1235,7 +1235,7 @@ function ScopedDigitisationStudio({ uid, workId, editionId }: { uid: string | nu
                       backgroundColor: "var(--bg-tertiary)",
                       borderColor: "var(--border-subtle)",
                     }}
-                    className="flex-1 min-h-[38px] rounded-lg border px-2.5 text-xs"
+                    className="flex-1 min-w-0 min-h-[38px] rounded-lg border px-2.5 text-xs"
                   />
                   <button
                     type="button"

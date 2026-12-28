@@ -1,6 +1,6 @@
 /* Khoji. Colours follow the shared Discover palette; every rule is scoped to .khoji. */
 .khoji {
-  --kj-paper: #fffdf8; --kj-panel: #ffffff; --kj-soft: #f4f1ea; --kj-ink: #141a3f; --kj-muted: #525d75; --kj-line: rgba(20, 26, 63, 0.14);
+  --kj-paper: #ffffff; --kj-panel: #ffffff; --kj-soft: #f3f4f8; --kj-ink: #141a3f; --kj-muted: #525d75; --kj-line: rgba(20, 26, 63, 0.14);
   --kj-strong: rgba(20, 26, 63, 0.3); --kj-link: #1842e6; --kj-gold: #965005; --kj-gold-bg: #fff1c4; --kj-ripple: rgba(168, 90, 8, 0.2);
   --kj-land: #f3ead6; --kj-landline: #cdbb95; --kj-sea: #e6eff2; --kj-river: #7fa9bd; --kj-shadow: 0 6px 22px rgba(20, 26, 63, 0.1);
   --person: #a85a08; --person-bg: #fff1c4; --place: #0f6b62; --place-bg: #ddf1ec; --site: #2f6b2b; --site-bg: #e4f1de; --event: #2746b8; --event-bg: #e3e9fd;

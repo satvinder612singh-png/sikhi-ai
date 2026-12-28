@@ -8,7 +8,6 @@ import type {
   WatermarkPositionId,
 } from "@/lib/admin-command";
 
-export const BG_EFFECT_STORAGE_KEY = "learn_sikhi_bg_effect_v1";
 export const BG_EFFECT_CHANGED_EVENT = "learnsikhi-bg-effect-changed";
 
 function readEffectiveBackground(): {
@@ -20,14 +19,9 @@ function readEffectiveBackground(): {
     return { effect: "watermark", position: "bottom_right", intensity: "subtle" };
   }
   const root = document.documentElement;
-  let userBg: string | null = null;
-  try {
-    userBg = window.localStorage.getItem(BG_EFFECT_STORAGE_KEY);
-  } catch {
-    userBg = null;
-  }
   const attrBg = root.getAttribute("data-bg-effect");
-  const raw = userBg || attrBg || "watermark";
+  // The colour menu no longer offers this, so an old personal choice must not outlive it.
+  const raw = attrBg || "watermark";
   const validEffects: BackgroundEffectId[] = [
     "minimal",
     "aurora",
@@ -70,14 +64,9 @@ export function AmbientBackground() {
     sync();
     window.addEventListener(BG_EFFECT_CHANGED_EVENT, sync);
     window.addEventListener("learnsikhi-appearance-updated", sync);
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === BG_EFFECT_STORAGE_KEY) sync();
-    };
-    window.addEventListener("storage", onStorage);
     return () => {
       window.removeEventListener(BG_EFFECT_CHANGED_EVENT, sync);
       window.removeEventListener("learnsikhi-appearance-updated", sync);
-      window.removeEventListener("storage", onStorage);
     };
   }, []);
 
@@ -89,8 +78,7 @@ export function AmbientBackground() {
     return (
       <div
         aria-hidden="true"
-        style={{ backgroundColor: "#000000" }}
-        className="pointer-events-none fixed inset-0 z-0 select-none"
+        className="pointer-events-none fixed inset-0 z-0 hidden select-none bg-black dark:block"
       />
     );
   }
