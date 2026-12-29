@@ -15,6 +15,7 @@ import {
 import { useLocale } from "@/components/locale-provider";
 import { StartHere } from "./start-here";
 import { KhojiPanel } from "./khoji-panel";
+import { DotGraph } from "./dot-graph";
 import { useAuth } from "@/components/auth-provider";
 import { DiscoverHeader } from "@/components/discover/discover-header";
 import { renderDiscoverCard } from "@/components/discover/discover-cards";
@@ -321,6 +322,9 @@ export function DiscoverFeed({
 
         <CmsSection sectionKey="home.discover.khoji" label="Khoji panel" defaultOrder={1}>
         <KhojiPanel className="mb-6" />
+        </CmsSection>
+        <CmsSection sectionKey="home.discover.dots" label="Dots of Sikh history" defaultOrder={1.5}>
+          <DotGraph />
         </CmsSection>
         {lives}
 

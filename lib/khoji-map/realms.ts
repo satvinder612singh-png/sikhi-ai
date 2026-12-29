@@ -6,7 +6,7 @@ export const FIRST = 1398, LAST = 1850;
 export const CREDIT = { text: "Borders: Cliopatria, Seshat Global History Databank, CC BY 4.0", url: "https://github.com/Seshat-Global-History-Databank/cliopatria" };
 export type Book = { names: Record<string, [color: string, from: number, to: number, wiki: string]>; lahore: [number, number, string][] };
 type Spot = [x: number, y: number, w: number, h: number];
-export type Realm = { name: string; a: number; b: number; path: Path2D; /** The rings, on the flat map. */ rings: Float64Array[]; size: number; box: [number, number, number, number]; /** The roomiest spots for the name, and how much room each has. */ hearts?: Spot[] };
+export type Realm = { name: string; a: number; b: number; path: Path2D; /** The same outline with fewer points, for views from far. */ far?: Map<number, Path2D>; /** The rings, on the flat map. */ rings: Float64Array[]; size: number; box: [number, number, number, number]; /** The roomiest spots for the name, and how much room each has. */ hearts?: Spot[] };
 
 /** Words that a reader knows better than the ones in the data. */
 const SAY: Record<string, string> = { "Safavid Dynasty": "Safavid Iran", "Ming Dynasty": "Ming China", "Qing Dynasty": "Qing China", "House of Jagiellon": "Poland and Lithuania", "Grand Principality of Moscow": "Moscow", "Holy Roman Empire Minor States": "Holy Roman Empire", "Wattasid Dynasty": "Wattasids of Morocco", "Kashmiri Sultanate": "Kashmir", "Sultanate of Bengal": "Bengal", Joseon: "Joseon Korea", "Warring States Japan": "Japan", "Later Mayan City-States": "Maya cities", "Hafsid Dynasty": "Hafsids", "Zayyanid Dynasty": "Zayyanids" };
@@ -32,6 +32,11 @@ function shape(s: Shape): Realm {
   return { name: s.properties.n, a: s.properties.a, b: s.properties.b, path, rings, size, box };
 }
 export const holdersIn = (l: Realm[], y: number) => l.filter((r) => r.a <= y && r.b >= y).sort((p, q) => q.size - p.size);
+/** How fine an outline has to be: points that would fall on the same pixel are left out. */
+export const fineness = (pxPerUnit: number) => [0.3, 0.12, 0.05, 0.02].find((e) => e * pxPerUnit <= 0.75) ?? 0;
+/** A ring with only the points that stand at least this far apart. */
+export function traceRing(p: Path2D, g: ArrayLike<number>, gap: number) { const n = g.length; let x = g[0], y = g[1]; p.moveTo(x, y); for (let i = 2; i < n - 2; i += 2) if (Math.abs(g[i] - x) + Math.abs(g[i + 1] - y) >= gap) { x = g[i]; y = g[i + 1]; p.lineTo(x, y); } p.closePath(); }
+export function outline(r: Realm, pxPerUnit: number): Path2D { const e = fineness(pxPerUnit); if (!e) return r.path; r.far ??= new Map(); let p = r.far.get(e); if (!p) { p = new Path2D(); for (const g of r.rings) traceRing(p, g, e); r.far.set(e, p); } return p; }
 const within = (r: Realm, x: number, y: number) => { let on = false; for (const g of r.rings) for (let i = 0, j = g.length - 2; i < g.length; j = i, i += 2) if (g[i + 1] > y !== g[j + 1] > y && x < ((g[j] - g[i]) * (y - g[i + 1])) / (g[j + 1] - g[i + 1]) + g[i]) on = !on; return on; };
 /** Which realm lies under a point of the flat map. The smallest wins, so a city state can be pressed inside an empire. */
 export const realmAt = (l: Realm[], x: number, y: number) => l.filter((r) => x >= r.box[0] && x <= r.box[2] && y >= r.box[1] && y <= r.box[3] && within(r, x, y)).sort((p, q) => p.size - q.size)[0] ?? null;

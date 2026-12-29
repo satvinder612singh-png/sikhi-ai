@@ -49,7 +49,7 @@ export function WalkView({ only }: { only?: string }) {
       <aside className="kx-now"><div>
         <p className="kx-now-y"><Digits y={year} /><span className="sr-only">The year {year}</span></p>
         <p className="kx-now-g">{guru ? <><button type="button" className="kx-link" onClick={() => pick(guru.id)}>{guru.label.replace(/^Sri /, "")}</button><small>{guru.id === "guru-granth-sahib" ? "Guru since 1708" : age !== null ? `${age === 0 ? "Born this year" : `about ${age} years old`}` : ""}</small></> : <small>Before Guru Nanak Dev Ji</small>}</p>
-        <button type="button" className="kx-btn" onClick={() => set({ from: year, to: year, view: "world", ...(only ? { tab: "world" } : {}) }, true)}><Globe2 />See the world in {year}</button>
+        <button type="button" className="kx-btn" onClick={() => set({ at: year, from: null, to: null, view: "atlas", ...(only ? { tab: "map" } : {}) }, true)}><Globe2 />See the world in {year}</button>
         {eras.length > 1 && <nav aria-label="Go to a Guru’s years">{eras.map((e) => <button key={e.id} type="button" data-none={!e.list.length || undefined} aria-current={era === e.id ? "true" : undefined} onClick={() => to(e.id)}><span>{e.label}</span></button>)}</nav>}
       </div></aside>
       <div className="kx-path"><header><h1>Walk through the years</h1><p>Scroll down the path. Each dot is one moment from the research, in the order it happened.</p>{range && <p className="kx-note">Only {look.from}–{look.to}. <button type="button" className="kx-link" onClick={() => set({ from: null, to: null })}>Walk through all years</button></p>}</header>
@@ -58,7 +58,7 @@ export function WalkView({ only }: { only?: string }) {
           {e.list.length > 0 && <ol>{e.list.map((n) => { i += 1; const at = i, near = (net.ties.get(n.id) ?? []).find((t) => t.e.t === "at" && t.out)?.to, on = at <= passed, sikh = SIKH(n); return (
             <li key={n.id} data-i={at} data-y={n.y0} data-era={e.id} data-stop={n.id} data-passed={on || undefined} data-now={at === passed || undefined} data-sikh={sikh || undefined} data-right={at % 2 === 0 || undefined} style={{ "--x": `${swing(at)}%` } as React.CSSProperties}>
               {["", "is-walked"].map((c) => <svg key={c} className={c} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={`M ${swing(at)} 0 C ${swing(at)} 45, ${swing(at + 1)} 55, ${swing(at + 1)} 100`} /></svg>)}<i aria-hidden="true" />
-              <div><small>{dates(n)}{near && `. ${near.label}`}</small><button type="button" onClick={() => pick(n.id)}><b>{n.label}</b></button>{n.sum && <p>{n.sum}</p>}<span className="kx-marks">{unsure(n) && <span className="kx-ev">Date not sure</span>}<Marks n={n} /></span></div>
+              <div><small>{dates(n)}{near && `. ${near.label}`}</small><button type="button" onClick={() => pick(n.id)}><b>{n.label}</b></button>{n.sum && <p>{n.sum}</p>}<span className="kx-marks">{unsure(n) && <span className="kx-ev">Date not sure</span>}<Marks n={n} /></span>{!n.priv && !n.hid && <button type="button" className="kx-btn kx-tell" aria-label={`Read about ${n.label}`} onClick={() => set({ read: n.id }, true)}>Read about it</button>}</div>
             </li>); })}</ol>}
         </section>)}
       </div>

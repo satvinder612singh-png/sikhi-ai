@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { detail, inChapters, isFounder, mayOpen, network } from "@/lib/khoji-one/store";
+import { detail, inChapters, isFounder, mayOpen, network, tells } from "@/lib/khoji-one/store";
 import { isClosedHref } from "@/lib/page-visibility";
 import { readHiddenPages } from "@/lib/page-visibility-server";
 
@@ -33,6 +33,8 @@ export async function GET(req: Request) {
       if (!page || page.entry.kind !== "chapter" || !page.entry.text) return no();
       return NextResponse.json({ text: page.entry.text, debate: page.debate }, { headers: HEAD });
     }
+    const about = url.searchParams.get("tells");
+    if (about !== null) { const l = await tells(all, about.slice(0, 120)), shut = await readHiddenPages(), net = l?.length ? await network(all) : null; if (!l) return no(); return NextResponse.json({ tells: l.filter((x) => { const c = net!.nodes.find((n) => n.id === x.id); return Boolean(c?.href && !c.priv && !c.hid && !isClosedHref(c.href, shut)); }) }, { headers: HEAD }); }
     if (id !== null) { const d = await detail(all, id.slice(0, 120)); return d ? NextResponse.json(d, { headers: HEAD }) : no(); }
     if (q !== null) return NextResponse.json({ found: await inChapters(all, q.slice(0, 120)) }, { headers: HEAD });
     return NextResponse.json({ ...(await network(all)), ...(founder ? { founder: true } : {}) }, { headers: HEAD });

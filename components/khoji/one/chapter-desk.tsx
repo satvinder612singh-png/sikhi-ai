@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, Globe2, MapPin, Network, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, Globe2, MapPin, X } from "lucide-react";
 import { Reading } from "@/components/gurus/reading";
 import { DebateBox } from "@/components/gurus/debate";
 import { Reader, type ReaderProps } from "@/components/khoji/preview/reader";
 import { KhojiDesignProvider } from "@/components/khoji/preview/design-context";
 import type { Debate } from "@/lib/gurus/types";
 import type { DesignState } from "@/lib/khoji-design/settings";
-import { findStop, keepStop, nameFinder, readStops, relatedChapters, sayShared } from "@/lib/khoji-one/reading";
+import { findStop, keepStop, nameFinder, readStops, relatedChapters, sayShared, takePlace } from "@/lib/khoji-one/reading";
+import { canRead } from "@/lib/khoji-one/story";
 import { KIND_NAME, type Node } from "@/lib/khoji-one/types";
 import { CREDIT, inTheYear } from "@/lib/khoji-map/realms";
 import { calm } from "@/lib/motion";
@@ -73,13 +74,13 @@ function markNames(box: HTMLElement, find: ReturnType<typeof nameFinder>) {
 function Card({ open, body, shut, show }: { open: Open; body: Body | null; shut: () => void; show: (id: string) => void }) {
   const { net, set, asVisitor } = useKhoji(), id = "id" in open ? open.id : null, n = id ? net.byId.get(id) : undefined, d = useDetail(id, net.rev, asVisitor)?.detail, r = body && "reader" in body && "ref" in open ? body.reader : null, ref = "ref" in open ? open.ref : "", head = useRef<HTMLHeadingElement>(null);
   useEffect(() => { head.current?.focus({ preventScroll: true }); }, [id, ref]);
-  const s = r?.sources.find((x) => x.ref === ref), c = r?.claims.find((x) => x.ref === ref), v = r?.visuals.find((x) => x.ref === ref), placed = n && (n.lat !== undefined || (net.ties.get(n.id) ?? []).some((t) => t.to.lat !== undefined)), go = (view: "graph" | "atlas") => set({ read: null, id, view, tab: "" }, true);
+  const s = r?.sources.find((x) => x.ref === ref), c = r?.claims.find((x) => x.ref === ref), v = r?.visuals.find((x) => x.ref === ref), placed = n && (n.lat !== undefined || (net.ties.get(n.id) ?? []).some((t) => t.to.lat !== undefined)), go = (view: "atlas") => set({ read: null, id, view, tab: "" }, true);
   return (
     <section className="ls-card" aria-label="Reference"><button type="button" className="kx-icon" onClick={shut} aria-label="Close the reference"><X /></button>
       {n ? <><p className="kx-kind">{KIND_NAME[n.kind]}{n.date && `, ${n.date}`}</p><h2 ref={head} tabIndex={-1}>{n.label}</h2>{n.pa && n.pa !== n.label && <p lang="pa">{n.pa}</p>}<Marks n={n} />{n.sum && <p>{n.sum}</p>}{n.draft && <p className="kx-small">Draft research. A scholar has not checked it yet.</p>}
         {d && d.facts.length > 0 && <dl className="kx-facts">{d.facts.slice(0, 5).map(([a, b], i) => <div key={i}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
         {d && d.sources.length > 0 && (n.kind === "work" ? d.sources.filter((x) => x.url).slice(0, 2).map((x) => <p key={x.url}><a className="kx-link" href={x.url} target="_blank" rel="noopener noreferrer">Open the source</a></p>) : <><h3>Sources</h3><ul className="kx-src">{d.sources.slice(0, 6).map((x, i) => <li key={i}>{x.url ? <a className="kx-link" href={x.url} target="_blank" rel="noopener noreferrer">{x.title}</a> : x.title}{x.note && <small>{x.note}</small>}</li>)}</ul></>)}
-        <div className="kx-acts"><button type="button" className="kx-btn" onClick={() => show(n.id)}>Find it in the text</button>{!base(n) && <button type="button" className="kx-btn" onClick={() => go("graph")}><Network />Graph</button>}{placed && <button type="button" className="kx-btn" onClick={() => go("atlas")}><Globe2 />Map</button>}</div></>
+        <div className="kx-acts">{canRead(n) && <button type="button" className="kx-btn" data-main onClick={() => set({ read: n.id }, true)}>Read about it</button>}<button type="button" className="kx-btn" onClick={() => show(n.id)}>Find it in the text</button>{placed && <button type="button" className="kx-btn" onClick={() => go("atlas")}><Globe2 />Map</button>}</div></>
       : s ? <><p className="kx-kind">Source {s.n}, {s.ref}</p><h2 ref={head} tabIndex={-1}><em>{s.title}</em></h2>{s.author && <p>{s.author}</p>}{s.locator && <p>Where: {s.locator}</p>}{s.establishes && <p>{s.establishes}</p>}{s.inspection && <p className="kx-small">Recorded check: {s.inspection}</p>}{s.urls.map((u) => <p key={u}><a className="kx-link" href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a></p>)}</>
       : c ? <><p className="kx-kind">Claim {c.ref}</p><h2 ref={head} tabIndex={-1}>{c.assertion}</h2>{c.note && <p>{c.note}</p>}</>
       : v ? <><p className="kx-kind">Picture {v.ref}</p><h2 ref={head} tabIndex={-1}>{v.title}</h2><p>{v.licence}</p></>
@@ -87,7 +88,6 @@ function Card({ open, body, shut, show }: { open: Open; body: Body | null; shut:
     </section>
   );
 }
-const base = (n: Node) => n.kind === "chapter";
 
 export default function ChapterDesk({ id }: { id: string }) {
   const { net, set, base: home } = useKhoji(), [saved, keep] = useBookmarks();
@@ -132,8 +132,8 @@ export default function ChapterDesk({ id }: { id: string }) {
     window.clearTimeout(late.current); if (s.scrollTop > 40) late.current = window.setTimeout(() => keepStop(id, { p: at, t: blocks.current[at]?.textContent?.trim().slice(0, 40) ?? "", pct: done }), 350);
   }, [id, line]);
   const ready = useCallback((b: Body) => {
-    const s = scroll.current; if (!s) return; setBody(b); blocks.current = blocksOf(s); const places = nameFinder(spots.map((p) => net.byId.get(p.id)!)); told.current = blocks.current.map((x) => [...new Set(places(x.textContent ?? "").map((h) => h.id))]); const stop = findStop(readStops()[id], blocks.current.map((x) => x.textContent ?? "")); const own = "reader" in b ? b.reader.sources.filter((x) => x.title.length > 7).map((x) => ({ id: `ref:${x.ref}`, label: x.title, kind: "work" }) as Node) : []; markNames(s, nameFinder([...named, ...own]));
-    if (stop > 0) { blocks.current[stop].dataset.stopped = "yes"; setBack(true); } else read();
+    const s = scroll.current; if (!s) return; setBody(b); blocks.current = blocksOf(s); const places = nameFinder(spots.map((p) => net.byId.get(p.id)!)); told.current = blocks.current.map((x) => [...new Set(places(x.textContent ?? "").map((h) => h.id))]); const texts = blocks.current.map((x) => x.textContent ?? ""), want = takePlace(id, texts), stop = want >= 0 ? -1 : findStop(readStops()[id], texts); const own = "reader" in b ? b.reader.sources.filter((x) => x.title.length > 7).map((x) => ({ id: `ref:${x.ref}`, label: x.title, kind: "work" }) as Node) : []; markNames(s, nameFinder([...named, ...own]));
+    if (stop > 0) { blocks.current[stop].dataset.stopped = "yes"; setBack(true); } else if (want > 0) { const to = blocks.current[want]; s.scrollTo(0, downTo(s, to)); to.classList.add("ls-found"); read(); } else read();
   }, [id, named, spots, net, read]);
   // Only when the line “You are back” stands above the text does the page know how far down the paragraph is.
   useLayoutEffect(() => { const s = scroll.current, to = back ? s?.querySelector<HTMLElement>("[data-stopped]") : null; if (!s || !to) return; s.scrollTo(0, downTo(s, to)); read(); }, [back, read]);
@@ -145,7 +145,7 @@ export default function ChapterDesk({ id }: { id: string }) {
   return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }} onClose={() => { /* A browser may close a window by itself on the second Escape. */ close(); }}>
     <div className="ls-toolbar">
       <button type="button" aria-label="Close chapter" onClick={close}><X size={20} /></button>
-      <nav className="ls-crumbs" aria-label="Breadcrumb"><ol><li className="ls-wide"><button type="button" className="kx-link" onClick={() => set({ read: null, id: null, view: "graph" }, true)}>Khoji</button></li>{guru && <li><Link className="kx-link" href={guru.href ?? home}>{guru.label.replace(/^Sri /, "")}</Link></li>}
+      <nav className="ls-crumbs" aria-label="Breadcrumb"><ol><li className="ls-wide"><button type="button" className="kx-link" onClick={() => set({ read: null, id: null, view: "atlas" }, true)}>Khoji</button></li>{guru && <li><Link className="kx-link" href={guru.href ?? home}>{guru.label.replace(/^Sri /, "")}</Link></li>}
         {current && <li aria-current="page"><label>Chapter {index + 1} of {list.length} <ChevronDown size={15} aria-hidden />
           <select value={id} aria-label="Jump to chapter" onChange={e => set({ read: e.target.value }, true)}>{list.map((n, i) => <option key={n.id} value={n.id}>{i + 1}. {n.label}</option>)}</select></label></li>}</ol></nav>
       {current && <button type="button" aria-pressed={marked} aria-label={marked ? "Remove the bookmark" : "Bookmark this chapter"} title="Bookmark" onClick={() => keep(id)}>{marked ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}</button>}

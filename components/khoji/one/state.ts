@@ -6,7 +6,7 @@ import { type Detail, type Edge, type GroupId, groupOf, GROUPS, type LayerId, LA
 import { onStops, readStops, type Stops } from "@/lib/khoji-one/reading";
 import { glide } from "@/lib/motion";
 
-export const VIEWS = [{ id: "graph", label: "Graph" }, { id: "atlas", label: "Atlas" }, { id: "timeline", label: "Timeline" }, { id: "world", label: "World history" }, { id: "library", label: "Library" }] as const;
+export const VIEWS = [{ id: "atlas", label: "Atlas" }, { id: "timeline", label: "Timeline" }, { id: "library", label: "Library" }] as const;
 export type ViewId = (typeof VIEWS)[number]["id"] | "search" | "desk";
 /** One link as seen from one record: the record at the other end, and which way it reads. */
 export type Tie = { e: Edge; to: Node; out: boolean };
@@ -32,16 +32,18 @@ export function prepare(raw: Network & { founder?: boolean }): Net {
 }
 export async function readJson<T>(url: string, init?: RequestInit): Promise<T> { const r = await fetch(url, { cache: "no-store", credentials: "same-origin", ...init }), b = (await r.json().catch(() => ({}))) as T & { error?: string }; if (!r.ok) throw new Error(b.error && b.error !== "Not found" ? b.error : "Khoji could not be read just now. Please try again."); return b; }
 
-export type Look = { read?: string | null; view: ViewId; id: string | null; gurus: string[]; from: number | null; to: number | null; off: GroupId[]; layers: LayerId[]; tab: string; q: string };
-export const PLAIN: Look = { view: "graph", id: null, gurus: [], from: null, to: null, off: [], layers: [], tab: "", q: "" };
+export type Look = { read?: string | null; /** The year of the map. */ at?: number | null; view: ViewId; id: string | null; gurus: string[]; from: number | null; to: number | null; off: GroupId[]; layers: LayerId[]; tab: string; q: string };
+export const PLAIN: Look = { view: "atlas", id: null, gurus: [], from: null, to: null, off: [], layers: [], tab: "", q: "" };
 const yr = (s: string | null) => { const n = Number(s); return s && Number.isInteger(n) && n >= 1000 && n <= 2100 ? n : null; };
 /** Everything the reader chose is in the address, so a link brings someone else to the same place. */
 export function readLook(p: URLSearchParams, start: Partial<Look> = {}): Look {
-  const list = (k: string) => (p.get(k) ?? "").split(",").filter(Boolean), view = p.get("view");
-  return { ...PLAIN, ...start, ...(view && ([...VIEWS.map((v) => v.id), "search", "desk"] as string[]).includes(view) ? { view: view as ViewId } : {}), ...(p.get("read") ? { read: p.get("read")!.slice(0, 160) } : {}), id: p.get("id")?.slice(0, 120) ?? null, ...(p.has("guru") ? { gurus: list("guru") } : {}), from: yr(p.get("from")), to: yr(p.get("to")), off: list("off").filter((x): x is GroupId => GROUPS.some((g) => g.id === x)), layers: list("layer").filter((x): x is LayerId => LAYERS.some((l) => l.id === x)), tab: p.get("tab")?.slice(0, 40) ?? start.tab ?? "", q: p.get("q")?.slice(0, 120) ?? "" };
+  const list = (k: string) => (p.get(k) ?? "").split(",").filter(Boolean), was = p.get("view"), world = was === "world" || p.get("tab") === "world", view = was === "world" ? "atlas" : was;
+  // World history had a page of its own. Its old addresses open the same year on the Atlas.
+  if (world) { p = new URLSearchParams(p); const a = yr(p.get("from")), b = yr(p.get("to")); if (a !== null && !p.has("at")) p.set("at", String(b === null ? a : Math.round((a + b) / 2))); p.delete("from"); p.delete("to"); if (p.get("tab") === "world") p.set("tab", "map"); }
+  return { ...PLAIN, ...start, ...(view && ([...VIEWS.map((v) => v.id), "search", "desk"] as string[]).includes(view) ? { view: view as ViewId } : {}), ...(p.get("read") ? { read: p.get("read")!.slice(0, 160) } : {}), id: p.get("id")?.slice(0, 120) ?? null, ...(p.has("guru") ? { gurus: list("guru") } : {}), at: yr(p.get("at")), from: yr(p.get("from")), to: yr(p.get("to")), off: list("off").filter((x): x is GroupId => GROUPS.some((g) => g.id === x)), layers: list("layer").filter((x): x is LayerId => LAYERS.some((l) => l.id === x)), tab: p.get("tab")?.slice(0, 40) ?? start.tab ?? "", q: p.get("q")?.slice(0, 120) ?? "" };
 }
 export function writeLook(l: Look, start: Partial<Look> = {}): string {
-  const p = new URLSearchParams(); if (l.view !== (start.view ?? PLAIN.view)) p.set("view", l.view); if (l.tab && l.tab !== start.tab) p.set("tab", l.tab); if (l.id) p.set("id", l.id); if (l.read) p.set("read", l.read); if (l.gurus.join() !== (start.gurus ?? []).join()) p.set("guru", l.gurus.join(",")); if (l.from !== null) p.set("from", String(l.from)); if (l.to !== null) p.set("to", String(l.to)); if (l.off.length) p.set("off", l.off.join(",")); if (l.layers.length) p.set("layer", l.layers.join(",")); if (l.q) p.set("q", l.q); return p.toString().replace(/%2C/g, ",");
+  const p = new URLSearchParams(); if (l.view !== (start.view ?? PLAIN.view)) p.set("view", l.view); if (l.tab && l.tab !== start.tab) p.set("tab", l.tab); if (l.id) p.set("id", l.id); if (l.read) p.set("read", l.read); if (l.at != null && (l.view === "atlas" || l.tab === "map")) p.set("at", String(l.at)); if (l.gurus.join() !== (start.gurus ?? []).join()) p.set("guru", l.gurus.join(",")); if (l.from !== null) p.set("from", String(l.from)); if (l.to !== null) p.set("to", String(l.to)); if (l.off.length) p.set("off", l.off.join(",")); if (l.layers.length) p.set("layer", l.layers.join(",")); if (l.q) p.set("q", l.q); return p.toString().replace(/%2C/g, ",");
 }
 
 export type Khoji = { net: Net; look: Look; /** Changes something and keeps the rest. A new record or view is a step you can go back from. */ set: (next: Partial<Look>, step?: boolean) => void; pick: (id: string | null, view?: ViewId) => void; back: () => void; canBack: boolean; trail: string[]; shows: (n: Node) => boolean; dated: (n: Node) => boolean; base: string; guru: string | null; reload: () => void; asVisitor: boolean; setVisitor: (v: boolean) => void };
@@ -127,6 +129,6 @@ export const weigh = (t: Tie, net: Net) => (WEIGHT[t.e.t] ?? 3) * 10 + (t.e.src 
 export function neighbours(net: Net, id: string, skip: (t: Tie) => boolean = () => false): Tie[] { const best = new Map<string, Tie>(); for (const t of net.ties.get(id) ?? []) { if (skip(t)) continue; const o = best.get(t.to.id); if (!o || weigh(t, net) > weigh(o, net)) best.set(t.to.id, t); } return [...best.values()].sort((a, b) => weigh(b, net) - weigh(a, net) || a.to.label.localeCompare(b.to.label)); }
 
 /** Small helpers for everything that has a date. */
-export const SIKH = (n: Node) => Boolean(n.tr?.includes("sikh") || (n.g?.length && n.kind === "event" && !n.tr?.length));
+export { SIKH } from "@/lib/khoji-one/story";
 export const dates = (n: Node) => n.date ?? (n.y1 ? `${n.y0}–${n.y1}` : String(n.y0 ?? ""));
 export const unsure = (n: Node) => /^(c\.|about|after|before)|\bor\b|alt|variant|uncertain|debated/i.test(n.date ?? "") || Boolean(n.ev?.includes("E7"));

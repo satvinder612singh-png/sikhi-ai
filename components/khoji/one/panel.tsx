@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { ChapterLink } from "./chapter-index";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, BookmarkCheck, Clock, Globe2, Library, Network, Pencil, Share2, X } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, BookOpen, Clock, Globe2, Library, Network, Pencil, Share2, X } from "lucide-react";
 import { DebateBox } from "@/components/gurus/debate";
 import { CON_NAME, EVIDENCE, type Edge, type GroupId, groupOf, GROUPS, type Kind, KIND_NAME, LAYERS, layerOf, LINKS, type Node, TABS, type TabId } from "@/lib/khoji-one/types";
+import { canRead } from "@/lib/khoji-one/story";
 import { neighbours, type Tie, useBookmarks, useDetail, useKhoji } from "./state";
 
 /** What kind of evidence a record or link rests on, always in words. */
@@ -14,6 +15,7 @@ export function Marks({ n, brief }: { n: Pick<Node, "ev" | "draft" | "priv" | "h
   if (!layer && !n.priv && !n.hid && (brief || !n.empty)) return null;
   return <span className="kx-marks">{layer && <span className="kx-ev" data-layer={layer} title={n.ev?.map((e) => EVIDENCE[e]).join(", ")}>{LAYERS.find((l) => l.id === layer)!.label}</span>}{!brief && n.empty && <span className="kx-ev">Research to come</span>}{n.priv && <span className="kx-ev" data-own>Private</span>}{n.hid && <span className="kx-ev" data-own>Hidden</span>}</span>;
 }
+export const tieWords = (t: Tie) => words(t);
 const words = (t: Tie) => { const { e, out } = t; if (e.say) return out ? e.say : null; return LINKS[e.t][out ? 0 : 1]; };
 const HEAD: [string, Kind[]][] = [["Gurus", ["guru"]], ["People", ["person", "community"]], ["Places", ["place"]], ["Journeys", ["journey"]], ["Events", ["event", "power", "period"]], ["Gurbani", ["gurbani"]], ["Teachings and institutions", ["teaching"]], ["Sakhis", ["sakhi"]], ["Debates", ["debate"]], ["Chapters to read", ["chapter"]], ["World history", ["world"]], ["Sources and manuscripts", ["work"]]];
 function Tied({ t, here }: { t: Tie; here: Node }) {
@@ -47,8 +49,9 @@ export function Panel({ onEdit }: { onEdit?: (id: string) => void }) {
       <div className="kx-acts">
         {n.href && !n.priv && !n.href.startsWith("/khoji/gurus") && ["gurbani", "sakhi"].includes(n.kind) && <Link className="kx-btn" data-main href={n.href}>Read it in full</Link>}
         {n.kind === "chapter" && n.href && !n.priv && !n.hid && <button type="button" className="kx-btn" data-main onClick={() => pick(n.id)}>Read the chapter</button>}
+        {canRead(n) && <button type="button" className="kx-btn" data-main onClick={() => set({ read: n.id }, true)}><BookOpen />Read about it</button>}
         {n.kind === "guru" && !n.empty && <Link className="kx-btn" data-main href={n.href!}>Open the life of the Guru</Link>}
-        {look.view !== "graph" && <button type="button" className="kx-btn" onClick={() => set({ view: "graph" }, true)}><Network />Graph</button>}{look.view !== "atlas" && placed && <button type="button" className="kx-btn" onClick={() => set({ view: "atlas" }, true)}><Globe2 />Map</button>}
+        {!topic && !["work", "period"].includes(n.kind) && !n.priv && !n.hid && <Link className="kx-btn" href={`/?dot=${encodeURIComponent(n.id)}#connections`}><Network />Its links as dots</Link>}{look.view !== "atlas" && placed && <button type="button" className="kx-btn" onClick={() => set({ view: "atlas" }, true)}><Globe2 />Map</button>}
         {look.view !== "timeline" && n.y0 !== undefined && <button type="button" className="kx-btn" onClick={() => set({ view: "timeline", from: n.y0!, to: n.y1 ?? n.y0! }, true)}><Clock />These years</button>}
         <button type="button" className="kx-icon" aria-pressed={saved.includes(n.id)} onClick={() => keep(n.id)} aria-label={saved.includes(n.id) ? "Remove the bookmark" : "Bookmark"} title="Bookmark">{saved.includes(n.id) ? <BookmarkCheck /> : <Bookmark />}</button><button type="button" className="kx-icon" onClick={share} aria-label="Share" title="Share"><Share2 /></button>{onEdit && !topic && <button type="button" className="kx-icon" onClick={() => onEdit(n.id)} aria-label="Edit this record" title="Edit"><Pencil /></button>}
       </div>
@@ -86,7 +89,7 @@ const Look = ({ id }: { id: string }) => { const { set } = useKhoji(); return <b
 /** The other pages of a Guru’s workspace: family, people, sakhis and so on. */
 export function TopicList({ guru, tab }: { guru: string; tab: TabId }) {
   const { net, shows, asVisitor } = useKhoji(), d = useDetail(tab === "debates" ? guru : null, net.rev, asVisitor), topics = (net.ties.get(guru) ?? []).filter((t) => t.e.t === "part" && t.out).map((t) => t.to).filter((t) => tabOf(t.id, guru) === tab), [open, setOpen] = useState<Set<GroupId>>(new Set());
-  if (tab === "related") return <div className="kx-page"><h1>Related research</h1><p>Records about {net.byId.get(guru)!.label} that come from other chapters, and everything they lead to.</p><Connections id={guru} open={12} /></div>;
+  if (tab === "related" || tab === "graph") return <div className="kx-page"><h1>Related research</h1><p>Records about {net.byId.get(guru)!.label} that come from other chapters, and everything they lead to.</p><Connections id={guru} open={12} /></div>;
   const box = tab === "debates" && d?.detail?.debate ? <DebateBox d={d.detail.debate} /> : null;
   if (!topics.length && !box) return <div className="kx-page"><h1>{TABS.find((t) => t.id === tab)!.label}</h1><p className="kx-note">There is no research here yet. It will appear when real records exist.</p></div>;
   return <div className="kx-page"><h1>{TABS.find((t) => t.id === tab)!.label}</h1>{box}{topics.map((t) => { const all = (net.ties.get(t.id) ?? []).filter((x) => x.e.t === "in" && x.out).map((x) => x.to).filter(shows), kinds = GROUPS.filter((g) => all.some((n) => groupOf(n.kind) === g.id)); return <section key={t.id}>{topics.length > 1 && <h2>{t.label}</h2>}{kinds.map((g) => { const l = all.filter((n) => groupOf(n.kind) === g.id).sort((a, b) => (a.y0 ?? 9999) - (b.y0 ?? 9999) || a.label.localeCompare(b.label)), more = open.has(g.id); return <div key={g.id}>{kinds.length > 1 && <h3>{g.label} <small>{l.length}</small></h3>}<ul className="kx-items">{(more ? l : l.slice(0, 24)).map((n) => <Item key={n.id} n={n} />)}</ul>{l.length > 24 && !more && <button type="button" className="kx-btn" onClick={() => setOpen(new Set([...open, g.id]))}>Show all {l.length}</button>}</div>; })}</section>; })}</div>;

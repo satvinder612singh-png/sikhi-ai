@@ -4,20 +4,18 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { ChapterIndex } from "./chapter-index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Clock, Columns3, Globe2, Network, Settings2, SlidersHorizontal, X } from "lucide-react";
+import { BookOpen, Clock, Globe2, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { type GroupId, GROUPS, type LayerId, LAYERS, type Network as Raw, type Node, TABS, type TabId } from "@/lib/khoji-one/types";
 import { DebateBox } from "@/components/gurus/debate";
 import { AtlasView } from "./atlas";
 import { Desk } from "./desk";
-import { GraphView } from "./graph";
 import { Item, LibraryView, Panel, tabOf, TopicList } from "./panel";
 import { SearchBar, SearchView } from "./search";
 import { type Khoji, KhojiProvider, type Net, prepare, readJson, useBookmarks, useDetail, useKhoji, useLook, type ViewId, VIEWS } from "./state";
-import { MomentView } from "./moment";
 import { WalkView } from "./walk";
 
-const ChapterDesk = dynamic(() => import("./chapter-desk"));
-const ICON = { graph: Network, atlas: Globe2, timeline: Clock, world: Columns3, library: BookOpen };
+const ChapterDesk = dynamic(() => import("./chapter-desk")), StoryDesk = dynamic(() => import("./story-desk"));
+const ICON = { atlas: Globe2, timeline: Clock, library: BookOpen };
 /** What can be read before the records arrive, and without any script: who the Gurus are and where their research is. */
 export type First = { id: string; label: string; pa: string; date: string; href: string; empty: boolean }[];
 
@@ -49,26 +47,26 @@ export function KhojiOne({ base, guru, first, preview }: { base: string; guru?: 
     return () => move.cancel();
   }, [v]);
   if (!value || !net) return <div className="kx" data-loading><div className="kx-first"><h1>{guru ? first.find((g) => g.id === guru)?.label : "Khoji"}</h1><p role="status">{error || "Opening the records…"}</p>{error && <button type="button" className="kx-btn" onClick={load}>Try again</button>}<ol>{first.map((g) => <li key={g.id}><a href={g.href}><b>{g.label}</b></a> <span lang="pa">{g.pa}</span><small>{g.date}{g.empty && ". Research to come"}</small></li>)}</ol></div></div>;
-  const tab = l.look.tab || "overview", mode: ViewId | "tab" = v === "search" || v === "desk" ? v : guru ? (tab === "graph" ? "graph" : tab === "map" ? "atlas" : tab === "timeline" ? "timeline" : tab === "world" ? "world" : "tab") : v, stage = mode === "graph" || mode === "atlas";
+  const tab = l.look.tab || "overview", mode: ViewId | "tab" = v === "search" || v === "desk" ? v : guru ? (tab === "map" || tab === "world" ? "atlas" : tab === "timeline" ? "timeline" : "tab") : v, stage = mode === "atlas";
   return (
     <KhojiProvider value={value}><div ref={box} className="kx" data-mode={mode} data-guru={guru ? "" : undefined} data-panel={l.look.id ? "" : undefined}>
       <div className="kx-head">
         <SearchBar />
         {!guru && <nav className="kx-views" aria-label="Views of Khoji">{VIEWS.map((x) => { const I = ICON[x.id]; return <button key={x.id} type="button" aria-current={v === x.id ? "page" : undefined} onClick={() => l.set({ view: x.id }, true)}><I aria-hidden="true" /><span>{x.label}</span></button>; })}</nav>}
         <button type="button" className="kx-btn kx-filter" aria-expanded={side} onClick={() => setSide(!side)}><SlidersHorizontal />{guru ? "Contents" : "Filters"}{!guru && choices > 0 && <b>{choices}</b>}</button>
-        {founder && <button type="button" className="kx-btn" aria-pressed={v === "desk"} onClick={() => l.set({ view: v === "desk" ? "graph" : "desk" }, true)}><Settings2 />Your desk</button>}
+        {founder && <button type="button" className="kx-btn" aria-pressed={v === "desk"} onClick={() => l.set({ view: v === "desk" ? "atlas" : "desk" }, true)}><Settings2 />Your desk</button>}
       </div>
       {preview && founder && v !== "desk" && <p className="kx-preview">Private preview. Only you can see this page. <label><input type="checkbox" checked={asVisitor} onChange={(e) => setVisitor(e.target.checked)} /> Show it as visitors would see it</label> <button type="button" className="kx-link" onClick={() => l.set({ view: "desk" }, true)}>Open it to everyone</button></p>}
       <div className="kx-body">
         <div className="kx-side" data-open={side || undefined}><button type="button" className="kx-x" onClick={() => setSide(false)} aria-label="Close"><X /></button>{guru ? <GuruMenu guru={guru} done={() => setSide(false)} /> : <Filters />}</div>
         <div ref={surface} className="kx-main" data-stage={stage || undefined}>
           {guru && <GuruTop guru={guru} />}
-          {mode === "graph" ? <GraphView only={guru} /> : mode === "atlas" ? <AtlasView only={guru} /> : mode === "timeline" ? <WalkView key={guru ?? "all"} only={guru} /> : mode === "world" ? <MomentView key={guru ?? "all"} only={guru} /> : mode === "library" ? <LibraryView /> : mode === "search" ? <SearchView /> : mode === "desk" ? <Desk edit={edit} setEdit={setEdit} preview={Boolean(preview)} /> : <GuruTab guru={guru!} tab={tab} />}
+          {mode === "atlas" ? <AtlasView only={guru} /> : mode === "timeline" ? <WalkView key={guru ?? "all"} only={guru} /> : mode === "library" ? <LibraryView /> : mode === "search" ? <SearchView /> : mode === "desk" ? <Desk edit={edit} setEdit={setEdit} preview={Boolean(preview)} /> : <GuruTab guru={guru!} tab={tab} />}
         </div>
         {l.look.id && mode !== "desk" && <Panel onEdit={founder && !asVisitor ? (id) => { setEdit(id); l.set({ view: "desk" }, true); } : undefined} />}
       </div>
     </div>
-      {l.look.read && <ChapterDesk key={String(asVisitor) + net.rev} id={l.look.read} />}
+      {l.look.read && ((net.byId.get(net.was[l.look.read] ?? l.look.read)?.kind ?? "chapter") !== "chapter" ? <StoryDesk key={`s${asVisitor}${net.rev}`} id={net.was[l.look.read] ?? l.look.read} /> : <ChapterDesk key={String(asVisitor) + net.rev} id={l.look.read} />)}
     </KhojiProvider>
   );
 }
@@ -93,10 +91,10 @@ function Year({ k, label }: { k: "from" | "to"; label: string }) { const { look,
 /** The books of a Guru: those filed under the Guru, and those the Guru’s own chapters name. Manuscripts have a page of their own. */
 function booksOf(net: Net, guru: string) { return net.nodes.filter((x) => x.kind === "work" && !x.ms && (x.g?.includes(guru) || (net.ties.get(x.id) ?? []).some((t) => t.e.t === "cites" && t.to.kind === "chapter" && t.to.g?.[0] === guru))); }
 /** How many records each part of a Guru’s workspace holds. A part without records stays in the list and says so. */
-function useParts(guru: string) { const { net } = useKhoji(); return useMemo(() => { const m = new Map<TabId, number>(); for (const t of net.ties.get(guru) ?? []) { if (t.e.t === "part" && t.out) { const k = tabOf(t.to.id, guru); m.set(k, (m.get(k) ?? 0) + (net.ties.get(t.to.id) ?? []).filter((x) => x.e.t === "in").length); } } const own = net.nodes.filter((n) => n.g?.includes(guru)); m.set("timeline", own.filter((n) => n.kind === "event").length); m.set("map", own.filter((n) => n.kind === "place" && n.lat !== undefined).length); m.set("life", own.filter((n) => n.kind === "chapter").length); m.set("sources", booksOf(net, guru).length); m.set("related", (net.ties.get(guru) ?? []).filter((t) => t.e.t !== "part").length); m.set("graph", net.ties.get(guru)?.length ?? 0); if (!m.get("world")) m.set("world", 1); return m; }, [net, guru]); }
+function useParts(guru: string) { const { net } = useKhoji(); return useMemo(() => { const m = new Map<TabId, number>(); for (const t of net.ties.get(guru) ?? []) { if (t.e.t === "part" && t.out) { const k = tabOf(t.to.id, guru); m.set(k, (m.get(k) ?? 0) + (net.ties.get(t.to.id) ?? []).filter((x) => x.e.t === "in").length); } } const own = net.nodes.filter((n) => n.g?.includes(guru)); m.set("timeline", own.filter((n) => n.kind === "event").length); m.set("map", own.filter((n) => n.kind === "place" && n.lat !== undefined).length); m.set("life", own.filter((n) => n.kind === "chapter").length); m.set("sources", booksOf(net, guru).length); m.set("related", (net.ties.get(guru) ?? []).filter((t) => t.e.t !== "part").length); return m; }, [net, guru]); }
 function GuruMenu({ guru, done }: { guru: string; done: () => void }) {
-  const { look, set, net, base } = useKhoji(), parts = useParts(guru), tab = look.tab || "overview", go = (t: string) => { set({ tab: t, view: "graph" }, true); done(); };
-  return <nav className="kx-menu" aria-label={net.byId.get(guru)!.label}><button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => go("overview")}>Overview</button>{TABS.map((t) => { const n = parts.get(t.id) ?? 0; return <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} disabled={!n} onClick={() => go(t.id)}>{t.label}{!n && <small>none yet</small>}</button>; })}<Link href={base}>All of Khoji</Link></nav>;
+  const { look, set, net, base } = useKhoji(), parts = useParts(guru), tab = look.tab || "overview", go = (t: string) => { set({ tab: t, view: "atlas" }, true); done(); };
+  return <nav className="kx-menu" aria-label={net.byId.get(guru)!.label}><button type="button" aria-current={tab === "overview" ? "page" : undefined} onClick={() => go("overview")}>Overview</button>{TABS.filter((t) => t.id !== "world" && t.id !== "graph").map((t) => { const n = parts.get(t.id) ?? 0; return <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} disabled={!n} onClick={() => go(t.id)}>{t.label}{!n && <small>none yet</small>}</button>; })}<Link href={base}>All of Khoji</Link></nav>;
 }
 function GuruTop({ guru }: { guru: string }) {
   const { net, base } = useKhoji(), i = net.gurus.indexOf(guru), n = net.byId.get(guru)!, a = net.byId.get(net.gurus[i - 1] ?? ""), b = net.byId.get(net.gurus[i + 1] ?? ""), to = (x: Node) => (base === "/khoji" ? x.href! : x.href!), top = useRef<HTMLElement>(null);

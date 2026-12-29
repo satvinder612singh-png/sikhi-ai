@@ -19,8 +19,9 @@ function landRings(topo: unknown): [number, number][][][] {
   }
   return out;
 }
-/** Land as one shape, for a map with filled land. */
-export function landPath(topo: unknown): Path2D { const p = new Path2D(); for (const rings of landRings(topo)) for (const r of rings) { r.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); } return p; }
+export type LandPiece = { rings: Float64Array[]; box: [number, number, number, number]; paths: Map<number, Path2D> };
+/** Land in pieces, for a map with filled land: only the pieces in view have to be drawn. */
+export function landPieces(topo: unknown): LandPiece[] { return landRings(topo).map((rings) => { const box: LandPiece["box"] = [1e9, 1e9, -1e9, -1e9]; return { box, paths: new Map(), rings: rings.map((r) => { const f = new Float64Array(r.length * 2); r.forEach(([x, y], i) => { f[i * 2] = x; f[i * 2 + 1] = y; box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }); return f; }) }; }); }
 
 /** Land as a picture that can be asked “is there land here?”, so the dots always follow real coastlines. */
 export function landMask(topo: unknown): LandMask | null {

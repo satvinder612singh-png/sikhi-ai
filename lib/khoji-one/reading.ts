@@ -12,6 +12,12 @@ export function onStops(f: () => void): () => void { window.addEventListener(SAI
 /** The paragraph to go back to: the same number when its words still match, or else the paragraph that has those words now. */
 export function findStop(s: Stop | undefined, texts: string[]): number { if (!s || s.p < 2 || s.pct >= 97) return -1; const is = (i: number) => texts[i]?.trim().slice(0, 40) === s.t; if (is(s.p)) return s.p; const i = texts.findIndex((_, n) => is(n)); return i > 1 ? i : Math.min(s.p, texts.length - 1); }
 
+/** A passage that someone wants to go on reading from. The chapter opens there once. */
+let wanted: { id: string; words: string } | null = null;
+const plain = (s: string) => s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^\s*(?:[-*+]|\d+\.)\s+/, "").replace(/[*_`#>\\]/g, "").replace(/\s+/g, " ").trim();
+export function askPlace(id: string, passage: string): void { wanted = { id, words: plain(passage).slice(0, 40) }; }
+export function takePlace(id: string, texts: string[]): number { const w = wanted; if (!w || w.id !== id) return -1; wanted = null; return w.words.length < 12 ? -1 : texts.findIndex((t) => t.replace(/\s+/g, " ").trim().startsWith(w.words)); }
+
 const PA = /[\u0A00-\u0A7F]/;
 /** The names by which a record may appear in a text: also a place without “Sahib” and a person without “Ji”. Gurmukhi is left out, so nothing is ever marked inside Gurbani. */
 export function namesOf(n: Node): string[] { const own = [n.label, ...(n.alt ?? [])].map((s) => s.replace(/\s*[([].*$/, "").trim()), more = n.kind === "place" ? own.map((s) => s.replace(/ Sahib$/, "")) : n.kind === "person" ? own.map((s) => s.replace(/ Ji$/, "")).filter((s) => s.includes(" ")) : []; return [...new Set([...own, ...more].map((s) => s.replace(/\s*[([].*$/, "").trim()).filter((s) => s.length >= 4 && !PA.test(s) && /^[A-ZĀ-Ž‘'"]/.test(s)))]; }

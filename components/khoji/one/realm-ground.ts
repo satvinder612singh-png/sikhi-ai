@@ -2,19 +2,19 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import worldLandData from "world-atlas/land-110m.json"; // physical land only: no modern borders
-import { landPath } from "@/components/khoji/preview/atlas-ground";
+import { landPieces, type LandPiece } from "@/components/khoji/preview/atlas-ground";
 import type { CanvasView } from "@/components/khoji/preview/use-canvas-view";
 import { project, TOP } from "@/lib/khoji-design/atlas";
 import { EMBLEMS, emblemOf, pictureOf } from "@/lib/khoji-map/emblems";
-import { type Book, hearts, holdersIn, readBook, readRealms, type Realm, say, tone } from "@/lib/khoji-map/realms";
+import { type Book, fineness, hearts, holdersIn, outline, traceRing, readBook, readRealms, type Realm, say, tone } from "@/lib/khoji-map/realms";
 
 type Size = { w: number; h: number };
-export type Land = { far: Path2D; near: Path2D | null };
-let coarse: Path2D | null = null, fine: Path2D | null = null, asked: Promise<void> | null = null;
+export type Land = { far: LandPiece[]; near: LandPiece[] | null };
+let coarse: LandPiece[] | null = null, fine: LandPiece[] | null = null, asked: Promise<void> | null = null;
 /** The coastline: at once in a simple form, then in a finer one for closer views. */
 export function useLand(): Land | null {
   const [l, set] = useState<Land | null>(null);
-  useEffect(() => { let live = true; coarse ??= landPath(worldLandData); set({ far: coarse, near: fine }); if (!fine) (asked ??= import("world-atlas/land-50m.json").then((m) => { fine = landPath(m.default ?? m); })).then(() => { if (live) set({ far: coarse!, near: fine }); }).catch(() => { asked = null; }); return () => { live = false; }; }, []);
+  useEffect(() => { let live = true; coarse ??= landPieces(worldLandData); set({ far: coarse, near: fine }); if (!fine) (asked ??= import("world-atlas/land-50m.json").then((m) => { fine = landPieces(m.default ?? m); })).then(() => { if (live) set({ far: coarse!, near: fine }); }).catch(() => { asked = null; }); return () => { live = false; }; }, []);
   return l;
 }
 /** Emblems as pictures. Each is made once and used by every map. */
@@ -32,24 +32,26 @@ export function useRealms(year: number | null): Ground | null {
 }
 
 const SEAS: [string, number, number, number][] = [["Atlantic Ocean", 30, -42, 1], ["Atlantic Ocean", -22, -14, 1], ["Pacific Ocean", 8, 148, 1], ["Pacific Ocean", 4, -112, 1], ["Indian Ocean", -16, 78, 1], ["Arabian Sea", 15, 64, 2], ["Bay of Bengal", 14, 88, 2], ["Mediterranean Sea", 34.6, 18.5, 3], ["Black Sea", 43.3, 34.5, 4], ["Caspian Sea", 41.6, 50.6, 4], ["North Sea", 56.3, 3, 4], ["Baltic Sea", 57.3, 19.6, 5], ["Red Sea", 20.6, 38.4, 4], ["Persian Gulf", 27, 51.2, 5], ["South China Sea", 13, 113.5, 3], ["Southern Ocean", -52, 60, 1]];
-export type Look = { dark: boolean; font: string; on?: string | null; names?: boolean; ready: () => void };
+export type Look = { dark: boolean; font: string; on?: string | null; /** Changes when an emblem has loaded. */ stamp?: number; ready: () => void };
 const flat = (lat: number, lon: number) => { const [x, y] = project(lon, lat); return [x, y - TOP] as const; };
 const spread = (ctx: CanvasRenderingContext2D, v: string) => { (ctx as unknown as { letterSpacing: string }).letterSpacing = v; };
 
-/** Sea, land and the colours of the powers, like a page in a school atlas. */
+/** Sea, land and the colours of the powers, like a page in a school atlas. It fills the whole canvas. */
 export function paintGround(ctx: CanvasRenderingContext2D, v: CanvasView, { w, h }: Size, land: Land, g: Ground | null, o: Look) {
-  const d = ctx.getTransform(), coast = v.k > 2.4 && land.near ? land.near : land.far, seen = (g?.list ?? []).filter((r) => r.box[2] * v.k + v.x > -4 && r.box[0] * v.k + v.x < w + 4 && r.box[3] * v.k + v.y > -4 && r.box[1] * v.k + v.y < h + 4), color = (r: Realm) => tone(g?.book?.names[r.name]?.[0] ?? "#d9d2c5", o.dark);
-  ctx.fillStyle = o.dark ? "#142238" : "#cbdef3"; ctx.fillRect(0, 0, w, h);
-  ctx.save(); ctx.transform(v.k, 0, 0, v.k, v.x, v.y); ctx.lineJoin = "round";
-  ctx.fillStyle = o.dark ? "#2b2d36" : "#f5eee0"; ctx.fill(coast, "evenodd");
-  ctx.save(); ctx.clip(coast, "evenodd");
+  const d = ctx.getTransform(), px = v.k * d.a, e = fineness(px), inView = (b: readonly number[]) => b[2] * v.k + v.x > -4 && b[0] * v.k + v.x < w + 4 && b[3] * v.k + v.y > -4 && b[1] * v.k + v.y < h + 4, color = (r: Realm) => tone(g?.book?.names[r.name]?.[0] ?? "#d9d2c5", o.dark);
+  const seen = (g?.list ?? []).filter((r) => inView(r.box) && (r.size * px * px > 0.6)), coast = (v.k > 2.4 && land.near ? land.near : land.far).filter((p) => inView(p.box) && (p.box[2] - p.box[0] + p.box[3] - p.box[1]) * px > 1.2).map((p) => { let l = p.paths.get(e); if (!l) { l = new Path2D(); for (const r of p.rings) traceRing(l, r, e); p.paths.set(e, l); } return l; });
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.setTransform(d); ctx.transform(v.k, 0, 0, v.k, v.x, v.y); ctx.lineJoin = "round";
+  ctx.fillStyle = o.dark ? "#2b2d36" : "#f5eee0"; for (const p of coast) ctx.fill(p, "evenodd");
+  // From here colour falls on land alone. This is much quicker than cutting every shape along the coast.
+  ctx.globalCompositeOperation = "source-atop"; const paths = seen.map((r) => outline(r, px));
   // The colour goes a little over its own edge, so that no thin gap is left at a coast that two sources draw differently.
-  for (const r of seen) { ctx.fillStyle = ctx.strokeStyle = color(r); ctx.lineWidth = Math.min(0.5, 2.2 / v.k); ctx.stroke(r.path); }
-  for (const r of seen) { ctx.fillStyle = color(r); ctx.fill(r.path, "evenodd"); }
-  ctx.strokeStyle = o.dark ? "rgba(214,220,240,.42)" : "rgba(92,78,98,.62)"; ctx.lineWidth = 0.9 / v.k; for (const r of seen) ctx.stroke(r.path);
-  const on = o.on ? seen.find((r) => r.name === o.on) : null; if (on) { ctx.strokeStyle = o.dark ? "#ffffff" : "#14183f"; ctx.lineWidth = 2.6 / v.k; ctx.stroke(on.path); }
-  ctx.restore(); ctx.strokeStyle = o.dark ? "#51709c" : "#7fa3cc"; ctx.lineWidth = 0.9 / v.k; ctx.stroke(coast); ctx.restore(); ctx.setTransform(d);
+  ctx.lineWidth = Math.min(0.5, 2.2 / v.k); seen.forEach((r, i) => { ctx.strokeStyle = color(r); ctx.stroke(paths[i]); }); seen.forEach((r, i) => { ctx.fillStyle = color(r); ctx.fill(paths[i], "evenodd"); });
+  ctx.strokeStyle = o.dark ? "rgba(214,220,240,.42)" : "rgba(92,78,98,.62)"; ctx.lineWidth = 0.9 / v.k; for (const p of paths) ctx.stroke(p);
+  const on = o.on ? seen.findIndex((r) => r.name === o.on) : -1; if (on >= 0) { ctx.strokeStyle = o.dark ? "#ffffff" : "#14183f"; ctx.lineWidth = 2.6 / v.k; ctx.stroke(paths[on]); }
+  ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = o.dark ? "#51709c" : "#7fa3cc"; ctx.lineWidth = 0.9 / v.k; for (const p of coast) ctx.stroke(p);
+  ctx.globalCompositeOperation = "destination-over"; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = seaOf(o.dark); ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); ctx.setTransform(d);
 }
+export const seaOf = (dark: boolean) => (dark ? "#142238" : "#cbdef3");
 
 /** Names in wide capitals, each inside its own land, with its emblem when there is room. Returns what it covers. */
 export function paintRealmNames(ctx: CanvasRenderingContext2D, v: CanvasView, { w, h }: Size, g: Ground | null, o: Look, taken: number[][] = [], dots: number[][] = []): number[][] {

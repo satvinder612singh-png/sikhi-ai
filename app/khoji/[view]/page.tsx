@@ -36,7 +36,7 @@ export default async function PublicKhojiViewPage({ params, searchParams }: Prop
   if (!Object.hasOwn(VIEWS, view)) notFound();
   const { data, studies } = readPublicKhoji(), one = (k: string) => (typeof query[k] === "string" ? (query[k] as string).slice(0, 200) : null);
   // Once the new Khoji is open, the older pages lead to the same view of the shared records. The two studies keep their own pages.
-  const now = ({ map: "", atlas: "atlas", timeline: "timeline", parallel: "world", library: "library" } as Record<string, string>)[view];
+  const now = ({ map: "", atlas: "atlas", timeline: "timeline", parallel: "atlas", library: "library" } as Record<string, string>)[view];
   if (now !== undefined && (await readOne()).open) { const id = one("node") ?? one("place"), p = new URLSearchParams({ ...(now ? { view: now } : {}), ...(id ? { id } : {}) }).toString(); redirect(`/khoji${p ? `?${p}` : ""}`); }
   const page = () => {
     switch (view) {

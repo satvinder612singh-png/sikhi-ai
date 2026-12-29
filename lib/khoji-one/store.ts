@@ -60,6 +60,20 @@ export async function inChapters(founder: boolean, q: string): Promise<{ id: str
   return out.sort((a, c) => c.n - a.n).slice(0, 12).map(({ id, say }) => ({ id, say }));
 }
 
+/** What the chapters themselves say about one event, word for word. Only chapters that the research ties to it are read. */
+export async function tells(founder: boolean, id0: string): Promise<{ id: string; text: string }[] | null> {
+  const b = await built(founder), id = b.net.was[id0] ?? id0, n = b.net.nodes.find((x) => x.id === id); if (!n || ["guru", "topic", "chapter", "work", "gurbani"].includes(n.kind)) return null;
+  const tied = new Map<string, boolean>(); for (const e of b.net.edges) { const o = e.a === id ? e.b : e.b === id ? e.a : null; if (o && ["discusses", "mentions", "related"].includes(e.t)) tied.set(o, Boolean(e.auto) && (tied.get(o) ?? true)); }
+  const all = paragraphs(b), size = all.reduce((k, [, l]) => k + l.length, 0), has = (w: string) => all.reduce((k, [, l]) => k + l.filter(([, f]) => f.includes(` ${w}`)).length, 0);
+  // A word counts for more the fewer paragraphs have it, so “Timur” decides and “Punjab” hardly does.
+  const own = new Set(mainWords(n.label)), want = [...new Set([...own, ...mainWords(`${(n.alt ?? []).filter((x) => x.length > 24).join(" ")} ${n.sum ?? ""}`)])].filter((w) => w.length > 3 && !/^\d+$/.test(w)).slice(0, 24).map((w) => { const k = has(w); return { w, v: k ? Math.log(size / k) * (own.has(w) ? 1 : 0.45) : 0, own: own.has(w) }; }).filter((x) => x.v > 1.2), years = n.y0 === undefined ? [] : [String(n.y0), ...(n.y1 !== undefined && n.y1 !== n.y0 ? [String(n.y1)] : [])];
+  const out: { id: string; text: string; v: number }[] = []; for (const [c, parts] of all) {
+    if (!tied.has(c)) continue; let best = "", top = 0; for (const [p, f] of parts) { if (/[\u0A00-\u0A7F]/.test(p) || p.length < 90 || p.length > 2600) continue; const hit = want.filter((x) => f.includes(` ${x.w}`)); if (!hit.some((x) => x.own)) continue; const year = years.some((y) => p.includes(y)), v = hit.reduce((k, x) => k + x.v, 0) + (year ? 4 : 0) + Math.min(1.5, p.length / 500); if (hit.length < 2 && !year) continue; if (v > top) { top = v; best = p; } }
+    if (best && top > 7) out.push({ id: c, text: best.trim(), v: top - (tied.get(c) ? 2 : 0) });
+  }
+  const kept: typeof out = []; for (const o of out.sort((x, y) => y.v - x.v)) if (kept.length < 3 && o.v > out[0].v * 0.5 && !kept.some((k) => k.text === o.text)) kept.push(o); return kept.map(({ id: c, text }) => ({ id: c, text }));
+}
+
 /* The Founder’s desk. Every step checks again who is asking, writes down what was there before, and can be undone. */
 const only = (founder: boolean) => { if (!founder) throw new Refused("Only the Founder can do this."); };
 export type Step =

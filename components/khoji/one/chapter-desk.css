@@ -66,3 +66,12 @@ dialog.ls-dialog[open] { display:flex; flex-direction:column; }
 @keyframes ls-open { from { opacity:0; transform:translateY(26px) scale(.985); } } @keyframes ls-dim { from { opacity:0; } } @keyframes ls-up { from { transform:translateY(60%); opacity:.4; } } @keyframes ls-found { 0%,40% { background:var(--dp-marigold-bg); box-shadow:0 0 0 8px var(--dp-marigold-bg); } }
 .ls-page article { background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
 .ls-dialog .ks-root .ks-article :is(h2,h3,h4,h5) { color:var(--dp-ink); }
+
+/* One event to read about. */
+.ls-count { font-weight:700; font-size:15.5px; margin:0; } .ls-count small { display:block; font-weight:500; font-size:13.5px; color:var(--dp-ink-muted); }
+.ls-story .ls-page > * + * { margin-top:16px; } .ls-story .ls-page h1 { font:600 clamp(32px,4vw,46px)/1.12 var(--font-serif),Georgia,serif; letter-spacing:-.02em; text-wrap:balance; outline:none; } .ls-story .ls-page h2 { font-weight:600; font-size:23px; line-height:1.35; margin:0 0 10px; } .ls-story .ls-page > section { margin-top:34px; } .ls-story .ls-lead { font-size:20px; line-height:1.6; } .ls-story .gr-note { margin:16px 0 0; }
+.ls-told figure { margin:0 0 26px; } .ls-told .gr-text { padding:0; font-size:clamp(17px,1.6vw,19px); line-height:1.75; } .ls-told figcaption { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; margin-top:10px; font-size:14.5px; color:var(--dp-ink-muted); }
+.ls-line { margin:8px 0 0; padding:0; list-style:none; } .ls-line button { display:block; width:100%; min-height:44px; padding:9px 4px; border-top:1px solid var(--dp-border); text-align:left; cursor:pointer; color:var(--dp-ink); } .ls-line small { display:block; font-size:13.5px; color:var(--dp-ink-muted); } .ls-line b { font-weight:600; } .ls-line button:hover b { text-decoration:underline; text-underline-offset:3px; }
+.ls-story .ls-side h2 { font-size:18px; } .ls-story .ls-turn button { text-align:left; cursor:pointer; } .ls-story .ls-turn [data-next] { text-align:right; margin-left:auto; }
+@media(max-width:1080px) { .ls-story .ls-body { display:block; overflow-y:auto; } .ls-story .ls-scroll { overflow:visible; } .ls-story .ls-page { padding-bottom:8px; } .ls-story .ls-side { display:block; max-width:790px; margin:auto; padding:12px 28px 48px; border:0; overflow:visible; } }
+@media(max-width:680px) { .ls-story .ls-side { padding-inline:19px; } }
