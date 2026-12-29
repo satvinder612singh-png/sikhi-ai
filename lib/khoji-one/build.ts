@@ -54,7 +54,7 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
   }
   // World events that have no record of their own in the graph yet.
   for (const w of data.parallelWorldHistory) if (!raw.has(`world-ev-${w.id}`)) put({ id: `world-ev-${w.id}`, kind: "world", label: plain(w.title), sum: short(w.summary), ...(w.startYear !== null ? { y0: w.startYear } : {}), ...(w.endYear !== null && w.endYear !== w.startYear ? { y1: w.endYear! } : {}), date: w.yearLabel, ...(w.coordinates ? { lat: w.coordinates.lat, lon: w.coordinates.lon, prec: w.coordinates.precision } : {}), con: CLASS_CON[w.parallelClass], tr: WORLD_TRACKS[w.id.slice(-4)] ?? ({ europe: ["europe"], africa: ["africa"], americas: ["americas"], "punjab-south-asia": ["india"], "middle-east-central-asia": ["mideast"], "east-southeast-asia": ["china"] } as Record<string, TrackId[]>)[w.region], ev: ["E6"], draft: true });
-  for (const d of data.documents) if (!d.registerOnly && !d.isAudit) put({ id: `doc-${d.slug}`, kind: "chapter", label: d.title, ...(d.summary ? { sum: short(d.summary) } : {}), g: ["guru-nanak"], href: `/khoji/research/${d.slug}`, draft: true });
+  for (const d of data.documents) if (!d.registerOnly && !d.isAudit) put({ id: `doc-${d.slug}`, kind: "chapter", label: d.slug === "parallel-world-history-1469-1539" ? "World events during Guru Nanak Dev Ji’s life, 1469–1539" : d.slug === "parallel-world-history-and-chronology" ? "Dating world events, 1400–1550 · Chronology and evidence" : d.title, ...(d.summary ? { sum: short(d.summary) } : {}), g: ["guru-nanak"], href: `/khoji/research/${d.slug}`, draft: true });
   for (const j of data.journeys ?? []) put({ id: `journey-${j.id}`, kind: "journey", label: j.name, ...(j.namePa ? { pa: j.namePa } : {}), sum: short(j.caution), ev: [j.standing === "tradition" ? "E5" : "E7"], g: ["guru-nanak"], draft: true });
 
   const mine = new Map<string, Seen>();
@@ -163,6 +163,26 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
     }
   }
   const held = new Set([...links.values()].filter((e) => e.t === "part").map((e) => e.a)); for (const g of GURUS) { const n = nodes.get(g.id); if (n && !held.has(g.id)) n.empty = true; }
+  // Group only on the visitor projection. Never infer a reading from an incipit.
+  const byText = new Map<string,string>();
+  for (const [id,{e,priv,hid}] of mine) {
+    const n = nodes.get(id);
+    if (!n || priv || hid || n.priv || n.hid) continue;
+    const f = Object.fromEntries(e.f);
+    if (e.kind === "gurbani" && e.text && f.Ang && f.By) {
+      const key = JSON.stringify([e.guru,f.Ang,f.By,e.text]);
+      if (!byText.has(key)) byText.set(key,id);
+      n.quoteGroup = byText.get(key);
+    }
+    if (e.kind === "chapter" && e.text) {
+      const text = e.text.replaceAll("*","");
+      n.bibliography = [...mine.values()].filter(({e:w}) => {
+        if (w.kind !== "source") return false;
+        const ref = Object.fromEntries(w.f).Reference, work = nodes.get(w.id);
+        return work && !work.hid && !work.priv && ref && ref.length > 15 && text.includes(ref.replaceAll("*",""));
+      }).map(w => w.e.id);
+    }
+  }
   const shown = new Set(nodes.keys()), gone = Object.fromEntries(Object.entries(was).filter(([a, b]) => a !== b));
   return {
     rev: "", gurus: ORDER, nodes: [...nodes.values()], edges: [...links.values()].filter((e) => shown.has(e.a) && shown.has(e.b)), was: gone, origin,

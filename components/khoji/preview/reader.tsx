@@ -102,7 +102,7 @@ export function Reader({ onRef, following, preceding, document: doc, parts, sour
         <article>
           <header className="ks-articlehead">
             <h1>{doc.title}</h1>
-            <p className="ks-badges"><span className="ks-status">{doc.isAudit ? "Audit" : doc.registerOnly ? "Register" : notice === undefined ? "Unpublished draft" : "Research draft, not yet checked"}</span><span className="ks-meta">{Math.max(1, Math.round(doc.wordCount / 230))} min read in full</span>{!doc.isAudit && notice === undefined && <Link href={`${base}/studio?tab=edit&chapter=${doc.slug}`}>Edit this chapter</Link>}</p>
+            <p className="ks-badges">{(notice === undefined || doc.isAudit || doc.registerOnly) && <span className="ks-status">{doc.isAudit ? "Audit" : doc.registerOnly ? "Register" : notice === undefined ? "Unpublished draft" : "Research draft, not yet checked"}</span>}<span className="ks-meta">{Math.max(1, Math.round(doc.wordCount / 230))} min read in full</span>{!doc.isAudit && notice === undefined && <Link href={`${base}/studio?tab=edit&chapter=${doc.slug}`}>Edit this chapter</Link>}</p>
             <PaperLinks chapter={doc.slug} />
             {notice !== undefined && <section className="ks-caution" aria-label="Before you read">
               <p><strong>This is a research draft.</strong> No editor has checked it yet, so please do not quote it as fact.{notice?.unopened && " Its sources had not been opened when it was written."} Read any Gurbani in a verified source, because lines here may be copied wrongly.</p>

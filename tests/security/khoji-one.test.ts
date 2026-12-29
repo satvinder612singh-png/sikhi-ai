@@ -150,3 +150,29 @@ describe("the desk", () => {
   it("refuses impossible years and positions", async () => { for (const set of [{ y0: 1600, y1: 1500 }, { lat: 120, lon: 10 }, { lat: 31 }, { label: "" }]) expect((await go({ do: "edit", id: "loc-lahore", set })).status, JSON.stringify(set)).toBe(422); });
   it("says it cannot be read when the database is down, and gives nothing away", async () => { forgetOne(); const c = state.db.collection; state.db.collection = () => { throw new Error("down SECRET"); }; signInAs(null); const r = await get(); expect(r.status).toBe(404); expect(JSON.stringify(r.body)).not.toContain("SECRET"); state.db.collection = c; });
 });
+
+describe("presentation without deletion", () => {
+  it("preserves the History source references and the existing event aliases", () => {
+    const legacy = D.entities.filter((x:{id:string}) => x.id.startsWith("hist-"));
+    expect(legacy.length).toBeGreaterThanOrEqual(15);
+    for (const e of legacy) {
+      expect(full.byId.has(at(e.id)),e.id).toBe(true);
+      expect(e.sourceIds.length).toBeGreaterThan(0);
+      for (const id of e.sourceIds) expect(D.sources.some((s:{id:string}) => s.id === id),id).toBe(true);
+    }
+  });
+  it("groups only complete, identical quotes with the same Ang and author", () => {
+    const rows = net.nodes.filter(n => n.quoteGroup);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const n of rows) {
+      const ref = (id:string) => {
+        const entry = X.entries.find((e:{id:string}) => e.id === id);
+        const fields = Object.fromEntries(entry.f);
+        return [entry.text,fields.Ang,fields.By,entry.guru];
+      };
+      expect(ref(n.id)).toEqual(ref(n.quoteGroup!));
+    }
+    expect(full.byId.get("F013-B02-G08")?.quoteGroup).toBe(full.byId.get("F013-B02-G01")?.quoteGroup);
+    expect(full.byId.get("F013-B02")?.bibliography).toContain("F013-SRC-eosamar");
+  });
+});

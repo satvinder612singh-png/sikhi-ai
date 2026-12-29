@@ -1,6 +1,8 @@
 "use client";
 
 import { CmsSection } from "@/components/cms/editable-text";
+import { useBookmarks } from "@/components/khoji/one/state";
+import type { Node as SavedNode } from "@/lib/khoji-one/types";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { discoveryHref } from "@/lib/discovery-links";
@@ -70,6 +72,23 @@ export function DiscoverFeed({
   const { locale } = useLocale();
   const { user } = useAuth();
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [bookmarks, removeBookmark] = useBookmarks();
+  const [research, setResearch] = useState<SavedNode[]>([]);
+  useEffect(() => {
+    if (!savedDrawerOpen || !bookmarks.length) { setResearch([]); return; }
+    const abort = new AbortController();
+    fetch("/api/khoji/one?as=visitor", { cache:"no-store", signal:abort.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || abort.signal.aborted) return;
+        const nodes: SavedNode[] = data.nodes;
+        setResearch(bookmarks.flatMap(id => {
+          const n = nodes.find(x => x.id === (data.was[id] ?? id) && !x.hid && !x.priv);
+          return n ? [{...n, id}] : [];
+        }));
+      }).catch(() => {});
+    return () => abort.abort();
+  }, [savedDrawerOpen, bookmarks]);
   useEffect(() => {
     if (window.location.hash === "#saved") {
       setSavedDrawerOpen(true);
@@ -804,6 +823,12 @@ export function DiscoverFeed({
               )}
 
               <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                {research.map(n => <div className="flex items-center justify-between gap-3 rounded-xl border p-3" key={n.id}>
+                  <Link href={n.href || "/khoji?id="+encodeURIComponent(n.id)} onClick={closeSavedDrawer}>
+                    <small className="block">{n.kind === "chapter" ? "Chapter" : "Khoji record"} · On this device</small>{n.label}
+                  </Link>
+                  <button type="button" className="p-3" aria-label={"Remove "+n.label} onClick={() => removeBookmark(n.id)}>×</button>
+                </div>)}
                 {savesLoadState === "loading" ? (
                   <p
                     style={{ color: "var(--dp-ink-muted)" }}
@@ -811,7 +836,7 @@ export function DiscoverFeed({
                   >
                     Loading saved items…
                   </p>
-                ) : savedItems.length === 0 ? (
+                ) : !research.length && savedItems.length === 0 ? (
                   <div
                     style={{
                       backgroundColor: "var(--dp-surface-subtle)",
@@ -844,7 +869,7 @@ export function DiscoverFeed({
                           style={{ color: "var(--dp-ink)" }}
                           className="discover-focus-ring font-serif text-base font-bold leading-snug hover:underline underline-offset-4"
                         >
-                          {saved.title}
+                          <small className="block">Page · {saved.kind}</small>{saved.title}
                         </Link>
                         {saved.subtitle && (
                           <p

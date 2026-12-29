@@ -20,7 +20,12 @@ export default async function PublicKhojiChapterPage({ params, searchParams }: P
   const { slug } = await params, { find } = await searchParams, doc = chapter(slug);
   if (!doc) notFound();
   const { data, notes } = readPublicKhoji();
-  const chapters = data.documents.filter(d => !d.registerOnly && !d.isAudit);
+  const all = data.documents.filter(d => !d.registerOnly && !d.isAudit);
+  const chapters = all.flatMap(d => {
+    if (d.slug.endsWith("-in-depth") && all.some(x => x.slug === d.slug.slice(0,-9))) return [];
+    const deeper = all.find(x => x.slug === d.slug+"-in-depth");
+    return deeper ? [d,deeper] : [d];
+  });
   const i = chapters.indexOf(doc);
   const link = (at: number) => i >= 0 && chapters[at] ? { slug: chapters[at].slug, title: chapters[at].title } : null;
   const { open } = await readOne();

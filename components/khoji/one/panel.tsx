@@ -84,12 +84,23 @@ export function LibraryView({ only }: { only?: string }) {
 const Look = ({ id }: { id: string }) => { const { set } = useKhoji(); return <button type="button" className="kx-btn" onClick={() => set({ id }, true)}><Library />Links</button>; };
 
 /** The other pages of a Guru’s workspace: family, people, sakhis and so on. */
+function QuotedLine({ n, list }: { n:Node; list:Node[] }) {
+  const { net, pick } = useKhoji();
+  const same = list.filter(x => x.quoteGroup === n.quoteGroup);
+  if (same[0] !== n) return null;
+  const chapters = net.nodes.filter(c => c.kind === "chapter" && same.some(x => x.id.startsWith(c.id+"-G")));
+  return <li><button type="button" className="kx-link" onClick={() => pick(n.id)}>{n.label}</button>
+    <div>{chapters.map(c => <div key={c.id}><ChapterLink chapter={c}>{c.label}</ChapterLink></div>)}</div>
+    {same.length > 1 && <details><summary>{same.length} records</summary>{same.map(x =>
+      <button key={x.id} className="kx-link" type="button" onClick={() => pick(x.id)}>{x.id} </button>)}</details>}
+  </li>;
+}
 export function TopicList({ guru, tab }: { guru: string; tab: TabId }) {
   const { net, shows, asVisitor } = useKhoji(), d = useDetail(tab === "debates" ? guru : null, net.rev, asVisitor), topics = (net.ties.get(guru) ?? []).filter((t) => t.e.t === "part" && t.out).map((t) => t.to).filter((t) => tabOf(t.id, guru) === tab), [open, setOpen] = useState<Set<GroupId>>(new Set());
   if (tab === "related") return <div className="kx-page"><h1>Related research</h1><p>Records about {net.byId.get(guru)!.label} that come from other chapters, and everything they lead to.</p><Connections id={guru} open={12} /></div>;
   const box = tab === "debates" && d?.detail?.debate ? <DebateBox d={d.detail.debate} /> : null;
   if (!topics.length && !box) return <div className="kx-page"><h1>{TABS.find((t) => t.id === tab)!.label}</h1><p className="kx-note">There is no research here yet. It will appear when real records exist.</p></div>;
-  return <div className="kx-page"><h1>{TABS.find((t) => t.id === tab)!.label}</h1>{box}{topics.map((t) => { const all = (net.ties.get(t.id) ?? []).filter((x) => x.e.t === "in" && x.out).map((x) => x.to).filter(shows), kinds = GROUPS.filter((g) => all.some((n) => groupOf(n.kind) === g.id)); return <section key={t.id}>{topics.length > 1 && <h2>{t.label}</h2>}{kinds.map((g) => { const l = all.filter((n) => groupOf(n.kind) === g.id).sort((a, b) => (a.y0 ?? 9999) - (b.y0 ?? 9999) || a.label.localeCompare(b.label)), more = open.has(g.id); return <div key={g.id}>{kinds.length > 1 && <h3>{g.label} <small>{l.length}</small></h3>}<ul className="kx-items">{(more ? l : l.slice(0, 24)).map((n) => <Item key={n.id} n={n} />)}</ul>{l.length > 24 && !more && <button type="button" className="kx-btn" onClick={() => setOpen(new Set([...open, g.id]))}>Show all {l.length}</button>}</div>; })}</section>; })}</div>;
+  return <div className="kx-page"><h1>{TABS.find((t) => t.id === tab)!.label}</h1>{box}{topics.map((t) => { const all = (net.ties.get(t.id) ?? []).filter((x) => x.e.t === "in" && x.out).map((x) => x.to).filter(shows), kinds = GROUPS.filter((g) => all.some((n) => groupOf(n.kind) === g.id)); return <section key={t.id}>{topics.length > 1 && <h2>{t.label}</h2>}{kinds.map((g) => { const l = all.filter((n) => groupOf(n.kind) === g.id).sort((a, b) => (a.y0 ?? 9999) - (b.y0 ?? 9999) || a.label.localeCompare(b.label)), more = open.has(g.id); return <div key={g.id}>{kinds.length > 1 && <h3>{g.label} <small>{l.length}</small></h3>}<ul className="kx-items">{(more ? l : l.slice(0, 24)).map((n) => n.quoteGroup ? <QuotedLine key={n.id} n={n} list={l}/> : <Item key={n.id} n={n} />)}</ul>{l.length > 24 && !more && <button type="button" className="kx-btn" onClick={() => setOpen(new Set([...open, g.id]))}>Show all {l.length}</button>}</div>; })}</section>; })}</div>;
 }
 import { TOPICS } from "@/lib/khoji-one/curated";
 export const tabOf = (topic: string, guru: string): TabId => TOPICS[guru]?.find((r) => topic === `topic-${guru}-${r.id}`)?.tab ?? "related";

@@ -1,3 +1,4 @@
+import { publicPath } from "@/lib/khoji-one/public-path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isFounder, listGurus } from "@/lib/gurus/store";
@@ -5,6 +6,7 @@ import { isFounder, listGurus } from "@/lib/gurus/store";
 export default async function Page() {
   const founder = await isFounder(), list = await listGurus(founder);
   if (!list.length && !founder) notFound();
+  if (!founder) await publicPath("/gurus", "/khoji");
   return (
     <>
       <p className="dr-title">The Gurus</p>

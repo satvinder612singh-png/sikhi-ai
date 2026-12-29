@@ -37,6 +37,9 @@ export const LINKS = {
 export type LinkType = keyof typeof LINKS;
 
 export type Node = {
+  /** The first visible record with identical text, Ang and writer. Only a presentation hint. */
+  quoteGroup?: string;
+  bibliography?: string[];
   id: string; kind: Kind; label: string; pa?: string; /** Other names and spellings, for search. */ alt?: string[]; sum?: string;
   y0?: number; y1?: number; /** The date as the research writes it. */ date?: string; lat?: number; lon?: number; /** How exact the position is. */ prec?: string; modern?: string;
   ev?: Ev[]; /** The Gurus this record belongs to. */ g?: string[]; /** Tracks of world history. */ tr?: string[]; /** How a world event relates to Sikh history. */ con?: Con; /** Where the full text is read. */ href?: string;

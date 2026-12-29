@@ -160,7 +160,10 @@ export function DiscoverHeader({
           {/* Keep every destination reachable when the desktop menu first fits. */}
           <button
             type="button"
-            onClick={openCommandPalette}
+            onClick={() => {
+              const input = document.querySelector<HTMLInputElement>(".kx-search input");
+              if (input) input.focus(); else openCommandPalette();
+            }}
             aria-label={`${searchLabel} (Ctrl+K)`}
             style={{
               backgroundColor: "var(--dp-surface-subtle)",

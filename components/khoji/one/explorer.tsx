@@ -74,7 +74,7 @@ export function KhojiOne({ base, guru, first, preview }: { base: string; guru?: 
 }
 
 function Filters() {
-  const { net, look, set, pick } = useKhoji(), flip = <T extends string>(l: T[], x: T) => (l.includes(x) ? l.filter((i) => i !== x) : [...l, x]), [saved, keep] = useBookmarks(), marks = saved.map((i) => net.byId.get(net.was[i] ?? i)).filter((x): x is Node => Boolean(x)), any = look.off.length + look.layers.length + look.gurus.length || look.from !== null || look.to !== null;
+  const { net, look, set, pick } = useKhoji(), flip = <T extends string>(l: T[], x: T) => (l.includes(x) ? l.filter((i) => i !== x) : [...l, x]), [saved] = useBookmarks(), marks = saved.map((i) => net.byId.get(net.was[i] ?? i)).filter((x): x is Node => Boolean(x)), any = look.off.length + look.layers.length + look.gurus.length || look.from !== null || look.to !== null;
   return (
     <div className="kx-filters">
       <fieldset><legend>Gurus</legend>{net.gurus.map((g) => { const n = net.byId.get(g); return n ? <label key={g} className="kx-check"><input type="checkbox" checked={look.gurus.includes(g)} onChange={() => set({ gurus: flip(look.gurus, g) })} /><span>{n.label.replace(/^Sri /, "")}{n.empty && <small>Research to come</small>}</span></label> : null; })}</fieldset>
@@ -82,7 +82,7 @@ function Filters() {
       <fieldset><legend>Kinds of record</legend>{GROUPS.map((g) => <label key={g.id} className="kx-check"><input type="checkbox" checked={!look.off.includes(g.id)} onChange={() => set({ off: flip<GroupId>(look.off, g.id) })} /><span><i data-group={g.id} />{g.label}</span></label>)}</fieldset>
       <fieldset><legend>Evidence</legend>{LAYERS.map((x) => <label key={x.id} className="kx-check"><input type="checkbox" checked={look.layers.includes(x.id)} onChange={() => set({ layers: flip<LayerId>(look.layers, x.id) })} /><span>{x.label}<small>{x.id === "sure" ? "Documents of the time, Gurbani, near witnesses" : x.id === "told" ? "Later Sikh histories and sakhis" : x.id === "modern" ? "What historians today have worked out" : "Disputes and our own estimates"}</small></span></label>)}</fieldset>
       {any && <button type="button" className="kx-btn" onClick={() => set({ off: [], layers: [], gurus: [], from: null, to: null })}>Clear the filters</button>}
-      {marks.length > 0 && <fieldset><legend>Your bookmarks</legend><ul>{marks.map((n) => <li key={n.id}><button type="button" className="kx-link" onClick={() => pick(n.id)}>{n.label}</button> <button type="button" className="kx-x2" aria-label={`Remove ${n.label}`} onClick={() => keep(n.id)}>×</button></li>)}</ul></fieldset>}
+      {marks.length > 0 && <Link className="kx-link" href="/#saved">Saved pages and chapters →</Link>}
       <div className="kx-legend"><p><i className="is-ring2" />Topic. Press it to open its records.</p><p><i className="is-hollow" />Research to come</p><p><i className="is-line" />Stated in the research</p><p><i className="is-dash" />Disputed</p><p><i className="is-dots" />One record names the other</p></div>
       <p className="kx-small">See also <Link className="kx-link" href="/khoji/economics">Economics of Sikhi</Link> and <Link className="kx-link" href="/khoji/population">Population</Link>.</p>
     </div>
@@ -109,7 +109,7 @@ function GuruTab({ guru, tab }: { guru: string; tab: string }) {
   if (TABS.some((t) => t.id === tab)) return <TopicList guru={guru} tab={tab as TabId} />;
   return (
     <div className="kx-page"><p className="kx-lead">{n.sum}</p>{n.empty && <p className="kx-note">LearnSikhi has not written this Guru’s research yet. What is here comes from other chapters.</p>}
-      {chapters.length > 0 && <ChapterIndex guru={guru} />}
+      {chapters.length > 0 && <ChapterIndex preview guru={guru} />}
       {topics.length > 0 && <section><h2>Topics</h2><ul className="kx-topics">{topics.map((t) => <li key={t.id}><button type="button" onClick={() => { const to = tabOf(t.id, guru); set({ tab: to, id: null }, true); }}><b>{t.label}</b><small>{t.sum}</small></button></li>)}</ul></section>}
       {d?.detail?.debate && <DebateBox d={d.detail.debate} />}
 

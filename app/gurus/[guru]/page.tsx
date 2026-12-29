@@ -1,3 +1,4 @@
+import { publicPath } from "@/lib/khoji-one/public-path";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cards, entryHref, evidence, Marks } from "@/components/gurus/parts";
@@ -14,6 +15,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const founder = await isFounder(), { guru: slug } = await params, { part } = await searchParams, all = PARTS.find(([id]) => id === part) ?? PARTS[0];
   let page = await guruPage(founder, slug, all[2]);
   if (!page) notFound();
+  if (!founder && typeof part !== "object" && (!part || ["read","people","timeline","map","sakhis","gurbani","sources"].includes(part))) {
+    await publicPath(`/gurus/${slug}`, `/khoji/gurus/${slug}${part ? "?tab=" + (part === "read" ? "life" : part) : ""}`);
+  }
   const tabs = PARTS.filter(([, , kinds]) => kinds.some((k) => page!.counts[k]));
   let here = all;
   if (!page.items.length && !part && tabs.length) { here = tabs[0]; page = (await guruPage(founder, slug, here[2]))!; }

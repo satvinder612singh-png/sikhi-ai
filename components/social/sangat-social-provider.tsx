@@ -234,6 +234,8 @@ export function SangatSocialProvider({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        const input = document.querySelector<HTMLInputElement>(".kx-search input");
+        if (input && !document.querySelector("dialog[open]")) { input.focus(); return; }
         setCommandPaletteOpen((prev) => !prev);
       }
     };

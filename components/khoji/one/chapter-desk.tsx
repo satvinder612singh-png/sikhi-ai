@@ -13,6 +13,7 @@ import { findStop, keepStop, nameFinder, readStops, relatedChapters, sayShared }
 import { KIND_NAME, type Node } from "@/lib/khoji-one/types";
 import { calm } from "@/lib/motion";
 import { boxOf, DotMap, type Spot } from "./dot-map";
+import { chapterOrder } from "./chapter-index";
 import { Marks } from "./panel";
 import { neighbours, readJson, useBookmarks, useDetail, useKhoji } from "./state";
 import "@/app/gurus/gurus.css";
@@ -30,6 +31,7 @@ const blocksOf = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>(INS
 const downTo = (s: HTMLElement, to: HTMLElement) => { const box = s.getBoundingClientRect(); return s.scrollTop + (to.getBoundingClientRect().top - box.top) / (box.height / s.offsetHeight || 1) - s.clientHeight * 0.26; };
 
 function Chapter({ node, ready, onRef }: { node: Node; ready: (b: Body) => void; onRef: (ref: string) => void }) {
+  const {net:library} = useKhoji();
   const [body, show] = useState<Body | null>(null);
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
@@ -47,7 +49,10 @@ function Chapter({ node, ready, onRef }: { node: Node; ready: (b: Body) => void;
   return <article className="gr">
     <h1>{node.label}</h1>
     {node.draft && <p className="gr-note">Research draft prepared with AI assistance. A scholar has yet to check it.</p>}
-    <Reading text={body.text} />
+    <Reading text={body.text} books={node.bibliography?.map(id => {
+      const book = library.byId.get(id);
+      return book && <p key={id}><a className="kx-link" href={`/khoji?id=${encodeURIComponent(id)}`}>{book.label} ↗</a></p>;
+    })}/>
     {body.debate && <DebateBox d={body.debate} />}
   </article>;
 }
@@ -92,7 +97,7 @@ export default function ChapterDesk({ id }: { id: string }) {
   const { net, set, base: home } = useKhoji(), [saved, keep] = useBookmarks();
   const dialog = useRef<HTMLDialogElement>(null), scroll = useRef<HTMLDivElement>(null);
   const available = useCallback((n: Node) => Boolean(n.kind === "chapter" && n.href && !n.hid && !n.priv), []);
-  const chapters = useMemo(() => net.nodes.filter(available), [net, available]);
+  const chapters = useMemo(() => chapterOrder(net.nodes.filter(available)), [net, available]);
   const current = chapters.find(n => n.id === id);
   const owner = current?.g?.[0], guru = net.byId.get(owner ?? "");
   const list = chapters.filter(n => n.g?.[0] === owner);
@@ -139,7 +144,7 @@ export default function ChapterDesk({ id }: { id: string }) {
   const onRef = useCallback((ref: string) => setOpen({ ref }), []);
   const lit = useMemo(() => (point ? new Set([point]) : here), [point, here]), side = Boolean(open) || sheet, marked = saved.includes(id), place = [...here].map((x) => spots.find((s) => s.id === x)?.label).filter(Boolean).slice(0, 2).join(", ");
 
-  return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }} onClose={() => { /* A browser may close a window by itself on the second Escape. */ close(); }}>
+  return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }} onClose={event => { if (event.currentTarget.open) return; /* A browser may close a window by itself on the second Escape. */ close(); }}>
     <div className="ls-toolbar">
       <button type="button" aria-label="Close chapter" onClick={close}><X size={20} /></button>
       <nav className="ls-crumbs" aria-label="Breadcrumb"><ol><li className="ls-wide"><button type="button" className="kx-link" onClick={() => set({ read: null, id: null, view: "graph" }, true)}>Khoji</button></li>{guru && <li><Link className="kx-link" href={guru.href ?? home}>{guru.label.replace(/^Sri /, "")}</Link></li>}

@@ -20,10 +20,14 @@ function Digits({ y }: { y: number }) {
 }
 
 /** A walk through Sikh history. There is nothing to set: the reader goes down the path, and the year goes along. */
+// Filter first, so a narrowed view never loses its only witness.
+const companions:Record<string,string> = {"F012-B03-T02":"F012-B02-T09"};
 export function WalkView({ only }: { only?: string }) {
   const { net, look, set, pick, shows } = useKhoji(), box = useRef<HTMLDivElement>(null), range = look.from !== null && look.to !== null && look.from !== look.to;
   const eras = useMemo<Era[]>(() => {
-    const list = net.nodes.filter((n) => n.kind === "event" && n.y0 !== undefined && (only ? n.g?.includes(only) : SIKH(n) || n.tr?.includes("punjab") || !n.tr?.length) && shows(n) && (!range || ((n.y1 ?? n.y0) >= look.from! && n.y0 <= look.to!))).sort((a, b) => a.y0! - b.y0! || a.label.localeCompare(b.label)), out: Era[] = [];
+    const eligible = net.nodes.filter((n) => n.kind === "event" && n.y0 !== undefined && (only ? n.g?.includes(only) : SIKH(n) || n.tr?.includes("punjab") || !n.tr?.length) && shows(n) && (!range || ((n.y1 ?? n.y0) >= look.from! && n.y0 <= look.to!))).sort((a, b) => a.y0! - b.y0! || a.label.localeCompare(b.label));
+    const second = new Set(eligible.map(n => companions[n.id]).filter(Boolean));
+    const list = eligible.filter(n => !second.has(n.id)).map(n => ({...n, second:eligible.find(x => x.id === companions[n.id])})), out: Era[] = [];
     const add = (id: string, label: string, from: number, to: number, note: string) => { const l = list.filter((n) => n.y0! >= from && n.y0! < to); if (l.length || (!only && !range && id !== "before" && id !== "after")) out.push({ id, label, from, to, note, list: l }); };
     add("before", "Before Guru Nanak Dev Ji", 0, 1469, "Punjab in the years that came before.");
     seat.forEach((s, i) => { const g = net.byId.get(s.id); if (g) add(s.id, g.label.replace(/^Sri /, ""), s.from, seat[i + 1]?.from ?? 9999, g.sum ?? ""); });
@@ -55,10 +59,10 @@ export function WalkView({ only }: { only?: string }) {
       <div className="kx-path"><header><h1>Walk through the years</h1><p>Scroll down the path. Each dot is one moment from the research, in the order it happened.</p>{range && <p className="kx-note">Only {look.from}–{look.to}. <button type="button" className="kx-link" onClick={() => set({ from: null, to: null })}>Walk through all years</button></p>}</header>
         {eras.map((e) => <section key={e.id}>
           <div className="kx-gate" data-chapter={e.id} data-era={e.id} data-y={e.id === "before" ? e.list[0]?.y0 ?? e.from : e.from}><small>{e.id === "before" ? "The land before" : e.to >= 2100 ? `From ${e.from}` : `${e.from}–${e.to}`}</small><h2>{e.label}</h2>{e.note && <p>{e.note}</p>}{!e.list.length && <p className="kx-ev">Research to come</p>}</div>
-          {e.list.length > 0 && <ol>{e.list.map((n) => { i += 1; const at = i, near = (net.ties.get(n.id) ?? []).find((t) => t.e.t === "at" && t.out)?.to, on = at <= passed, sikh = SIKH(n); return (
+          {e.list.length > 0 && <ol>{e.list.map((n) => { i += 1; const other = (n as Node & {second?:Node}).second, at = i, near = (net.ties.get(n.id) ?? []).find((t) => t.e.t === "at" && t.out)?.to, on = at <= passed, sikh = SIKH(n); return (
             <li key={n.id} data-i={at} data-y={n.y0} data-era={e.id} data-stop={n.id} data-passed={on || undefined} data-now={at === passed || undefined} data-sikh={sikh || undefined} data-right={at % 2 === 0 || undefined} style={{ "--x": `${swing(at)}%` } as React.CSSProperties}>
               {["", "is-walked"].map((c) => <svg key={c} className={c} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d={`M ${swing(at)} 0 C ${swing(at)} 45, ${swing(at + 1)} 55, ${swing(at + 1)} 100`} /></svg>)}<i aria-hidden="true" />
-              <div><small>{dates(n)}{near && `. ${near.label}`}</small><button type="button" onClick={() => pick(n.id)}><b>{n.label}</b></button>{n.sum && <p>{n.sum}</p>}<span className="kx-marks">{unsure(n) && <span className="kx-ev">Date not sure</span>}<Marks n={n} /></span></div>
+              <div><small>{dates(n)}{near && `. ${near.label}`}</small><button type="button" onClick={() => pick(n.id)}><b>{n.label}</b></button>{n.sum && <p>{n.sum}</p>}{other && <button type="button" onClick={() => pick(other.id)}>Other account · {dates(other)} · {other.id}</button>}<span className="kx-marks">{unsure(n) && <span className="kx-ev">Date not sure</span>}<Marks n={n} /></span></div>
             </li>); })}</ol>}
         </section>)}
       </div>
