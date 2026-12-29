@@ -1,0 +1,40 @@
+/** Emblems of the powers on the map. Each is a simple drawing of our own of a sign that is recorded for that power.
+ *  A power without a sign that we could check has none here: nothing is made up. */
+export type Emblem = { of: string[]; from: number; to: number; art: string; about: string; /** Read for this map, or widely known and still to be checked by a person. */ read: boolean; url?: string };
+const SHIELD = "M4 3h40v27c0 13-9 20-20 25C13 50 4 43 4 30z", fill = (c: string) => `<path d="${SHIELD}" fill="${c}"/>`;
+const cross = (c: string, w: number) => `<path d="M24 0v60M0 24h48" stroke="${c}" stroke-width="${w}"/>`, saltire = (c: string, w: number) => `<path d="M2 1 46 53M46 1 2 53" stroke="${c}" stroke-width="${w}"/>`;
+const at = (x: number, y: number, k: number, s: string) => `<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`;
+const LILY = `<path d="M0-10C4-6 4-2 2 2h2c0-4 6-7 8-3 1 4-3 6-6 4l-3 1 1 6h-8l1-6-3-1c-3 2-7 0-6-4 2-4 8-1 8 3h2C-4-2-4-6 0-10z"/>`;
+const EAGLE1 = `<path d="M0-14c2 0 3 1 3 3l3 1-3 1v3c3-4 9-7 14-6-1 3-2 4-3 5l3 0c-1 3-3 4-5 5l3 1c-2 3-5 4-9 4l-3 1 1 5 4 4-4-1-2 4-2 3-2-3-2-4-4 1 4-4 1-5-3-1c-4 0-7-1-9-4l3-1c-2-1-4-2-5-5h3c-1-1-2-2-3-5 5-1 11 2 14 6v-3l-1-2c0-2 1-4 4-4z"/>`;
+const EAGLE2 = `<path d="M-1-6c0-4-1-7-4-8-2-1-4 0-5 2l-3 1 4 1c2 1 3 3 3 5-4-4-9-5-13-4 1 2 2 4 3 5h-3c1 3 3 4 5 5l-3 1c2 3 5 4 9 4l3 1-1 5-4 4 4-1 2 4 4 4 4-4 2-4 4 1-4-4-1-5 3-1c4 0 7-1 9-4l-3-1c2-1 4-2 5-5h-3c1-1 2-3 3-5-4-1-9 0-13 4 0-2 1-4 3-5l4-1-3-1c-1-2-3-3-5-2-3 1-4 4-4 8z"/>`;
+const CROWN = `<path d="M-8 5-9-5l5 5 4-7 4 7 5-5-1 10z"/>`, CRESCENT = `<path d="M5-10a11 11 0 1 0 0 20 9 9 0 1 1 0-20z"/>`;
+const SUN = `<circle r="6"/><path d="M0-12v4M0 8v4M-12 0h4M8 0h4M-8.500-8.500l3 3M5.500 5.500l3 3M-8.500 8.500l3-3M5.500-5.500l3-3" stroke="currentColor" stroke-width="2"/>`;
+const LION = `<path d="M-13 9c0-6 3-9 8-9h7c0-5 3-8 7-8 4 0 6 3 6 6l2 2-2 2c0 3-2 5-5 5l1 4h4v2H2l-1-4h-5l-2 4h-7zM-13 6c-4 0-5-5-2-7l1 2c-2 1-1 3 1 3z"/>`;
+const BOAR = `<path d="M-14 2c0-6 5-9 12-9 6 0 9 2 11 5l6 4-1 2-5 1c-1 2-3 3-5 3l1 6H2L1 9h-7l-1 5h-3l-1-6c-2-1-3-3-3-6zM7-6l4-3-1 4z"/>`;
+const BANNER = `<path d="M8 6v46" stroke="#5a4630" stroke-width="3"/><path d="M9 7l31 7-13 7 13 9L9 34z" fill="#e8801f"/>`;
+
+export const EMBLEMS: Emblem[] = [
+  { of: ["Mughal Empire"], from: 1526, to: 1850, read: true, url: "https://en.wikipedia.org/wiki/Flags_of_the_Mughal_Empire", about: "Lion and sun on green. Edward Terry, who was in India in the time of Jahangir, described a lion before the sun on the royal standard.", art: fill("#2f7d46") + at(28, 17, 0.95, `<g fill="#ffd257" color="#ffd257">${SUN}</g>`) + at(23, 34, 0.98, `<g fill="#ffd257">${LION}</g>`) },
+  { of: ["Timurid Empire"], from: 1398, to: 1525, read: true, url: "https://en.wikipedia.org/wiki/Timurid_Empire", about: "Three rings, the sign of Timur. The envoy Clavijo saw it in 1404, and it stands on Timurid coins.", art: fill("#f4f6f8") + `<g fill="none" stroke="#1d3c5e" stroke-width="4"><circle cx="24" cy="17" r="6.500"/><circle cx="15" cy="32" r="6.500"/><circle cx="33" cy="32" r="6.500"/></g>` },
+  { of: ["Vijayanagara Empire"], from: 1398, to: 1850, read: true, url: "https://hampi.in/?p=204", about: "A boar with a dagger, the sun and the moon, as on the royal seals and on buildings at Hampi.", art: fill("#8f2f2a") + at(13, 13, 0.55, `<g fill="#ffd257" color="#ffd257">${SUN}</g>`) + at(34, 13, 0.55, `<g fill="#ffd257">${CRESCENT}</g>`) + at(21, 32, 1, `<g fill="#ffd257">${BOAR}</g>`) + `<path d="M39 22v18M36 27h6" stroke="#ffd257" stroke-width="2.500"/>` },
+  { of: ["Safavid Dynasty"], from: 1576, to: 1736, read: true, url: "https://iranicaonline.org/articles/flags-i", about: "Lion and sun. Under the Safavids it became the known sign of Iran. In the time of Shah Tahmasp (1524 to 1576) the flag had a sheep and the sun, so no sign is shown for those years.", art: fill("#256b4d") + at(20, 17, 0.95, `<g fill="#ffd257" color="#ffd257">${SUN}</g>`) + at(24, 34, 0.98, `<g fill="#ffd257" transform="scale(-1 1)">${LION}</g>`) },
+  { of: ["Ottoman Empire"], from: 1453, to: 1850, read: false, about: "White crescent on red.", art: fill("#c4282d") + at(25, 27, 1.35, `<g fill="#fff">${CRESCENT}</g>`) },
+  { of: ["Kingdom of England", "Commonwealth of England"], from: 1398, to: 1708, read: false, about: "Cross of Saint George.", art: fill("#fff") + cross("#c8202f", 9) },
+  { of: ["British Empire"], from: 1709, to: 1850, read: false, about: "The crosses of Saint George and Saint Andrew, joined in one flag.", art: fill("#23387a") + saltire("#fff", 8) + cross("#fff", 14) + cross("#c8202f", 8) },
+  { of: ["Kingdom of Scotland"], from: 1398, to: 1708, read: false, about: "Cross of Saint Andrew.", art: fill("#2b62ad") + saltire("#fff", 8) },
+  { of: ["Kingdom of France"], from: 1398, to: 1791, read: false, about: "Three golden lilies on blue.", art: fill("#2f4aa0") + `<g fill="#ffd257">${at(14, 16, 0.72, LILY)}${at(34, 16, 0.72, LILY)}${at(24, 37, 0.72, LILY)}</g>` },
+  { of: ["Spanish Empire"], from: 1506, to: 1784, read: false, about: "Cross of Burgundy: two rough red branches, crossed.", art: fill("#fff") + `<path d="M8 8 40 46M40 8 8 46M13 9l-4 5M22 19l-5 4M31 29l5 5M35 9l4 5M26 19l5 4M17 29l-5 5" stroke="#c8202f" stroke-width="4.500" fill="none"/>` },
+  { of: ["Kingdom of Portugal", "Portuguese Empire"], from: 1398, to: 1850, read: false, about: "Five small blue shields on white, with a red border.", art: fill("#c8202f") + `<path d="M10 9h28v21c0 9-6 13-14 17-8-4-14-8-14-17z" fill="#fff"/><g fill="#2b4fa3">${[[24, 14], [15, 22], [24, 22], [33, 22], [24, 31]].map(([x, y]) => `<path d="M${x - 3} ${y - 3}h6v4c0 2-1 3-3 4-2-1-3-2-3-4z"/>`).join("")}</g>` },
+  { of: ["Holy Roman Empire"], from: 1433, to: 1806, read: false, about: "Black eagle with two heads on gold.", art: fill("#ffd257") + at(24, 27, 1.02, `<g fill="#1c1c22">${EAGLE2}</g>`) },
+  { of: ["Habsburg Monarchy"], from: 1398, to: 1850, read: false, about: "Red, white and red of Austria.", art: fill("#c8202f") + `<path d="M0 20h48v14H0z" fill="#fff"/>` },
+  { of: ["Grand Principality of Moscow", "Tsardom of Russia", "Russian Empire"], from: 1497, to: 1850, read: false, about: "Eagle with two heads, on the seal of Ivan III from 1497.", art: fill("#b3202c") + at(24, 27, 1.02, `<g fill="#ffd257">${EAGLE2}</g>`) },
+  { of: ["House of Jagiellon", "Polish-Lithuanian Commonwealth"], from: 1398, to: 1795, read: false, about: "White eagle on red.", art: fill("#c8202f") + at(24, 27, 1.02, `<g fill="#fff">${EAGLE1}</g>`) },
+  { of: ["Denmark-Norway", "Kalmar Union", "Kingdom of Denmark"], from: 1398, to: 1850, read: false, about: "White cross on red.", art: fill("#c8202f") + `<path d="M18 0v60M0 24h48" stroke="#fff" stroke-width="8"/>` },
+  { of: ["Kingdom of Sweden", "Swedish Empire"], from: 1398, to: 1850, read: false, about: "Three golden crowns on blue.", art: fill("#2b62ad") + `<g fill="#ffd257">${at(14, 17, 0.8, CROWN)}${at(34, 17, 0.8, CROWN)}${at(24, 36, 0.8, CROWN)}</g>` },
+  { of: ["Dutch Republic"], from: 1579, to: 1795, read: false, about: "Three bands, first orange, white and blue. The orange later became red.", art: fill("#fff") + `<path d="M0 0h48v18H0z" fill="#e8801f"/><path d="M0 34h48v24H0z" fill="#2b4fa3"/>` },
+  { of: ["Byzantine Empire"], from: 1398, to: 1460, read: false, about: "Golden cross on red.", art: fill("#a3202c") + cross("#ffd257", 7) },
+  { of: ["Maratha Empire"], from: 1645, to: 1818, read: false, about: "The saffron banner with two tails.", art: fill("#fff4e2") + BANNER },
+];
+export const emblemOf = (name: string, y: number) => EMBLEMS.find((e) => e.of.includes(name) && y >= e.from && y <= e.to) ?? null;
+export const drawing = (e: Emblem) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 44 56" width="88" height="112"><defs><clipPath id="s"><path d="${SHIELD}"/></clipPath></defs><g clip-path="url(#s)" stroke-linecap="butt">${e.art}</g><path d="${SHIELD}" fill="none" stroke="#2a2430" stroke-width="2"/></svg>`;
+export const pictureOf = (e: Emblem) => `data:image/svg+xml,${encodeURIComponent(drawing(e))}`;

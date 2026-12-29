@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Footprints } from "lucide-react";
 import { CON_NAME, type Con, type Node, TRACKS, type TrackId } from "@/lib/khoji-one/types";
+import { CREDIT } from "@/lib/khoji-map/realms";
 import { calm } from "@/lib/motion";
 import { DotMap, type Spot } from "./dot-map";
 import { guruIn, seatBegan } from "./walk";
@@ -28,9 +29,9 @@ function Wheel({ y, go, a, b, busy }: { y: number; go: (y: number) => void; a: n
 }
 
 /** The world on dotted land. A light has the number of its card. Only a link that a source documents is drawn as a line to Punjab. */
-function World({ list, on, setOn }: { list: Node[]; on: string | null; setOn: (id: string | null) => void }) {
+function World({ year, list, on, setOn }: { year: number; list: Node[]; on: string | null; setOn: (id: string | null) => void }) {
   const { pick } = useKhoji(), spots = useMemo<Spot[]>(() => list.flatMap((n, i) => (n.lat === undefined || n.lon === undefined ? [] : [{ id: n.id, label: `${i + 1}. ${n.label}`, lat: n.lat, lon: n.lon, mark: i + 1, con: n.con, delay: (i + 1) * 45 }])), [list]), lit = useMemo(() => new Set(on ? [on] : []), [on]);
-  return <DotMap className="kx-globe" spots={spots} box={BOX} on={lit} setOn={setOn} onPick={pick} over={(at, placed, size) => { const home = at(HOME.lat, HOME.lon); return <>
+  return <DotMap year={year} className="kx-globe" spots={spots} box={BOX} on={lit} setOn={setOn} onPick={pick} over={(at, placed, size) => { const home = at(HOME.lat, HOME.lon); return <>
     <svg aria-hidden="true" width={size.w} height={size.h}>{list.filter((n) => n.con === "documented" && placed.has(n.id)).map((n) => { const d = placed.get(n.id)!, mx = (d.x + home.x) / 2, my = Math.min(d.y, home.y) - Math.hypot(d.x - home.x, d.y - home.y) * 0.22; return <path key={n.id} data-on={on === n.id || undefined} d={`M ${d.x} ${d.y} Q ${mx} ${my} ${home.x} ${home.y}`} pathLength={1} />; })}</svg>
     <span className="kx-home" style={{ left: home.x, top: home.y }}><b>Punjab</b></span></>; }} />;
 }
@@ -51,8 +52,8 @@ export function MomentView({ only }: { only?: string }) {
     <div className="kx-page kx-moment">
       <header><p className="kx-kind">One moment, everywhere</p><h1 aria-live="polite">{y}</h1><p>{!seat ? "Guru Nanak Dev Ji was not yet born." : seatBegan(y) && seat.id !== "guru-nanak" ? <>{seat.label} became the Guru in this year.</> : <>{seat.label} was the Guru.</>}{alive.length > 0 && <> {alive.map((g, i) => <span key={g.id}>{i > 0 && (i === alive.length - 1 ? " and " : ", ")}<Pick n={g} label={g.label.replace(/^Sri /, "")} /> {y === g.y0 ? "was born this year" : `was about ${y - g.y0!}`}</span>)}.</>}</p></header>
       <div className="kx-turn"><button type="button" className="kx-icon" disabled={prev === undefined} onClick={() => prev !== undefined && go(prev)} aria-label={prev !== undefined ? `Back to ${prev}` : "No earlier moment"}><ChevronLeft /></button><Wheel y={y} go={go} a={a} b={b} busy={years} /><button type="button" className="kx-icon" disabled={next === undefined} onClick={() => next !== undefined && go(next)} aria-label={next !== undefined ? `On to ${next}` : "No later moment"}><ChevronRight /></button></div>
-      <World list={near} on={on} setOn={setOn} />
-      <p className="kx-small kx-key"><i /> A line reaches Punjab only where a source documents a link. Every other light just shares the years.</p>
+      <World year={y} list={near} on={on} setOn={setOn} />
+      <p className="kx-small kx-key"><i /> A line reaches Punjab only where a source documents a link. Every other light just shares the years. Borders are approximate: <a className="kx-link" href={CREDIT.url} target="_blank" rel="noopener noreferrer">Cliopatria, CC BY 4.0</a>.</p>
       <section className="kx-here"><h2>In Punjab</h2>{here.length ? <ul>{here.map((n) => <li key={n.id}><Pick n={n} /><small>{dates(n)}. {gap(n)}</small></li>)}</ul> : <p>The research has no dated event in Punjab within {SPAN} years.</p>}<button type="button" className="kx-btn" onClick={() => set({ from: y, to: y, view: "timeline", ...(only ? { tab: "timeline" } : {}) }, true)}><Footprints />Walk on from {y}</button></section>
       <section><div className="kx-row2"><h2>In the rest of the world</h2>{near.length > 0 && <label className="kx-check"><input type="checkbox" checked={ask} onChange={() => { setAsk(!ask); setTold(new Set()); }} /><span>Let me guess the links first</span></label>}</div>
         {near.length ? <ol className="kx-cards">{near.map((n, i) => { const shut = ask && !told.has(n.id); return <li key={n.id} data-on={on === n.id || look.id === n.id || undefined} onMouseEnter={() => setOn(n.id)} onMouseLeave={() => setOn(null)} style={{ "--i": i } as React.CSSProperties}><span aria-hidden="true">{i + 1}</span><small>{where(n)}. {gap(n)}</small><button type="button" onClick={() => pick(n.id)}><b>{n.label}</b></button>{n.sum && <p>{n.sum}</p>}{n.con && (shut ? <span className="kx-guess">Is there a documented link with Punjab? <button type="button" className="kx-link" onClick={() => setTold(new Set([...told, n.id]))}>Show the answer</button></span> : <em data-con={n.con} title={CON_NAME[n.con][1]}>{CON_NAME[n.con][0]}{ask && `. ${CON_NAME[n.con][1]}`}</em>)}</li>; })}</ol> : <p className="kx-note">No sourced event from the rest of the world falls within {SPAN} years.{next !== undefined && <> <button type="button" className="kx-link" onClick={() => go(next)}>Go to {next}</button></>}</p>}

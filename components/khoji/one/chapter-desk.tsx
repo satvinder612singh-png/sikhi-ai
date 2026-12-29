@@ -11,6 +11,7 @@ import type { Debate } from "@/lib/gurus/types";
 import type { DesignState } from "@/lib/khoji-design/settings";
 import { findStop, keepStop, nameFinder, readStops, relatedChapters, sayShared } from "@/lib/khoji-one/reading";
 import { KIND_NAME, type Node } from "@/lib/khoji-one/types";
+import { CREDIT, inTheYear } from "@/lib/khoji-map/realms";
 import { calm } from "@/lib/motion";
 import { boxOf, DotMap, type Spot } from "./dot-map";
 import { Marks } from "./panel";
@@ -110,6 +111,8 @@ export default function ChapterDesk({ id }: { id: string }) {
   // Only records that the research itself ties to this chapter can be marked in its text.
   const named = useMemo(() => [...new Map((net.ties.get(id) ?? []).filter((t) => ["person", "place", "teaching", "work", "community", "power"].includes(t.to.kind) && !t.to.priv && !t.to.hid).map((t) => [t.to.id, t.to])).values()], [net, id]);
   const spots = useMemo<Spot[]>(() => [...new Map((net.ties.get(id) ?? []).flatMap((t) => [t.to, ...(["event", "journey"].includes(t.to.kind) && !t.e.auto ? (net.ties.get(t.to.id) ?? []).filter((u) => ["at", "stop"].includes(u.e.t) && u.out).map((u) => u.to) : [])]).filter((n) => n.kind === "place" && n.lat !== undefined && n.lon !== undefined && !n.priv && !n.hid).map((n) => [n.id, { id: n.id, label: n.label.replace(/\s*\(.*$/, ""), lat: n.lat!, lon: n.lon! }])).values()], [net, id]);
+  // The colours on the small map are those of the middle year of what the chapter tells.
+  const era = useMemo(() => { const l = (net.ties.get(id) ?? []).flatMap((t) => (t.to.kind === "event" && t.to.y0 !== undefined && !t.to.priv && !t.to.hid ? [t.to.y0] : [])).sort((a, b) => a - b), g = guru; return inTheYear(l.length ? l[Math.floor(l.length / 2)] : g?.y0 !== undefined ? ((g.y1 ?? g.y0) + g.y0) / 2 : 1526); }, [net, id, guru]);
   const box = useMemo(() => (spots.length ? boxOf(spots) : null), [spots]);
 
   useEffect(() => {
@@ -176,7 +179,7 @@ export default function ChapterDesk({ id }: { id: string }) {
       </div>
       {current && <aside className="ls-side" aria-label="Beside the chapter">
         {open ? <Card open={open} body={body} shut={() => { setOpen(null); scroll.current?.focus({ preventScroll: true }); }} show={show} /> : <p className="ls-hint kx-small">Press an underlined name{body && "reader" in body ? " or a numbered reference" : ""} in the text to read about it here.</p>}
-        {box && (!open || !sheet) && <section className="ls-map"><h2>Places in this chapter</h2><DotMap spots={spots} box={box} on={lit} setOn={setPoint} onPick={show} room={16} names water /><p className="kx-small" aria-live="off">{place ? `Reading about ${place}` : `${spots.length} ${spots.length === 1 ? "place is" : "places are"} on the map`}. Press a place to go to it in the text.</p><button type="button" className="kx-btn" onClick={() => set({ read: null, id, view: "atlas", tab: "" }, true)}><Globe2 />Open the large map</button></section>}
+        {box && (!open || !sheet) && <section className="ls-map"><h2>Places in this chapter</h2><DotMap key={side ? "open" : "shut"} year={era} spots={spots} box={box} on={lit} setOn={setPoint} onPick={show} room={16} names water /><p className="kx-small" aria-live="off">{place ? `Reading about ${place}` : `${spots.length} ${spots.length === 1 ? "place is" : "places are"} on the map`}. Press a place to go to it in the text. Colours show who held the land in {era}. <a className="kx-link" href={CREDIT.url} target="_blank" rel="noopener noreferrer">Source</a></p><button type="button" className="kx-btn" onClick={() => set({ read: null, id, view: "atlas", tab: "" }, true)}><Globe2 />Open the large map</button></section>}
         <button type="button" className="kx-btn ls-shut" onClick={() => { setOpen(null); setSheet(false); }}>Back to the text</button>
       </aside>}
     </div>

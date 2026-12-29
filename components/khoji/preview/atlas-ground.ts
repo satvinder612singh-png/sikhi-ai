@@ -9,24 +9,27 @@ type Size = { w: number; h: number };
 const MASK_W = 4096;
 export type LandMask = { data: Uint8Array; w: number; h: number };
 
+/** Every coastline ring on the flat map, once for each edge that it crosses. */
+function landRings(topo: unknown): [number, number][][][] {
+  const t = topo as Parameters<typeof topojson.feature>[0] & { objects: { land: Parameters<typeof topojson.feature>[1] } }, geo = topojson.feature(t, t.objects.land) as unknown as { features?: { geometry: GeoJSON.Geometry }[]; geometry?: GeoJSON.Geometry }, out: [number, number][][][] = [];
+  for (const g of geo.features?.map((f) => f.geometry) ?? [geo.geometry!]) for (const poly of g.type === "MultiPolygon" ? g.coordinates : g.type === "Polygon" ? [g.coordinates] : []) {
+    // Land that crosses the 180th meridian is followed without the jump, then drawn on both edges of the map.
+    const rings = poly.map((ring) => { let turn = 0, last = ring[0][0]; return ring.map(([lon, lat]) => { if (lon - last > 180) turn -= 360; else if (last - lon > 180) turn += 360; last = lon; return project(lon + turn, lat); }); });
+    const xs = rings[0].map((p) => p[0]); for (const shift of [0, ...(Math.min(...xs) < 0 ? [WORLD_WIDTH] : []), ...(Math.max(...xs) > WORLD_WIDTH ? [-WORLD_WIDTH] : [])]) out.push(rings.map((r) => r.map(([x, y]) => [x + shift, y - TOP])));
+  }
+  return out;
+}
+/** Land as one shape, for a map with filled land. */
+export function landPath(topo: unknown): Path2D { const p = new Path2D(); for (const rings of landRings(topo)) for (const r of rings) { r.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); } return p; }
+
 /** Land as a picture that can be asked “is there land here?”, so the dots always follow real coastlines. */
 export function landMask(topo: unknown): LandMask | null {
   const h = Math.ceil((MASK_W / WORLD_WIDTH) * (BOTTOM - TOP)), c = document.createElement("canvas"); c.width = MASK_W; c.height = h;
   const ctx = c.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
-  const t = topo as Parameters<typeof topojson.feature>[0] & { objects: { land: Parameters<typeof topojson.feature>[1] } }, geo = topojson.feature(t, t.objects.land) as unknown as { features?: { geometry: GeoJSON.Geometry }[]; geometry?: GeoJSON.Geometry };
   const s = MASK_W / WORLD_WIDTH;
   ctx.fillStyle = "#fff";
-  for (const g of geo.features?.map((f) => f.geometry) ?? [geo.geometry!]) for (const poly of g.type === "MultiPolygon" ? g.coordinates : g.type === "Polygon" ? [g.coordinates] : []) {
-    // Land that crosses the 180th meridian is followed without the jump, then drawn on both edges of the map.
-    const rings = poly.map((ring) => { let turn = 0, last = ring[0][0]; return ring.map(([lon, lat]) => { if (lon - last > 180) turn -= 360; else if (last - lon > 180) turn += 360; last = lon; return project(lon + turn, lat); }); });
-    const xs = rings[0].map((p) => p[0]), shifts = [0, ...(Math.min(...xs) < 0 ? [WORLD_WIDTH] : []), ...(Math.max(...xs) > WORLD_WIDTH ? [-WORLD_WIDTH] : [])];
-    for (const shift of shifts) {
-      ctx.beginPath();
-      for (const ring of rings) ring.forEach(([x, y], i) => { if (i) ctx.lineTo((x + shift) * s, (y - TOP) * s); else ctx.moveTo((x + shift) * s, (y - TOP) * s); });
-      ctx.fill("evenodd");
-    }
-  }
+  for (const rings of landRings(topo)) { ctx.beginPath(); for (const ring of rings) ring.forEach(([x, y], i) => { if (i) ctx.lineTo(x * s, y * s); else ctx.moveTo(x * s, y * s); }); ctx.fill("evenodd"); }
   const px = ctx.getImageData(0, 0, MASK_W, h).data, data = new Uint8Array(MASK_W * h);
   for (let i = 0; i < data.length; i += 1) data[i] = px[i * 4 + 3] > 127 ? 1 : 0;
   return { data, w: MASK_W, h };
@@ -88,11 +91,11 @@ export const readRivers = (rows: [number, number[]][]): Rivers => rows.map(([ran
   for (let i = 0; i < c.length; i += 2) { const [x, py] = project(c[i], c[i + 1]), y = py - TOP; if (i) path.lineTo(x, y); else path.moveTo(x, y); box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }
   return { rank, path, box };
 });
-export function paintRivers(ctx: CanvasRenderingContext2D, v: CanvasView, { w, h }: Size, rivers: Rivers, tint: string) {
+export function paintRivers(ctx: CanvasRenderingContext2D, v: CanvasView, { w, h }: Size, rivers: Rivers, tint: string, thin = 1) {
   if (v.k < 3.5) return;
   const most = v.k < 6 ? 4 : v.k < 11 ? 6 : 9, x0 = -v.x / v.k, y0 = -v.y / v.k, x1 = (w - v.x) / v.k, y1 = (h - v.y) / v.k;
   ctx.save(); ctx.translate(v.x, v.y); ctx.scale(v.k, v.k); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = tint; ctx.globalAlpha = Math.min(0.85, (v.k - 3.5) / 3);
-  for (const r of rivers) { if (r.rank > most || r.box[0] > x1 || r.box[2] < x0 || r.box[1] > y1 || r.box[3] < y0) continue; ctx.lineWidth = Math.max(0.7, (r.rank <= 3 ? 2 : r.rank <= 6 ? 1.6 : 1.2) * Math.min(1.7, v.k ** 0.2)) / v.k; ctx.stroke(r.path); }
+  for (const r of rivers) { if (r.rank > most || r.box[0] > x1 || r.box[2] < x0 || r.box[1] > y1 || r.box[3] < y0) continue; ctx.lineWidth = Math.max(0.7, (r.rank <= 3 ? 2 : r.rank <= 6 ? 1.6 : 1.2) * Math.min(1.7, v.k ** 0.2) * thin) / v.k; ctx.stroke(r.path); }
   ctx.restore();
 }
 
