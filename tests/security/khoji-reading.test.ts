@@ -27,6 +27,7 @@ describe("names in a chapter", () => {
   const find = nameFinder([node("p", "Baba Nanak"), node("d", "Dera Baba Nanak", "place"), node("s", "Datu (son)"), node("g", "ਨਾਨਕ")]);
   it("takes whole names, the longest first", () => { expect(find("At Dera Baba Nanak, Datu met Baba Nanak. Datura grows there.").map((h) => h.id)).toEqual(["d", "s", "p"]); });
   it("never marks a line that holds Gurmukhi, and never looks for a Gurmukhi name", () => { expect(find("Datu ਸਤਿ ਨਾਮੁ Baba Nanak")).toEqual([]); expect(namesOf(node("g", "ਨਾਨਕ", "gurbani"))).toEqual([]); });
+  it("knows a place without Sahib and a person without Ji, but not one bare word of a person", () => { expect(namesOf(node("k", "Khadur Sahib", "place"))).toEqual(["Khadur Sahib", "Khadur"]); expect(namesOf(node("a", "Bibi Amro Ji"))).toEqual(["Bibi Amro Ji", "Bibi Amro"]); expect(namesOf(node("p", "Pheru Ji"))).toEqual(["Pheru Ji"]); });
   it("does nothing without names", () => { expect(nameFinder([])("Baba Nanak")).toEqual([]); });
 });
 

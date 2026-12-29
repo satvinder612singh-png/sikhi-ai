@@ -26,6 +26,9 @@ type Open = { id: string } | { ref: string };
 const BLOCKS = "p, li, tr, h2, h3, h4, h5, blockquote", INSIDE = ".gr-text, .ks-article";
 const blocksOf = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>(INSIDE)].flatMap((t) => [...t.querySelectorAll<HTMLElement>(BLOCKS)]).filter((b) => !b.parentElement?.closest("li, blockquote, details") && b.textContent?.trim());
 
+/** How far to scroll so that something stands a quarter down the page. While the window is still opening it is a little smaller, so that is taken out. */
+const downTo = (s: HTMLElement, to: HTMLElement) => { const box = s.getBoundingClientRect(); return s.scrollTop + (to.getBoundingClientRect().top - box.top) / (box.height / s.offsetHeight || 1) - s.clientHeight * 0.26; };
+
 function Chapter({ node, ready, onRef }: { node: Node; ready: (b: Body) => void; onRef: (ref: string) => void }) {
   const [body, show] = useState<Body | null>(null);
   const [failed, fail] = useState(false);
@@ -127,14 +130,16 @@ export default function ChapterDesk({ id }: { id: string }) {
   }, [id, line]);
   const ready = useCallback((b: Body) => {
     const s = scroll.current; if (!s) return; setBody(b); blocks.current = blocksOf(s); const places = nameFinder(spots.map((p) => net.byId.get(p.id)!)); told.current = blocks.current.map((x) => [...new Set(places(x.textContent ?? "").map((h) => h.id))]); const stop = findStop(readStops()[id], blocks.current.map((x) => x.textContent ?? "")); const own = "reader" in b ? b.reader.sources.filter((x) => x.title.length > 7).map((x) => ({ id: `ref:${x.ref}`, label: x.title, kind: "work" }) as Node) : []; markNames(s, nameFinder([...named, ...own]));
-    if (stop > 0) { const to = blocks.current[stop]; s.scrollTo(0, s.scrollTop + to.getBoundingClientRect().top - s.getBoundingClientRect().top - s.clientHeight * 0.26); to.dataset.stopped = "yes"; setBack(true); } read();
+    if (stop > 0) { blocks.current[stop].dataset.stopped = "yes"; setBack(true); } else read();
   }, [id, named, spots, net, read]);
+  // Only when the line “You are back” stands above the text does the page know how far down the paragraph is.
+  useLayoutEffect(() => { const s = scroll.current, to = back ? s?.querySelector<HTMLElement>("[data-stopped]") : null; if (!s || !to) return; s.scrollTo(0, downTo(s, to)); read(); }, [back, read]);
   useEffect(() => () => { cancelAnimationFrame(ask.current); window.clearTimeout(late.current); }, [id]);
-  const show = useCallback((rec: string) => { const s = scroll.current; if (!s) return; const i = told.current.findIndex((l) => l.includes(rec)), to = i >= 0 ? blocks.current[i] : s.querySelector<HTMLElement>(`[data-rec="${CSS.escape(rec)}"]`); if (!to) { setOpen({ id: rec }); return; } setSheet(false); s.scrollTo({ top: s.scrollTop + to.getBoundingClientRect().top - s.getBoundingClientRect().top - s.clientHeight * 0.26, behavior: calm() ? "auto" : "smooth" }); to.classList.remove("ls-found"); void to.offsetWidth; to.classList.add("ls-found"); }, []);
+  const show = useCallback((rec: string) => { const s = scroll.current; if (!s) return; const i = told.current.findIndex((l) => l.includes(rec)), to = i >= 0 ? blocks.current[i] : s.querySelector<HTMLElement>(`[data-rec="${CSS.escape(rec)}"]`); if (!to) { setOpen({ id: rec }); return; } setSheet(false); s.scrollTo({ top: downTo(s, to), behavior: calm() ? "auto" : "smooth" }); to.classList.remove("ls-found"); void to.offsetWidth; to.classList.add("ls-found"); }, []);
   const onRef = useCallback((ref: string) => setOpen({ ref }), []);
   const lit = useMemo(() => (point ? new Set([point]) : here), [point, here]), side = Boolean(open) || sheet, marked = saved.includes(id), place = [...here].map((x) => spots.find((s) => s.id === x)?.label).filter(Boolean).slice(0, 2).join(", ");
 
-  return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }}>
+  return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }} onClose={() => { /* A browser may close a window by itself on the second Escape. */ close(); }}>
     <div className="ls-toolbar">
       <button type="button" aria-label="Close chapter" onClick={close}><X size={20} /></button>
       <nav className="ls-crumbs" aria-label="Breadcrumb"><ol><li className="ls-wide"><button type="button" className="kx-link" onClick={() => set({ read: null, id: null, view: "graph" }, true)}>Khoji</button></li>{guru && <li><Link className="kx-link" href={guru.href ?? home}>{guru.label.replace(/^Sri /, "")}</Link></li>}

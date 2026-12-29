@@ -64,5 +64,5 @@ dialog.ls-dialog[open] { display:flex; flex-direction:column; }
   }
 }
 @keyframes ls-open { from { opacity:0; transform:translateY(26px) scale(.985); } } @keyframes ls-dim { from { opacity:0; } } @keyframes ls-up { from { transform:translateY(60%); opacity:.4; } } @keyframes ls-found { 0%,40% { background:var(--dp-marigold-bg); box-shadow:0 0 0 8px var(--dp-marigold-bg); } }
-.ls-page article { background:none; border:0; box-shadow:none; }
+.ls-page article { background:none; border:0; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
 .ls-dialog .ks-root .ks-article :is(h2,h3,h4,h5) { color:var(--dp-ink); }
