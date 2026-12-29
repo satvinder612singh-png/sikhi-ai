@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/learnsikhi-motion.css";
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig, motion, useReducedMotion } from "framer-motion";
@@ -15,7 +16,40 @@ function readTransitionMode(): TransitionMode {
   return "fade";
 }
 
-function PageTransitionInner({ children }: { children: React.ReactNode }) {
+function useBrandEntrance(still: boolean) {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-ls-still", still);
+    const timer = requestAnimationFrame(() => {
+      if (still || readTransitionMode() === "none" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const brand = document.getElementById("learnsikhi-header-brand-pill");
+      if (!brand?.animate || window.scrollY > 8 || document.hidden) return;
+      const box = brand.getBoundingClientRect();
+      if (!box.width || !box.height || box.top < 0) return;
+      try {
+        if (sessionStorage.getItem("ls-brand-entered")) return;
+        sessionStorage.setItem("ls-brand-entered", "1");
+      } catch { return; }
+      const x = innerWidth / 2 - box.left - box.width / 2;
+      const y = innerHeight / 2 - box.top - box.height / 2;
+      animation = brand.animate([
+        { translate: x + "px " + y + "px", scale: "1.12", opacity: .5 },
+        { translate: "0px 0px", scale: "1", opacity: 1 },
+      ], { duration: 480, easing: "cubic-bezier(.22,.78,.22,1)" });
+    });
+    let animation: Animation | undefined;
+    const stop = () => { cancelAnimationFrame(timer); animation?.cancel(); };
+    const events = ["pointerdown", "keydown", "resize", "scroll", "pagehide"];
+    events.forEach(name => window.addEventListener(name, stop, { passive: true }));
+    return () => {
+      stop();
+      events.forEach(name => window.removeEventListener(name, stop));
+      root.removeAttribute("data-ls-still");
+    };
+  }, [still]);
+}
+
+function PageTransitionInner({ children, manual }: { manual: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
   const prefersReducedMotion = useReducedMotion();
 
@@ -33,7 +67,8 @@ function PageTransitionInner({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const disableMotion = !hasHydrated || prefersReducedMotion || mode === "none";
+  useBrandEntrance(manual || !hasHydrated || !!prefersReducedMotion || mode === "none");
+  const disableMotion = manual || !hasHydrated || prefersReducedMotion || mode === "none";
 
   const enterInitial = disableMotion
     ? false
@@ -113,7 +148,7 @@ export function PageTransitionShell({
 
   return (
     <MotionConfig reducedMotion={forceReducedMotion ? "always" : "user"}>
-      <PageTransitionInner>{children}</PageTransitionInner>
+      <PageTransitionInner manual={forceReducedMotion}>{children}</PageTransitionInner>
     </MotionConfig>
   );
 }
