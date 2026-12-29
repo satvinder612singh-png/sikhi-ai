@@ -2,15 +2,18 @@
 import { gzipSync } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FOUNDER_EMAIL, resetState, signInAs, state } from "./helpers/mock-admin";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/firebase/admin", async () => (await import("./helpers/mock-admin")).adminModuleFactory());
 
+const edition = vi.hoisted(() => ({ file: null as Buffer | null }));
+vi.mock("@/lib/words/edition", () => ({ EDITION: { file: "website", words: 7, meanings: 3 }, publicWords: () => edition.file, hasPublicWords: () => Boolean(edition.file) }));
+
 import * as audio from "@/app/api/dictionary/audio/route";
 import * as api from "@/app/api/dictionary/route";
-import { forgetDictionary, isLive, study, whoAsks } from "@/lib/words/store";
+import { forgetDictionary, isLive, readPack, study, whoAsks } from "@/lib/words/store";
 
 const U = "https://site.test/api/dictionary";
 const line = (t: string, id = 1) => ({ id, ang: 1, line: id, by: "Writer", raag: "", t, b: null, n: null });
@@ -47,7 +50,7 @@ describe("hidden until the Founder shows it", () => {
   it("refuses changes sent from another site", async () => { for (const m of ["PUT", "POST"] as const) expect((await send(m, { live: true }, { "sec-fetch-site": "cross-site" })).status).toBe(403); });
   it("checks on every page for itself", () => {
     const root = path.join(process.cwd(), "app/dictionary/words"), pages = readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith("page.tsx"));
-    expect(pages).toHaveLength(5); for (const p of pages) expect(readFileSync(path.join(root, p), "utf8"), p).toMatch(/(mayOpen|whoAsks)\(\)[\s\S]*notFound\(\)/);
+    expect(pages).toHaveLength(6); for (const p of pages) expect(readFileSync(path.join(root, p), "utf8"), p).toMatch(/(mayOpen|whoAsks)\(\)[\s\S]*notFound\(\)/);
   });
 });
 
@@ -105,4 +108,22 @@ describe("learning and sound", () => {
     expect((await put("A. Person")).status).toBe(200); expect((await get("word=ਕਖਗੁ")).body.view.audio).toEqual({ by: "A. Person" }); expect((await (await play()).arrayBuffer()).byteLength).toBe(500);
     visitor(); expect((await play()).status).toBe(404); expect((await put("A")).status).toBe(403);
   });
+});
+
+describe("the words that come with the website", () => {
+  beforeEach(() => { resetState(); forgetDictionary(); edition.file = file(FIRST.map(({ sch: _s, ...w }) => w), undefined, { text: TEXT }); });
+  afterEach(() => { edition.file = null; forgetDictionary(); });
+  it("are open to everyone without an upload, and blank words say so", async () => { visitor(); expect((await get("open=1")).body).toMatchObject({ open: true, editor: false }); expect((await get("word=ਕਖਗੁ")).body.view.en).toEqual(["PRIVATE lamp"]); expect((await get("word=ਘਙ")).body.view).toMatchObject({ plain: true, en: [] }); });
+  it("close when the Founder switches them off, and stay closed", async () => { founder(); await send("POST", { live: false }); forgetDictionary(); visitor(); expect((await get("word=ਕਖਗੁ")).status).toBe(404); expect(await isLive()).toBe(false); });
+  it("stay closed when the database cannot be read", async () => { const c = state.db.collection; state.db.collection = () => { throw new Error("down"); }; try { visitor(); expect((await get("word=ਕਖਗੁ")).status).toBe(404); } finally { state.db.collection = c; } });
+  it("give editors the blank words, the most used first, and only editors", async () => {
+    visitor(); expect((await get("blanks=1")).status).toBe(404); editor(); const l = (await get("blanks=1")).body.list; expect(l.words.map((w: { w: string }) => w.w)).toEqual(["ਘਙ", "ਘਙੁ", "ਟਠਡ"]); expect(l.words[0].line.t).toContain("ਘਙ");
+    await edit({ en: "Wind", pa: "ਪੌਣ" }, "ਘਙ"); expect((await get("blanks=1")).body.list.total).toBe(2); visitor(); expect((await get("word=ਘਙ")).body.view.en).toEqual(["Wind"]); expect((await edit({ en: "x" }, "ਘਙੁ")).status).toBe(403);
+  });
+  it("give way to a file that the Founder uploads, and what editors wrote stays", async () => { editor(); await edit({ en: "Wind" }, "ਘਙ"); founder(); expect((await send("POST", file([...FIRST, word("ਫਬ", "New")], undefined, { text: TEXT }))).body.ok).toBe(true); visitor(); expect((await get("word=ਫਬ")).body.view.en).toEqual(["New"]); expect((await get("word=ਘਙ")).body.view.en).toEqual(["Wind"]); });
+});
+describe("the public file itself", () => {
+  const raw = readFileSync(path.join(process.cwd(), "data/dictionary-public/words.gz")), p = readPack(raw);
+  it("is complete, and holds no notes about other people’s books", async () => { const real = await vi.importActual<typeof import("@/lib/words/edition")>("@/lib/words/edition"); expect(p.words).toHaveLength(1338); expect(p.words.reduce((n, e) => n + e.m.length, 0)).toBe(real.EDITION.meanings); expect(p.text!.lines).toHaveLength(60403); expect(p.words.some((e) => "sch" in e)).toBe(false); });
+  it("has as many words as the website says", async () => { const real = await vi.importActual<typeof import("@/lib/words/edition")>("@/lib/words/edition"); resetState(); forgetDictionary(); edition.file = raw; founder(); expect((await get("")).body.home.all).toBe(real.EDITION.words); edition.file = null; forgetDictionary(); });
 });

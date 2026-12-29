@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { getSafeAdminDb, getVerifiedUserWithRole } from "@/lib/firebase/admin";
 import { bare, compareWords, isGurmukhi, LETTERS, plainRoman, roughSound, soundKey } from "./gurmukhi";
+import { EDITION, hasPublicWords, publicWords } from "./edition";
 import { namedWord, noteFor } from "./notes";
 import type { Entry, Found, Hit, HomeData, Lines, Pack, Sense, Settings, StudyCard, Who, WordCard, WordChange, WordEdit, WordLine, WordView } from "./types";
 
@@ -35,7 +36,9 @@ export async function readSettings(): Promise<Settings> {
   if (settingsCache && Date.now() - settingsCache.at < FRESH) return settingsCache.value;
   try {
     const snap = await db().collection(PRIVATE).doc("settings").get(), d = (snap.exists ? snap.data() : {}) as Partial<Settings>;
-    const value: Settings = { live: d.live === true, scholars: d.scholars === true, file: typeof d.file === "string" ? d.file : null, parts: Number(d.parts) || 0, words: Number(d.words) || 0, meanings: Number(d.meanings) || 0, uploadedAt: typeof d.uploadedAt === "string" ? d.uploadedAt : null };
+    // Without an upload the dictionary is the one that comes with the website. It is open unless the Founder has switched it off.
+    const own = typeof d.file === "string" ? d.file : null, with_ = !own && hasPublicWords() ? EDITION : null;
+    const value: Settings = { live: typeof d.live === "boolean" ? d.live : hasPublicWords(), scholars: d.scholars === true, file: own ?? with_?.file ?? null, parts: Number(d.parts) || 0, words: with_?.words ?? (Number(d.words) || 0), meanings: with_?.meanings ?? (Number(d.meanings) || 0), uploadedAt: typeof d.uploadedAt === "string" ? d.uploadedAt : null };
     settingsCache = { at: Date.now(), value };
     return value;
   } catch { return NONE; }
@@ -82,9 +85,9 @@ async function load(): Promise<Loaded | null> {
   if (packCache?.file === s.file) return packCache;
   const file = s.file;
   if (loading?.file !== file) loading = { file, job: (async () => {
-    const parts = await Promise.all(Array.from({ length: s.parts }, (_, i) => db().collection(PRIVATE).doc(`${file}_${i}`).get()));
-    const whole = Buffer.concat(parts.map((p) => bytes(p.data()?.data)));
-    if (createHash("sha256").update(whole).digest("hex").slice(0, 24) !== file) throw new Error("The stored dictionary is not complete. Upload the file again.");
+    const mine = file === EDITION.file ? publicWords() : null, parts = mine ? [] : await Promise.all(Array.from({ length: s.parts }, (_, i) => db().collection(PRIVATE).doc(`${file}_${i}`).get()));
+    const whole = mine ?? Buffer.concat(parts.map((p) => bytes(p.data()?.data)));
+    if (!mine && createHash("sha256").update(whole).digest("hex").slice(0, 24) !== file) throw new Error("The stored dictionary is not complete. Upload the file again.");
     const p = readPack(whole), every = everyWord(p), ordered = [...p.words, ...every.extra].map((e): Item => ({ e, bare: bare(e.w), at: 0, sounds: [...new Set([soundKey(plainRoman(e.r)), soundKey(roughSound(e.w))].filter(Boolean))] })).sort((a, b) => compareWords(a.e.w, b.e.w));
     ordered.forEach((x, i) => { x.at = i; });
     return (packCache = { file, ordered, items: new Map(ordered.map((x) => [x.e.w, x])), text: p.text, where: every.at, check: every.check });
@@ -122,6 +125,15 @@ export async function home(who: Who): Promise<HomeData> {
 export async function letterWords(who: Who, letter: string, page: number, every = false) {
   const o = await open(who), all = o.ordered.map((x) => x.e).filter((e) => e.l === letter && o.seen(e)), known = all.filter((e) => !card(e, o.edits.get(e.w)).plain), list = every ? all : known;
   return { every, all: all.length, known: known.length, total: list.length, page, pages: Math.max(1, Math.ceil(list.length / PAGE)), words: list.slice(page * PAGE, (page + 1) * PAGE).map((e) => card(e, o.edits.get(e.w))) };
+}
+
+export const BLANKS = 20;
+export type Blank = { w: string; r: string; n: number; line: { t: string; ang: number } | null };
+/** Words that nobody has explained yet, for editors. The ones that Gurbani uses most come first. */
+export async function blanks(who: Who, page: number, letter: string | null): Promise<{ total: number; page: number; pages: number; words: Blank[] }> {
+  if (!who.editor) throw new Error("Only page editors can do this.");
+  const o = await open(who), l = o.ordered.map((x) => x.e).filter((e) => plain(e, o.edits.get(e.w)) && !noteFor(e.w) && !o.edits.get(e.w)?.hide && (!letter || e.l === letter)).sort((a, b) => b.n - a.n || compareWords(a.w, b.w)), pages = Math.max(1, Math.ceil(l.length / BLANKS)), here = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
+  return { total: l.length, page: here, pages, words: l.slice(here * BLANKS, (here + 1) * BLANKS).map((e) => ({ w: e.w, r: roman(e, o.edits.get(e.w)), n: e.n, line: shortLine(o, e, o.edits.get(e.w)) ?? null })) };
 }
 
 /** Finds a word by its spelling, its sound or its meaning. */

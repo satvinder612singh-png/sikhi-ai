@@ -1,13 +1,13 @@
 "use client";
 
-import { BookOpen, Bookmark, GraduationCap, Search, SlidersHorizontal, X } from "lucide-react";
+import { BookOpen, Bookmark, GraduationCap, PenLine, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import type { Hit } from "@/lib/words/types";
-import { api, ROOT, useWordsText, wordHref } from "./client";
+import { api, ROOT, useDictionaryAccess, useWordsText, wordHref } from "./client";
 import { WordPanel } from "./panel";
 import { FoundCard } from "./parts";
 
@@ -42,10 +42,10 @@ function WordSearch() {
 }
 
 export function WordsShell({ children, live, founder }: { children: React.ReactNode; live: boolean; founder: boolean }) {
-  const t = useWordsText(), path = usePathname(), [word, setWord] = useState<string | null>(null), close = useCallback(() => setWord(null), []);
+  const { editor } = useDictionaryAccess(), t = useWordsText(), path = usePathname(), [word, setWord] = useState<string | null>(null), close = useCallback(() => setWord(null), []);
   useEffect(() => setWord(null), [path]);
   const tabs = [[ROOT, t("Words", "ਸ਼ਬਦ"), BookOpen], [`${ROOT}/learn`, t("Learn", "ਸਿੱਖੋ"), GraduationCap], [`${ROOT}/saved`, t("Saved", "ਸੰਭਾਲੇ"), Bookmark]] as const;
-  const here = (href: string) => (href === ROOT ? path === "/dictionary" || (path.startsWith(ROOT) && !/\/(learn|saved|manage)$/.test(path)) : path === href);
+  const here = (href: string) => (href === ROOT ? path === "/dictionary" || (path.startsWith(ROOT) && !/\/(learn|saved|manage|fill)$/.test(path)) : path === href);
   const find = () => { window.scrollTo({ top: 0 }); document.getElementById("word-search")?.focus(); };
   return (
     <PanelContext.Provider value={setWord}>
@@ -57,6 +57,7 @@ export function WordsShell({ children, live, founder }: { children: React.ReactN
             <nav className="dr-tabs" aria-label={t("Dictionary", "ਸ਼ਬਦਕੋਸ਼")}>
               {tabs.map(([href, label, Icon], i) => <Link key={href} href={href} data-order={i} aria-current={here(href) ? "page" : undefined}><Icon size={19} aria-hidden />{label}</Link>)}
               <button type="button" className="wd-find" onClick={find}><Search size={19} aria-hidden />{t("Search", "ਖੋਜ")}</button>
+              {editor && <Link href={`${ROOT}/fill`} data-order="3" aria-current={here(`${ROOT}/fill`) ? "page" : undefined}><PenLine size={19} aria-hidden />{t("Missing meanings", "ਬਾਕੀ ਅਰਥ")}</Link>}
               {founder && <Link href={`${ROOT}/manage`} data-order="4" aria-current={here(`${ROOT}/manage`) ? "page" : undefined}><SlidersHorizontal size={19} aria-hidden />{t("Settings", "ਸੈਟਿੰਗ")}</Link>}
             </nav>
             {!live && <p className="wd-hidden">{t("Hidden from visitors. Only you and your page editors can see this.", "ਲੋਕਾਂ ਤੋਂ ਲੁਕਿਆ ਹੋਇਆ ਹੈ। ਕੇਵਲ ਤੁਸੀਂ ਅਤੇ ਤੁਹਾਡੇ ਪੇਜ ਐਡੀਟਰ ਵੇਖ ਸਕਦੇ ਹਨ।")}</p>}
