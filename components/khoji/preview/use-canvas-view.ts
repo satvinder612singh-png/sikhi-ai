@@ -50,7 +50,12 @@ export function useCanvasView({ min, max, draw, alive, clamp }: { min: number; m
   useEffect(() => {
     const c = node;
     if (!c) return;
-    still.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => { still.current = media.matches || document.documentElement.matches('[data-ls-still],[data-reduced-motion="true"],[data-page-transition="none"]'); };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributeFilter: ["data-ls-still", "data-reduced-motion", "data-page-transition"] });
+    media.addEventListener("change", sync);
+    sync();
     const fit = () => {
       const box = c.getBoundingClientRect(), ratio = Math.min(2, window.devicePixelRatio || 1);
       if (!box.width || !box.height) return;
@@ -64,7 +69,7 @@ export function useCanvasView({ min, max, draw, alive, clamp }: { min: number; m
     resize.observe(c); seen.observe(c); fit();
     const wheel = (e: WheelEvent) => { e.preventDefault(); const b = c.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016) * (e.deltaMode ? 16 : 1)), e.clientX - b.left, e.clientY - b.top); };
     c.addEventListener("wheel", wheel, { passive: false });
-    return () => { resize.disconnect(); seen.disconnect(); c.removeEventListener("wheel", wheel); cancelAnimationFrame(frame.current); frame.current = 0; };
+    return () => { observer.disconnect(); media.removeEventListener("change", sync); resize.disconnect(); seen.disconnect(); c.removeEventListener("wheel", wheel); cancelAnimationFrame(frame.current); frame.current = 0; };
   }, [node, go, redraw, zoomAt]);
   useEffect(() => { redraw(); });
 

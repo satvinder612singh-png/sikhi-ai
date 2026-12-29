@@ -16,7 +16,7 @@ import { fold, roman, yearsIn } from "@/lib/khoji-one/text";
 import { type Detail, GROUPS, KINDS, layerOf, type Network } from "@/lib/khoji-one/types";
 import { DEFAULT_MAIN_MENU, fourParts } from "@/lib/visual-cms";
 import { forgetGurus } from "@/lib/gurus/store";
-import { prepare } from "@/components/khoji/one/state";
+import { prepare, readLook, writeLook } from "@/components/khoji/one/state";
 
 const root = process.cwd(), D = JSON.parse(readFileSync(path.join(root, "data/khoji-public/dataset.json"), "utf8")).data, X = JSON.parse(readFileSync(path.join(root, "data/gurus-public/edition.json"), "utf8"));
 const input: Input = { data: D, entries: X.entries.map((e: object) => ({ e, draft: true })), debates: X.debates }, net = buildNetwork(input), full = prepare(net), at = (id: string) => net.was[id] ?? id;
@@ -68,6 +68,15 @@ describe("search", () => {
   it("compares spellings without showing them", () => { expect(fold("Goindval")).toBe(fold("Goindwal")); expect(fold("Shri")).toBe(fold("Sri")); expect(roman("ਲੰਗਰ")).toBe("langar"); });
 });
 
+describe("chapter navigation", () => {
+  it("keeps the search, selection and filters in a shareable reading link", () => {
+    const origin = readLook(new URLSearchParams("view=atlas&id=place-khadur-sahib&from=1539&to=1552&q=Khadur"));
+    const reading = { ...origin, read:"F012-B02" };
+    expect(readLook(new URLSearchParams(writeLook(reading)))).toEqual(reading);
+    expect(writeLook({ ...reading, read:null })).toBe(writeLook(origin));
+  });
+});
+
 describe("the menu", () => {
   const names = (n: Parameters<typeof fourParts>[0]) => fourParts(n).filter((x) => x.visible).map((x) => x.label), saved = DEFAULT_MAIN_MENU.slice(0, 4), four = ["Khoji", "Learn", "SikhStacks", "Sangat"];
   it("has the four parts, also when the standard menu was saved", () => { expect(names([])).toEqual(four); expect(names(saved)).toEqual(four); expect(names(DEFAULT_MAIN_MENU)).toEqual(four); });
@@ -90,6 +99,21 @@ describe("private until the Founder opens it", () => {
 describe("the desk", () => {
   const visitor = async (q = "") => { signInAs(null); const r = await get(q); founder(); return r; };
   beforeEach(async () => { await go({ do: "open", to: true }); });
+  it("opens all public chapters and denies non-chapters and hidden content in reading mode", async () => {
+    const chapters = net.nodes.filter(n => n.kind === "chapter");
+    expect(chapters.length).toBeGreaterThan(0);
+    for (const c of chapters) {
+      const r = await visitor("?read=" + encodeURIComponent(c.id));
+      expect(r.status, c.id).toBe(200);
+      expect(r.headers.get("cache-control")).toContain("no-store");
+      if (c.id.startsWith("doc-")) expect(r.body).toMatchObject({reader:{parts:[{key:"whole",html:expect.stringMatching(/./)}]}});
+      else expect(r.body).toMatchObject({text:expect.stringMatching(/./)});
+    }
+    expect((await visitor("?read=guru-nanak")).status).toBe(404);
+    await go({do:"hide",id:"F012-B02",to:true});
+    expect((await visitor("?read=F012-B02")).status).toBe(404);
+    expect((await get("?read=F012-B02")).status).toBe(404);
+  }, 30000);
   it("adds a private record, and nobody else sees even its number", async () => {
     const id = (await go({ do: "add", node: { kind: "person", label: "SECRET Person", g: ["guru-ram-das"] }, text: "SECRET text", source: "SECRET book" })).body.id!; expect((await get()).body.nodes.find((n) => n.id === id)).toMatchObject({ priv: true, draft: true }); expect(JSON.stringify((await visitor()).body)).not.toContain("SECRET"); expect(JSON.stringify((await visitor()).body)).not.toContain(id); expect((await visitor(`?id=${id}`)).status).toBe(404); const seen = JSON.stringify((await visitor("?q=SECRET%20Person")).body); expect(seen).not.toContain(id); expect(seen).not.toContain("SECRET");
     await go({ do: "link", a: id, b: "loc-amritsar", t: "lived", src: "SECRET page" }); expect(JSON.stringify((await visitor()).body)).not.toContain("SECRET"); await go({ do: "publish", id, to: true }); const v = await visitor(`?id=${id}`); expect(v.body.node).toMatchObject({ label: "SECRET Person", draft: true }); await go({ do: "publish", id, to: false }); expect((await visitor(`?id=${id}`)).status).toBe(404);

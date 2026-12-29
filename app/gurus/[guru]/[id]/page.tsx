@@ -21,10 +21,14 @@ export default async function Page({ params }: { params: Promise<{ guru: string;
         {founder && <EntryTools key={JSON.stringify([e.f, e.title, e.status, e.hidden])} e={e} />}
         {chapter ? <Reading text={e.text ?? ""} /> : <>{e.text && e.kind !== "gurbani" && <div className="gr-text">{e.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}<Facts e={e} skip={["When"].filter(() => Boolean(e.date))} />{e.lat !== undefined && e.lon !== undefined && <p><a className="dr-button" href={`https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lon}#map=12/${e.lat}/${e.lon}`} target="_blank" rel="noopener noreferrer">See it on a map</a></p>}</>}
       </div>
+      {chapter && (before || after) && <nav className="ls-turn" aria-label="Chapters in order">
+        {before && <Link rel="prev" href={entryHref(before)}><small>← Previous chapter</small>{before.title}</Link>}
+        {after && <Link rel="next" href={entryHref(after)}><small>Next chapter →</small>{after.title}</Link>}
+      </nav>}
       {debate && <DebateBox d={debate} />}
       {chapter ? KINDS.filter((k) => k !== "chapter" && near.some((y) => y.kind === k)).map((k) => <details key={k} className="dr-part"><summary><h3>{KIND_NAME[k][1]} ({near.filter((y) => y.kind === k).length}){NOTES.includes(k) && founder && " – your notes"}</h3></summary><div><Cards items={near.filter((y) => y.kind === k)} /></div></details>)
         : near.length > 0 && <section className="dr-end"><h2>Read the chapter</h2><Cards items={near} /></section>}
-      <nav className="gr-next" aria-label="More">{before ? <Link href={entryHref(before)} prefetch={false}>← {before.title}</Link> : <span />}{after && <Link href={entryHref(after)} prefetch={false}>{after.title} →</Link>}</nav>
+      {!chapter && <nav className="gr-next" aria-label="More">{before ? <Link href={entryHref(before)} prefetch={false}>← {before.title}</Link> : <span />}{after && <Link href={entryHref(after)} prefetch={false}>{after.title} →</Link>}</nav>}
     </>
   );
 }

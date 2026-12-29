@@ -34,7 +34,7 @@ export function Library({ documents, corrections }: { documents: DocumentCard[];
       <li className="ks-chapter">
         <h3><Link href={`${base}/research/${d.slug}`}>{d.title}</Link></h3>
         <p>{d.summary}</p>
-        <p className="ks-meta">{minutes(d.wordCount)} read{d.levelNumbers.length > 0 && <>, {d.levelNumbers.length === 5 ? "all five levels" : d.levelNumbers.map((n) => LEVELS[n - 1].toLowerCase().replace("khoji", "Khoji")).join(", ")}</>}{open > 0 && <>, <Link href={`${base}/studio?tab=corrections&chapter=${d.slug}`}>{open} proposed {open === 1 ? "correction" : "corrections"}</Link></>}</p>
+        <p className="ks-meta">{minutes(d.wordCount)} read{!published && d.levelNumbers.length > 0 && <>, {d.levelNumbers.length === 5 ? "all five levels" : d.levelNumbers.map((n) => LEVELS[n - 1].toLowerCase().replace("khoji", "Khoji")).join(", ")}</>}{open > 0 && <>, <Link href={`${base}/studio?tab=corrections&chapter=${d.slug}`}>{open} proposed {open === 1 ? "correction" : "corrections"}</Link></>}</p>
         {d.provenanceNote && <p className="ks-note">{d.provenanceNote}</p>}
         {extra.length > 0 && <p className="ks-meta">More on this: {extra.map((x, i) => <React.Fragment key={x.slug}>{i > 0 && "; "}<Link href={`${base}/research/${x.slug}`}>{x.title}</Link></React.Fragment>)}</p>}
       </li>

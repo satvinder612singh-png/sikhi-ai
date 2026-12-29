@@ -17,5 +17,8 @@ export default async function PublicKhojiChapterPage({ params, searchParams }: P
   const { slug } = await params, { find } = await searchParams, doc = chapter(slug);
   if (!doc) notFound();
   const { data, notes } = readPublicKhoji();
-  return <PublicKhojiPage><Reader {...buildReaderProps(doc, data, "original", typeof find === "string" ? find.slice(0, 120) : null)} notice={notes[slug] ?? null} /></PublicKhojiPage>;
+  const chapters = data.documents.filter(d => !d.registerOnly && !d.isAudit);
+  const i = chapters.indexOf(doc);
+  const link = (at: number) => i >= 0 && chapters[at] ? { slug: chapters[at].slug, title: chapters[at].title } : null;
+  return <PublicKhojiPage><Reader key={slug} preceding={link(i - 1)} following={link(i + 1)} {...buildReaderProps(doc, data, "original", typeof find === "string" ? find.slice(0, 120) : null)} notice={notes[slug] ?? null} /></PublicKhojiPage>;
 }

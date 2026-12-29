@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChapterLink } from "./chapter-index";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Bookmark, BookmarkCheck, Clock, Globe2, Library, Network, Pencil, Share2, X } from "lucide-react";
 import { DebateBox } from "@/components/gurus/debate";
@@ -29,6 +30,7 @@ export function Panel({ onEdit }: { onEdit?: (id: string) => void }) {
   const { net, look, pick, set, back, canBack, trail, asVisitor } = useKhoji(), n = look.id ? net.byId.get(look.id) : undefined, d = useDetail(look.id, net.rev, asVisitor), [saved, keep] = useBookmarks(), [said, setSaid] = useState(""), [tall, setTall] = useState(false);
   useEffect(() => setSaid(""), [look.id]);
   if (!n) return null;
+  const books = n.kind === "guru" ? net.nodes.filter(c => c.kind === "chapter" && c.g?.includes(n.id) && c.href && !c.priv && !c.hid) : [];
   const topic = n.kind === "topic", topics = (net.ties.get(n.id) ?? []).filter((t) => t.e.t === "part" && t.out).map((t) => t.to), inside = topic ? (net.ties.get(n.id) ?? []).filter((t) => t.e.t === "in" && t.out).map((t) => t.to) : [], mine = topic ? [] : (net.ties.get(n.id) ?? []).filter((t) => t.e.t === "in" && !t.out).map((t) => t.to);
   const share = async () => { const url = window.location.href; try { if (navigator.share && window.matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: n.label, url }); return; } await navigator.clipboard.writeText(url); setSaid("The link is copied."); } catch { setSaid(url); } };
   const path = trail.slice(0, -1).slice(-4).map((i) => net.byId.get(i)).filter((x): x is Node => Boolean(x) && x!.id !== n.id), x = d?.detail, placed = n.lat !== undefined || (net.ties.get(n.id) ?? []).some((t) => t.to.lat !== undefined);
@@ -43,13 +45,17 @@ export function Panel({ onEdit }: { onEdit?: (id: string) => void }) {
       {n.sum && !topic && <p>{n.sum}</p>}{n.empty && <p className="kx-note">LearnSikhi has not written this Guru’s research yet. The records below come from other chapters.</p>}
       {n.con && <p className="kx-note"><b>{CON_NAME[n.con][0]}.</b> {CON_NAME[n.con][1]}</p>}
       <div className="kx-acts">
-        {n.href && !n.priv && !n.href.startsWith("/khoji/gurus") && ["chapter", "gurbani", "sakhi"].includes(n.kind) && <Link className="kx-btn" data-main href={n.href}>{n.kind === "chapter" ? "Read the chapter" : "Read it in full"}</Link>}
+        {n.href && !n.priv && !n.href.startsWith("/khoji/gurus") && ["gurbani", "sakhi"].includes(n.kind) && <Link className="kx-btn" data-main href={n.href}>Read it in full</Link>}
+        {n.kind === "chapter" && n.href && !n.priv && !n.hid && <button type="button" className="kx-btn" data-main onClick={() => pick(n.id)}>Read the chapter</button>}
         {n.kind === "guru" && !n.empty && <Link className="kx-btn" data-main href={n.href!}>Open the life of the Guru</Link>}
         {look.view !== "graph" && <button type="button" className="kx-btn" onClick={() => set({ view: "graph" }, true)}><Network />Graph</button>}{look.view !== "atlas" && placed && <button type="button" className="kx-btn" onClick={() => set({ view: "atlas" }, true)}><Globe2 />Map</button>}
         {look.view !== "timeline" && n.y0 !== undefined && <button type="button" className="kx-btn" onClick={() => set({ view: "timeline", from: n.y0!, to: n.y1 ?? n.y0! }, true)}><Clock />These years</button>}
         <button type="button" className="kx-icon" aria-pressed={saved.includes(n.id)} onClick={() => keep(n.id)} aria-label={saved.includes(n.id) ? "Remove the bookmark" : "Bookmark"} title="Bookmark">{saved.includes(n.id) ? <BookmarkCheck /> : <Bookmark />}</button><button type="button" className="kx-icon" onClick={share} aria-label="Share" title="Share"><Share2 /></button>{onEdit && !topic && <button type="button" className="kx-icon" onClick={() => onEdit(n.id)} aria-label="Edit this record" title="Edit"><Pencil /></button>}
       </div>
       {said && <p className="kx-small" role="status">{said}</p>}
+      {!!books.length && <section><h3>Start reading</h3><ol className="kx-items">
+        {books.slice(0,3).map((c,i) => <li key={c.id}><ChapterLink chapter={c}>{i+1}. {c.label}</ChapterLink></li>)}
+      </ol>{books.length > 3 && n.href && <Link className="kx-link" href={n.href}>All {books.length} chapters →</Link>}</section>}
       {topics.length > 0 && <section><h3>Topics</h3><ul className="kx-chips">{topics.map((t) => <li key={t.id}><button type="button" onClick={() => pick(t.id)}>{t.label}<small>{parseInt(t.sum ?? "", 10) || ""}</small></button></li>)}</ul></section>}
       {topic && <ul className="kx-items">{inside.sort((a, b) => Number(b.kind === "chapter") - Number(a.kind === "chapter") || (a.y0 ?? 9999) - (b.y0 ?? 9999) || a.label.localeCompare(b.label)).slice(0, 200).map((i) => <Item key={i.id} n={i} />)}</ul>}
       {d?.error && <p className="kx-note">{d.error}</p>}
@@ -73,9 +79,9 @@ export function Panel({ onEdit }: { onEdit?: (id: string) => void }) {
 export function LibraryView({ only }: { only?: string }) {
   const { net, look, shows } = useKhoji(), [q, setQ] = useState(""), [what, setWhat] = useState<"chapter" | "work">("chapter"), found = useMemo(() => (q.trim() ? new Set(net.find(q).map((x) => x.n.id)) : null), [q, net]), list = net.nodes.filter((n) => n.kind === what && shows(n) && (!found || found.has(n.id))), groups = [...net.gurus, ""].map((g) => [g, list.filter((n) => (g ? n.g?.[0] === g : !n.g?.length))] as const).filter(([, l]) => l.length);
   return <div className="kx-page">{!only && <h1>Library</h1>}<div className="kx-row"><div className="kx-seg" role="group" aria-label="What to list"><button type="button" aria-pressed={what === "chapter"} onClick={() => setWhat("chapter")}>Chapters</button><button type="button" aria-pressed={what === "work"} onClick={() => setWhat("work")}>Sources and manuscripts</button></div><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find in this list" aria-label="Find in this list" /></div>
-    {groups.map(([g, l]) => <section key={g}><h2>{g ? net.byId.get(g)!.label : "General"} <small>{l.length}</small></h2><ol className="kx-books">{l.map((n) => <li key={n.id} data-on={look.id === n.id || undefined}><div>{n.kind === "chapter" && n.href && !n.priv ? <Link href={n.href}><b>{n.label}</b></Link> : <b>{n.label}</b>}{n.sum && <p>{n.sum}</p>}<Marks n={n} /></div><Look id={n.id} /></li>)}</ol></section>)}{!list.length && <p>Nothing fits this choice.</p>}</div>;
+    {groups.map(([g, l]) => <section key={g}><h2>{g ? net.byId.get(g)!.label : "General"} <small>{l.length}</small></h2><ol className="kx-books">{l.map((n) => <li key={n.id} data-on={look.id === n.id || undefined}><div>{n.kind === "chapter" && n.href && !n.priv ? <ChapterLink chapter={n}><b>{n.label}</b></ChapterLink> : <b>{n.label}</b>}{n.sum && <p>{n.sum}</p>}<Marks n={n} /></div><Look id={n.id} /></li>)}</ol></section>)}{!list.length && <p>Nothing fits this choice.</p>}</div>;
 }
-const Look = ({ id }: { id: string }) => { const { pick } = useKhoji(); return <button type="button" className="kx-btn" onClick={() => pick(id)}><Library />Links</button>; };
+const Look = ({ id }: { id: string }) => { const { set } = useKhoji(); return <button type="button" className="kx-btn" onClick={() => set({ id }, true)}><Library />Links</button>; };
 
 /** The other pages of a Guru’s workspace: family, people, sakhis and so on. */
 export function TopicList({ guru, tab }: { guru: string; tab: TabId }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/app/learnsikhi-motion.css";
 import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "framer-motion";
@@ -41,6 +42,9 @@ export function PageTransitionShell({
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  // Someone who asked this device for less movement gets it everywhere, also in the parts that look for this mark.
+  useEffect(() => { document.documentElement.toggleAttribute("data-ls-still", forceReducedMotion); }, [forceReducedMotion]);
 
   return (
     <MotionConfig reducedMotion={forceReducedMotion ? "always" : "user"}>
