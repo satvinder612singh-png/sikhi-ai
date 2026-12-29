@@ -13,7 +13,8 @@ import { GraphView } from "./graph";
 import { Item, LibraryView, Panel, tabOf, TopicList } from "./panel";
 import { SearchBar, SearchView } from "./search";
 import { type Khoji, KhojiProvider, type Net, prepare, readJson, useBookmarks, useDetail, useKhoji, useLook, type ViewId, VIEWS } from "./state";
-import { TimelineView, WorldView } from "./time";
+import { MomentView } from "./moment";
+import { WalkView } from "./walk";
 
 const ChapterDesk = dynamic(() => import("./chapter-desk"));
 const ICON = { graph: Network, atlas: Globe2, timeline: Clock, world: Columns3, library: BookOpen };
@@ -62,7 +63,7 @@ export function KhojiOne({ base, guru, first, preview }: { base: string; guru?: 
         <div className="kx-side" data-open={side || undefined}><button type="button" className="kx-x" onClick={() => setSide(false)} aria-label="Close"><X /></button>{guru ? <GuruMenu guru={guru} done={() => setSide(false)} /> : <Filters />}</div>
         <div ref={surface} className="kx-main" data-stage={stage || undefined}>
           {guru && <GuruTop guru={guru} />}
-          {mode === "graph" ? <GraphView only={guru} /> : mode === "atlas" ? <AtlasView only={guru} /> : mode === "timeline" ? <TimelineView /> : mode === "world" ? <WorldView /> : mode === "library" ? <LibraryView /> : mode === "search" ? <SearchView /> : mode === "desk" ? <Desk edit={edit} setEdit={setEdit} preview={Boolean(preview)} /> : <GuruTab guru={guru!} tab={tab} />}
+          {mode === "graph" ? <GraphView only={guru} /> : mode === "atlas" ? <AtlasView only={guru} /> : mode === "timeline" ? <WalkView key={guru ?? "all"} only={guru} /> : mode === "world" ? <MomentView key={guru ?? "all"} only={guru} /> : mode === "library" ? <LibraryView /> : mode === "search" ? <SearchView /> : mode === "desk" ? <Desk edit={edit} setEdit={setEdit} preview={Boolean(preview)} /> : <GuruTab guru={guru!} tab={tab} />}
         </div>
         {l.look.id && mode !== "desk" && <Panel onEdit={founder && !asVisitor ? (id) => { setEdit(id); l.set({ view: "desk" }, true); } : undefined} />}
       </div>

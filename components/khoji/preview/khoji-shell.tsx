@@ -12,10 +12,10 @@ import { KhojiDesignProvider, useKhojiDesign } from "@/components/khoji/preview/
 import type { DesignState } from "@/lib/khoji-design/settings";
 
 /** The frame of the public pages. The site’s own header and footer stay around it. */
-export function PublicKhojiFrame({ design, papers = [], children }: { design: DesignState; papers?: PaperLink[]; children: React.ReactNode }) {
+export function PublicKhojiFrame({ design, papers = [], menu = true, children }: { design: DesignState; papers?: PaperLink[]; menu?: boolean; children: React.ReactNode }) {
   return (
     <KhojiDesignProvider state={design} base="/khoji" follow>
-      <div className="ks-frame"><div className="ks-header"><PublicMenu /><p className="ks-draftline">Research drafts. No editor has checked them yet, so please check a claim before you quote it.</p></div><div className="ks-main"><PapersProvider papers={papers}>{children}</PapersProvider></div></div>
+      <div className="ks-frame"><div className="ks-header">{menu && <PublicMenu />}<p className="ks-draftline">Research drafts. No editor has checked them yet, so please check a claim before you quote it.</p></div><div className="ks-main"><PapersProvider papers={papers}>{children}</PapersProvider></div></div>
     </KhojiDesignProvider>
   );
 }

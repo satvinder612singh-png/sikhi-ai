@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fold, hasGurmukhi, mainWords, roman, score, words, yearsIn, type Key } from "@/lib/khoji-one/text";
 import { type Detail, type Edge, type GroupId, groupOf, GROUPS, type LayerId, LAYERS, layerOf, type Network, type Node } from "@/lib/khoji-one/types";
+import { onStops, readStops, type Stops } from "@/lib/khoji-one/reading";
 import { glide } from "@/lib/motion";
 
 export const VIEWS = [{ id: "graph", label: "Graph" }, { id: "atlas", label: "Atlas" }, { id: "timeline", label: "Timeline" }, { id: "world", label: "World history" }, { id: "library", label: "Library" }] as const;
@@ -110,10 +111,22 @@ export const useStill = () => {
   return still;
 };
 const KEEP = "khoji-one-bookmarks";
-export function useBookmarks(): [string[], (id: string) => void] { const [l, setL] = useState<string[]>([]); useEffect(() => { try { const x = JSON.parse(localStorage.getItem(KEEP) ?? "[]") as unknown; if (Array.isArray(x)) setL(x.filter((i): i is string => typeof i === "string")); } catch { /* private window */ } }, []); return [l, (id) => setL((o) => { const n = o.includes(id) ? o.filter((x) => x !== id) : [id, ...o].slice(0, 200); try { localStorage.setItem(KEEP, JSON.stringify(n)); } catch { /* private window */ } return n; })]; }
+const MARKED = "khoji-bookmarks-changed", readMarks = (): string[] => { try { const x = JSON.parse(localStorage.getItem(KEEP) ?? "[]") as unknown; return Array.isArray(x) ? x.filter((i): i is string => typeof i === "string") : []; } catch { return []; } };
+/** Bookmarks on this device. Every list and button on the page changes together. */
+export function useBookmarks(): [string[], (id: string) => void] {
+  const [l, setL] = useState<string[]>([]);
+  useEffect(() => { const f = () => setL(readMarks()); f(); window.addEventListener(MARKED, f); window.addEventListener("storage", f); return () => { window.removeEventListener(MARKED, f); window.removeEventListener("storage", f); }; }, []);
+  return [l, (id) => { const o = readMarks(), n = o.includes(id) ? o.filter((x) => x !== id) : [id, ...o].slice(0, 200); try { localStorage.setItem(KEEP, JSON.stringify(n)); } catch { /* private window */ } setL(n); window.dispatchEvent(new Event(MARKED)); }];
+}
+export function useStops(): Stops { const [s, set] = useState<Stops>({}); useEffect(() => { const f = () => set(readStops()); f(); return onStops(f); }, []); return s; }
 export { fold };
 /** The order in which linked records matter to a reader: what the research states first, what the computer noticed last. */
 const WEIGHT: Partial<Record<Edge["t"], number>> = { succeeded: 9, family: 8, served: 8, founded: 8, lived: 7, born: 7, met: 7, took_part: 7, leads: 7, at: 6, visited: 5, stop: 5, by: 4, related: 4, same_time: 2, discusses: 2, cites: 1, mentions: 1, in: 0, part: 0 };
 export const weigh = (t: Tie, net: Net) => (WEIGHT[t.e.t] ?? 3) * 10 + (t.e.src ? 6 : 0) + Math.min(8, Math.log2(1 + (net.ties.get(t.to.id)?.length ?? 0))) + (t.to.kind === "guru" ? 8 : 0) - (t.e.auto ? 6 : 0);
 /** Each record once, with its strongest link. */
 export function neighbours(net: Net, id: string, skip: (t: Tie) => boolean = () => false): Tie[] { const best = new Map<string, Tie>(); for (const t of net.ties.get(id) ?? []) { if (skip(t)) continue; const o = best.get(t.to.id); if (!o || weigh(t, net) > weigh(o, net)) best.set(t.to.id, t); } return [...best.values()].sort((a, b) => weigh(b, net) - weigh(a, net) || a.to.label.localeCompare(b.to.label)); }
+
+/** Small helpers for everything that has a date. */
+export const SIKH = (n: Node) => Boolean(n.tr?.includes("sikh") || (n.g?.length && n.kind === "event" && !n.tr?.length));
+export const dates = (n: Node) => n.date ?? (n.y1 ? `${n.y0}–${n.y1}` : String(n.y0 ?? ""));
+export const unsure = (n: Node) => /^(c\.|about|after|before)|\bor\b|alt|variant|uncertain|debated/i.test(n.date ?? "") || Boolean(n.ev?.includes("E7"));

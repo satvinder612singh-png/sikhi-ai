@@ -22,3 +22,6 @@
 .ls-turn a[rel=next] { background:color-mix(in srgb,currentColor 5%,transparent); }
 .ls-turn a[rel]:is(:hover,:focus-visible) { border-color:currentColor; }
 .ls-turn a small { display:block; font-size:13px; margin-bottom:6px; }
+.ls-keep { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin:0 0 22px; font-size:15px; font-weight:600; } .ls-keep button { min-height:42px; padding:6px 16px; border-radius:999px; background:var(--dp-ink); color:var(--dp-bg); cursor:pointer; } .ls-keep a { color:var(--dp-link); text-decoration:underline; text-underline-offset:3px; }
+/* A chapter of Guru Nanak Dev Ji wears the same colours and letters as every other chapter, in the reader and on its own page. */
+:is(.ls-dialog,.ks-sitelook) .ks-root { --dp-bg:inherit !important; --dp-surface:inherit !important; --dp-panel-surface:inherit !important; --dp-surface-subtle:inherit !important; --dp-ink:inherit !important; --dp-ink-muted:inherit !important; --dp-border:inherit !important; --dp-border-strong:inherit !important; --dp-link:inherit !important; --dp-link-hover:inherit !important; --font-serif:inherit !important; --ks-body:var(--font-sans),Inter,system-ui,sans-serif !important; --ks-article:var(--font-sans),Inter,system-ui,sans-serif !important; --ks-heading:var(--font-serif),Georgia,serif !important; }

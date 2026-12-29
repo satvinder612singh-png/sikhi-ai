@@ -94,3 +94,6 @@ export function TopicList({ guru, tab }: { guru: string; tab: TabId }) {
 import { TOPICS } from "@/lib/khoji-one/curated";
 export const tabOf = (topic: string, guru: string): TabId => TOPICS[guru]?.find((r) => topic === `topic-${guru}-${r.id}`)?.tab ?? "related";
 export type { Edge };
+
+/** A record’s name that opens the record. */
+export function Pick({ n, label }: { n: Node; label?: string }) { const { pick } = useKhoji(); return <button type="button" className="kx-link" onClick={() => pick(n.id)}>{label ?? n.label}</button>; }

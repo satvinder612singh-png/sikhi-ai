@@ -124,3 +124,14 @@ Khoji shows the published research as one network. The graph, atlas, timeline, w
 - Spanish Capture of Inca Atahualpa at Cajamarca: world-ev-h05g-w045, F013-B15-T22
 - Vaaran Bhai Gurdas: work-vaaran-bhai-gurdas, F013-SRC-gurdas
 - Baburnama: work-baburnama, F013-SRC-babur
+
+## Reading, the walk and the moment (29 December 2026)
+
+This version joins the work of the branch `khoji-motion-review` (168f557) with 5381366.
+
+- A chapter opens in one press over the page someone is on (`chapter-desk.tsx`, `?read=`). Closing it leaves the map or graph as it was.
+- Beside the text (`chapter-desk.tsx`): the chapter's places on a map that follows the paragraph being read, and any reference or name someone presses. Names are only marked when the research ties the record to the chapter. Nothing is marked in a line that holds Gurmukhi.
+- Reading place, progress and bookmarks stay on the reader's own device (`lib/khoji-one/reading.ts`). They are never sent to the server.
+- Related chapters are worked out from shared people, places, events and books. What few chapters share counts for more. The reason is always written out.
+- Timeline is a walk (`walk.tsx`): no year control. World history is one moment (`moment.tsx`): one year on a world map. A line to Punjab is drawn only for a link that a source documents. The side by side table is at the bottom of World history.
+- `dot-map.tsx` draws both small maps. A link that opens in place carries `data-still`, so the page animation leaves it alone.

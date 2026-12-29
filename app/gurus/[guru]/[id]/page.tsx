@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Cards, entryHref, Facts, Marks } from "@/components/gurus/parts";
 import { DebateBox } from "@/components/gurus/debate";
 import { Reading } from "@/components/gurus/reading";
+import { KeepPlace } from "@/components/khoji/one/keep-place";
 import { EntryTools } from "@/components/gurus/tools";
 import { entryPage, isFounder } from "@/lib/gurus/store";
 import { KIND_NAME, KINDS, NOTES } from "@/lib/gurus/types";
@@ -13,12 +14,13 @@ export default async function Page({ params }: { params: Promise<{ guru: string;
   const { guru, debate, entry: e, near, before, after } = page, chapter = e.kind === "chapter";
   return (
     <>
-      <p className="dr-crumb"><Link href="/gurus">The Gurus</Link> / <Link href={`/gurus/${slug}`}>{guru.name}</Link></p>
+      <nav className="dr-crumb" aria-label="Breadcrumb"><Link href="/khoji">Khoji</Link> / <Link href="/gurus">The Gurus</Link> / <Link href={`/gurus/${slug}`}>{guru.name}</Link></nav>
       <div className="gr-entry">
         <small className="gr-kind">{KIND_NAME[e.kind][0]}{e.date && `, ${e.date}`} <Marks e={e} /></small>
         {e.kind === "gurbani" ? <h1 lang="pa" className="font-gurmukhi gr-bani">{(e.text ?? e.title).split("\n").map((l, i) => <span key={i}>{l}</span>)}</h1> : <h1 className="dr-title">{e.title}</h1>}
         {e.draft && <p className="gr-note">Draft research, prepared with AI help. A scholar has not checked it yet. Dates and stories are given with their sources, so you can check them too.</p>}
         {founder && <EntryTools key={JSON.stringify([e.f, e.title, e.status, e.hidden])} e={e} />}
+        {chapter && !e.hidden && <KeepPlace id={e.id} />}
         {chapter ? <Reading text={e.text ?? ""} /> : <>{e.text && e.kind !== "gurbani" && <div className="gr-text">{e.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}</div>}<Facts e={e} skip={["When"].filter(() => Boolean(e.date))} />{e.lat !== undefined && e.lon !== undefined && <p><a className="dr-button" href={`https://www.openstreetmap.org/?mlat=${e.lat}&mlon=${e.lon}#map=12/${e.lat}/${e.lon}`} target="_blank" rel="noopener noreferrer">See it on a map</a></p>}</>}
       </div>
       {chapter && (before || after) && <nav className="ls-turn" aria-label="Chapters in order">

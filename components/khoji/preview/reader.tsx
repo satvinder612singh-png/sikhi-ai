@@ -17,6 +17,8 @@ export interface ReaderSource { n: number; ref: string; title: string; author: s
 export interface ReaderClaim { id: string; ref: string | null; assertion: string; evidence: EvidenceClassification; note: string | null }
 export interface ReaderRecord { id: string; label: string; hasPlace: boolean; relation: string }
 export interface ReaderProps {
+  /** Where the reader sits beside a panel, a reference opens there and not in a small box over the text. */
+  onRef?: (ref: string) => void;
   following?: { slug: string; title: string } | null;
   preceding?: { slug: string; title: string } | null;
   document: DocumentCard & { originalTitle: string | null }; parts: ReaderPart[]; sources: ReaderSource[]; claims: ReaderClaim[]; places: ReaderRecord[]; records: ReaderRecord[]; visuals: ResearchVisualAsset[];
@@ -28,7 +30,7 @@ export interface ReaderProps {
 }
 const WIDTHS = [52, 60, 68, 78, 92];
 
-export function Reader({ following, preceding, document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice, staged }: ReaderProps) {
+export function Reader({ onRef, following, preceding, document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice, staged }: ReaderProps) {
   const { settings } = useKhojiDesign(), base = useKhojiBase();
   const [part, setPart] = useState(notice !== undefined || find ? "whole" : parts[0].key), [size, setSize] = useState<number | null>(null), [width, setWidth] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [progress, setProgress] = useState(0), [here, setHere] = useState<string | null>(null), [note, setNote] = useState<{ ref: string; top: number } | null>(null), [allRefs, setAllRefs] = useState(false);
   const body = useRef<HTMLDivElement>(null), shell = useRef<HTMLDivElement>(null), current = parts.find((p) => p.key === part) ?? parts[0];
@@ -70,9 +72,10 @@ export function Reader({ following, preceding, document: doc, parts, sources, cl
   const onText = useCallback((e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
     if (!b) { setNote(null); return; }
+    if (onRef) { onRef(b.dataset.ref!); return; }
     const top = b.getBoundingClientRect().bottom - shell.current!.getBoundingClientRect().top + 8;
     setNote((n) => (n?.ref === b.dataset.ref ? null : { ref: b.dataset.ref!, top }));
-  }, []);
+  }, [onRef]);
   const change = (key: string) => { setPart(key); setNote(null); requestAnimationFrame(() => shell.current?.scrollIntoView({ block: "start" })); };
   const goFirst = (ref: string) => body.current?.querySelector(`[data-ref="${ref}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   const open = note ? lookup.get(note.ref) : null;
