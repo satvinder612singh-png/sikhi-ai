@@ -89,7 +89,19 @@ export function usePaint(box: React.RefObject<HTMLElement | null>): Paint | null
   }, [box]);
   return p;
 }
-export const useStill = () => { const [s, set] = useState(false); useEffect(() => { const m = window.matchMedia("(prefers-reduced-motion: reduce)"), f = () => set(m.matches); f(); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []); return s; };
+export const useStill = () => {
+  const [still, set] = useState(true);
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => set(media.matches || document.documentElement.matches('[data-ls-still],[data-reduced-motion="true"],[data-page-transition="none"]'));
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributeFilter: ["data-ls-still", "data-reduced-motion", "data-page-transition"] });
+    media.addEventListener("change", sync);
+    sync();
+    return () => { observer.disconnect(); media.removeEventListener("change", sync); };
+  }, []);
+  return still;
+};
 const KEEP = "khoji-one-bookmarks";
 export function useBookmarks(): [string[], (id: string) => void] { const [l, setL] = useState<string[]>([]); useEffect(() => { try { const x = JSON.parse(localStorage.getItem(KEEP) ?? "[]") as unknown; if (Array.isArray(x)) setL(x.filter((i): i is string => typeof i === "string")); } catch { /* private window */ } }, []); return [l, (id) => setL((o) => { const n = o.includes(id) ? o.filter((x) => x !== id) : [id, ...o].slice(0, 200); try { localStorage.setItem(KEEP, JSON.stringify(n)); } catch { /* private window */ } return n; })]; }
 export { fold };
