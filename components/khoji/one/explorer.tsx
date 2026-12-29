@@ -28,6 +28,22 @@ export function KhojiOne({ base, guru, first, preview }: { base: string; guru?: 
   const box = useRef<HTMLDivElement>(null); useEffect(() => { const fit = () => { const b = box.current; if (b) b.style.setProperty("--kx-top", `${Math.round((b.querySelector(".kx-body")?.getBoundingClientRect().top ?? 230) + window.scrollY)}px`); }; fit(); const o = new ResizeObserver(fit); if (box.current) o.observe(box.current); o.observe(document.body); return () => o.disconnect(); }, [net, asVisitor]);
   const value: Khoji | null = net ? { ...l, net, reload: load, asVisitor, setVisitor, guru: guru ?? null } : null, v = l.look.view, founder = Boolean(net?.founder);
   const choices = l.look.off.length + l.look.layers.length + (guru ? 0 : l.look.gurus.length) + (l.look.from !== null || l.look.to !== null ? 1 : 0);
+  const surface = useRef<HTMLDivElement>(null);
+  const previous = useRef<number | null>(null);
+  useEffect(() => {
+    const index = VIEWS.findIndex(item => item.id === v);
+    const last = previous.current;
+    previous.current = index;
+    const root = document.documentElement;
+    if (last === null || index === last || !surface.current?.animate ||
+        root.matches('[data-reduced-motion="true"],[data-ls-still],[data-page-transition="none"]') ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const move = surface.current.animate([
+      { opacity: .65, translate: index < last ? "-14px" : "14px" },
+      { opacity: 1, translate: "0px" }
+    ], { duration: 205, easing: "ease-out" });
+    return () => move.cancel();
+  }, [v]);
   if (!value || !net) return <div className="kx" data-loading><div className="kx-first"><h1>{guru ? first.find((g) => g.id === guru)?.label : "Khoji"}</h1><p role="status">{error || "Opening the records…"}</p>{error && <button type="button" className="kx-btn" onClick={load}>Try again</button>}<ol>{first.map((g) => <li key={g.id}><a href={g.href}><b>{g.label}</b></a> <span lang="pa">{g.pa}</span><small>{g.date}{g.empty && ". Research to come"}</small></li>)}</ol></div></div>;
   const tab = l.look.tab || "overview", mode: ViewId | "tab" = v === "search" || v === "desk" ? v : guru ? (tab === "graph" ? "graph" : tab === "map" ? "atlas" : tab === "timeline" ? "timeline" : tab === "world" ? "world" : "tab") : v, stage = mode === "graph" || mode === "atlas";
   return (
@@ -41,7 +57,7 @@ export function KhojiOne({ base, guru, first, preview }: { base: string; guru?: 
       {preview && founder && v !== "desk" && <p className="kx-preview">Private preview. Only you can see this page. <label><input type="checkbox" checked={asVisitor} onChange={(e) => setVisitor(e.target.checked)} /> Show it as visitors would see it</label> <button type="button" className="kx-link" onClick={() => l.set({ view: "desk" }, true)}>Open it to everyone</button></p>}
       <div className="kx-body">
         <div className="kx-side" data-open={side || undefined}><button type="button" className="kx-x" onClick={() => setSide(false)} aria-label="Close"><X /></button>{guru ? <GuruMenu guru={guru} done={() => setSide(false)} /> : <Filters />}</div>
-        <div className="kx-main" data-stage={stage || undefined}>
+        <div ref={surface} className="kx-main" data-stage={stage || undefined}>
           {guru && <GuruTop guru={guru} />}
           {mode === "graph" ? <GraphView only={guru} /> : mode === "atlas" ? <AtlasView only={guru} /> : mode === "timeline" ? <TimelineView /> : mode === "world" ? <WorldView /> : mode === "library" ? <LibraryView /> : mode === "search" ? <SearchView /> : mode === "desk" ? <Desk edit={edit} setEdit={setEdit} preview={Boolean(preview)} /> : <GuruTab guru={guru!} tab={tab} />}
         </div>
