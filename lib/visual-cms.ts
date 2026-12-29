@@ -318,9 +318,16 @@ export const DEFAULT_MAIN_MENU: CmsNavItem[] = [
 ].map((item, i) => ({ ...item, location: "main", visible: true, order: 100 + i }));
 export const mainMenu = (navigation: CmsNavItem[]): CmsNavItem[] => { const own = navigation.filter((n) => n.location === "main"); return own.length ? own : DEFAULT_MAIN_MENU; };
 
-/** The four parts of the site once the new Khoji is open. The logo leads to Discover. A menu the Founder made himself is never changed. */
+/** The four parts of the site once the new Khoji is open. The logo leads to Discover. What the Founder saved is not touched:
+    only the standard names are shown by their new name. A name he wrote himself, a link he added and anything he hid stay as they are. */
 const FOUR: Record<string, [string, string]> = { "main-research": ["Khoji", "ਖੋਜੀ"], "main-education": ["Learn", "ਸਿੱਖੋ"], "main-publishing": ["SikhStacks", "ਸਿੱਖਸਟੈਕਸ"], "main-collaboration": ["Sangat", "ਸੰਗਤ"] };
-export const fourParts = (navigation: CmsNavItem[]): CmsNavItem[] => (navigation.some((n) => n.location === "main") ? mainMenu(navigation) : DEFAULT_MAIN_MENU.flatMap((n) => (FOUR[n.id] ? [{ ...n, label: FOUR[n.id][0], labelPa: FOUR[n.id][1] }] : [])));
+export function fourParts(navigation: CmsNavItem[]): CmsNavItem[] {
+  const own = navigation.filter((n) => n.location === "main"), has = new Set(own.map((n) => n.id));
+  return [...own, ...DEFAULT_MAIN_MENU.filter((n) => !has.has(n.id) && (!own.length || n.id === "main-collaboration"))].flatMap((n) => {
+    const standard = DEFAULT_MAIN_MENU.find((d) => d.id === n.id); if (!standard || standard.label !== n.label || standard.href !== n.href) return [n];
+    const name = FOUR[n.id]; return name ? [{ ...n, label: name[0], labelPa: name[1] }] : [];
+  });
+}
 
 export const DEFAULT_CMS_VISUAL_TOKENS: CmsVisualTokens = {
   magneticCards: false,

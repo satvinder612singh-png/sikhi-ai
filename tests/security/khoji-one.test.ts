@@ -14,6 +14,7 @@ import { APART, GURUS, LINKED, SAME, TOPICS, WORLD_TRACKS } from "@/lib/khoji-on
 import { forgetOne } from "@/lib/khoji-one/store";
 import { fold, roman, yearsIn } from "@/lib/khoji-one/text";
 import { type Detail, GROUPS, KINDS, layerOf, type Network } from "@/lib/khoji-one/types";
+import { DEFAULT_MAIN_MENU, fourParts } from "@/lib/visual-cms";
 import { forgetGurus } from "@/lib/gurus/store";
 import { prepare } from "@/components/khoji/one/state";
 
@@ -63,6 +64,12 @@ describe("search", () => {
   it("starts a search for langar with langar, and not with the Langah rulers", () => { expect(top("Langar")[0]).toMatch(/^Langar/); expect(full.find("Langar").some((x) => /Langah/.test(x.n.label))).toBe(false); expect(full.find("ਲੰਗਰ").length).toBeGreaterThan(0); });
   it("reads years", () => { expect(yearsIn("1539")).toEqual([1539, 1539]); expect(yearsIn("1500-1550")).toEqual([1500, 1550]); expect(yearsIn("16th century")).toEqual([1500, 1599]); expect(yearsIn("Langar")).toBeNull(); expect(full.find("1539").every((x) => x.n.y0! <= 1539 && (x.n.y1 ?? x.n.y0!) >= 1539)).toBe(true); expect(full.find("1539").map((x) => x.n.id)).toContain(at("event-chausa-1539")); });
   it("compares spellings without showing them", () => { expect(fold("Goindval")).toBe(fold("Goindwal")); expect(fold("Shri")).toBe(fold("Sri")); expect(roman("ਲੰਗਰ")).toBe("langar"); });
+});
+
+describe("the menu", () => {
+  const names = (n: Parameters<typeof fourParts>[0]) => fourParts(n).filter((x) => x.visible).map((x) => x.label), saved = DEFAULT_MAIN_MENU.slice(0, 4), four = ["Khoji", "Learn", "SikhStacks", "Sangat"];
+  it("has the four parts, also when the standard menu was saved", () => { expect(names([])).toEqual(four); expect(names(saved)).toEqual(four); expect(names(DEFAULT_MAIN_MENU)).toEqual(four); });
+  it("keeps what the Founder wrote, added or hid", () => { expect(names([{ ...saved[1], label: "My Khoji" }, saved[2], { id: "x", label: "Events", href: "/news", location: "main", visible: true, order: 9 }, { ...DEFAULT_MAIN_MENU[4], visible: false }])).toEqual(["My Khoji", "Learn", "Events"]); });
 });
 
 describe("private until the Founder opens it", () => {

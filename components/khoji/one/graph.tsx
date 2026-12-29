@@ -15,7 +15,7 @@ const say = (e: Edge) => e.say ?? LINKS[e.t][0];
 /** A small network that grows as you ask. It starts with the Gurus in order; each dot opens the records it is linked with. */
 export function GraphView({ only }: { only?: string }) {
   const { net, look, pick, shows, dated, trail, back, canBack } = useKhoji(), still = useStill(), { box, full, toggle } = useFullscreen(), stage = useRef<HTMLDivElement>(null), paint = usePaint(stage);
-  const [open, setOpen] = useState<string[]>([]), [focus, setFocus] = useState(false), [words, setWords] = useState(false), [list, setList] = useState(false), [hover, setHover] = useState<string | null>(null), [narrow, setNarrow] = useState(false), [all, setAll] = useState<string | null>(null);
+  const [open, setOpen] = useState<string[]>([]), [focus, setFocus] = useState(false), [words, setWords] = useState(false), [list, setList] = useState(false), [hover, setHover] = useState<string | null>(null), [wide, setWide] = useState<"phone" | "middle" | "full">("full"), narrow = wide === "phone", tight = wide === "middle", [all, setAll] = useState<string | null>(null);
   const dots = useRef(new Map<string, Dot>()), lines = useRef<Line[]>([]), heat = useRef(0), touched = useRef(false), drag = useRef<{ id: string; moved: boolean } | null>(null), was = useRef<string | null>(null);
 
   /** The records a dot opens. A Guru opens topics; a topic opens its records; a record opens what it is linked with. */
@@ -49,7 +49,7 @@ export function GraphView({ only }: { only?: string }) {
   // Keep every dot where it is and let only the new ones find their place.
   useEffect(() => {
     const old = dots.current, next = new Map<string, Dot>(), gurus = net.gurus.filter((g) => plan.has.has(g)), up = narrow; let at = 0; const homes = new Map<string, { x: number; y: number }>();
-    gurus.forEach((g, i) => { const wide = open.includes(g) && !focus ? 1 : 0, room = (up ? 92 : 124) + wide * (up ? 150 : 190); at += i ? room / 2 : 0; homes.set(g, up ? { x: i % 2 ? 46 : -46, y: at } : { x: at, y: Math.sin(i * 0.9) * 34 }); at += room / 2; });
+    gurus.forEach((g, i) => { const wide = open.includes(g) && !focus ? 1 : 0, room = (up ? 92 : 124) + wide * (up ? 150 : 190); at += i ? room / 2 : 0; homes.set(g, up ? { x: i % 2 ? 46 : -46, y: at } : { x: at, y: tight ? (i % 2 ? 40 : -40) : Math.sin(i * 0.9) * 34 }); at += room / 2; });
     const mid = [...homes.values()].reduce((s, h) => s + (up ? h.y : h.x), 0) / Math.max(1, homes.size); for (const h of homes.values()) if (up) h.y -= mid; else h.x -= mid;
     const kids = new Map<string, number>(); let fresh = 0;
     for (const [id, { n, from, more }] of plan.has) {
@@ -59,7 +59,7 @@ export function GraphView({ only }: { only?: string }) {
     }
     dots.current = next; lines.current = plan.ls.filter((l) => next.has(l.a) && next.has(l.b)); heat.current = fresh || old.size !== next.size ? 1 : Math.max(heat.current, 0.25);
     if (still) { for (let i = 0; i < 260 && heat.current > 0.01; i += 1) push(); } fit(); c.redraw();
-  }, [plan, narrow, still, net]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [plan, wide, still, net]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** One small step of the layout: linked dots pull together, all dots keep their distance, and the Gurus hold the line. */
   const push = () => {
@@ -94,22 +94,27 @@ export function GraphView({ only }: { only?: string }) {
     const rank = (d: Dot) => (d.n.id === active ? 0 : d.n.kind === "guru" ? 1 : near.has(d.n.id) ? 2 : d.n.kind === "topic" ? 3 : d.n.id === look.id ? 1 : 4);
     for (const d of list_.sort((a, b) => rank(a) - rank(b) || b.r - a.r)) {
       const s = spots.current.find((x) => x.id === d.n.id)!, first = rank(d) <= 1; if (!first && v.k < 0.42 && d.n.kind !== "topic") continue; const px = (d.n.kind === "guru" ? 14 : d.n.kind === "topic" ? 13 : 12.5) * (w < 560 ? 0.92 : 1); ctx.font = `${d.n.kind === "guru" || d.n.id === active ? 700 : d.n.kind === "topic" ? 600 : 500} ${px}px Inter, "Segoe UI", "Noto Sans Gurmukhi", system-ui, sans-serif`;
-      const name = d.n.kind === "guru" ? d.n.label.replace(/^Sri /, "") : d.n.label, most = d.n.id === active ? 210 : 132, full = ctx.measureText(name).width, room = full > most && full < most * 1.9 ? Math.min(most, full / 2 + 26) : most, ws = name.split(" "), out: string[] = [""]; for (const x of ws) { const t = `${out.at(-1)} ${x}`.trim(); if (ctx.measureText(t).width > room && out.at(-1)) { if (out.length === 2) { out[1] = `${out[1].replace(/[\s,&(–-]+$/, "")}…`; break; } out.push(x); } else out[out.length - 1] = t; } if (d.n.empty && d.n.kind === "guru" && !narrow) out.push("Research to come");
-      const tw = Math.max(...out.map((t) => ctx.measureText(t).width)), th = out.length * px * 1.2, g = s.r + (d.n.kind === "guru" || d.n.id === look.id ? 8 : 4), tries = [[s.x, s.y + g + th / 2], [s.x + g + tw / 2 + 1, s.y], [s.x - g - tw / 2 - 1, s.y], [s.x, s.y - g - th / 2]], boxOf = ([x, y]: number[]) => [x - tw / 2, y - th / 2, x + tw / 2, y + th / 2], hit = tries.find((t) => free(boxOf(t), d.n.id)) ?? (d.n.id === active ? tries[0] : null); if (!hit) continue; taken.push(boxOf(hit));
+      const name = d.n.kind === "guru" ? d.n.label.replace(/^Sri /, "") : d.n.label, small = tight && w < 800 && d.n.kind === "guru", most = small ? 100 : d.n.id === active ? 210 : 132, full = ctx.measureText(name).width, room = full > most && full < most * 1.9 ? Math.min(most, full / 2 + 26) : most, ws = name.split(" "), out: string[] = [""]; for (const x of ws) { const t = `${out.at(-1)} ${x}`.trim(); if (ctx.measureText(t).width > room && out.at(-1)) { if (out.length === (small ? 3 : 2)) { out[out.length - 1] = `${out.at(-1)!.replace(/[\s,&(–-]+$/, "")}…`; break; } out.push(x); } else out[out.length - 1] = t; } if (d.n.empty && d.n.kind === "guru" && !narrow && !(tight && w < 800)) out.push("Research to come");
+      const tw = Math.max(...out.map((t) => ctx.measureText(t).width)), th = out.length * px * 1.2, g = s.r + (d.n.kind === "guru" || d.n.id === look.id ? 8 : 4), under = [s.x, s.y + g + th / 2], over = [s.x, s.y - g - th / 2], up = tight && d.home && d.home.y < 0, tries = [up ? over : under, [s.x + g + tw / 2 + 1, s.y], [s.x - g - tw / 2 - 1, s.y], up ? under : over], boxOf = ([x, y]: number[]) => [x - tw / 2, y - th / 2, x + tw / 2, y + th / 2], hit = tries.find((t) => free(boxOf(t), d.n.id)) ?? (d.n.id === active ? tries[0] : null); if (!hit) continue; taken.push(boxOf(hit));
       ctx.textAlign = "center"; ctx.globalAlpha = some && !near.has(d.n.id) && d.n.kind !== "guru" ? 0.55 : 1; out.forEach((t, i) => { const y = hit[1] + (i - (out.length - 1) / 2) * px * 1.2; ctx.lineWidth = 4; ctx.strokeStyle = alpha(paint.bg, 0.92); ctx.strokeText(t, hit[0], y); ctx.fillStyle = d.n.empty && i === out.length - 1 && out.length > 1 && t === "Research to come" ? paint.muted : paint.ink; ctx.fillText(t, hit[0], y); }); ctx.globalAlpha = 1;
     }
     ctx.font = '500 11.5px Inter, "Segoe UI", system-ui, sans-serif'; ctx.textAlign = "center"; for (const s of said) { const t = s.t.length > 34 ? `${s.t.slice(0, 32)}…` : s.t, tw = ctx.measureText(t).width, b = [s.x - tw / 2 - 3, s.y - 8, s.x + tw / 2 + 3, s.y + 8]; if (taken.some((x) => b[0] < x[2] && b[2] > x[0] && b[1] < x[3] && b[3] > x[1])) continue; taken.push(b); ctx.fillStyle = paint.bg; ctx.fillRect(b[0], b[1], b[2] - b[0], b[3] - b[1]); ctx.fillStyle = paint.muted; ctx.fillText(t, s.x, s.y); }
     if (heat.current > 0) requestAnimationFrame(() => c.redraw());
-  }, [paint, active, near, look.id, words, narrow]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paint, active, near, look.id, words, wide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const c = useCanvasView({ min: 0.18, max: 4, draw, alive: false });
   /** Brings what was just opened into view, unless the reader has taken over. */
   const fit = useCallback((soft = false) => {
-    const { w, h } = c.size.current; if (!w) return; const last = focus && look.id ? look.id : look.id && dots.current.has(look.id) ? look.id : only && dots.current.has(only) ? only : null; let l = [...dots.current.values()];
+    const { w: all_, h } = c.size.current, w = all_ - (all_ < 620 ? 0 : 60); if (all_ <= 0) return; const last = focus && look.id ? look.id : look.id && dots.current.has(look.id) ? look.id : only && dots.current.has(only) ? only : null; let l = [...dots.current.values()];
     if (last) { const set = new Set([last, ...(net.ties.get(last) ?? []).map((t) => t.to.id)]), part = l.filter((d) => set.has(d.n.id) && (d.from === last || d.n.id === last || d.n.kind !== "guru")); if (part.length > 1) l = part; }
-    const x0 = Math.min(...l.map((d) => d.x)) - 70, x1 = Math.max(...l.map((d) => d.x)) + 70, y0 = Math.min(...l.map((d) => d.y)) - 46, y1 = Math.max(...l.map((d) => d.y)) + 64, k = Math.min(1.45, Math.max(0.2, Math.min(w / (x1 - x0), h / (y1 - y0)))); c.go({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k }, still && !soft);
-  }, [look.id, focus, only, net, still, c.go, c.size]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (c.ready) { setNarrow(c.size.current.w < 620); fit(); } }, [c.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    const a = Math.min(...l.map((d) => d.x)), b = Math.max(...l.map((d) => d.x)), side = tight ? Math.max(70, (70 * (b - a)) / Math.max(1, w - 140)) : 70, x0 = a - side, x1 = b + side, y0 = Math.min(...l.map((d) => d.y)) - 46, y1 = Math.max(...l.map((d) => d.y)) + 64, k = Math.min(1.45, Math.max(0.2, Math.min(w / (x1 - x0), h / (y1 - y0)))); c.go({ k, x: w / 2 - ((x0 + x1) / 2) * k, y: h / 2 - ((y0 + y1) / 2) * k }, still && !soft);
+  }, [look.id, focus, only, net, still, tight, c.go, c.size]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fitNow = useRef(fit); fitNow.current = fit;
+  useEffect(() => {
+    const el = c.canvas.current; if (!c.ready || !el) return; let had = 0;
+    const look = () => { const w = el.clientWidth; if (!w || w === had) return; had = w; setWide(w < 620 ? "phone" : w < 1180 ? "middle" : "full"); if (!touched.current) requestAnimationFrame(() => fitNow.current()); };
+    look(); fitNow.current(); const o = new ResizeObserver(look); o.observe(el); return () => o.disconnect();
+  }, [c.ready, list]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { c.redraw(); }, [paint, hover, words]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hit = (e: React.PointerEvent | React.MouseEvent) => { const b = c.canvas.current!.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best: string | null = null, d = "pointerType" in e && e.pointerType === "touch" ? 20 : 11; for (const s of spots.current) { const g = Math.hypot(s.x - x, s.y - y) - s.r; if (g < d) { d = g; best = s.id; } } return best; };
