@@ -94,3 +94,8 @@ html.dark .kx :is(select, option) { background: var(--dp-panel-surface); }
 }
 @media (prefers-reduced-motion: no-preference) { @media (max-width: 760px) { .kx-panel { transition: max-height 0.2s ease; } } }
 .kx-hint { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; width: max-content; max-width: calc(100% - 130px); padding: 5px 14px; border-radius: 16px; background: var(--dp-surface-subtle); font-size: 14px; text-align: center; pointer-events: none; }
+
+.kx-tip { margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--dp-surface-subtle); } .kx-tip p { margin: 4px 0 0; } .kx-tip[data-say="same"] { background: var(--dp-sage-bg); }
+.kx-queue > li { display: flex; gap: 14px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--dp-border); } .kx-queue > li > span { flex: none; display: flex; gap: 10px; } .kx-queue .kx-check small { display: block; } .kx-queue > li > label { flex: 1; min-width: 0; }
+.kx-stick { position: sticky; top: 72px; z-index: 2; padding: 8px 0; background: var(--dp-bg); }
+.kx-pairs .kx-tip { display: block; } .kx-desk .kx-queue .kx-check { display: flex; gap: 12px; }

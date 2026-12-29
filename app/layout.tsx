@@ -8,12 +8,15 @@ import { SikhiIconDefs } from "@/components/sikhi-icons";
 import { KirtanAudioProvider } from "@/components/kirtan-audio-context";
 import { KirtanPlayerProvider } from "@/components/kirtan-player";
 import { PageTransitionShell } from "@/components/page-transition-shell";
+import { SiteMotion } from "@/components/site-motion";
+import { SiteOpening } from "@/components/site-opening";
 import { SangatSocialProvider } from "@/components/social/sangat-social-provider";
 import { DeferredShellWidgets } from "@/components/deferred-shell-widgets";
 import { LocaleProvider } from "@/components/locale-provider";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
+import "./motion.css";
 
 // Const names become the @font-face family names; keep them distinct from CSS generic keywords.
 const cormorantGaramond = localFont({
@@ -119,6 +122,15 @@ const THEME_INIT_SCRIPT = `
       root.setAttribute("data-locale", userLocale);
     }
   } catch (e) {}
+  try {
+    var html = document.documentElement, p = window.location.pathname;
+    var still = html.getAttribute("data-reduced-motion") === "true" || html.getAttribute("data-page-transition") === "none" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!still && window.top === window.self && document.visibilityState === "visible" && !window.location.hash && !/^\\/(admin|studio|login|auth|workspace|write)(\\/|$)/.test(p) && !window.sessionStorage.getItem("ls_opening_v1")) {
+      window.sessionStorage.setItem("ls_opening_v1", "1");
+      html.setAttribute("data-opening", "play");
+      window.setTimeout(function () { html.removeAttribute("data-opening"); }, 7000);
+    }
+  } catch (e) {}
 })();
 `;
 
@@ -144,6 +156,8 @@ export default function RootLayout({
         }}
         className="min-h-screen antialiased selection:bg-gold/20 overflow-x-clip"
       >
+        <SiteOpening />
+        <SiteMotion />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100000] focus:rounded-lg focus:bg-[#0A0A0A] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-amber-300 focus:border focus:border-amber-400"

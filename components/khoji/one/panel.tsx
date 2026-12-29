@@ -33,7 +33,7 @@ export function Panel({ onEdit }: { onEdit?: (id: string) => void }) {
   const share = async () => { const url = window.location.href; try { if (navigator.share && window.matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: n.label, url }); return; } await navigator.clipboard.writeText(url); setSaid("The link is copied."); } catch { setSaid(url); } };
   const path = trail.slice(0, -1).slice(-4).map((i) => net.byId.get(i)).filter((x): x is Node => Boolean(x) && x!.id !== n.id), x = d?.detail, placed = n.lat !== undefined || (net.ties.get(n.id) ?? []).some((t) => t.to.lat !== undefined);
   return (
-    <aside className="kx-panel" aria-label={n.label} data-kind={n.kind} data-tall={tall || undefined}>
+    <aside key={n.id} className="kx-panel" aria-label={n.label} data-kind={n.kind} data-tall={tall || undefined}>
       <button type="button" className="kx-pull" aria-expanded={tall} onClick={() => setTall(!tall)}>{tall ? "Smaller" : "Read more"}</button>
       <div className="kx-bar">{canBack && <button type="button" onClick={back} aria-label="Back"><ArrowLeft /></button>}<span>{path.map((p) => <span key={p.id}><button type="button" className="kx-link" onClick={() => pick(p.id)}>{p.label.replace(/^Sri /, "")}</button> → </span>)}</span><button type="button" onClick={() => pick(null)} aria-label="Close"><X /></button></div>
       <p className="kx-kind">{KIND_NAME[n.kind]}{n.date && `, ${n.date}`}</p>

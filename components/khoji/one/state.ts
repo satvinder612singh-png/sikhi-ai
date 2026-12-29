@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fold, hasGurmukhi, mainWords, roman, score, words, yearsIn, type Key } from "@/lib/khoji-one/text";
 import { type Detail, type Edge, type GroupId, groupOf, GROUPS, type LayerId, LAYERS, layerOf, type Network, type Node } from "@/lib/khoji-one/types";
+import { glide } from "@/lib/motion";
 
 export const VIEWS = [{ id: "graph", label: "Graph" }, { id: "atlas", label: "Atlas" }, { id: "timeline", label: "Timeline" }, { id: "world", label: "World history" }, { id: "library", label: "Library" }] as const;
 export type ViewId = (typeof VIEWS)[number]["id"] | "search" | "desk";
@@ -55,7 +56,7 @@ export function useLook(net: Net | null, base: string, start: Partial<Look>, gur
   now.current = look;
   useEffect(() => { const sync = () => { const l = readLook(new URLSearchParams(window.location.search), first); setLook(l); if (l.id) setTrail((t) => (t.at(-1) === l.id ? t : t.includes(l.id!) ? t.slice(0, t.indexOf(l.id!) + 1) : [...t, l.id!].slice(-12))); }; sync(); const back = () => { steps.current = Math.max(0, steps.current - 1); setCanBack(steps.current > 0); sync(); }; window.addEventListener("popstate", back); return () => window.removeEventListener("popstate", back); }, [first]);
   const set = useCallback((next: Partial<Look>, step = false) => {
-    const l = { ...now.current, ...next }; now.current = l; setLook(l); const s = writeLook(l, first), url = `${window.location.pathname}${s ? `?${s}` : ""}`;
+    const old = now.current, l = { ...old, ...next }; now.current = l; const order = VIEWS.findIndex((v) => v.id === l.view) - VIEWS.findIndex((v) => v.id === old.view); if (step && (l.view !== old.view || l.tab !== old.tab)) glide(l.view === old.view || l.view === "search" || l.view === "desk" ? "fade" : order < 0 ? "prev" : "next", () => setLook(l)); else setLook(l); const s = writeLook(l, first), url = `${window.location.pathname}${s ? `?${s}` : ""}`;
     if (step) { window.history.pushState(null, "", url); steps.current += 1; setCanBack(true); } else window.history.replaceState(null, "", url);
   }, [first]);
   const pick = useCallback((id0: string | null, view?: ViewId) => { const id = id0 && net ? net.was[id0] ?? id0 : id0; if (id && net && !net.byId.has(id)) return; if (id) setTrail((t) => (t.at(-1) === id ? t : [...t.filter((x) => x !== id), id].slice(-12))); set({ id, ...(view ? { view } : {}) }, id !== now.current.id || Boolean(view && view !== now.current.view)); }, [net, set]);

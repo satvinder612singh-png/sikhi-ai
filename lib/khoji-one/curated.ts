@@ -45,7 +45,7 @@ export const KIND_OF: Record<string, Kind> = Object.fromEntries((
 ).flatMap(([k, ids]) => ids.split(" ").map((i) => [i, k])));
 
 /** Every Guru has the same list of topics, so a reader always knows where to look. A topic with no records says so. */
-export type TopicRule = { id: string; label: string; tab: TabId; docs?: string; ids?: string; kinds?: Kind[]; batches?: string; /** Also every record of this Guru that the research marks as disputed. */ disputed?: boolean };
+export type TopicRule = { id: string; label: string; tab: TabId; docs?: string; ids?: string; kinds?: Kind[]; batches?: string; /** Also every record of this Guru that the research marks as disputed. */ disputed?: boolean; /** Also every manuscript of this Guru. */ ms?: boolean };
 const T = (id: string, label: string, tab: TabId, r: Omit<TopicRule, "id" | "label" | "tab"> = {}): TopicRule => ({ id, label, tab, ...r });
 export const TOPICS: Record<string, TopicRule[]> = {
   "guru-granth-sahib": [T("compiled", "How it was compiled", "manuscripts", { ids: "event-adi-granth-1604 ms-kartarpur-bir ms-damdama-bir event-nanded-1708 F013-B07-P01" }), T("after", "Sikh history after 1708", "related", { ids: "hist-1710-sirhind hist-1737-bhai-mani-singh hist-1799-lahore-sarkar hist-1873-singh-sabha hist-1925-gurdwara-act hist-1947-modern-panth" })],
@@ -74,7 +74,7 @@ export const TOPICS: Record<string, TopicRule[]> = {
     T("meeting", "Meeting Guru Nanak Dev Ji", "life", { docs: "F012-B03 F012-B04A", batches: "03", ids: "loc-kartarpur-ravi" }), T("khadur", "Khadur Sahib", "life", { docs: "F012-B05A F012-B05B F012-B05C", ids: "place-khadur-sahib F013-B04-T01 F012-B05-L04 F012-B05-L05 F012-B05-L06 F012-B05-T03 F012-B05-P03" }),
     T("institutions", "Langar and Sangat", "institutions", { docs: "F012-B05D", ids: "pers-mata-khivi concept-langar-khadur F012-B05-P05 F012-B05-P06 F013-B05-P03 gurbani-ang-967" }), T("gurmukhi", "Gurmukhi", "gurbani", { docs: "F012-B06C", ids: "concept-gurmukhi-history hist-1539-gurumukhi-langar" }), T("gurbani", "Gurbani", "gurbani", { kinds: ["gurbani"] }),
     T("people", "Contemporary personalities", "people", { docs: "F012-B05E", kinds: ["person", "community"] }), T("economy", "Social and economic history", "economy", { docs: "F012-B04C" }), T("politics", "Political circumstances", "politics", { docs: "F012-B05F", ids: "event-chausa-1539 event-kannauj-1540 F013-B04-T03 F013-B05-T02 person-sher-shah F012-B05-T06 F012-B05-T07 F012-B05-T10", kinds: ["power"] }), T("world", "Global history", "world", { kinds: ["world"] }),
-    T("sakhis", "Sakhis", "sakhis", { docs: "F012-B04B F012-B05G", kinds: ["sakhi"] }), T("succession", "Succession", "life", { ids: "guru-amar-das F013-B05-T03 F013-B06-T01 loc-goindwal" }), T("places", "Places", "map", { kinds: ["place"] }), T("debates", "Historical debates", "debates", { kinds: ["debate"], disputed: true }), T("manuscripts", "Manuscripts", "manuscripts"), T("sources", "Primary sources", "sources", { kinds: ["work"] }),
+    T("sakhis", "Sakhis", "sakhis", { docs: "F012-B04B F012-B05G", kinds: ["sakhi"] }), T("succession", "Succession", "life", { ids: "guru-amar-das F013-B05-T03 F013-B06-T01 loc-goindwal" }), T("places", "Places", "map", { kinds: ["place"] }), T("debates", "Historical debates", "debates", { kinds: ["debate"], disputed: true }), T("manuscripts", "Manuscripts", "manuscripts", { ms: true }), T("manuscripts", "Manuscripts", "manuscripts"), T("sources", "Primary sources", "sources", { kinds: ["work"] }),
   ],
   "guru-amar-das": [
     T("birth", "Birth and family background", "life", { docs: "F013-B01 F013-B02", ids: "F013-B02-T01 F013-B02-T06 F013-B01-L01" }), T("family", "Family", "family", { ids: "F013-B02-P01 F013-B02-P02 F013-B02-P03 F013-B02-P04 F013-B02-P05 F013-B02-P06 F013-B02-P07 F013-B04-P04 F013-B13-P02 F013-B14-P05 F013-B14-P07 pers-bhai-gurdas" }),
@@ -218,3 +218,40 @@ event-babur-invasions-1524 mughal punjab politics
 saidpur-sack-1520-1521 mughal punjab politics
 `);
 export const CLASS_CON: Record<string, Con> = { A: "documented", B: "documented", C: "possible", D: "compare", E: "same", F: "possible" };
+
+/** How a chapter names a book in its own words. It is used to link each chapter with the sources it really names. */
+export const CITED: Record<string, RegExp> = {
+  "F013-SRC-mac2": /Macauliffe[^\n]{0,200}?(?:vol\.? ?(?:2|II)\b)/i, "work-vaaran-bhai-gurdas": /Bhai Gurdas|Gurdas, Bhai/, "work-mcleod-1968": /Guru Nanak and the Sikh Religion/, "work-b40-janamsakhi": /\bB40\b/, "work-puratan-janamsakhi": /\bPuratan\b/, "work-janamsakhi-tradition": /Janamsakhi Tradition/,
+  "work-grewal": /Guru Nanak in History/, "work-grewal-sikhs-punjab": /The Sikhs of the Punjab/, "F013-SRC-grewal": /The Sikhs of the Punjab|Grewal 1999/, "pub-mahan-kosh": /Mahan ?[Kk]osh/, "work-encyclopaedia-sikhism": /Encyclopa?edia of Sikhism/, "work-baburnama": /Babur-? ?[Nn]ama/, "work-nanak-prakash": /Nanak Prakash/, "work-gian-singh": /T(?:a)?warikh Guru Khalsa/,
+  "F013-SRC-suraj": /Suraj (?:Prakash|Granth)/, "F013-SRC-mahima": /Mahima Prakash(?! Vartak)/, "F013-SRC-mahimav": /Mahima Prakash Vartak/, "F013-SRC-bansa": /Bansa?valinama/, "F013-SRC-mann": /The Making of Sikh Scripture|Mann 2001/, "F013-SRC-dhillon": /Early Sikh Scriptural Tradition|Dhillon 1999/, "F013-SRC-iran": /Hambly/,
+  "work-ostrom-1990": /Governing the Commons/, "work-sen-1999": /Development as Freedom/, "ms-kartarpur-bir": /Kartarpur Bir/, "ms-damdama-bir": /Damdami? Bir/, "work-tarikh-i-rashidi": /Tarikh-i-Rashidi/, "work-hutchison-vogel": /Hutchison/, "work-oberoi-1994": /Oberoi/, "work-gyan-ratnavali": /Gyan Ratnavali/, "work-hassu-teli": /Hassu Teli/, "work-mann-2010": /Guru Nanak.s Life and Legacy/, "work-petech-ladakh": /Petech/, "work-atkinson": /Atkinson/, "work-banerjee": /Banerjee/, "work-atlas-1976": /Atlas: Travels of Guru Nanak/, "work-pran-sangali": /Pran Sangali/, "work-makke-madine-di-gosht": /Makke Madine/, "work-vaar-41": /Vaar 41/,
+};
+
+/** Dated events that a chapter treats in its own words, where the research had not filed the two together. */
+export const TREATS: Record<string, string> = {
+  "doc-bhai-lehna-and-succession": "event-jyoti-jot-1539",
+  "doc-economics-of-kartarpur": "event-kartarpur-1521",
+  "doc-development-of-sikh-institutions": "event-kartarpur-1521",
+  "doc-south-india": "world-ev-h05g-w028 world-ev-h05g-w020",
+  "doc-kashmir": "world-ev-h05g-w044",
+  "doc-central-asia-iran": "world-ev-h05g-w002 world-ev-h05g-w024 world-ev-h05g-w026",
+  "doc-bengal": "world-ev-h05g-w018",
+  "doc-multan": "event-arghun-multan-1526",
+  "doc-mecca": "world-ev-h05g-w034",
+  "doc-baghdad": "world-ev-h05g-w046",
+  "doc-nepal-kathmandu-nanak-math": "world-ev-h05g-w007",
+  "doc-textual-manuscript-history": "event-adi-granth-1604",
+  "doc-assam": "world-ev-h05g-w018",
+  "doc-social-transformation": "event-kartarpur-1521",
+  "F012-B04A": "event-kartarpur-1521 F012-B03-T05",
+  "F012-B04B": "event-jyoti-jot-1539",
+  "F012-B04C": "event-jyoti-jot-1539",
+  "F012-B05B": "F012-B05-T03 event-jyoti-jot-1539",
+  "F012-B05C": "event-jyoti-jot-1539",
+  "F012-B05D": "hist-1539-gurumukhi-langar F012-B05-T06",
+  "F012-B05E": "F012-B05-T06",
+  "F012-B06C": "hist-1539-gurumukhi-langar"
+};
+
+/** Records of the published research that are manuscripts. */
+export const MANUSCRIPTS = ["ms-kartarpur-bir", "ms-damdama-bir", "work-b40-janamsakhi", "ex-kartarpur-folio"];

@@ -120,8 +120,9 @@ export function DiscoverHeader({
             aria-label="LearnSikhi Discover home"
             className="discover-focus-ring inline-flex shrink-0 items-center gap-2.5 rounded-xl py-0.5"
           >
-            <BrandLogo size="sm" adaptiveBackdrop={false} />
+            <span data-brand="mark" className="inline-flex"><BrandLogo size="sm" adaptiveBackdrop={false} /></span>
             <span
+              data-brand="word"
               style={{ color: "var(--dp-ink)" }}
               className={`font-serif text-[21px] sm:text-[23px] font-bold tracking-tight ${
                 locale === "pa" ? "font-gurmukhi" : ""

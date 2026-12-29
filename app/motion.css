@@ -1,0 +1,71 @@
+/* Movement on the whole site: the opening, going from page to page, and small answers to a press.
+   Every rule here is off for people who ask for less movement (see the end of this file). */
+:root { --glide: cubic-bezier(0.22, 1, 0.36, 1); --spring: linear(0, 0.36 9%, 0.73 19%, 0.94 28%, 1.04 38%, 1.05 46%, 1.02 60%, 1); }
+
+/* 1. The opening. It exists only while the page’s head has asked for it. */
+.ls-open { display: none; }
+html[data-opening] .ls-open { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; pointer-events: none; animation: ls-gone 0.4s ease 5.6s forwards; }
+html[data-opening="play"] .ls-open { pointer-events: auto; }
+.ls-open-back { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 46%, color-mix(in srgb, var(--dp-marigold-bg, #fff3d6) 55%, var(--bg-primary, #fff)) 0%, var(--bg-primary, #fff) 70%); }
+.ls-open-in { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; transform: translateY(-3vh); }
+.ls-open-mark, .ls-open-word { display: inline-flex; transform-origin: 0 0; }
+.ls-open-mark > span { display: inline-flex; animation: ls-mark 0.9s var(--spring) both; }
+.ls-open-word { overflow: hidden; font: 700 44px/1.5 var(--font-serif), Georgia, serif; letter-spacing: -0.02em; color: var(--dp-ink, var(--text-primary)); }
+.ls-open-word > span { display: inline-block; animation: ls-word 0.7s var(--glide) 0.34s both; }
+@keyframes ls-mark { from { opacity: 0; transform: scale(0.72) rotate(-8deg); } 45% { opacity: 1; } to { transform: none; } }
+@keyframes ls-word { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: none; } }
+@keyframes ls-gone { to { opacity: 0; visibility: hidden; } }
+html:is([data-opening="play"], [data-opening="fly"]) [data-brand] { opacity: 0; }
+html[data-opening="land"] .ls-open { visibility: hidden; }
+/* While the two fly to their places, the rest of the page comes up behind them. */
+html:is([data-opening="play"], [data-opening="fly"]) [data-site-part="header"] :is(nav, button, a:not([aria-label="LearnSikhi Discover home"])) { opacity: 0; }
+html[data-opening="land"] [data-site-part="header"] :is(nav, button) { animation: ls-in 0.5s var(--glide) backwards; }
+html[data-opening="land"] [data-site-part="header"] button:nth-of-type(2n) { animation-delay: 0.06s; }
+html[data-opening="fly"] #main-content main { animation: ls-rise 0.95s var(--glide) 0.22s backwards; }
+@keyframes ls-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes ls-rise { from { opacity: 0; transform: translateY(34px); } }
+
+/* 2. From page to page. The header stays; the page under it changes. */
+[data-page="enter"] main { animation: ls-page 0.52s var(--glide) backwards; }
+html[data-page-transition="slide"] [data-page="enter"] main { animation-name: ls-rise; }
+@keyframes ls-page { from { opacity: 0; transform: translateY(18px); } }
+html[data-leaving] #main-content main { opacity: 0.45; transition: opacity 0.22s ease; }
+html[data-leaving] [data-site-part="header"]::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, var(--dp-nav-underline, var(--dp-link)), transparent); background-size: 42% 100%; background-repeat: no-repeat; animation: ls-line 1s ease-in-out infinite; }
+@keyframes ls-line { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+.ls-sheet { position: fixed; inset: 0; z-index: 38; background: var(--dp-bg, var(--bg-primary)); pointer-events: none; will-change: clip-path; }
+nav[data-gliding] { position: relative; isolation: isolate; } nav[data-gliding] [aria-current="page"] { background-color: transparent !important; border-color: transparent !important; }
+.ls-glide { position: absolute; left: 0; z-index: -1; pointer-events: none; }
+
+/* 3. Khoji: a view slides out and the next one slides in. Nothing else on the page moves. */
+html[data-glide] .kx-main { view-transition-name: kx-view; }
+html[data-glide]::view-transition-group(root), html[data-glide]::view-transition-new(root) { animation: none; } html[data-glide]::view-transition-old(root) { display: none; }
+html[data-glide]::view-transition-old(kx-view) { animation: kx-out 0.2s ease both; } html[data-glide]::view-transition-new(kx-view) { animation: kx-in 0.44s var(--glide) 0.07s both; }
+html[data-glide]::view-transition-image-pair(kx-view) { overflow: clip; } html[data-glide]::view-transition-old(kx-view), html[data-glide]::view-transition-new(kx-view) { height: auto; }
+html[data-glide="next"] { --kx-from: 56px; } html[data-glide="prev"] { --kx-from: -56px; } html[data-glide="fade"] { --kx-from: 0px; --kx-up: 14px; }
+@keyframes kx-out { to { opacity: 0; transform: translateX(calc(var(--kx-from) * -0.6)); } }
+@keyframes kx-in { from { opacity: 0; transform: translate(var(--kx-from), var(--kx-up, 0px)); } }
+.kx-panel { animation: kx-panel 0.38s var(--glide) backwards; } .kx-panel > * { animation: ls-soft 0.4s var(--glide) backwards; }
+.kx-panel > :nth-child(3) { animation-delay: 0.03s; } .kx-panel > :nth-child(4) { animation-delay: 0.05s; } .kx-panel > :nth-child(5) { animation-delay: 0.07s; } .kx-panel > :nth-child(6) { animation-delay: 0.09s; } .kx-panel > :nth-child(n + 7) { animation-delay: 0.12s; }
+@keyframes kx-panel { from { opacity: 0; transform: translateX(26px); } }
+@keyframes ls-soft { from { opacity: 0; transform: translateY(10px); } }
+.kx :is(.kx-hits, .kx-pop) { transform-origin: 50% 0; animation: kx-pop 0.24s var(--glide) backwards; } .kx-pop { transform-origin: 100% 100%; }
+@keyframes kx-pop { from { opacity: 0; transform: scale(0.96) translateY(-6px); } }
+.kx-side[data-open] { animation: kx-side 0.34s var(--glide) backwards; } @keyframes kx-side { from { opacity: 0; transform: translateX(-20px); } }
+.kx-views button { position: relative; transition: color 0.2s ease; } .kx-views button svg { transition: transform 0.45s var(--spring); } .kx-views button:hover svg { transform: translateY(-2px); } .kx-views button[aria-current="page"] svg { transform: scale(1.1); }
+@media (max-width: 860px) { .kx-panel { animation-name: kx-sheet; animation-duration: 0.46s; } } @keyframes kx-sheet { from { transform: translateY(70%); } }
+
+/* 4. Small answers to a hand. */
+#main-content :is(button, .kx-btn, a:has(> svg:only-child)) { transition-property: color, background-color, border-color, opacity, box-shadow, transform; transition-duration: 0.18s; }
+#main-content :is(button, .kx-btn):active:not(:disabled) { transform: scale(0.965); }
+#main-content main a:is(.discover-card, [class*="card"]) { transition: transform 0.45s var(--glide), box-shadow 0.45s var(--glide), border-color 0.2s ease; }
+@media (hover: hover) { #main-content main a:is(.discover-card, [class*="card"]):hover { transform: translateY(-3px); } }
+/* Sections glide up a little as they come into view. The words are always there; only their place moves. */
+@supports (animation-timeline: view()) {
+  #main-content main section > :is(h2, ul, ol), #main-content main :is(.kx-year, .kx-books > li) { animation: ls-scroll linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  @keyframes ls-scroll { from { transform: translateY(26px); } to { transform: none; } }
+}
+
+/* 5. Less movement. */
+html:is([data-reduced-motion="true"], [data-page-transition="none"]) :is(.ls-open, .ls-sheet, .ls-glide) { display: none !important; }
+html:is([data-reduced-motion="true"], [data-page-transition="none"]) :is(main, .kx-panel, .kx-panel > *, .kx-hits, .kx-pop, .kx-side, section > *, .kx-year, li) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .ls-open, .ls-sheet, .ls-glide { display: none !important; } #main-content :is(main, .kx-panel, .kx-panel > *, .kx-hits, .kx-pop, .kx-side, section > *, .kx-year, li) { animation: none !important; } #main-content :is(button, a, svg) { transition: none !important; transform: none; } }

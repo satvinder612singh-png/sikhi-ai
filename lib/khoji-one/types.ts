@@ -40,7 +40,7 @@ export type Node = {
   id: string; kind: Kind; label: string; pa?: string; /** Other names and spellings, for search. */ alt?: string[]; sum?: string;
   y0?: number; y1?: number; /** The date as the research writes it. */ date?: string; lat?: number; lon?: number; /** How exact the position is. */ prec?: string; modern?: string;
   ev?: Ev[]; /** The Gurus this record belongs to. */ g?: string[]; /** Tracks of world history. */ tr?: string[]; /** How a world event relates to Sikh history. */ con?: Con; /** Where the full text is read. */ href?: string;
-  /** Checks are still open. */ draft?: true; /** There is no research on this yet. */ empty?: true; /** Only for the Founder: visitors do not see it. */ priv?: true; hid?: true;
+  /** A manuscript, and not a printed book or an article. */ ms?: true; /** Checks are still open. */ draft?: true; /** There is no research on this yet. */ empty?: true; /** Only for the Founder: visitors do not see it. */ priv?: true; hid?: true;
 };
 export type Edge = { a: string; b: string; t: LinkType; /** Words of its own, where the type alone is not enough. */ say?: string; ev?: Ev[]; dis?: true; src?: string; id?: string; /** Found by the computer in the text of a record. */ auto?: true };
 export const linkKey = (e: Pick<Edge, "a" | "b" | "t">) => `${e.a}|${e.t}|${e.b}`;
@@ -61,3 +61,9 @@ export type TabId = (typeof TABS)[number]["id"];
 export type Network = { rev: string; gurus: string[]; nodes: Node[]; edges: Edge[]; routes: Route[]; regions: Region[]; /** Record numbers that now belong to one shared record. */ was: Record<string, string> };
 /** What a record’s own panel shows. */
 export type Detail = { node: Node; text?: string; facts: [string, string][]; sources: { title: string; url?: string; note?: string }[]; debate?: import("@/lib/gurus/types").Debate; from: { id: string; title: string; words?: string }[]; claims?: { say: string; note?: string }[] };
+
+/** What an assistant or a researcher suggests. Only the Founder sees it, and nothing happens until he says so. */
+export type Advice = { a: string; b: string; say: "same" | "different"; sure: "high" | "medium" | "low"; why: string };
+export type PlaceAdvice = { id: string; what: "point" | "region" | "open"; lat?: number; lon?: number; /** What stands there today. */ today?: string; /** What is known of the place in the years of the research. */ then?: string; sure?: "high" | "medium" | "low"; why: string; source?: string };
+export type OpenQuestion = { what: string; why: string; next?: string; part?: string };
+export type Pack = { advice: Advice[]; places: PlaceAdvice[]; open: OpenQuestion[] };

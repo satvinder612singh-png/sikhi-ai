@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { history, isFounder, proposals, readOne, Refused, step, type Step } from "@/lib/khoji-one/store";
+import { history, isFounder, proposals, readOne, Refused, step, type Step, waiting } from "@/lib/khoji-one/store";
 
 export const dynamic = "force-dynamic";
 const HEAD = { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow" };
@@ -7,7 +7,7 @@ const no = () => NextResponse.json({ error: "Not found" }, { status: 404, header
 
 export async function GET(req: Request) {
   const founder = await isFounder(req); if (!founder) return no();
-  const [one, pairs, log] = await Promise.all([readOne(), proposals(founder), history(founder)]); return NextResponse.json({ open: one.open, pairs, log }, { headers: HEAD });
+  const [one, pairs, log, wait] = await Promise.all([readOne(), proposals(founder), history(founder), waiting(founder)]); return NextResponse.json({ open: one.open, pairs, log, places: wait.places, questions: wait.open }, { headers: HEAD });
 }
 export async function POST(req: Request) {
   const founder = await isFounder(req); if (!founder) return no();

@@ -1,14 +1,14 @@
 import type { Debate, Entry } from "@/lib/gurus/types";
 import type { KnowledgeDataset } from "@/lib/knowledge/schema";
-import { CLASS_CON, guruBySlug, GURU_OF, GURUS, KIND_OF, LINKED, NAME, ORDER, SAME, TOPICS, WORLD_TRACKS } from "./curated";
+import { CITED, CLASS_CON, guruBySlug, GURU_OF, GURUS, KIND_OF, LINKED, MANUSCRIPTS, NAME, ORDER, SAME, TOPICS, TREATS, WORLD_TRACKS } from "./curated";
 import { fold as foldText, mainWords as mainWordsOf, once } from "./text";
 import { type Con, type Detail, type Edge, type Ev, type Kind, type LinkType, linkKey, LINKS, type Network, type Node, type TrackId } from "./types";
 const fold = once(foldText), mainWords = once(mainWordsOf);
 
 /** What the Founder has changed on the desk. The records themselves stay as they were; these are laid over them. */
-export type Patch = { label?: string; pa?: string; sum?: string; date?: string; y0?: number | null; y1?: number | null; lat?: number | null; lon?: number | null; prec?: string; ev?: Ev[]; text?: string; source?: string };
+export type Patch = { label?: string; pa?: string; sum?: string; date?: string; y0?: number | null; y1?: number | null; lat?: number | null; lon?: number | null; prec?: string; ev?: Ev[]; text?: string; source?: string; /** What the position stands for today and in the years of the research. */ about?: string };
 export type Changes = {
-  patch?: Record<string, Patch>; hidden?: string[]; /** Records the Founder added or imported. */ added?: { node: Node; text?: string; source?: string; open?: boolean }[];
+  patch?: Record<string, Patch>; hidden?: string[]; /** Records the Founder added or imported. */ added?: { node: Node; text?: string; source?: string; facts?: [string, string][]; open?: boolean }[];
   merges?: [keep: string, gone: string][]; links?: (Edge & { id: string })[]; /** Links switched off. */ cut?: string[];
 };
 export type Seen = { e: Entry; draft?: boolean; /** Not public yet. */ priv?: boolean; hid?: boolean };
@@ -69,7 +69,7 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
     });
   }
   for (const a of changes.added ?? []) if (a.open || founder) put({ ...a.node, ...(a.open ? {} : { priv: true as const }), draft: true });
-  for (const [id, p] of Object.entries(changes.patch ?? {})) { const n = raw.get(id); if (!n) continue; const { text: _t, source: _s, ...set } = p; for (const [k, v] of Object.entries(set)) { if (v === null || v === "") delete (n as Record<string, unknown>)[k]; else if (v !== undefined) (n as Record<string, unknown>)[k] = v; } }
+  for (const [id, p] of Object.entries(changes.patch ?? {})) { const n = raw.get(id); if (!n) continue; const { text: _t, source: _s, about: _a, ...set } = p; for (const [k, v] of Object.entries(set)) { if (v === null || v === "") delete (n as Record<string, unknown>)[k]; else if (v !== undefined) (n as Record<string, unknown>)[k] = v; } }
 
   /* 2. One record for one person, place or event. A hidden record is never named, not even by its number. */
   const group = new Map<string, string[]>(), join = (ids: string[]) => { const all = [...new Set(ids.flatMap((i) => group.get(i) ?? [i]))]; for (const i of all) group.set(i, all); };
@@ -123,6 +123,15 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
     if (e.kind === "event" && f["Shown on the map at"]) { const here = nodes.get(was[me]), words = mainWords(f["Shown on the map at"]), p = here?.lat === undefined ? undefined : places.find((q) => km(here, q) < 2.5 && [q.label, ...(q.alt ?? [])].some((l) => mainWords(l).some((w) => words.includes(w)))); if (p) link(me, "at", p.id, { ...(evs(e.ev) ? { ev: evs(e.ev) } : {}), src: `Shown there by the chapter` }); }
     if (e.kind === "story" || e.kind === "event" || e.kind === "person") for (const id of named([e.title, e.text ?? "", f["What happened"] ?? "", e.kind === "person" ? `${f.Who ?? ""} ${f.About ?? ""}` : ""].join(" "))) if (id !== was[me]) link(me, "mentions", id, { auto: true });
   }
+  // A chapter that no person or place was filed under is linked with those it names more than once.
+  const has = new Set([...links.values()].flatMap((l) => [[l.a, l.b], [l.b, l.a]]).filter(([c, x]) => nodes.get(c)?.kind === "chapter" && ["person", "place"].includes(nodes.get(x)?.kind ?? "")).map(([c, x]) => `${c}|${nodes.get(x)!.kind}`));
+  const texts = [...data.documents.map((d) => [`doc-${d.slug}`, d.fullMarkdown ?? ""] as const), ...chapters.map((c) => [c.e.id, c.e.text ?? ""] as const)];
+  for (const [id, text] of texts) { const lack = (["person", "place"] as const).filter((k) => !has.has(`${id}|${k}`)); if (!lack.length) continue; const t = text.replace(/[*_\\]/g, ""), n = new Map<string, number>(); for (const [name, re, to] of finds) { const k = nodes.get(to)?.kind; if (!lack.some((x) => x === k) || !t.includes(name)) continue; n.set(to, Math.max(n.get(to) ?? 0, t.match(re)?.length ?? 0)); } for (const [to] of [...n].filter(([, c]) => c > 1).sort((x, y) => y[1] - x[1]).slice(0, 14)) link(id, "mentions", to, { auto: true }); }
+  for (const [c, l] of Object.entries(TREATS)) for (const i of l.split(" ")) link(c, "discusses", i, { auto: true });
+  // Each chapter is linked with the books it names itself. The computer finds the names; the chapter’s own words decide.
+  const books = [...mine.values()].filter((s) => s.e.kind === "source").map((s) => [s.e.id, plain(s.e.title)] as const).filter(([i, t]) => !CITED[i] && t.length > 7 && !/^(SikhiWiki|Wikipedia)/.test(t));
+  const reads = (id: string, text: string) => { for (const [b, re] of Object.entries(CITED)) if (re.test(text)) link(id, "cites", b, { auto: true }); for (const [b, t] of books) if (text.includes(t)) link(id, "cites", b, { auto: true }); };
+  for (const d of data.documents) reads(`doc-${d.slug}`, d.fullMarkdown ?? ""); for (const c of chapters) reads(c.e.id, (c.e.text ?? "").replace(/[*_\\]/g, ""));
   for (const s of entries) if (s.e.kind === "relation" && (founder || (!s.priv && !s.hid))) {
     const m = /^(.+?), ((?:grand)?(?:father|mother|son|daughter|nephew)[^A-Z]*?of(?: \([^)]*\))?|great-grandson of|married|brought to the Guru|chose as Guru|applied the tilak to|uncle of) (.+)$/.exec(plain(s.e.title)); if (!m) continue;
     const find = (x: string) => { const w = x.trim(), hit = [...named(w)][0]; if (hit) return hit; const k = mainWords(w).join(" "); return all.find((n) => n.kind === "person" && [n.label, ...(n.alt ?? [])].some((l) => mainWords(l).join(" ") === k || mainWords(l)[0] === k))?.id; }, a = find(m[1]), b = find(m[3]); if (!a || !b) continue;
@@ -137,6 +146,7 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
   // Where a link says more, the plain “names” link between the same two records is not needed.
   const told = new Set([...links.values()].filter((e) => !e.auto).map((e) => [e.a, e.b].sort().join("|"))); for (const [k, e] of links) if (e.auto && told.has([e.a, e.b].sort().join("|"))) links.delete(k);
 
+  for (const i of MANUSCRIPTS) { const n = nodes.get(was[i] ?? i); if (n) n.ms = true; }
   /* 4. Topics. They only arrange what is there; a Guru without records has none. */
   for (const [guru, rules] of Object.entries(TOPICS)) {
     const G = nodes.get(guru); if (!G) continue;
@@ -144,7 +154,8 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
     const texts = new Set((rules.find((r) => r.id === "manuscripts")?.ids ?? "").split(" ").map(at)), batch = (n: Node) => (origin.get(n.id) ?? []).map((i) => mine.get(i)?.e).find((e) => e && guruBySlug(e.guru)?.id === guru)?.batch;
     for (const r of rules) {
       const set = new Set<string>(); for (const d of (r.docs ?? "").split(" ").filter(Boolean)) { const i = at(`doc-${d}`) ?? at(d); if (i) set.add(i); } for (const i of (r.ids ?? "").split(" ").filter(Boolean)) { const x = at(i); if (x) set.add(x); }
-      for (const n of own) { if (r.disputed && n.g?.[0] === guru && n.ev?.includes("E7")) set.add(n.id); if (r.kinds?.includes(n.kind) && !(r.id === "people" && family.has(n.id)) && !(r.id === "sources" && texts.has(n.id))) set.add(n.id); if (r.batches && batch(n) && r.batches.split(" ").includes(batch(n)!)) set.add(n.id); }
+      for (const n of own) { if (r.ms && n.ms) set.add(n.id); if (r.disputed && n.g?.[0] === guru && n.ev?.includes("E7")) set.add(n.id); if (r.kinds?.includes(n.kind) && !(r.id === "people" && family.has(n.id)) && !(r.id === "sources" && texts.has(n.id))) set.add(n.id); if (r.batches && batch(n) && r.batches.split(" ").includes(batch(n)!)) set.add(n.id); }
+      if (r.ms) for (const e of links.values()) if (e.t === "cites" && nodes.get(e.b)?.ms && nodes.get(e.a)?.kind === "chapter" && nodes.get(e.a)!.g?.[0] === guru) set.add(e.b);
       if (r.id === "world") for (const n of nodes.values()) if (n.kind === "world" && n.y0 !== undefined && G.y1 !== undefined && n.y0 >= G.y0! && n.y0 <= G.y1) set.add(n.id);
       if (!set.size) continue;
       const id = `topic-${guru}-${r.id}`; nodes.set(id, { id, kind: "topic", label: r.label, g: [guru], sum: `${set.size} ${set.size === 1 ? "record" : "records"}` }); was[id] = id; origin.set(id, []);
@@ -172,9 +183,9 @@ export function detailOf(input: Input, net: ReturnType<typeof buildNetwork>, id0
       for (const c of data.claims) if (c.entityIds.includes(i)) (out.claims ??= []).push({ say: c.assertion, ...(c.uncertaintyNote ? { note: c.uncertaintyNote } : {}) }); }
     if (w) { if (!e) out.from.push({ id: i, title: plain(w.title), words: plain(w.summary) }); if (w.disputeNote) fact("Still open", w.disputeNote); if (w.keyIndividuals?.length) fact("People", w.keyIndividuals.join(", ")); if (w.sourceNote && w.sourceNote !== w.disputeNote) source(w.sourceNote); }
     if (x) { const f = Object.fromEntries(x.f); out.from.push({ id: i, title: plain(x.title), ...(x.kind === "story" && x.text ? { words: plain(x.text) } : {}) }); if (x.kind === "gurbani" && x.text) out.text = x.text; for (const [a, v] of x.f) { if (a === "Source") plain(v).split(";").forEach((p) => source(p.trim())); else if (a === "Link") source(f.Reference ?? x.title, v, f["Opened?"]); else if (!["Reference", "Origin", "In short"].includes(a)) fact(a, v); } }
-    if (patch?.source) source(patch.source); if (patch?.text) out.text = patch.text;
+    if (patch?.source) source(patch.source); if (patch?.text) out.text = patch.text; if (patch?.about) fact("About the position", patch.about);
   }
-  const added = changes.added?.find((a) => a.node.id === id); if (added) { out.from.push({ id, title: added.node.label }); if (added.text) out.text = added.text; if (added.source) source(added.source); }
+  const added = changes.added?.find((a) => a.node.id === id); if (added) { out.from.push({ id, title: added.node.label }); if (added.text) out.text = added.text; if (added.source) source(added.source); added.facts?.forEach(([a, v]) => fact(a, v)); }
   const debate = debates?.find((d) => d.entry === id || net.edges.some((e) => e.a === d.entry && e.b === id && e.t === "discusses" && /birth/i.test(node.label) && /birth/i.test(d.label) && node.g?.includes("guru-amar-das"))) ?? (id === "guru-amar-das" ? debates?.[0] : undefined); if (debate && net.nodes.some((n) => n.id === debate.entry)) out.debate = debate;
   return out;
 }
