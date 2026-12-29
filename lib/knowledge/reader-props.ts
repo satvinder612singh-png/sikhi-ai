@@ -28,7 +28,11 @@ export function buildReaderProps(doc: ResearchDocumentRecord, data: KnowledgeDat
       parts.push({ key: `level-${l.level}`, label, from, ...chapterHtml(readingText(l.markdown), `l${l.level}`, numbers, drawings) });
     }
   }
-  const whole = version === "file" || doc.isAudit || doc.registerOnly ? full : readingText(full).replace(/^#\s+.+\n/, "");
+  let whole = version === "file" || doc.isAudit || doc.registerOnly ? full : readingText(full).replace(/^#\s+.+\n/, "");
+  if (version === "original" && !doc.isAudit && !doc.registerOnly) {
+    whole = whole.replace(/^## Quick discovery *$/gim, "").replace(/^## Understand the story *$/gim, "## Context")
+      .replace(/^## Explore deeply *$/gim, "## A closer look").replace(/^## Become a Khoji *$/gim, "## Questions to explore");
+  }
   parts.push({ key: "whole", label: version === "file" ? "Complete file" : "Whole chapter", ...(version === "file" ? chapterHtml(whole.replace(/^```mermaid/gm, "```text"), "w", numbers) : chapterHtml(whole, "w", numbers, drawings)) });
 
   if (version === "staged" && staged) {

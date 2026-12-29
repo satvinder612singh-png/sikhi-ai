@@ -17,6 +17,8 @@ export interface ReaderSource { n: number; ref: string; title: string; author: s
 export interface ReaderClaim { id: string; ref: string | null; assertion: string; evidence: EvidenceClassification; note: string | null }
 export interface ReaderRecord { id: string; label: string; hasPlace: boolean; relation: string }
 export interface ReaderProps {
+  following?: { slug: string; title: string } | null;
+  preceding?: { slug: string; title: string } | null;
   document: DocumentCard & { originalTitle: string | null }; parts: ReaderPart[]; sources: ReaderSource[]; claims: ReaderClaim[]; places: ReaderRecord[]; records: ReaderRecord[]; visuals: ResearchVisualAsset[];
   related: { slug: string; title: string; why: string }[]; version: "original" | "reviewed" | "file" | "staged"; accepted: { placed: string[]; byHand: string[] }; proposed: number; find: string | null;
   /** Set in the public edition only: what a reader must know before trusting the chapter. */
@@ -26,9 +28,9 @@ export interface ReaderProps {
 }
 const WIDTHS = [52, 60, 68, 78, 92];
 
-export function Reader({ document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice, staged }: ReaderProps) {
+export function Reader({ following, preceding, document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice, staged }: ReaderProps) {
   const { settings } = useKhojiDesign(), base = useKhojiBase();
-  const [part, setPart] = useState(find ? "whole" : parts[0].key), [size, setSize] = useState<number | null>(null), [width, setWidth] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [progress, setProgress] = useState(0), [here, setHere] = useState<string | null>(null), [note, setNote] = useState<{ ref: string; top: number } | null>(null), [allRefs, setAllRefs] = useState(false);
+  const [part, setPart] = useState(notice !== undefined || find ? "whole" : parts[0].key), [size, setSize] = useState<number | null>(null), [width, setWidth] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [progress, setProgress] = useState(0), [here, setHere] = useState<string | null>(null), [note, setNote] = useState<{ ref: string; top: number } | null>(null), [allRefs, setAllRefs] = useState(false);
   const body = useRef<HTMLDivElement>(null), shell = useRef<HTMLDivElement>(null), current = parts.find((p) => p.key === part) ?? parts[0];
   const shownSize = size ?? num(settings, "articleSize"), shownWidth = width ?? num(settings, "readingWidth");
   const lookup = useMemo(() => new Map<string, { kind: "source"; s: ReaderSource } | { kind: "claim"; c: ReaderClaim } | { kind: "visual"; v: ResearchVisualAsset }>([...sources.map((s) => [s.ref, { kind: "source" as const, s }] as const), ...claims.filter((c) => c.ref).map((c) => [c.ref!, { kind: "claim" as const, c }] as const), ...visuals.map((v) => [v.ref, { kind: "visual" as const, v }] as const)]), [sources, claims, visuals]);
@@ -91,7 +93,7 @@ export function Reader({ document: doc, parts, sources, claims, places, records,
       </div>
       <div className="ks-readgrid">
         <nav className="ks-toc" aria-label="Contents">
-          {parts.length > 1 && <><h2>Read as</h2><ul>{parts.map((p) => <li key={p.key}><button type="button" className="ks-textbutton" aria-current={p.key === part || undefined} onClick={() => change(p.key)}>{p.label}</button></li>)}</ul></>}
+          {notice === undefined && parts.length > 1 && <><h2>Read as</h2><ul>{parts.map((p) => <li key={p.key}><button type="button" className="ks-textbutton" aria-current={p.key === part || undefined} onClick={() => change(p.key)}>{p.label}</button></li>)}</ul></>}
           {current.toc.length > 1 && <><h2>On this page</h2><ul>{current.toc.map((t) => <li key={t.id} data-depth={t.depth}><a href={`#${t.id}`} aria-current={here === t.id || undefined}>{t.title}</a></li>)}</ul></>}
         </nav>
         <article>
@@ -116,9 +118,13 @@ export function Reader({ document: doc, parts, sources, claims, places, records,
             {version === "reviewed" && <p className="ks-note">{accepted.placed.length} accepted {accepted.placed.length === 1 ? "correction is" : "corrections are"} shown in this copy{accepted.placed.length > 0 && ` (${accepted.placed.join(", ")})`}. {accepted.byHand.length > 0 && `${accepted.byHand.length} more must be placed by hand: ${accepted.byHand.join(", ")}. `}The original is unchanged.</p>}
             {current.from && <p className="ks-note">This level comes from <Link href={`${base}/research/${current.from.slug}`}>{current.from.title}</Link>.</p>}
           </header>
-          {parts.length > 1 && <label className="ks-select ks-partselect"><span>Read as</span><select value={part} onChange={(e) => change(e.target.value)}>{parts.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>}
+          {notice === undefined && parts.length > 1 && <label className="ks-select ks-partselect"><span>Read as</span><select value={part} onChange={(e) => change(e.target.value)}>{parts.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>}
           {!doc.isAudit && />\s*(<strong>)?Verified/i.test(current.html) && <p className="ks-note">“Verified” in these tables is the research’s own word. No editor has confirmed it yet.</p>}
           <div ref={body} className="ks-article" onClick={onText} dangerouslySetInnerHTML={html} />
+          {(following || preceding) && <nav className="ls-turn" aria-label="Chapters in order">
+            {preceding && <Link rel="prev" href={base + "/research/" + preceding.slug}><small>← Previous chapter</small>{preceding.title}</Link>}
+            {following && <Link rel="next" href={base + "/research/" + following.slug}><small>Next chapter →</small>{following.title}</Link>}
+          </nav>}
           {sources.length > 0 && <section className="ks-refs" aria-label="References"><h2>References</h2><ol>{refs.map((s) => <li key={s.ref} value={s.n}><details><summary>{s.author && `${s.author}, `}<em>{s.title}</em></summary>{s.locator && <p>Where: {s.locator}</p>}{s.establishes && <p>{s.establishes}</p>}{s.inspection && <p className="ks-meta">Recorded check: {s.inspection}</p>}{s.urls.map((u) => <p key={u}><a href={u} target="_blank" rel="noopener noreferrer">{u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70)}</a></p>)}{current.html.includes(`data-ref="${s.ref}"`) && <button type="button" className="ks-textbutton" onClick={() => goFirst(s.ref)}>Go to where it is cited</button>}</details></li>)}</ol>{sources.length > 6 && <button type="button" className="ks-textbutton" onClick={() => setAllRefs(!allRefs)}>{allRefs ? "Show fewer" : `Show all ${sources.length}`}</button>}</section>}
           {claims.length > 0 && <details className="ks-details"><summary>Claims and their evidence ({claims.length})</summary><ul className="ks-claims">{claims.map((c) => <li key={c.id}><p>{c.assertion}</p><EvidenceBadge value={c.evidence} />{c.note && <small>{c.note}</small>}</li>)}</ul></details>}
           {visuals.length > 0 && <details className="ks-details"><summary>Pictures recorded for this chapter ({visuals.length})</summary><ul className="ks-links">{visuals.map((v) => <li key={v.id}>{v.pageUrl && v.clearance !== "blocked" ? <a href={v.pageUrl} target="_blank" rel="noopener noreferrer">{v.title}</a> : v.title}<small>{v.licence}{v.clearance && v.clearance !== "eligible" && `. ${v.clearance === "blocked" ? "Never use" : "Not cleared for use"}: ${v.clearanceNote}`}</small></li>)}</ul></details>}

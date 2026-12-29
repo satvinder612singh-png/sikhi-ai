@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { ChapterIndex } from "./chapter-index";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Clock, Columns3, Globe2, Network, Settings2, SlidersHorizontal, X } from "lucide-react";
 import { type GroupId, GROUPS, type LayerId, LAYERS, type Network as Raw, type Node, TABS, type TabId } from "@/lib/khoji-one/types";
@@ -13,6 +15,7 @@ import { SearchBar, SearchView } from "./search";
 import { type Khoji, KhojiProvider, type Net, prepare, readJson, useBookmarks, useDetail, useKhoji, useLook, type ViewId, VIEWS } from "./state";
 import { TimelineView, WorldView } from "./time";
 
+const ChapterDesk = dynamic(() => import("./chapter-desk"));
 const ICON = { graph: Network, atlas: Globe2, timeline: Clock, world: Columns3, library: BookOpen };
 /** What can be read before the records arrive, and without any script: who the Gurus are and where their research is. */
 export type First = { id: string; label: string; pa: string; date: string; href: string; empty: boolean }[];
@@ -63,7 +66,9 @@ export function KhojiOne({ base, guru, first, preview }: { base: string; guru?: 
         </div>
         {l.look.id && mode !== "desk" && <Panel onEdit={founder && !asVisitor ? (id) => { setEdit(id); l.set({ view: "desk" }, true); } : undefined} />}
       </div>
-    </div></KhojiProvider>
+    </div>
+      {l.look.read && <ChapterDesk key={String(asVisitor) + net.rev} id={l.look.read} />}
+    </KhojiProvider>
   );
 }
 
@@ -96,14 +101,15 @@ function GuruTop({ guru }: { guru: string }) {
 }
 function GuruTab({ guru, tab }: { guru: string; tab: string }) {
   const { net, pick, set, asVisitor } = useKhoji(), n = net.byId.get(guru)!, d = useDetail(guru, net.rev, asVisitor), topics = (net.ties.get(guru) ?? []).filter((t) => t.e.t === "part" && t.out).map((t) => t.to), chapters = net.nodes.filter((x) => x.kind === "chapter" && x.g?.includes(guru));
-  if (tab === "life") return <div className="kx-page"><h1>Life chapters</h1><p className="kx-small">Draft research, prepared with AI help. A scholar has not checked it yet.</p>{topics.map((t) => { const l = (net.ties.get(t.id) ?? []).filter((x) => x.e.t === "in" && x.to.kind === "chapter").map((x) => x.to); return l.length ? <section key={t.id}><h2>{t.label}</h2><ol className="kx-books">{l.map((c) => <li key={c.id}><div>{c.priv ? <b>{c.label}</b> : <Link href={c.href!}><b>{c.label}</b></Link>}{c.sum && <p>{c.sum}</p>}</div><button type="button" className="kx-btn" onClick={() => pick(c.id)}>Links</button></li>)}</ol></section> : null; })}</div>;
+  if (tab === "life") return <div className="kx-page"><ChapterIndex guru={guru} /></div>;
   if (tab === "sources") return <div className="kx-page"><h1>Sources and bibliography</h1><ul className="kx-items">{net.nodes.filter((x) => x.kind === "work" && x.g?.includes(guru)).sort((a, b) => a.label.localeCompare(b.label)).map((x) => <li key={x.id}><button type="button" className="kx-link" onClick={() => pick(x.id)}>{x.label}</button>{x.sum && <small>{x.sum}</small>}</li>)}</ul></div>;
   if (TABS.some((t) => t.id === tab)) return <TopicList guru={guru} tab={tab as TabId} />;
   return (
     <div className="kx-page"><p className="kx-lead">{n.sum}</p>{n.empty && <p className="kx-note">LearnSikhi has not written this Guru’s research yet. What is here comes from other chapters.</p>}
-      {topics.length > 0 && <section><h2>Topics</h2><ul className="kx-topics">{topics.map((t) => <li key={t.id}><button type="button" onClick={() => { const to = tabOf(t.id, guru); set({ tab: to === "life" ? "graph" : to, id: to === "life" ? t.id : null }, true); }}><b>{t.label}</b><small>{t.sum}</small></button></li>)}</ul></section>}
+      {chapters.length > 0 && <ChapterIndex guru={guru} />}
+      {topics.length > 0 && <section><h2>Topics</h2><ul className="kx-topics">{topics.map((t) => <li key={t.id}><button type="button" onClick={() => { const to = tabOf(t.id, guru); set({ tab: to, id: null }, true); }}><b>{t.label}</b><small>{t.sum}</small></button></li>)}</ul></section>}
       {d?.detail?.debate && <DebateBox d={d.detail.debate} />}
-      {chapters.length > 0 && <section><h2>Start reading</h2><ol className="kx-books">{chapters.slice(0, 4).map((c) => <li key={c.id}><div>{c.priv ? <b>{c.label}</b> : <Link href={c.href!}><b>{c.label}</b></Link>}{c.sum && <p>{c.sum}</p>}</div></li>)}</ol>{chapters.length > 4 && <button type="button" className="kx-btn" onClick={() => set({ tab: "life" }, true)}>All {chapters.length} chapters</button>}</section>}
+
       {!topics.length && <section><h2>What other chapters say</h2><ul className="kx-chips">{(net.ties.get(guru) ?? []).filter((t) => !t.e.auto).slice(0, 30).map((t, i) => <li key={i}><button type="button" onClick={() => pick(t.to.id)}>{t.to.label}</button></li>)}</ul></section>}
     </div>
   );

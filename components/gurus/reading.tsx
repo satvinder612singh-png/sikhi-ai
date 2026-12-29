@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Markdown } from "@/components/khoji/markdown";
 
 const NAMES = ["Ages 8 to 12", "The story", "Explore deeply", "Research desk", "Questions"];
@@ -13,15 +12,15 @@ export function split(text: string): { levels: string[]; full: string; sources: 
   return { levels, full: (s < 0 ? rest : rest.slice(0, s)).trim(), sources: s < 0 ? "" : rest.slice(s).trim() };
 }
 export function Reading({ text }: { text: string }) {
-  const { levels, full, sources } = split(text), [at, setAt] = useState(0);
-  if (!levels.length) return <div className="gr-text"><Markdown text={full} /></div>;
-  const parts = [...levels, full, ...(sources ? [sources] : [])], names = [...NAMES, "Full research", ...(sources ? ["Sources"] : [])];
-  return (
-    <>
-      <div className="wd-levels gr-levels" role="tablist" aria-label="Choose how deep to read" onKeyDown={(e) => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return; e.preventDefault(); const n = (at + d + parts.length) % parts.length; setAt(n); (e.currentTarget.children[n] as HTMLElement).focus(); }}>
-        {names.map((n, i) => <button key={n} type="button" role="tab" id={`tab-${i}`} aria-selected={i === at} aria-controls="reading" tabIndex={i === at ? 0 : -1} aria-pressed={undefined} onClick={() => setAt(i)}>{n}</button>)}
-      </div>
-      <div id="reading" role="tabpanel" aria-labelledby={`tab-${at}`} className="gr-text"><Markdown text={parts[at]} /></div>
-    </>
-  );
+  const { levels, full, sources } = split(text);
+  if (!levels.length || !full) return <div className="gr-text"><Markdown text={text} /></div>;
+  // Some imported English table headings have literal Markdown escape marks.
+  const prose = full.replace(/^\|.*$/gm, row => row.replace(/\\\*\\\*([a-zA-Z0-9 /(),&.-]+)\\\*\\\*/g, "**$1**"));
+  return <div className="gr-text">
+    <Markdown text={prose.replace(/^#{1,2} +\**section 2: (?:narrative|the full research)\** *\r?\n/i, "")} />
+    {sources && <Markdown text={sources} />}
+    <details className="ls-study"><summary>Teaching notes and discussion questions</summary>
+      {levels.map((body, i) => <section key={NAMES[i]}><h3>{NAMES[i]}</h3><Markdown text={body} /></section>)}
+    </details>
+  </div>;
 }
