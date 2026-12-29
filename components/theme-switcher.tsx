@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocale } from "@/components/locale-provider";
 import { Droplet, Moon, Sun, type LucideIcon } from "lucide-react";
+import { LookChoices } from "@/components/reading/reading-look";
+import { keepLook } from "@/lib/reading-look";
 import { paintTheme, THEME_CHOICES, themeChoice, type ThemeChoice } from "@/lib/theme-choice";
 
 export type SikhiThemeId = ThemeChoice;
@@ -219,6 +221,7 @@ export function ThemeSwitcher({
     } catch {
       // ignore
     }
+    keepLook({ font: null, size: "m" });
     document.documentElement.removeAttribute("data-font-scale");
     document.documentElement.removeAttribute("data-gurmukhi-scale");
     document.documentElement.removeAttribute("data-reduced-motion");
@@ -255,7 +258,7 @@ export function ThemeSwitcher({
       })}
     </div>
   );
-  if (inline) return <div className="w-full max-w-sm">{choices}</div>;
+  if (inline) return <div className="w-full max-w-sm space-y-2">{choices}<details><summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold">{locale === "pa" ? "ਅੱਖਰ ਅਤੇ ਆਕਾਰ" : "Font and text size"}</summary><LookChoices /></details></div>;
 
   return (
     <div ref={containerRef} className="relative inline-block text-left">
@@ -291,9 +294,10 @@ export function ThemeSwitcher({
             color: "var(--text-primary)",
             boxShadow: "var(--modal-highlight)",
           }}
-          className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] sm:w-80 rounded-2xl border p-3 backdrop-blur-xl z-[45] space-y-3"
+          className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] sm:w-80 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border p-3 backdrop-blur-xl z-[45] space-y-3"
         >
           {choices}
+          <div style={{ borderColor: "var(--border-subtle)" }} className="border-t px-1.5 pt-3"><LookChoices /></div>
           <details>
             <summary className="flex min-h-[44px] cursor-pointer items-center px-1.5 text-sm font-semibold">{locale === "pa" ? "ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ ਤੇ ਭਾਸ਼ਾ" : "Text size and language"}<span aria-hidden="true" className="ml-auto">▾</span></summary>
             <div className="space-y-3">

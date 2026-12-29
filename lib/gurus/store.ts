@@ -184,7 +184,7 @@ export async function move(founder: boolean, step: Step): Promise<{ done: number
   if (!done && skipped) throw new Refused(step.ids?.length === 1 ? "This record is not approved yet, or has an open problem. Approve it first, or publish it as a draft." : `None of these ${skipped} records is approved yet. Approve them first, or publish them as drafts.`);
   return { done, skipped };
 }
-export async function saveEdit(founder: boolean, id: string, set: Record<string, unknown>): Promise<EntryView | null> {
+export async function saveEdit(founder: boolean, id: string, set: Record<string, unknown>, /** The words come from the paragraph editor and are kept letter for letter. */ exact = false): Promise<EntryView | null> {
   only(founder);
   const e = (await load())?.byId.get(id);
   if (!e) throw new Refused("That record is not here.");
@@ -193,7 +193,7 @@ export async function saveEdit(founder: boolean, id: string, set: Record<string,
     if (!Object.hasOwn(original, field)) throw new Refused("That cannot be changed here.");
     if (e.kind === "gurbani" && field !== "f0") throw new Refused("Gurbani and its reference cannot be changed here. Only the plain sense can.");
     if (raw !== null && typeof raw !== "string") throw new Refused("Write some words.");
-    const value = raw === null ? null : raw.normalize("NFC").replace(/\r/g, "").trim();
+    const value = raw === null ? null : exact ? raw : raw.normalize("NFC").replace(/\r/g, "").trim();
     if (value !== null && value.length > 300_000) throw new Refused("This is too long to save as one piece.");
     if (field === "title" && value === "") throw new Refused("A record needs a title.");
     return { field, value: value === original[field] ? null : value };

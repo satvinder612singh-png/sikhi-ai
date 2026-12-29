@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, ChevronDown, Mail, Menu, Search, User, X } from "lucide-react";
+import { Highlighter, Bookmark, ChevronDown, Mail, Menu, Search, User, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { useLocale } from "@/components/locale-provider";
@@ -283,6 +283,15 @@ export function DiscoverHeader({
                     >
                       <User className="h-4 w-4" aria-hidden="true" />
                       <span>Profile</span>
+                    </Link>
+                    <Link
+                      href="/profile/highlights"
+                      role="menuitem"
+                      onClick={() => setAccountMenuOpen(false)}
+                      className="discover-focus-ring flex min-h-[40px] items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10"
+                    >
+                      <Highlighter className="h-4 w-4" aria-hidden="true" />
+                      <span>My highlights</span>
                     </Link>
                     {SANGAT_CHAT_ENABLED && (
                     <button

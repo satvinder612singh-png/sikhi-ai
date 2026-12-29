@@ -17,6 +17,9 @@ import { isFirebaseConfigured } from "@/lib/firebase/client";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 import "./motion.css";
+import "./reading-fonts.css";
+import { Highlighter } from "@/components/reading/highlighter";
+import { LOOK_SCRIPT } from "@/lib/reading-look";
 
 // Const names become the @font-face family names; keep them distinct from CSS generic keywords.
 const cormorantGaramond = localFont({
@@ -122,6 +125,7 @@ const THEME_INIT_SCRIPT = `
       root.setAttribute("data-locale", userLocale);
     }
   } catch (e) {}
+  ${LOOK_SCRIPT}
   try {
     var html = document.documentElement, p = window.location.pathname;
     var still = html.getAttribute("data-reduced-motion") === "true" || html.getAttribute("data-page-transition") === "none" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -169,6 +173,7 @@ export default function RootLayout({
           <SangatSocialProvider>
             <VisualCmsProvider>
             <SiteAppearanceProvider />
+            <Highlighter />
             <AmbientBackground />
             <SikhiIconDefs />
             <KirtanAudioProvider>

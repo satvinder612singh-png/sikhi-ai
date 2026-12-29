@@ -5,6 +5,7 @@
  */
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
+import { lookOf } from "../reading-look";
 
 export type { Token };
 type Notes = Map<string, string>;
@@ -79,6 +80,23 @@ md.inline.ruler.before("link", "note", (state, silent) => {
   state.pos += found[0].length;
   return true;
 });
+/** A note written in place: ^[words]. */
+md.inline.ruler.before("link", "note_here", (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== 94 || state.src.charCodeAt(state.pos + 1) !== 91) return false;
+  const end = state.md.helpers.parseLinkLabel(state, state.pos + 1); if (end < 0) return false;
+  const text = state.src.slice(state.pos + 2, end).trim(); if (!text) return false;
+  if (!silent) state.push("note", "", 0).meta = { id: `here-${text.slice(0, 60)}`, text };
+  state.pos = end + 1; return true;
+});
+/** Words with a font or a size of their own: [words]{font=lora size=large}. Only names from the lists count; anything else stays plain text. */
+export const lookRule: Parameters<MarkdownIt["inline"]["ruler"]["before"]>[2] = (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== 91) return false;
+  const end = state.md.helpers.parseLinkLabel(state, state.pos); if (end < 0) return false;
+  const found = /^\{((?:font|size)=[a-z-]+(?: (?:font|size)=[a-z-]+)?)\}/.exec(state.src.slice(end + 1, end + 60)), look = found && lookOf(found[1]); if (!found || !look || (!look.font && !look.size)) return false;
+  if (!silent) { const max = state.posMax, from = state.pos; state.push("look_open", "span", 1).meta = look; state.pos = from + 1; state.posMax = end; state.md.inline.tokenize(state); state.push("look_close", "span", -1); state.posMax = max; }
+  state.pos = end + 1 + found[0].length; return true;
+};
+md.inline.ruler.before("link", "look", lookRule);
 md.core.ruler.push("figures_and_verse", (state) => {
   const out: Token[] = [];
   let quote = 0;

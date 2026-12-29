@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { detail, inChapters, isFounder, mayOpen, network, tells } from "@/lib/khoji-one/store";
+import { built, detail, inChapters, isFounder, mayOpen, network, tells } from "@/lib/khoji-one/store";
+import { writerOf } from "@/lib/khoji-one/texts";
 import { isClosedHref } from "@/lib/page-visibility";
 import { readHiddenPages } from "@/lib/page-visibility-server";
 
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
       const { data, notes } = readPublicKhoji();
       const doc = data.documents.find(d => !d.isAudit && !d.registerOnly && read === `doc-${d.slug}` && n.href === `/khoji/research/${d.slug}`);
       if (doc) {
-        const props = buildReaderProps(doc, data, "original", null);
+        const props = buildReaderProps(doc, data, "original", null, (await built(false)).input.own?.get(read));
         return NextResponse.json({ reader: { ...props, parts: props.parts.filter(p => p.key === "whole"), notice: notes[doc.slug] ?? null }, design: publicDesign() }, { headers: HEAD });
       }
       const [, root, slug, key] = n.href.split("/");
@@ -37,6 +38,6 @@ export async function GET(req: Request) {
     if (about !== null) { const l = await tells(all, about.slice(0, 120)), shut = await readHiddenPages(), net = l?.length ? await network(all) : null; if (!l) return no(); return NextResponse.json({ tells: l.filter((x) => { const c = net!.nodes.find((n) => n.id === x.id); return Boolean(c?.href && !c.priv && !c.hid && !isClosedHref(c.href, shut)); }) }, { headers: HEAD }); }
     if (id !== null) { const d = await detail(all, id.slice(0, 120)); return d ? NextResponse.json(d, { headers: HEAD }) : no(); }
     if (q !== null) return NextResponse.json({ found: await inChapters(all, q.slice(0, 120)) }, { headers: HEAD });
-    return NextResponse.json({ ...(await network(all)), ...(founder ? { founder: true } : {}) }, { headers: HEAD });
+    return NextResponse.json({ ...(await network(all)), ...(founder ? { founder: true } : {}), ...(founder || (await writerOf(req)) ? { writer: true } : {}) }, { headers: HEAD });
   } catch (e) { console.error("khoji", e instanceof Error ? e.message : e); return NextResponse.json({ error: "Khoji could not be read just now. Please try again." }, { status: 503, headers: HEAD }); }
 }

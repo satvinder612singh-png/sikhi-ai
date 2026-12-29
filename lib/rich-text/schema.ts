@@ -3,6 +3,7 @@ import type MarkdownIt from "markdown-it";
 import { Schema, Slice, type MarkSpec, type Node as Doc, type NodeSpec } from "prosemirror-model";
 import { defaultMarkdownSerializer, MarkdownParser, MarkdownSerializer, type MarkdownSerializerState, schema as base } from "prosemirror-markdown";
 import { tableNodes } from "prosemirror-tables";
+import { isFont, isWordSize, lookClass } from "../reading-look";
 import { parseMarkdown, pictureTitle, type Picture, type Token } from "./markdown";
 
 const text = (v: unknown) => (typeof v === "string" ? v : "");
@@ -36,6 +37,11 @@ const nodes: Record<string, NodeSpec> = {
   },
 };
 const marks: Record<string, MarkSpec> = {
+  look: {
+    attrs: { font: { default: null }, size: { default: null } },
+    toDOM: (mark) => ["span", { class: lookClass([mark.attrs.font && `font=${mark.attrs.font}`, mark.attrs.size && `size=${mark.attrs.size}`].filter(Boolean).join(" ")) ?? "", "data-font": mark.attrs.font, "data-size": mark.attrs.size }, 0],
+    parseDOM: [{ tag: "span[data-font], span[data-size]", getAttrs: (d) => { const font = d.getAttribute("data-font"), size = d.getAttribute("data-size"), a = { font: isFont(font) ? font : null, size: isWordSize(size) ? size : null }; return a.font || a.size ? a : false; } }],
+  },
   link: base.spec.marks.get("link")!, strong: base.spec.marks.get("strong")!, em: base.spec.marks.get("em")!,
   strike: { parseDOM: [{ tag: "s" }, { tag: "del" }, { style: "text-decoration=line-through" }], toDOM: () => ["s", 0] },
   code: base.spec.marks.get("code")!,
@@ -76,7 +82,7 @@ const parser = new MarkdownParser(schema, { parse: (source: string) => forEditor
   image: { node: "image", getAttrs: (t) => ({ src: t.attrGet("src"), title: t.attrGet("title") || null, alt: t.content || null }) },
   note: { node: "note", getAttrs: (t) => t.meta as { id: string; text: string } },
   table: { block: "table" }, thead: { ignore: true }, tbody: { ignore: true }, tr: { block: "table_row" }, th: { block: "table_header", getAttrs: align }, td: { block: "table_cell", getAttrs: align },
-  em: { mark: "em" }, strong: { mark: "strong" }, s: { mark: "strike" }, code_inline: { mark: "code", noCloseToken: true },
+  look: { mark: "look", getAttrs: (t) => t.meta as { font: string | null; size: string | null } }, em: { mark: "em" }, strong: { mark: "strong" }, s: { mark: "strike" }, code_inline: { mark: "code", noCloseToken: true },
   link: { mark: "link", getAttrs: (t) => ({ href: t.attrGet("href"), title: t.attrGet("title") || null }) },
 });
 
@@ -121,7 +127,7 @@ const writer = new MarkdownSerializer(
       state.closeBlock(node);
     },
   },
-  { ...m, strike: { open: "~~", close: "~~", mixable: true, expelEnclosingWhitespace: true } },
+  { ...m, look: { open: "[", close: (_s, mark) => `]{${[mark.attrs.font && `font=${mark.attrs.font}`, mark.attrs.size && `size=${mark.attrs.size}`].filter(Boolean).join(" ")}}`, expelEnclosingWhitespace: true }, strike: { open: "~~", close: "~~", mixable: true, expelEnclosingWhitespace: true } },
   { escapeExtraCharacters: /&(?=#?\w+;)|<(?=br\s*\/?>)/gi, strict: false },
 );
 

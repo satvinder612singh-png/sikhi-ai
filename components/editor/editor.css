@@ -25,3 +25,6 @@
 .ed-panel .ed-check { grid-template-columns: auto 1fr; align-items: start; gap: 0.6rem; font-weight: 500; } .ed-check input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--accent-primary); }
 .ed-preview { max-height: 11rem; border-radius: 9px; } .ed-problem { color: #b42318; font-weight: 600; } html.dark .ed-problem { color: #ff9a90; }
 .ed-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; } .ed-actions button { min-height: 2.5rem; padding: 0 1rem; border: 1px solid var(--ed-line); border-radius: 999px; font-weight: 600; } .ed-actions .ed-primary { background: var(--text-primary); color: var(--bg-primary); border-color: transparent; } .ed-actions button:disabled { opacity: 0.5; }
+
+.ed-font select { width: 7.4rem; font-size: 1rem; } .ed-size select { width: 6.2rem; }
+.ed-find ul { margin: 0.4rem 0 0; padding: 0; list-style: none; max-height: 15rem; overflow-y: auto; border: 1px solid var(--ed-line); border-radius: 9px; } .ed-find li + li { border-top: 1px solid var(--ed-line); } .ed-find li button { display: block; width: 100%; min-height: 2.9rem; padding: 0.45rem 0.75rem; text-align: left; border: 0; } .ed-find li button:hover { background: var(--ed-soft); } .ed-find b { display: block; font-weight: 600; } .ed-find small { color: var(--theme-text-muted); }

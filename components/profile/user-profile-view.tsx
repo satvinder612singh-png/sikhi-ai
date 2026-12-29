@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Highlighter,
   ArrowUpRight,
   AtSign,
   BadgeCheck,
@@ -562,6 +563,12 @@ export function UserProfileView({ profileId }: { profileId?: string }) {
                   </div>
                 </div>
 
+                {isOwnProfile && (
+                  <Link href="/profile/highlights" style={{ backgroundColor: "var(--bg-tertiary)", borderColor: "var(--border-subtle)" }} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold hover:border-[var(--accent-primary)] shrink-0">
+                    <Highlighter className="w-3.5 h-3.5" aria-hidden="true" />
+                    My highlights
+                  </Link>
+                )}
                 {isOwnProfile ? (
                   <button
                     type="button"

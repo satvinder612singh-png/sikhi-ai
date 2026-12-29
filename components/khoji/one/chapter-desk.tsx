@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, Globe2, MapPin, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, Globe2, MapPin, Pencil, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { HighlightButton } from "@/components/reading/highlighter";
+import { ReadingLook } from "@/components/reading/reading-look";
 import { Reading } from "@/components/gurus/reading";
 import { DebateBox } from "@/components/gurus/debate";
 import { Reader, type ReaderProps } from "@/components/khoji/preview/reader";
@@ -31,6 +34,8 @@ const blocksOf = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>(INS
 /** How far to scroll so that something stands a quarter down the page. While the window is still opening it is a little smaller, so that is taken out. */
 const downTo = (s: HTMLElement, to: HTMLElement) => { const box = s.getBoundingClientRect(); return s.scrollTop + (to.getBoundingClientRect().top - box.top) / (box.height / s.offsetHeight || 1) - s.clientHeight * 0.26; };
 
+const TextDesk = dynamic(() => import("./text-desk").then((m) => m.TextDesk), { ssr: false });
+const Saved = dynamic(() => import("./text-desk").then((m) => m.Saved), { ssr: false });
 function Chapter({ node, ready, onRef }: { node: Node; ready: (b: Body) => void; onRef: (ref: string) => void }) {
   const [body, show] = useState<Body | null>(null);
   const [failed, fail] = useState(false);
@@ -48,7 +53,7 @@ function Chapter({ node, ready, onRef }: { node: Node; ready: (b: Body) => void;
   if ("reader" in body) return <KhojiDesignProvider state={body.design} base="/khoji" follow><Reader {...body.reader} onRef={onRef} /></KhojiDesignProvider>;
   return <article className="gr">
     <h1>{node.label}</h1>
-    {node.draft && <p className="gr-note">Research draft prepared with AI assistance. A scholar has yet to check it.</p>}
+    <p className="rd-note">{node.draft && <span>Research draft prepared with AI assistance. A scholar has yet to check it.</span>}<span>{Math.max(1, Math.round(body.text.split(/\s+/).length / 230))} min read</span></p>
     <Reading text={body.text} />
     {body.debate && <DebateBox d={body.debate} />}
   </article>;
@@ -90,7 +95,7 @@ function Card({ open, body, shut, show }: { open: Open; body: Body | null; shut:
 }
 
 export default function ChapterDesk({ id }: { id: string }) {
-  const { net, set, base: home } = useKhoji(), [saved, keep] = useBookmarks();
+  const { net, set, base: home, asVisitor } = useKhoji(), [saved, keep] = useBookmarks();
   const dialog = useRef<HTMLDialogElement>(null), scroll = useRef<HTMLDivElement>(null);
   const available = useCallback((n: Node) => Boolean(n.kind === "chapter" && n.href && !n.hid && !n.priv), []);
   const chapters = useMemo(() => net.nodes.filter(available), [net, available]);
@@ -103,7 +108,9 @@ export default function ChapterDesk({ id }: { id: string }) {
   const onwards = next ?? (followingGuru ? chapters.find(n => n.g?.[0] === followingGuru) : undefined);
   const forward = next ? "Next chapter" : net.byId.get(followingGuru ?? "")?.label;
   const go = (n: Node) => set({ read: n.id }, true);
-  const close = () => set({ read: null });
+  const [writing, write] = useState(false), unkept = useRef(false), warn = useCallback((open: boolean) => { unkept.current = open; }, []), [stay, setStay] = useState(false);
+  useEffect(() => { write(false); setStay(false); }, [id]);
+  const close = () => { if (unkept.current) { setStay(true); scroll.current?.scrollTo(0, 0); return; } set({ read: null }); };
 
   const [body, setBody] = useState<Body | null>(null), [open, setOpen] = useState<Open | null>(null), [sheet, setSheet] = useState(false), [pct, setPct] = useState(0), [back, setBack] = useState(false), [here, setHere] = useState<Set<string>>(new Set()), [point, setPoint] = useState<string | null>(null);
   const near = useMemo(() => relatedChapters(net.ties, id, available, [previous?.id, onwards?.id].filter((x): x is string => Boolean(x))), [net, id, available, previous?.id, onwards?.id]);
@@ -142,28 +149,32 @@ export default function ChapterDesk({ id }: { id: string }) {
   const onRef = useCallback((ref: string) => setOpen({ ref }), []);
   const lit = useMemo(() => (point ? new Set([point]) : here), [point, here]), side = Boolean(open) || sheet, marked = saved.includes(id), place = [...here].map((x) => spots.find((s) => s.id === x)?.label).filter(Boolean).slice(0, 2).join(", ");
 
-  return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }} onClose={() => { /* A browser may close a window by itself on the second Escape. */ close(); }}>
+  return <dialog ref={dialog} className="ls-dialog" data-still aria-label={current?.label ?? "Chapter"} onCancel={e => { e.preventDefault(); if (side) { setOpen(null); setSheet(false); } else close(); }} onClose={() => { /* A browser may close a window by itself on the second Escape. */ if (unkept.current) dialog.current?.showModal(); close(); }}>
     <div className="ls-toolbar">
       <button type="button" aria-label="Close chapter" onClick={close}><X size={20} /></button>
       <nav className="ls-crumbs" aria-label="Breadcrumb"><ol><li className="ls-wide"><button type="button" className="kx-link" onClick={() => set({ read: null, id: null, view: "atlas" }, true)}>Khoji</button></li>{guru && <li><Link className="kx-link" href={guru.href ?? home}>{guru.label.replace(/^Sri /, "")}</Link></li>}
         {current && <li aria-current="page"><label>Chapter {index + 1} of {list.length} <ChevronDown size={15} aria-hidden />
           <select value={id} aria-label="Jump to chapter" onChange={e => set({ read: e.target.value }, true)}>{list.map((n, i) => <option key={n.id} value={n.id}>{i + 1}. {n.label}</option>)}</select></label></li>}</ol></nav>
+      {net.writer && !asVisitor && current && !writing && <button type="button" className="ls-edit" onClick={() => { setOpen(null); setSheet(false); setBack(false); blocks.current = []; write(true); scroll.current?.scrollTo(0, 0); }}><Pencil size={17} aria-hidden /><span>Edit</span></button>}
+      {!writing && <HighlightButton />}
+      <ReadingLook />
       {current && <button type="button" aria-pressed={marked} aria-label={marked ? "Remove the bookmark" : "Bookmark this chapter"} title="Bookmark" onClick={() => keep(id)}>{marked ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}</button>}
-      {box && <button type="button" className="ls-tomap" aria-expanded={sheet} aria-label="Map of this chapter" title="Map of this chapter" onClick={() => { setOpen(null); setSheet(!sheet); }}><MapPin size={20} /></button>}
-      {previous && <button type="button" aria-label="Previous chapter" title={previous.label} onClick={() => go(previous)}><ChevronLeft size={20} /></button>}
-      {onwards && <button type="button" className="ls-forward" aria-label={forward} title={onwards.label} onClick={() => go(onwards)}><span>Next</span><ChevronRight size={18} /></button>}
+      {box && !writing && <button type="button" className="ls-tomap" aria-expanded={sheet} aria-label="Map of this chapter" title="Map of this chapter" onClick={() => { setOpen(null); setSheet(!sheet); }}><MapPin size={20} /></button>}
+      {!writing && previous && <button type="button" aria-label="Previous chapter" title={previous.label} onClick={() => go(previous)}><ChevronLeft size={20} /></button>}
+      {!writing && onwards && <button type="button" className="ls-forward" aria-label={forward} title={onwards.label} onClick={() => go(onwards)}><span>Next</span><ChevronRight size={18} /></button>}
       <div className="ls-far" role="progressbar" aria-label="Read so far" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
     </div>
     <div className="ls-body" data-side={side || undefined}>
       <div ref={scroll} className="ls-scroll" tabIndex={0} role="region" aria-label="Chapter text" onScroll={() => { if (!ask.current) ask.current = requestAnimationFrame(read); }}>
-        <div className="ls-page" key={id} onClickCapture={e => {
-          if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        <div className="ls-page" key={id} {...(!writing && current ? { "data-hl-page": `/khoji?read=${encodeURIComponent(id)}`, "data-hl-title": current.label } : {})} onClickCapture={e => {
+          if (writing || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
           const rec = (e.target as Element).closest<HTMLElement>("[data-rec]")?.dataset.rec; if (rec) { e.stopPropagation(); setSheet(false); setOpen(rec.startsWith("ref:") ? { ref: rec.slice(4) } : { id: rec }); return; }
           const href = (e.target as Element).closest("a")?.getAttribute("href");
-          const dest = href && chapters.find(n => n.href === href);
+          const to = href?.startsWith("/khoji?") ? new URLSearchParams(href.split("?")[1]).get("read") : null, dest = href && (chapters.find(n => n.href === href) ?? (to ? net.byId.get(to) : undefined));
           if (dest) { e.preventDefault(); e.stopPropagation(); go(dest); }
         }}>
-          {!current ? <p role="status">This chapter is unavailable.</p> : <>
+          {!current ? <p role="status">This chapter is unavailable.</p> : writing ? <>{stay && <p className="td-say" role="alert">Some of your words are not kept yet. Keep them first, or press Close below.</p>}<TextDesk id={id} warn={warn} done={() => { unkept.current = false; setStay(false); write(false); setBody(null); scroll.current?.scrollTo(0, 0); }} /></> : <>
+            {net.writer && <Saved id={id} />}
             {back && <p className="ls-back" role="status">You are back where you stopped. <button type="button" className="kx-link" onClick={() => { setBack(false); scroll.current?.scrollTo({ top: 0, behavior: calm() ? "auto" : "smooth" }); }}>Start from the beginning</button></p>}
             <Chapter node={current} ready={ready} onRef={onRef} />
             <nav className="ls-turn" aria-label="Chapters in order">

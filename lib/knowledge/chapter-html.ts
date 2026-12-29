@@ -1,6 +1,8 @@
 import "server-only";
 
 import MarkdownIt from "markdown-it";
+import { lookClass } from "@/lib/reading-look";
+import { lookRule } from "@/lib/rich-text/markdown";
 
 /**
  * Turns a chapter into safe HTML for the reader. Raw HTML in a chapter is never passed through. Gurmukhi is marked so
@@ -8,6 +10,18 @@ import MarkdownIt from "markdown-it";
  */
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
 md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+
+// Fonts, sizes and notes that a person added on the website.
+md.inline.ruler.before("link", "look", lookRule);
+md.renderer.rules.look_open = (tokens, i) => { const l = tokens[i].meta as { font: string | null; size: string | null }; return `<span class="${lookClass([l.font && `font=${l.font}`, l.size && `size=${l.size}`].filter(Boolean).join(" ")) ?? ""}">`; };
+md.renderer.rules.look_close = () => "</span>";
+md.inline.ruler.before("link", "note_here", (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== 94 || state.src.charCodeAt(state.pos + 1) !== 91) return false;
+  const end = state.md.helpers.parseLinkLabel(state, state.pos + 1); if (end < 0) return false;
+  if (!silent) state.push("note", "", 0).content = state.src.slice(state.pos + 2, end).replace(/[*_`\\]/g, "").trim();
+  state.pos = end + 1; return true;
+});
+md.renderer.rules.note = (tokens, i) => `<span class="ck"><button type="button" class="ck-n" data-note aria-expanded="false" aria-label="Source: ${esc(tokens[i].content)}"></button><span class="ck-say" hidden>${decorate(tokens[i].content)}</span></span>`;
 
 const CODE = /\b(?:[A-Z][A-Z0-9]{2,}(?:-[A-Z]\d{2})?-(?:WS|OUT-|VF|[SCLVWARM])\d{2,3}|HC-U?\d{2})\b/g;
 const GURMUKHI = /[\u0A00-\u0A7F][\u0A00-\u0A7F\s।॥,;:0-9()'’–-]*[\u0A00-\u0A7F।॥]|[\u0A00-\u0A7F]/g;
@@ -26,7 +40,7 @@ md.renderer.rules.code_inline = (tokens, i) => {
   // The research puts quoted Gurbani and register codes in code marks. Neither is computer code.
   return /[\u0A00-\u0A7F]/.test(t) || new RegExp(`^${CODE.source}$`).test(t) ? decorate(t) : `<span class="ks-quoted">${decorate(t)}</span>`;
 };
-md.renderer.rules.link_open = (tokens, i, options, _env, self) => { tokens[i].attrSet("target", "_blank"); tokens[i].attrSet("rel", "noopener noreferrer"); return self.renderToken(tokens, i, options); };
+md.renderer.rules.link_open = (tokens, i, options, _env, self) => { if (/^\/(?!\/)/.test(tokens[i].attrGet("href") ?? "")) return self.renderToken(tokens, i, options); tokens[i].attrSet("target", "_blank"); tokens[i].attrSet("rel", "noopener noreferrer"); return self.renderToken(tokens, i, options); };
 // A diagram in a chapter is written as drawing code. The drawing itself comes from the chapter's dataset, in the same order.
 const plainFence = md.renderer.rules.fence!;
 md.renderer.rules.fence = (tokens, i, options, env, self) => {

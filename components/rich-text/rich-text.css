@@ -1,6 +1,6 @@
 /* Article text, shared by the reader and the editor. Colours come from the site theme. */
-.rt { --rt-line: var(--border-subtle); --rt-soft: var(--bg-tertiary); --rt-muted: var(--theme-text-muted); --rt-accent: var(--accent-text, var(--accent-primary)); font-size: 1.0625rem; line-height: 1.7; color: var(--text-primary); overflow-wrap: break-word; min-width: 0; }
-.rt > * { max-width: 44rem; }
+.rt { --rt-line: var(--border-subtle); --rt-soft: var(--bg-tertiary); --rt-muted: var(--theme-text-muted); --rt-accent: var(--accent-text, var(--accent-primary)); font-size: var(--read-size); line-height: 1.7; color: var(--text-primary); overflow-wrap: break-word; min-width: 0; }
+.rt > * { max-width: 42rem; }
 .rt > :is(.rt-table, figure, pre) { max-width: 100%; }
 .rt > * + * { margin-top: 1.1em; }
 .rt :is(h1, h2, h3, h4, h5, h6) { font-family: var(--font-serif), Georgia, serif; font-weight: 700; line-height: 1.25; text-wrap: balance; scroll-margin-top: 7rem; }

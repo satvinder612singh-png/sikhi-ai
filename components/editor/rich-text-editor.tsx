@@ -16,6 +16,8 @@ import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
 import { BaniDbCitationPicker } from "@/components/articles/banidb-citation-picker";
 import { safePicture } from "@/components/rich-text/rich-text";
 import { formatCitationHarvard, type StructuredCitation } from "@/lib/citations";
+import { fontFamily, READ_FONTS, type ReadFont, WORD_SIZES, type WordSize } from "@/lib/reading-look";
+import { KIND_NAME } from "@/lib/khoji-one/types";
 import type { Picture } from "@/lib/rich-text/markdown";
 import { fromMarkdown, schema, sliceOf, toMarkdown } from "@/lib/rich-text/schema";
 import "@/components/rich-text/rich-text.css";
@@ -35,10 +37,15 @@ type Props = {
   onSource?: (source: StructuredCitation) => void;
   /** Stores a picture and returns its address. Without it, pictures cannot be added. */
   onUpload?: (file: File) => Promise<string>;
+  /** Finds pages of this site by name, to link to them. */
+  onFind?: (words: string) => Promise<Page[]>;
   /** Extra buttons at the end of the toolbar. */
   children?: ReactNode;
 };
-type Panel = { kind: "link"; href: string; has: boolean } | { kind: "picture"; at: number | null; picture: Picture; file: File | null } | { kind: "note"; at: number | null; text: string } | { kind: "gurbani" };
+export type Page = { href: string; name: string; what: string };
+type Panel = { kind: "link"; href: string; has: boolean; /** The words to write when none were chosen. */ words?: string } | { kind: "picture"; at: number | null; picture: Picture; file: File | null } | { kind: "note"; at: number | null; text: string } | { kind: "gurbani" };
+type Look = { font: ReadFont | null; size: WordSize | null };
+const PLAIN: Look = { font: null, size: null };
 const EMPTY_PICTURE: Picture = { src: "", alt: "", caption: "", credit: "" };
 
 const isMark = (state: EditorState, mark: Mark["type"]) => { const { from, $from, to, empty } = state.selection; return empty ? Boolean(mark.isInSet(state.storedMarks || $from.marks())) : state.doc.rangeHasMark(from, to, mark); };
@@ -75,6 +82,22 @@ const nextCell: Command = (state, dispatch, view) => {
   addRowAfter(state, dispatch);
   return goToNextCell(1)(view.state, view.dispatch);
 };
+/** The font and size of the words that are chosen. Where they differ, nothing is named. */
+const lookNow = (state: EditorState): Look => {
+  const { from, to, empty, $from } = state.selection, of = (marks: readonly Mark[]) => (M.look.isInSet(marks)?.attrs ?? PLAIN) as Look; if (empty) return of(state.storedMarks ?? $from.marks());
+  let out: Look | null = null; state.doc.nodesBetween(from, to, (node) => { if (!node.isText) return; const l = of(node.marks); out = out ? { font: out.font === l.font ? l.font : null, size: out.size === l.size ? l.size : null } : { ...l }; }); return out ?? PLAIN;
+};
+/** Puts a font or a size on the chosen words, or on the whole paragraph when no words are chosen. What the words had besides stays. */
+const setLook = (part: Partial<Look>): Command => (state, dispatch) => {
+  const { $from, empty } = state.selection, from = empty ? $from.start() : state.selection.from, to = empty ? $from.end() : state.selection.to, tr = state.tr;
+  state.doc.nodesBetween(from, to, (node, pos) => {
+    // Punjabi letters keep the Gurmukhi font of the site.
+    if (!node.isText || !node.text) return; const a = Math.max(from, pos), z = Math.min(to, pos + node.nodeSize), next = { ...((M.look.isInSet(node.marks)?.attrs ?? PLAIN) as Look), ...part };
+    tr.removeMark(a, z, M.look); if (next.font || next.size) tr.addMark(a, z, M.look.create(next));
+  });
+  if (from === to || !tr.docChanged) { const next = { ...lookNow(state), ...part }; if (next.font || next.size) tr.addStoredMark(M.look.create(next)); else tr.removeStoredMark(M.look); }
+  if (dispatch) dispatch(tr.scrollIntoView()); return true;
+};
 const level = (n: number): Command => (n ? setBlockType(N.heading, { level: n }) : setBlockType(N.paragraph));
 const inEmptyLine: Command = (state, dispatch) => { const { $from, empty } = state.selection; if (!empty || $from.parent.content.size || $from.parent.type !== N.heading) return false; if (dispatch) dispatch(state.tr.setBlockType($from.pos, $from.pos, N.paragraph)); return true; };
 
@@ -93,7 +116,7 @@ function plugins(placeholder: string, openLink: Command) {
   ];
 }
 
-export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextEditor({ value, onChange, onTouch, label, placeholder = "Start writing…", sources = [], onSource, onUpload, children }, ref) {
+export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextEditor({ value, onChange, onTouch, label, placeholder = "Start writing…", sources = [], onSource, onUpload, onFind = findPages, children }, ref) {
   const host = useRef<HTMLDivElement>(null), view = useRef<EditorView | null>(null), change = useRef(onChange), touch = useRef(onTouch), timer = useRef<ReturnType<typeof setTimeout>>(undefined), pending = useRef(false);
   const [state, setState] = useState<EditorState | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -104,7 +127,6 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
   const flush = useCallback(() => { clearTimeout(timer.current); if (pending.current && view.current) { pending.current = false; change.current(toMarkdown(view.current.state.doc)); } }, []);
   const openLink = useCallback<Command>((s) => {
     const mark = M.link.isInSet(s.selection.$from.marks()) || (s.selection.empty ? undefined : s.doc.nodeAt(s.selection.from)?.marks.find((m) => m.type === M.link));
-    if (s.selection.empty && !mark) { setNotice("Select the words that should become a link first."); return true; }
     setPanel({ kind: "link", href: mark ? String(mark.attrs.href) : "", has: Boolean(mark) });
     return true;
   }, []);
@@ -181,6 +203,7 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
     if (next.kind === "link") {
       const { from, to, $from, empty } = v.state.selection; let a = from, z = to;
       if (empty) { const mark = M.link.isInSet($from.marks()); const parent = $from.parent, base = $from.start(); parent.forEach((child, offset) => { if (mark && mark.isInSet(child.marks) && base + offset <= from && base + offset + child.nodeSize >= from) { a = base + offset; z = a + child.nodeSize; } }); }
+      if (a === z && next.href) { const words = next.words || next.href; tr = tr.insertText(words, a); z = a + words.length; }
       tr = tr.removeMark(a, z, M.link); if (next.href) tr = tr.addMark(a, z, M.link.create({ href: next.href }));
     } else if (next.kind === "picture") {
       const node = N.figure.create(next.picture);
@@ -191,7 +214,7 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
   };
   const remove = (at: number) => { const v = view.current; const node = v?.state.doc.nodeAt(at); if (v && node) v.dispatch(v.state.tr.delete(at, at + node.nodeSize)); close(); };
 
-  const heading = state ? inside(state, "heading") : null, inTable = state ? isInTable(state) : false;
+  const look = state ? lookNow(state) : PLAIN, heading = state ? inside(state, "heading") : null, inTable = state ? isInTable(state) : false;
   const tool = (name: string, Icon: typeof Bold, onClick: () => void, on = false, off = false) => <button key={name} type="button" className="ed-tool" aria-label={name} title={name} aria-pressed={on || undefined} disabled={off} onMouseDown={(e) => e.preventDefault()} onClick={onClick}><Icon size={18} aria-hidden /></button>;
   return (
     <div className="ed">
@@ -201,6 +224,8 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
             <option value="0">Text</option>{heading?.attrs.level === 1 && <option value="1">Title</option>}<option value="2">Heading</option><option value="3">Subheading</option><option value="4">Small heading</option>{Number(heading?.attrs.level) > 4 && <option value={String(heading?.attrs.level)}>Minor heading</option>}
           </select></label>
         {state && <>
+          <label className="ed-style ed-font"><span className="sr-only">Font</span><select value={look.font ?? ""} title="Font" style={look.font ? { fontFamily: fontFamily(look.font) } : undefined} onChange={(e) => run(setLook({ font: (e.target.value || null) as ReadFont | null }))}><option value="">Font</option>{READ_FONTS.map((f) => <option key={f.id} value={f.id} style={{ fontFamily: fontFamily(f.id) }}>{f.name}</option>)}</select></label>
+          <label className="ed-style ed-size"><span className="sr-only">Text size</span><select value={look.size ?? ""} title="Text size" onChange={(e) => run(setLook({ size: (e.target.value || null) as WordSize | null }))}><option value="">Size</option>{WORD_SIZES.map((s) => <option key={s.id} value={s.id}>{s.say}</option>)}</select></label>
           <span className="ed-group">{tool("Bold (Ctrl+B)", Bold, () => run(toggleMark(M.strong)), isMark(state, M.strong))}{tool("Italic (Ctrl+I)", Italic, () => run(toggleMark(M.em)), isMark(state, M.em))}{tool("Link (Ctrl+K)", Link2, () => run(openLink), isMark(state, M.link))}</span>
           <span className="ed-group">{tool("Bulleted list", List, () => run(list("bullet_list")), Boolean(inside(state, "bullet_list")))}{tool("Numbered list", ListOrdered, () => run(list("ordered_list")), Boolean(inside(state, "ordered_list")))}{tool("Quotation", Quote, () => run(quote), Boolean(inside(state, "blockquote")))}</span>
           <span className="ed-group">{tool("Footnote or source", Superscript, () => setPanel({ kind: "note", at: null, text: "" }))}{onUpload && tool("Picture", ImagePlus, () => setPanel({ kind: "picture", at: null, picture: EMPTY_PICTURE, file: null }))}{tool("Table", Table2, () => run(table), inTable, inTable)}{onSource && tool("Gurbani from BaniDB", BookOpen, () => setPanel({ kind: "gurbani" }))}{tool("Divider", Minus, () => run(divider))}</span>
@@ -210,13 +235,13 @@ export const RichTextEditor = forwardRef<EditorHandle, Props>(function RichTextE
       </div>
       {inTable && <div className="ed-bar ed-tablebar" role="toolbar" aria-label="Table">{([["Row above", addRowBefore], ["Row below", addRowAfter], ["Column left", addColumnBefore], ["Column right", addColumnAfter], ["Delete row", deleteRow], ["Delete column", deleteColumn], ["Delete table", deleteTable]] as [string, Command][]).map(([name, command]) => <button key={name} type="button" className="ed-word" onMouseDown={(e) => e.preventDefault()} onClick={() => run(command)}>{name}</button>)}</div>}
       {notice && <p className="ed-notice" role="status">{notice}</p>}
-      {panel && <EditorPanel key={panel.kind + ("at" in panel ? panel.at : "")} panel={panel} sources={sources} onUpload={onUpload} onSave={save} onRemove={remove} onClose={close} onGurbani={(source, markdown) => { onSource?.(source); insert(markdown); setPanel(null); }} />}
+      {panel && <EditorPanel key={panel.kind + ("at" in panel ? panel.at : "")} panel={panel} sources={sources} onUpload={onUpload} onFind={onFind} onSave={save} onRemove={remove} onClose={close} onGurbani={(source, markdown) => { onSource?.(source); insert(markdown); setPanel(null); }} />}
       <div ref={host} className="ed-host" onClick={(e) => { if (e.target === host.current) view.current?.focus(); }} />
     </div>
   );
 });
 
-function EditorPanel({ panel, sources, onUpload, onSave, onRemove, onClose, onGurbani }: { panel: Panel; sources: StructuredCitation[]; onUpload?: (file: File) => Promise<string>; onSave: (p: Panel) => void; onRemove: (at: number) => void; onClose: () => void; onGurbani: (s: StructuredCitation, markdown: string) => void }) {
+function EditorPanel({ panel, sources, onUpload, onFind, onSave, onRemove, onClose, onGurbani }: { panel: Panel; sources: StructuredCitation[]; onUpload?: (file: File) => Promise<string>; onFind: (words: string) => Promise<Page[]>; onSave: (p: Panel) => void; onRemove: (at: number) => void; onClose: () => void; onGurbani: (s: StructuredCitation, markdown: string) => void }) {
   const [form, setForm] = useState(panel), [allowed, setAllowed] = useState(panel.kind === "picture" && Boolean(panel.picture.src)), [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
   const box = useRef<HTMLFormElement>(null);
   useEffect(() => { box.current?.querySelector<HTMLElement>("input:not([type=checkbox]), textarea")?.focus(); }, []);
@@ -243,7 +268,7 @@ function EditorPanel({ panel, sources, onUpload, onSave, onRemove, onClose, onGu
   const at = "at" in panel ? panel.at : null;
   return (
     <form ref={box} className="ed-panel" onSubmit={(e) => void submit(e)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
-      {form.kind === "link" && <><h3>Link</h3><label>Web address or page<input value={form.href} onChange={(e) => setForm({ ...form, href: e.target.value })} placeholder="https://… or /history" /></label></>}
+      {form.kind === "link" && <><h3>Link</h3><PageFinder find={onFind} onPick={(href, words) => onSave({ ...form, href, words })} /><label>Or a web address<input value={form.href} onChange={(e) => setForm({ ...form, href: e.target.value })} placeholder="https://… or /history" /></label></>}
       {form.kind === "note" && <><h3>{at === null ? "Add a footnote" : "Footnote"}</h3><label>Note<textarea rows={3} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></label>
         {sources.length > 0 && <label>Or cite a source of this article<select value="" onChange={(e) => { const s = sources.find((x) => x.id === e.target.value); if (s) setForm({ ...form, text: formatCitationHarvard(s) }); }}><option value="">Choose a source</option>{sources.map((s) => <option key={s.id} value={s.id}>{s.title}{s.year ? ` (${s.year})` : ""}</option>)}</select></label>}</>}
       {form.kind === "picture" && <><h3>{at === null ? "Add a picture" : "Picture"}</h3>
@@ -257,4 +282,17 @@ function EditorPanel({ panel, sources, onUpload, onSave, onRemove, onClose, onGu
         {form.kind === "link" && form.has && <button type="button" onClick={() => onSave({ ...form, href: "" })}>Remove link</button>}{at !== null && <button type="button" onClick={() => onRemove(at)}>Remove</button>}<button type="button" onClick={onClose}>Cancel</button></div>
     </form>
   );
+}
+
+let known: Promise<{ find: (q: string) => { n: { id: string; label: string; kind: keyof typeof KIND_NAME; date?: string; priv?: boolean; hid?: boolean } }[] }> | null = null;
+/** Records of Khoji that visitors can open. They are read once, when someone first looks for a page to link to. */
+export async function findPages(words: string): Promise<Page[]> {
+  known ??= Promise.all([import("@/components/khoji/one/state"), fetch("/api/khoji/one?as=visitor").then((r) => { if (!r.ok) throw new Error("closed"); return r.json(); })]).then(([m, raw]) => m.prepare(raw)); known.catch(() => { known = null; });
+  return (await known).find(words).filter(({ n }) => !n.priv && !n.hid && !["topic", "work", "gurbani"].includes(n.kind)).slice(0, 8).map(({ n }) => ({ href: n.kind === "guru" ? `/khoji?id=${encodeURIComponent(n.id)}` : `/khoji?read=${encodeURIComponent(n.id)}`, name: n.label, what: [KIND_NAME[n.kind], n.date].filter(Boolean).join(", ") }));
+}
+function PageFinder({ find, onPick }: { find: (words: string) => Promise<Page[]>; onPick: (href: string, words: string) => void }) {
+  const [q, setQ] = useState(""), [list, setList] = useState<Page[] | null>(null), [bad, setBad] = useState(false);
+  useEffect(() => { const w = q.trim(); if (w.length < 2) { setList(null); return; } let live = true; const t = setTimeout(() => { find(w).then((l) => { if (live) { setList(l); setBad(false); } }).catch(() => { if (live) setBad(true); }); }, 200); return () => { live = false; clearTimeout(t); }; }, [q, find]);
+  return <div className="ed-find"><label>Find a page on LearnSikhi<input type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (list?.[0]) onPick(list[0].href, list[0].name); } }} placeholder="A person, place, event or chapter" autoComplete="off" /></label>
+    {bad ? <p role="status">The pages could not be read just now. You can still paste an address below.</p> : list && (list.length ? <ul>{list.map((p) => <li key={p.href}><button type="button" onClick={() => onPick(p.href, p.name)}><b>{p.name}</b><small>{p.what}</small></button></li>)}</ul> : <p role="status">No page has this name.</p>)}</div>;
 }

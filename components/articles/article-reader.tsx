@@ -21,6 +21,8 @@ import { Footer } from "@/components/footer";
 import { ArticleView } from "@/components/articles/article-view";
 import { ScholarReviewsPanel } from "@/components/articles/scholar-reviews-panel";
 import { ThreadedComments } from "@/components/sikhstacks/threaded-comments";
+import { HighlightButton } from "@/components/reading/highlighter";
+import { ReadingLook } from "@/components/reading/reading-look";
 import { VoiceReaderBar } from "@/components/interactive/voice-reader-bar";
 import { useAuth } from "@/components/auth-provider";
 import { useCurrentUserRole } from "@/lib/admin-command";
@@ -31,7 +33,6 @@ import {
   type QuoteCardPayload,
 } from "@/components/shared/quote-card-modal";
 
-type ReaderFontSize = "standard" | "large" | "relaxed";
 
 const ARTICLE_FEEDBACK_KEY = "learnsikhi_article_feedback_v1";
 
@@ -62,7 +63,6 @@ function ArticleReader() {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
-  const [fontSize, setFontSize] = useState<ReaderFontSize>("standard");
   const [quoteModal, setQuoteModal] = useState<QuoteCardPayload | null>(null);
   const [feedbackVote, setFeedbackVote] = useState<"helpful" | "improve" | null>(
     null
@@ -193,13 +193,6 @@ function ArticleReader() {
       .map((entry) => entry.candidate);
   }, [article, allArticles]);
 
-  const proseSizeClass =
-    fontSize === "relaxed"
-      ? "text-lg sm:text-xl leading-loose"
-      : fontSize === "large"
-        ? "text-base sm:text-lg leading-relaxed"
-        : "";
-
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -231,32 +224,8 @@ function ArticleReader() {
 
             {article && (
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFontSize((prev) =>
-                      prev === "standard"
-                        ? "large"
-                        : prev === "large"
-                          ? "relaxed"
-                          : "standard"
-                    )
-                  }
-                  style={{
-                    backgroundColor: "var(--bg-surface)",
-                    borderColor: "var(--border-subtle)",
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold hover:border-gold"
-                  title="Adjust reading text size"
-                >
-                  <Type className="h-3.5 w-3.5 text-gold" />
-                  Text:{" "}
-                  {fontSize === "standard"
-                    ? "Default"
-                    : fontSize === "large"
-                      ? "Large"
-                      : "Relaxed"}
-                </button>
+                <HighlightButton />
+                <ReadingLook />
                 <button
                   type="button"
                   onClick={() => setFocusMode((v) => !v)}
@@ -388,7 +357,8 @@ function ArticleReader() {
               }}
               className="sanctuary-glass rounded-[var(--radius-card)] border overflow-hidden"
             >
-              <ArticleView article={article} textClass={proseSizeClass} cover={!focusMode}>
+              <div data-hl-page={`/sikhstacks/${article.slug}`} data-hl-title={article.title}>
+              <ArticleView article={article} cover={!focusMode}>
                 {article.content_markdown.trim() && <VoiceReaderBar
                   title={article.title}
                   text={`${article.title}. ${article.summary_short || ""} ${article.content_markdown}`}
@@ -396,6 +366,7 @@ function ArticleReader() {
                   label="Listen to Essay"
                 />}
               </ArticleView>
+              </div>
             </motion.article>
           )}
 

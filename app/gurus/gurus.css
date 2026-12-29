@@ -42,20 +42,20 @@ small > .gr-pill:first-child { margin-left: 0; }
 .gr-bani { font-weight: 600 !important; font-size: clamp(22px, 2.6vw, 29px) !important; font-family: var(--font-gurmukhi), "Noto Sans Gurmukhi", sans-serif !important; margin: 10px 0 18px; }
 .gr-bani span { display: block; line-height: 1.75; }
 .gr-levels { margin-top: 22px; }
-.gr-text blockquote [lang="pa"], .gr-text blockquote strong { font-size: 19px; font-weight: 600; line-height: 1.8; }
+.gr-text blockquote [lang="pa"], .gr-text blockquote strong { font-size: 1.08em; font-weight: 600; line-height: 1.8; }
 .gr-levels [aria-selected="true"] { background: var(--dp-ink); color: var(--dp-surface); }
-.gr-text { margin: 14px 0 26px; font-size: 17px; line-height: 1.7; }
+.gr-text { margin: 14px 0 26px; font-size: var(--read-size); line-height: 1.72; }
 .gr .gr-text > * + * { margin-top: 14px; }
 .gr .gr-text > :is(h4, h5) { margin-top: 30px; }
 .gr .gr-text > :first-child { margin-top: 0; }
 .gr-text :is(h4, h5) { font-family: var(--font-serif), Georgia, serif; }
-.gr-text h4 { font-size: 22px; } .gr-text h5 { font-size: 18px; }
+.gr-text h4 { font-size: 1.32em; line-height: 1.28; } .gr-text h5 { font-size: 1.1em; }
 .gr-text :is(ul, ol) { padding-left: 24px; } .gr-text ul { list-style: disc; } .gr-text ol { list-style: decimal; }
 .gr-text li + li { margin-top: 6px; }
 .gr-text a { color: var(--dp-link); text-decoration: underline; text-underline-offset: 3px; }
 .gr-text blockquote { padding-left: 18px; border-left: 3px solid var(--dr-line); }
 .gr-text .kj-table { overflow-x: auto; border: 1px solid var(--dp-border); border-radius: 14px; }
-.gr-text table { border-collapse: collapse; min-width: 100%; font-size: 15px; line-height: 1.5; }
+.gr-text table { border-collapse: collapse; min-width: 100%; font-size: .8em; line-height: 1.5; }
 .gr-text :is(th, td) { padding: 9px 13px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--dp-border); min-width: 110px; overflow-wrap: break-word; }
 .gr-text thead th { background: var(--dp-surface-subtle); }
 .gr-text .kj-gurmukhi { font-family: var(--font-gurmukhi), "Noto Sans Gurmukhi", sans-serif; }
@@ -90,7 +90,7 @@ html.dark .gr select, html.dark .gr-edit :is(input, textarea), html.dark .gr sel
   .gr-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gr-chapters li { grid-template-columns: 1fr auto; }
   .gr-chapters li > div { grid-column: 1 / -1; }
-  .gr-text { font-size: 16.5px; }
+  .gr-text { font-size: calc(var(--read-size) * .95); line-height: 1.66; }
   .wd-levels.gr-levels { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .wd-levels.gr-levels button { flex: none; padding: 8px 16px; }
   .gr-next a { max-width: 100%; }

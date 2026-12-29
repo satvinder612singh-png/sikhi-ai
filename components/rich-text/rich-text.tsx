@@ -3,6 +3,7 @@
 import { createElement, Fragment, useId, useMemo, type ReactNode } from "react";
 import { sanitizeMarkdownHref } from "@/lib/citations";
 import { isLocalPicture } from "@/lib/local-picture";
+import { lookClass } from "@/lib/reading-look";
 import { GURMUKHI, headingsOf, mostlyGurmukhi, parseInline, parseMarkdown, pictureOf, plainOf, type Heading, type Picture, type Token } from "@/lib/rich-text/markdown";
 import "./rich-text.css";
 
@@ -34,7 +35,8 @@ function inline(tokens: Token[], notes: Notes | null, key = "i"): ReactNode[] {
         const href = sanitizeMarkdownHref(String(done.token?.attrGet("href") ?? "").startsWith("#") ? "" : String(done.token?.attrGet("href") ?? ""));
         const out = href && /^https?:/i.test(href);
         parent.children.push(href ? <a key={k} href={href} {...(out ? { target: "_blank", rel: "noopener noreferrer nofollow" } : {})}>{done.children}</a> : <span key={k}>{done.children}</span>);
-      } else parent.children.push(createElement(TAG[done.type] ?? "span", { key: k }, ...done.children));
+      } else if (done.type === "look") { const l = done.token?.meta as { font: string | null; size: string | null }; parent.children.push(<span key={k} className={lookClass([l.font && `font=${l.font}`, l.size && `size=${l.size}`].filter(Boolean).join(" "))}>{done.children}</span>); }
+      else parent.children.push(createElement(TAG[done.type] ?? "span", { key: k }, ...done.children));
       return;
     }
     if (t.type === "text") top.children.push(letters(t.content, k));

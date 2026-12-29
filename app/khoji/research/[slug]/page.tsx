@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { KeepPlace } from "@/components/khoji/one/keep-place";
 import { Reader } from "@/components/khoji/preview/reader";
-import { readOne } from "@/lib/khoji-one/store";
+import { built, readOne } from "@/lib/khoji-one/store";
 import { PublicKhojiPage } from "@/components/khoji/public-page";
 import { readPublicKhoji } from "@/lib/knowledge/public-khoji";
 import { buildReaderProps } from "@/lib/knowledge/reader-props";
@@ -24,5 +24,5 @@ export default async function PublicKhojiChapterPage({ params, searchParams }: P
   const i = chapters.indexOf(doc);
   const link = (at: number) => i >= 0 && chapters[at] ? { slug: chapters[at].slug, title: chapters[at].title } : null;
   const { open } = await readOne();
-  return <PublicKhojiPage chapter={open}><nav className="dr-crumb" aria-label="Breadcrumb"><Link href="/khoji">Khoji</Link> / <Link href="/khoji/gurus/guru-nanak-dev">Guru Nanak Dev Ji</Link>{i >= 0 && <> / Chapter {i + 1} of {chapters.length}</>}</nav><KeepPlace id={`doc-${slug}`} /><Reader key={slug} preceding={link(i - 1)} following={link(i + 1)} {...buildReaderProps(doc, data, "original", typeof find === "string" ? find.slice(0, 120) : null)} notice={notes[slug] ?? null} /></PublicKhojiPage>;
+  return <PublicKhojiPage chapter={open}><nav className="dr-crumb" aria-label="Breadcrumb"><Link href="/khoji">Khoji</Link> / <Link href="/khoji/gurus/guru-nanak-dev">Guru Nanak Dev Ji</Link>{i >= 0 && <> / Chapter {i + 1} of {chapters.length}</>}</nav><KeepPlace id={`doc-${slug}`} /><Reader key={slug} preceding={link(i - 1)} following={link(i + 1)} {...buildReaderProps(doc, data, "original", typeof find === "string" ? find.slice(0, 120) : null, (await built(false)).input.own?.get(`doc-${slug}`))} notice={notes[slug] ?? null} /></PublicKhojiPage>;
 }

@@ -60,7 +60,7 @@ export const TABS = [
 export type TabId = (typeof TABS)[number]["id"];
 export type Network = { rev: string; gurus: string[]; nodes: Node[]; edges: Edge[]; routes: Route[]; regions: Region[]; /** Record numbers that now belong to one shared record. */ was: Record<string, string> };
 /** What a record’s own panel shows. */
-export type Detail = { node: Node; text?: string; facts: [string, string][]; sources: { title: string; url?: string; note?: string }[]; debate?: import("@/lib/gurus/types").Debate; from: { id: string; title: string; words?: string }[]; claims?: { say: string; note?: string }[] };
+export type Detail = { node: Node; text?: string; /** The text was written or changed by the Founder, so it opens the page. */ told?: true; facts: [string, string][]; sources: { title: string; url?: string; note?: string }[]; debate?: import("@/lib/gurus/types").Debate; from: { id: string; title: string; words?: string }[]; claims?: { say: string; note?: string }[] };
 
 /** What an assistant or a researcher suggests. Only the Founder sees it, and nothing happens until he says so. */
 export type Advice = { a: string; b: string; say: "same" | "different"; sure: "high" | "medium" | "low"; why: string };

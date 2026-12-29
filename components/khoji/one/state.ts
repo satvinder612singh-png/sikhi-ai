@@ -10,9 +10,9 @@ export const VIEWS = [{ id: "atlas", label: "Atlas" }, { id: "timeline", label: 
 export type ViewId = (typeof VIEWS)[number]["id"] | "search" | "desk";
 /** One link as seen from one record: the record at the other end, and which way it reads. */
 export type Tie = { e: Edge; to: Node; out: boolean };
-export type Net = Network & { founder?: boolean; byId: Map<string, Node>; ties: Map<string, Tie[]>; keys: Map<string, Key>; find: (q: string) => { n: Node; s: number }[] };
+export type Net = Network & { founder?: boolean; /** May write on pages. */ writer?: boolean; byId: Map<string, Node>; ties: Map<string, Tie[]>; keys: Map<string, Key>; find: (q: string) => { n: Node; s: number }[] };
 
-export function prepare(raw: Network & { founder?: boolean }): Net {
+export function prepare(raw: Network & { founder?: boolean; writer?: boolean }): Net {
   const byId = new Map(raw.nodes.map((n) => [n.id, n])), ties = new Map<string, Tie[]>(raw.nodes.map((n) => [n.id, []]));
   for (const e of raw.edges) { const a = byId.get(e.a), b = byId.get(e.b); if (!a || !b) continue; ties.get(a.id)!.push({ e, to: b, out: true }); ties.get(b.id)!.push({ e, to: a, out: false }); }
   const keys = new Map<string, Key>(raw.nodes.filter((n) => n.kind !== "topic").map((n) => [n.id, { id: n.id, own: words(n.label), names: [n.label, n.pa ?? "", n.modern ?? "", ...(n.alt ?? [])].filter(Boolean).flatMap((l) => [mainWords(l), words(l)]), more: words(`${n.sum ?? ""} ${n.date ?? ""}`) }]));

@@ -2,7 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AArrowDown, AArrowUp, Maximize2, Minimize2, MoveHorizontal, X } from "lucide-react";
+import { Maximize2, Minimize2, MoveHorizontal, X } from "lucide-react";
+import { HighlightButton } from "@/components/reading/highlighter";
+import { ReadingLook } from "@/components/reading/reading-look";
 import { PaperLinks } from "@/components/khoji/paper-links";
 import { useKhojiBase, useKhojiDesign } from "@/components/khoji/preview/design-context";
 import { EvidenceBadge } from "@/components/khoji/preview/record-panel";
@@ -32,12 +34,12 @@ const WIDTHS = [52, 60, 68, 78, 92];
 
 export function Reader({ onRef, following, preceding, document: doc, parts, sources, claims, places, records, visuals, related, version, accepted, proposed, find, notice, staged }: ReaderProps) {
   const { settings } = useKhojiDesign(), base = useKhojiBase();
-  const [part, setPart] = useState(notice !== undefined || find ? "whole" : parts[0].key), [size, setSize] = useState<number | null>(null), [width, setWidth] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [progress, setProgress] = useState(0), [here, setHere] = useState<string | null>(null), [note, setNote] = useState<{ ref: string; top: number } | null>(null), [allRefs, setAllRefs] = useState(false);
+  const [part, setPart] = useState(notice !== undefined || find ? "whole" : parts[0].key), [width, setWidth] = useState<number | null>(null), [quiet, setQuiet] = useState(false), [progress, setProgress] = useState(0), [here, setHere] = useState<string | null>(null), [note, setNote] = useState<{ ref: string; top: number } | null>(null), [allRefs, setAllRefs] = useState(false);
   const body = useRef<HTMLDivElement>(null), shell = useRef<HTMLDivElement>(null), current = parts.find((p) => p.key === part) ?? parts[0];
-  const shownSize = size ?? num(settings, "articleSize"), shownWidth = width ?? num(settings, "readingWidth");
+  const shownSize = notice === undefined ? `${num(settings, "articleSize")}px` : "var(--read-size)", shownWidth = width ?? num(settings, "readingWidth");
   const lookup = useMemo(() => new Map<string, { kind: "source"; s: ReaderSource } | { kind: "claim"; c: ReaderClaim } | { kind: "visual"; v: ResearchVisualAsset }>([...sources.map((s) => [s.ref, { kind: "source" as const, s }] as const), ...claims.filter((c) => c.ref).map((c) => [c.ref!, { kind: "claim" as const, c }] as const), ...visuals.map((v) => [v.ref, { kind: "visual" as const, v }] as const)]), [sources, claims, visuals]);
 
-  useEffect(() => { try { const s = Number(localStorage.getItem("khoji-size")), w = Number(localStorage.getItem("khoji-width")); if (s >= 14 && s <= 28) setSize(s); if (w >= 45 && w <= 100) setWidth(w); } catch { /* private window */ } }, []);
+  useEffect(() => { try { const w = Number(localStorage.getItem("khoji-width")); if (w >= 45 && w <= 100) setWidth(w); } catch { /* private window */ } }, []);
   const keep = (key: string, value: number) => { try { localStorage.setItem(key, String(value)); } catch { /* private window */ } };
   useEffect(() => {
     const onScroll = () => {
@@ -70,6 +72,7 @@ export function Reader({ onRef, following, preceding, document: doc, parts, sour
   }, [find, part]);
 
   const onText = useCallback((e: React.MouseEvent) => {
+    const own = (e.target as HTMLElement).closest<HTMLElement>("[data-note]"); if (own) { const say = own.nextElementSibling as HTMLElement | null, open = own.getAttribute("aria-expanded") !== "true"; own.setAttribute("aria-expanded", String(open)); if (say) say.hidden = !open; return; }
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-ref]");
     if (!b) { setNote(null); return; }
     if (onRef) { onRef(b.dataset.ref!); return; }
@@ -83,13 +86,13 @@ export function Reader({ onRef, following, preceding, document: doc, parts, sour
   const refs = allRefs ? sources : sources.slice(0, 6), versionLink = (v: string) => `${base}/research/${doc.slug}${v === "original" ? "" : `?version=${v}`}`;
 
   return (
-    <div className="ks-reader" ref={shell} data-quiet={quiet || undefined} style={{ "--ks-article-size": `${shownSize}px`, "--ks-measure": `${shownWidth}ch` } as React.CSSProperties}>
+    <div className="ks-reader" ref={shell} data-quiet={quiet || undefined} style={{ "--ks-article-size": shownSize, "--ks-measure": `${shownWidth}ch` } as React.CSSProperties}>
       <div className="ks-progress" role="progressbar" aria-label="Read so far" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${progress}%` }} /></div>
       <div className="ks-readbar">
         <Link href={`${base}/library`} className="ks-textbutton">Library</Link>
         <div className="ks-toolbuttons">
-          <button type="button" className="ks-icon" aria-label="Smaller text" onClick={() => { const v = Math.max(14, shownSize - 1); setSize(v); keep("khoji-size", v); }}><AArrowDown /></button>
-          <button type="button" className="ks-icon" aria-label="Larger text" onClick={() => { const v = Math.min(28, shownSize + 1); setSize(v); keep("khoji-size", v); }}><AArrowUp /></button>
+          {notice !== undefined && <HighlightButton />}
+          <ReadingLook />
           <button type="button" className="ks-icon" aria-label="Change the reading width" title="Reading width" onClick={() => { const v = WIDTHS[(WIDTHS.findIndex((w) => w >= shownWidth) + 1) % WIDTHS.length]; setWidth(v); keep("khoji-width", v); }}><MoveHorizontal /></button>
           <button type="button" className="ks-button" aria-pressed={quiet} onClick={() => setQuiet(!quiet)}>{quiet ? <Minimize2 /> : <Maximize2 />}{quiet ? "Show everything" : "Just the text"}</button>
         </div>
@@ -99,7 +102,7 @@ export function Reader({ onRef, following, preceding, document: doc, parts, sour
           {notice === undefined && parts.length > 1 && <><h2>Read as</h2><ul>{parts.map((p) => <li key={p.key}><button type="button" className="ks-textbutton" aria-current={p.key === part || undefined} onClick={() => change(p.key)}>{p.label}</button></li>)}</ul></>}
           {current.toc.length > 1 && <><h2>On this page</h2><ul>{current.toc.map((t) => <li key={t.id} data-depth={t.depth}><a href={`#${t.id}`} aria-current={here === t.id || undefined}>{t.title}</a></li>)}</ul></>}
         </nav>
-        <article>
+        <article {...(notice !== undefined && !onRef ? { "data-hl-page": `/khoji?read=${encodeURIComponent(`doc-${doc.slug}`)}`, "data-hl-title": doc.title } : {})}>
           <header className="ks-articlehead">
             <h1>{doc.title}</h1>
             <p className="ks-badges"><span className="ks-status">{doc.isAudit ? "Audit" : doc.registerOnly ? "Register" : notice === undefined ? "Unpublished draft" : "Research draft, not yet checked"}</span><span className="ks-meta">{Math.max(1, Math.round(doc.wordCount / 230))} min read in full</span>{!doc.isAudit && notice === undefined && <Link href={`${base}/studio?tab=edit&chapter=${doc.slug}`}>Edit this chapter</Link>}</p>

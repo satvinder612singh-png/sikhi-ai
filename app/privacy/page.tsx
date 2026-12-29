@@ -23,7 +23,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         <p>You can read Gurbani, lessons, history and articles without signing in. We do not use advertising or analytics trackers.</p>
-        <p>Some things are kept only in your own browser and never sent to us: your theme and reading settings, your learning progress as a guest, the last Kirtan track you played, and the Nitnem reminder (your browser asks for notification permission only if you turn the reminder on).</p>
+        <p>Some things are kept only in your own browser and never sent to us: your theme, font and reading settings, the words you highlight as a guest, your learning progress as a guest, the last Kirtan track you played, and the Nitnem reminder (your browser asks for notification permission only if you turn the reminder on).</p>
       </>
     ),
   },
@@ -33,6 +33,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
       <>
         <p>You can sign in with Google or with an email address and password. Sign-in is handled by Google Firebase Authentication, which keeps your email address and sign-in details. We use your email address only to run your account and to recognise staff accounts.</p>
         <p>Your profile holds what you choose to add: a display name, username, photo, bio, interests, links to your other profiles, and study background. Your email address is not part of your profile.</p>
+        <p>Words you highlight while you are signed in are kept with your account. Only you can see them, and you can take them away on your highlights page.</p>
       </>
     ),
   },

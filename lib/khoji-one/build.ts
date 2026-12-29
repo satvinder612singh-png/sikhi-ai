@@ -1,5 +1,6 @@
 import type { Debate, Entry } from "@/lib/gurus/types";
 import type { KnowledgeDataset } from "@/lib/knowledge/schema";
+import { linksTo } from "./ease";
 import { CITED, CLASS_CON, guruBySlug, GURU_OF, GURUS, KIND_OF, LINKED, MANUSCRIPTS, NAME, ORDER, SAME, TOPICS, TREATS, WORLD_TRACKS } from "./curated";
 import { fold as foldText, mainWords as mainWordsOf, once } from "./text";
 import { type Con, type Detail, type Edge, type Ev, type Kind, type LinkType, linkKey, LINKS, type Network, type Node, type TrackId } from "./types";
@@ -10,9 +11,10 @@ export type Patch = { label?: string; pa?: string; sum?: string; date?: string; 
 export type Changes = {
   patch?: Record<string, Patch>; hidden?: string[]; /** Records the Founder added or imported. */ added?: { node: Node; text?: string; source?: string; facts?: [string, string][]; open?: boolean }[];
   merges?: [keep: string, gone: string][]; links?: (Edge & { id: string })[]; /** Links switched off. */ cut?: string[];
+  /** Which kept version of its text a record shows. A record that is not named here shows its first text. */ texts?: Record<string, string>;
 };
 export type Seen = { e: Entry; draft?: boolean; /** Not public yet. */ priv?: boolean; hid?: boolean };
-export type Input = { data: KnowledgeDataset; entries: Seen[]; debates?: Debate[]; changes?: Changes; /** The Founder also gets what is hidden, marked as such. */ founder?: boolean };
+export type Input = { /** Texts the Founder has written or changed. */ own?: Map<string, string>; data: KnowledgeDataset; entries: Seen[]; debates?: Debate[]; changes?: Changes; /** The Founder also gets what is hidden, marked as such. */ founder?: boolean };
 
 const CLASS_EV: Record<string, Ev | null> = { contemporary_evidence: "E1", later_historical_evidence: "E4", traditional_account: "E5", scholarly_interpretation: "E6", disputed: "E7", unverified: null };
 const evs = (s?: string) => { const m = [...new Set((s ?? "").match(/E[1-8]/g) ?? [])] as Ev[]; return m.length ? m : undefined; };
@@ -131,6 +133,8 @@ export function buildNetwork(input: Input): Network & { origin: Map<string, stri
   // Each chapter is linked with the books it names itself. The computer finds the names; the chapter’s own words decide.
   const books = [...mine.values()].filter((s) => s.e.kind === "source").map((s) => [s.e.id, plain(s.e.title)] as const).filter(([i, t]) => !CITED[i] && t.length > 7 && !/^(SikhiWiki|Wikipedia)/.test(t));
   const reads = (id: string, text: string) => { for (const [b, re] of Object.entries(CITED)) if (re.test(text)) link(id, "cites", b, { auto: true }); for (const [b, t] of books) if (text.includes(t)) link(id, "cites", b, { auto: true }); };
+  // A link that someone wrote into a text joins the two records everywhere: on the map of records, beside the text, and on the other page.
+  for (const [id, text] of [...(input.own ?? []), ...chapters.map((c) => [c.e.id, c.e.text ?? ""] as const)]) for (const to of linksTo(text)) { const a = was[id] ?? id, z = was[to] ?? to; if (a !== z && nodes.has(a) && nodes.has(z)) link(a, "mentions", z, { auto: true }); }
   for (const d of data.documents) reads(`doc-${d.slug}`, d.fullMarkdown ?? ""); for (const c of chapters) reads(c.e.id, (c.e.text ?? "").replace(/[*_\\]/g, ""));
   for (const s of entries) if (s.e.kind === "relation" && (founder || (!s.priv && !s.hid))) {
     const m = /^(.+?), ((?:grand)?(?:father|mother|son|daughter|nephew)[^A-Z]*?of(?: \([^)]*\))?|great-grandson of|married|brought to the Guru|chose as Guru|applied the tilak to|uncle of) (.+)$/.exec(plain(s.e.title)); if (!m) continue;

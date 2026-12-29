@@ -8,12 +8,14 @@ import { readPublicKhoji } from "@/lib/knowledge/public-khoji";
 import { buildNetwork, detailOf, type Changes, type Input, type Patch } from "./build";
 import { APART, guruBySlug } from "./curated";
 import { fold, mainWords } from "./text";
+import { split } from "./levels";
 import { type Advice, CON_NAME, type Con, type Detail, type Edge, EVIDENCE, type Ev, KINDS, linkKey, LINKS, type LinkType, type Network, type Node, type OpenQuestion, type Pack, type PlaceAdvice, TRACKS } from "./types";
 
 /**
  * Khoji reads one set of records: the public research files in the code, and what the Founder has added, changed or hidden.
  * The Founder’s part lives in collections that browsers cannot read. Who may see what is decided here, for every request.
  */
+export const TEXTS = "khoji_one_texts";
 const BOX = "khoji_one", ADDED = "khoji_one_added", LOG = "khoji_one_log";
 const db = () => { const { db: d, error } = getSafeAdminDb(); if (!d) throw new Error(error ?? "The database is not available."); return d; };
 export { isFounder, Refused };
@@ -23,29 +25,31 @@ export async function readOne(): Promise<Settings> { try { const s = await db().
 export async function mayOpen(founder: boolean): Promise<boolean> { return founder || (await readOne()).open; }
 
 type Added = { node: Node; text?: string; source?: string; facts?: [string, string][]; open?: boolean };
-let kept: { rev: number; changes: Changes } | null = null;
-async function readChanges(): Promise<{ rev: number; changes: Changes }> {
+let kept: { rev: number; changes: Changes; own: Map<string, string> } | null = null;
+async function readChanges(): Promise<{ rev: number; changes: Changes; own: Map<string, string> }> {
   // Read here without the fallback of readOne: if the settings cannot be read, nothing is shown, so a hidden record can never come back by mistake.
   const now = await db().collection(BOX).doc("settings").get(), rev = Number((now.exists ? (now.data() as Partial<Settings>) : {}).rev) || 0; if (kept?.rev === rev) return kept;
   const [c, a] = await Promise.all([db().collection(BOX).doc("changes").get(), rev ? db().collection(ADDED).get() : null]), d = (c.exists ? c.data() : {}) as { json?: string };
-  const base = d.json ? (JSON.parse(d.json) as Changes) : {}; return (kept = { rev, changes: { ...base, added: a?.docs.map((x) => JSON.parse(String((x.data() as { json: string }).json)) as Added) ?? [] } });
+  const base = d.json ? (JSON.parse(d.json) as Changes) : {};
+  const own = new Map((await Promise.all(Object.entries(base.texts ?? {}).map(async ([id, v]) => { const t = await db().collection(TEXTS).doc(v).get(); return [id, t.exists ? String((t.data() as { text: string }).text) : ""] as const; }))).filter(([, t]) => t));
+  return (kept = { rev, own, changes: { ...base, added: a?.docs.map((x) => JSON.parse(String((x.data() as { json: string }).json)) as Added) ?? [] } });
 }
-type Built = { key: string; input: Input; net: ReturnType<typeof buildNetwork> };
+export type Built = { key: string; input: Input; net: ReturnType<typeof buildNetwork> };
 const cache = new Map<boolean, Built>();
 export function forgetOne() { cache.clear(); kept = null; }
-async function built(founder: boolean): Promise<Built> {
-  const [{ rev, changes }, { key, list }] = await Promise.all([readChanges(), everyRecord()]), id = `${rev}-${key}`, old = cache.get(founder); if (old?.key === id) return old;
-  const input: Input = { data: readPublicKhoji().data, entries: list, debates: edition()?.debates, changes, founder }, net = buildNetwork(input); net.rev = createHash("sha256").update(id).digest("hex").slice(0, 10);
+export async function built(founder: boolean): Promise<Built> {
+  const [{ rev, changes, own }, { key, list }] = await Promise.all([readChanges(), everyRecord()]), id = `${rev}-${key}`, old = cache.get(founder); if (old?.key === id) return old;
+  const input: Input = { data: readPublicKhoji().data, entries: list, debates: edition()?.debates, changes, founder, own }, net = buildNetwork(input); net.rev = createHash("sha256").update(id).digest("hex").slice(0, 10);
   const next = { key: id, input, net }; cache.set(founder, next); return next;
 }
 export async function network(founder: boolean): Promise<Network> { const { origin: _o, ...net } = (await built(founder)).net; return net; }
-export async function detail(founder: boolean, id: string): Promise<Detail | null> { const b = await built(founder), d = detailOf(b.input, b.net, id); return d; }
+export async function detail(founder: boolean, id: string): Promise<Detail | null> { const b = await built(founder), d = detailOf(b.input, b.net, id), own = d && b.input.own?.get(d.node.id); return own ? { ...d, text: own, told: true } : d; }
 type Parts = [id: string, parts: [text: string, folded: string][]][];
 const read = new WeakMap<Built, Parts>();
 /** The paragraphs of every chapter this person may read, made ready for searching once. */
 function paragraphs(b: Built): Parts {
   let r = read.get(b); if (r) return r; const there = new Set(b.net.nodes.map((n) => n.id));
-  const texts: [string, string][] = [...b.input.data.documents.map((d): [string, string] => [`doc-${d.slug}`, d.fullMarkdown]), ...b.input.entries.filter((s) => s.e.kind === "chapter").map((s): [string, string] => [s.e.id, s.e.text ?? ""])];
+  const texts: [string, string][] = [...b.input.data.documents.map((d): [string, string] => [`doc-${d.slug}`, b.input.own?.get(`doc-${d.slug}`) ?? d.fullMarkdown]), ...b.input.entries.filter((s) => s.e.kind === "chapter").map((s): [string, string] => [s.e.id, s.e.text ?? ""])];
   r = texts.filter(([id]) => there.has(id)).map(([id, text]) => [id, text.split(/\n+/).filter((p) => p.length >= 40 && !/^\s*(#|\||>|- .*https?:)/.test(p)).map((p): [string, string] => [p, ` ${fold(p)} `])]);
   read.set(b, r); return r;
 }
@@ -61,17 +65,20 @@ export async function inChapters(founder: boolean, q: string): Promise<{ id: str
 }
 
 /** What the chapters themselves say about one event, word for word. Only chapters that the research ties to it are read. */
-export async function tells(founder: boolean, id0: string): Promise<{ id: string; text: string }[] | null> {
+export async function tells(founder: boolean, id0: string): Promise<{ id: string; text: string; /** From the plain telling at the start of a chapter. */ story?: true }[] | null> {
   const b = await built(founder), id = b.net.was[id0] ?? id0, n = b.net.nodes.find((x) => x.id === id); if (!n || ["guru", "topic", "chapter", "work", "gurbani"].includes(n.kind)) return null;
   const tied = new Map<string, boolean>(); for (const e of b.net.edges) { const o = e.a === id ? e.b : e.b === id ? e.a : null; if (o && ["discusses", "mentions", "related"].includes(e.t)) tied.set(o, Boolean(e.auto) && (tied.get(o) ?? true)); }
   const all = paragraphs(b), size = all.reduce((k, [, l]) => k + l.length, 0), has = (w: string) => all.reduce((k, [, l]) => k + l.filter(([, f]) => f.includes(` ${w}`)).length, 0);
   // A word counts for more the fewer paragraphs have it, so “Timur” decides and “Punjab” hardly does.
   const own = new Set(mainWords(n.label)), want = [...new Set([...own, ...mainWords(`${(n.alt ?? []).filter((x) => x.length > 24).join(" ")} ${n.sum ?? ""}`)])].filter((w) => w.length > 3 && !/^\d+$/.test(w)).slice(0, 24).map((w) => { const k = has(w); return { w, v: k ? Math.log(size / k) * (own.has(w) ? 1 : 0.45) : 0, own: own.has(w) }; }).filter((x) => x.v > 1.2), years = n.y0 === undefined ? [] : [String(n.y0), ...(n.y1 !== undefined && n.y1 !== n.y0 ? [String(n.y1)] : [])];
-  const out: { id: string; text: string; v: number }[] = []; for (const [c, parts] of all) {
-    if (!tied.has(c)) continue; let best = "", top = 0; for (const [p, f] of parts) { if (/[\u0A00-\u0A7F]/.test(p) || p.length < 90 || p.length > 2600) continue; const hit = want.filter((x) => f.includes(` ${x.w}`)); if (!hit.some((x) => x.own)) continue; const year = years.some((y) => p.includes(y)), v = hit.reduce((k, x) => k + x.v, 0) + (year ? 4 : 0) + Math.min(1.5, p.length / 500); if (hit.length < 2 && !year) continue; if (v > top) { top = v; best = p; } }
-    if (best && top > 7) out.push({ id: c, text: best.trim(), v: top - (tied.get(c) ? 2 : 0) });
-  }
-  const kept: typeof out = []; for (const o of out.sort((x, y) => y.v - x.v)) if (kept.length < 3 && o.v > out[0].v * 0.5 && !kept.some((k) => k.text === o.text)) kept.push(o); return kept.map(({ id: c, text }) => ({ id: c, text }));
+  // The plain telling of a chapter is kept apart: it opens the page, and the research stands under it.
+  const plainly = new Map(b.input.entries.filter((s) => s.e.kind === "chapter" && tied.has(s.e.id)).map((s) => [s.e.id, new Set((split(s.e.text ?? "").levels[1] ?? "").split(/\n+/).map((x) => x.trim()))]));
+  // A telling that begins with this event, or that stands in the event’s own chapter, comes before one that only passes it.
+  const opens = (c: string, p: string, f: string) => { const first = p.slice(0, 160), at = Math.min(...want.filter((x) => x.own).map((x) => { const i = f.indexOf(` ${x.w}`); return i < 0 ? 999 : i; })); return (years.some((y) => first.includes(y)) ? 5 : 0) + (at < 90 ? 4 : 0) + ((b.net.origin.get(id) ?? [id]).some((i) => i.startsWith(`${c}-`)) ? 3 : 0); };
+  const best = (c: string, parts: [string, string][], story: boolean) => { let words = "", top = 0; for (const [p, f] of parts) { if (Boolean(plainly.get(c)?.has(p.trim())) !== story) continue; if (/[\u0A00-\u0A7F]/.test(p) || p.length < 90 || p.length > 2600) continue; const hit = want.filter((x) => f.includes(` ${x.w}`)); if (!hit.some((x) => x.own)) continue; const year = years.some((y) => p.includes(y)), v = hit.reduce((k, x) => k + (story && !x.own ? x.v / 4 : x.v), 0) + (year ? 4 : 0) + Math.min(1.5, p.length / 500) + (story ? opens(c, p, f) : 0); if (hit.length < 2 && !year) continue; if (v > top) { top = v; words = p; } } return { words: words.trim(), top }; };
+  type Out = { id: string; text: string; v: number }; const out: Out[] = [], told: Out[] = []; for (const [c, parts] of all) { if (!tied.has(c)) continue; for (const story of [false, true]) { const { words, top } = best(c, parts, story); if (words && top > 7) (story ? told : out).push({ id: c, text: words, v: top - (tied.get(c) ? 2 : 0) }); } }
+  const kept: typeof out = []; for (const o of out.sort((x, y) => y.v - x.v)) if (kept.length < 3 && o.v > out[0].v * 0.5 && !kept.some((k) => k.text === o.text)) kept.push(o);
+  const first = told.sort((x, y) => y.v - x.v)[0]; return [...(first ? [{ id: first.id, text: first.text, story: true as const }] : []), ...kept.map(({ id: c, text }) => ({ id: c, text }))];
 }
 
 /* The Founder’s desk. Every step checks again who is asking, writes down what was there before, and can be undone. */
@@ -81,7 +88,7 @@ export type Step =
   | { do: "add"; node: Partial<Node>; text?: string; source?: string } | { do: "link"; a: string; b: string; t: LinkType; say?: string; ev?: Ev[]; src?: string } | { do: "unlink"; key: string } | { do: "relink"; key: string }
   | { do: "merge"; keep: string; gone: string } | { do: "apart"; a: string; b: string } | { do: "import"; records: unknown } | { do: "undo"; log: string }
   | { do: "place"; id: string; use: boolean } | { do: "release"; ids: string[]; to: boolean };
-type Kept = Changes & { apart?: [string, string][]; /** Suggested positions the Founder has answered. */ placed?: Record<string, "yes" | "no"> };
+export type Kept = Changes & { apart?: [string, string][]; /** Suggested positions the Founder has answered. */ placed?: Record<string, "yes" | "no"> };
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim().slice(0, n) : "");
 const evOf = (x: unknown): Ev[] | undefined => { const l = Array.isArray(x) ? x.filter((e): e is Ev => typeof e === "string" && e in EVIDENCE) : []; return l.length ? [...new Set(l)] : undefined; };
 const num = (x: unknown, lo: number, hi: number): number | undefined => { const n = typeof x === "string" && x.trim() ? Number(x) : x; if (n === undefined || n === null || n === "") return undefined; if (typeof n !== "number" || !Number.isFinite(n) || n < lo || n > hi) throw new Refused(`${String(x)} is not possible here.`); return n; };
@@ -98,7 +105,7 @@ function cleanNode(n: Partial<Node>, id: string): Node {
   if (ev) node.ev = ev; if (g.length) node.g = g; if (alt.length) node.alt = alt; return node;
 }
 const MAX = 900_000;
-async function write(say: string, change: (k: Kept) => void | Promise<void>, extra?: { add?: Added[]; before?: { id: string; json: string | null }[] }): Promise<void> {
+export async function write(say: string, change: (k: Kept) => void | Promise<void>, extra?: { add?: Added[]; before?: { id: string; json: string | null }[] }): Promise<void> {
   const box = db().collection(BOX), at = new Date().toISOString(), log = db().collection(LOG).doc(`${at.replace(/[^0-9]/g, "")}-${createHash("sha256").update(say + at).digest("hex").slice(0, 6)}`);
   await db().runTransaction(async (tx) => {
     const [s, c] = [await tx.get(box.doc("settings")), await tx.get(box.doc("changes"))], before = String((c.data() as { json?: string } | undefined)?.json ?? "{}"), next = JSON.parse(before) as Kept; await change(next);
