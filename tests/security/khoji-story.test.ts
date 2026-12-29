@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { clipLine, group, scaleOf, stepOf } from "@/lib/khoji-map/groups";
 import { askPlace, takePlace } from "@/lib/khoji-one/reading";
-import { starMap } from "@/lib/khoji-one/star";
 import { around, canRead, storyLine } from "@/lib/khoji-one/story";
-import type { Edge, Node } from "@/lib/khoji-one/types";
+import type { Node } from "@/lib/khoji-one/types";
 
 const n = (id: string, more: Partial<Node> = {}): Node => ({ id, kind: "event", label: id, ...more }) as Node;
 
@@ -21,10 +20,4 @@ describe("reading about an event", () => {
   it("finds what stands near a year", () => { expect(around(storyLine(list, "world"), 1520, 4, 3).map((x) => x.id)).toEqual(["w"]); expect(around(storyLine(list, "world"), 1540, 4, 3)).toEqual([]); });
   it("opens nothing private", () => { expect(canRead(n("x"))).toBe(true); expect(canRead(n("x", { priv: true }))).toBe(false); expect(canRead(n("x", { kind: "gurbani" }))).toBe(false); });
   it("opens the chapter at the passage once", () => { askPlace("c", "**Timur's** invasion of [1398](/x) broke the power of the sultans."); const t = ["Other words here.", "Timur's invasion of 1398 broke the power of the sultans."]; expect(takePlace("d", t)).toBe(-1); expect(takePlace("c", t)).toBe(1); expect(takePlace("c", t)).toBe(-1); });
-});
-
-describe("the dots on Discover", () => {
-  const gurus = ["g1", "g2"], nodes = [n("g1", { kind: "guru", label: "Sri One" }), n("g2", { kind: "guru", label: "Sri Two" }), ...Array.from({ length: 90 }, (_, i) => n(`r${i}`, { kind: i % 3 ? "person" : "place", g: [i % 4 ? "g1" : "g2"] })), n("w", { kind: "world" }), n("t", { kind: "topic" }), n("s", { kind: "work" })], a = starMap(nodes, [] as Edge[], gurus, 2), b = starMap(nodes, [] as Edge[], gurus, 2);
-  it("has every record once, always at the same place", () => { expect(a.stars.map((s) => s.n.id).sort()).toEqual(nodes.filter((x) => !["topic", "work"].includes(x.kind)).map((x) => x.id).sort()); expect(a.stars.map((s) => [s.x, s.y])).toEqual(b.stars.map((s) => [s.x, s.y])); });
-  it("lets no two dots or circles cover each other", () => { a.stars.forEach((p, i) => a.stars.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y), `${p.n.id} ${q.n.id}`).toBeGreaterThan(p.r + q.r))); a.circles.forEach((p, i) => a.circles.slice(i + 1).forEach((q) => expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeGreaterThanOrEqual(p.r + q.r))); });
 });

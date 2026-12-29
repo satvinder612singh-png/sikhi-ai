@@ -238,6 +238,7 @@ export function DiscoverFeed({
 
   const feedItems = useMemo(
     () =>
+      // Paintings have their own pages. The front page has research to read in their place.
       buildDiscoverFeed({
         articles,
         articlesStatus,
@@ -247,7 +248,7 @@ export function DiscoverFeed({
         studyCircles,
         learningItems,
         playableKirtanTracks: initialPlayableKirtan,
-      }),
+      }).filter((item) => item.kind !== "artwork"),
     [
       articles,
       articlesStatus,
@@ -316,15 +317,17 @@ export function DiscoverFeed({
           <p style={{ color: "var(--dp-ink-muted)" }} className={`mt-2 max-w-2xl text-base sm:text-lg leading-relaxed ${gurmukhiClass}`}>
             {locale === "pa" ? "ਇੱਥੇ ਤੁਸੀਂ ਸਿੱਖ ਇਤਿਹਾਸ, ਗੁਰਬਾਣੀ ਦੇ ਸ਼ਬਦ, ਗੁਰਮੁਖੀ ਤੇ ਕਲਾ ਬਾਰੇ ਸਿੱਖ ਸਕਦੇ ਹੋ। ਦੱਸੋ, ਕਿੱਥੋਂ ਸ਼ੁਰੂ ਕਰੀਏ?" : "Learn about Sikh history, the words of Gurbani, Gurmukhi and art. Choose where you want to start."}
           </p>
-          <StartHere />
         </section>
         </CmsSection>
 
+        <CmsSection sectionKey="home.discover.dots" label="Dots of Sikh history" defaultOrder={0.5}>
+          <DotGraph />
+        </CmsSection>
+        <CmsSection sectionKey="home.discover.ways" label="Where to start" defaultOrder={0.8}>
+          <StartHere />
+        </CmsSection>
         <CmsSection sectionKey="home.discover.khoji" label="Khoji panel" defaultOrder={1}>
         <KhojiPanel className="mb-6" />
-        </CmsSection>
-        <CmsSection sectionKey="home.discover.dots" label="Dots of Sikh history" defaultOrder={1.5}>
-          <DotGraph />
         </CmsSection>
         {lives}
 

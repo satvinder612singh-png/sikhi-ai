@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ChapterLink } from "./chapter-index";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, BookmarkCheck, BookOpen, Clock, Globe2, Library, Network, Pencil, Share2, X } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, BookOpen, Clock, Globe2, Library, Pencil, Share2, X } from "lucide-react";
 import { DebateBox } from "@/components/gurus/debate";
 import { CON_NAME, EVIDENCE, type Edge, type GroupId, groupOf, GROUPS, type Kind, KIND_NAME, LAYERS, layerOf, LINKS, type Node, TABS, type TabId } from "@/lib/khoji-one/types";
 import { canRead } from "@/lib/khoji-one/story";
@@ -50,8 +50,7 @@ export function Panel({ onEdit }: { onEdit?: (id: string) => void }) {
         {n.href && !n.priv && !n.href.startsWith("/khoji/gurus") && ["gurbani", "sakhi"].includes(n.kind) && <Link className="kx-btn" data-main href={n.href}>Read it in full</Link>}
         {n.kind === "chapter" && n.href && !n.priv && !n.hid && <button type="button" className="kx-btn" data-main onClick={() => pick(n.id)}>Read the chapter</button>}
         {canRead(n) && <button type="button" className="kx-btn" data-main onClick={() => set({ read: n.id }, true)}><BookOpen />Read about it</button>}
-        {n.kind === "guru" && !n.empty && <Link className="kx-btn" data-main href={n.href!}>Open the life of the Guru</Link>}
-        {!topic && !["work", "period"].includes(n.kind) && !n.priv && !n.hid && <Link className="kx-btn" href={`/?dot=${encodeURIComponent(n.id)}#connections`}><Network />Its links as dots</Link>}{look.view !== "atlas" && placed && <button type="button" className="kx-btn" onClick={() => set({ view: "atlas" }, true)}><Globe2 />Map</button>}
+        {n.kind === "guru" && !n.empty && <Link className="kx-btn" data-main href={n.href!}>Open the life of the Guru</Link>}{look.view !== "atlas" && placed && <button type="button" className="kx-btn" onClick={() => set({ view: "atlas" }, true)}><Globe2 />Map</button>}
         {look.view !== "timeline" && n.y0 !== undefined && <button type="button" className="kx-btn" onClick={() => set({ view: "timeline", from: n.y0!, to: n.y1 ?? n.y0! }, true)}><Clock />These years</button>}
         <button type="button" className="kx-icon" aria-pressed={saved.includes(n.id)} onClick={() => keep(n.id)} aria-label={saved.includes(n.id) ? "Remove the bookmark" : "Bookmark"} title="Bookmark">{saved.includes(n.id) ? <BookmarkCheck /> : <Bookmark />}</button><button type="button" className="kx-icon" onClick={share} aria-label="Share" title="Share"><Share2 /></button>{onEdit && !topic && <button type="button" className="kx-icon" onClick={() => onEdit(n.id)} aria-label="Edit this record" title="Edit"><Pencil /></button>}
       </div>

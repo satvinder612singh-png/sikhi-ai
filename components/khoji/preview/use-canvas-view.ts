@@ -8,7 +8,7 @@ export type CanvasView = { x: number; y: number; k: number };
  * Smooth drag, wheel, pinch and keyboard movement for the map and the atlas. `draw` runs only while something moves,
  * or on every frame when `alive` is set. All of it stops while the picture is off screen.
  */
-export function useCanvasView({ min, max, draw, alive, clamp, glide = false, wheel: turns = "always" }: { /** On a page that scrolls, the wheel only zooms together with Ctrl. */ wheel?: "always" | "ctrl"; /** The picture runs on a little after a quick drag. */ glide?: boolean; min: number; max: number; draw: (ctx: CanvasRenderingContext2D, view: CanvasView, size: { w: number; h: number }, time: number) => void; alive: boolean; clamp?: (v: CanvasView, size: { w: number; h: number }) => CanvasView }) {
+export function useCanvasView({ min, max, draw, alive, clamp, glide = false, wheel: turns = "always" }: { /** On a page that scrolls, the wheel only zooms together with Ctrl. */ /** "play": it zooms too, and scrolls the page on when the zoom is at its end. */ wheel?: "always" | "ctrl" | "play"; /** The picture runs on a little after a quick drag. */ glide?: boolean; min: number; max: number; draw: (ctx: CanvasRenderingContext2D, view: CanvasView, size: { w: number; h: number }, time: number) => void; alive: boolean; clamp?: (v: CanvasView, size: { w: number; h: number }) => CanvasView }) {
   const canvas = useRef<HTMLCanvasElement | null>(null), view = useRef<CanvasView>({ x: 0, y: 0, k: 1 }), goal = useRef<CanvasView>({ x: 0, y: 0, k: 1 });
   const size = useRef({ w: 0, h: 0 }), dirty = useRef(true), frame = useRef(0), onScreen = useRef(true), still = useRef(false);
   const latest = useRef({ draw, alive, clamp, min, max, turns });
@@ -68,7 +68,7 @@ export function useCanvasView({ min, max, draw, alive, clamp, glide = false, whe
     };
     const resize = new ResizeObserver(fit), seen = new IntersectionObserver(([e]) => { onScreen.current = e.isIntersecting; if (e.isIntersecting) redraw(); });
     resize.observe(c); seen.observe(c); fit();
-    const wheel = (e: WheelEvent) => { if (latest.current.turns === "ctrl" && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const b = c.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016) * (e.deltaMode ? 16 : 1)), e.clientX - b.left, e.clientY - b.top); };
+    const wheel = (e: WheelEvent) => { if (latest.current.turns === "ctrl" && !e.ctrlKey && !e.metaKey) return; const { turns: t, min: lo, max: hi } = latest.current, k = goal.current.k; if (t === "play" && !e.ctrlKey && (e.deltaY > 0 ? k <= lo * 1.001 : k >= hi * 0.999)) return; e.preventDefault(); const b = c.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016) * (e.deltaMode ? 16 : 1)), e.clientX - b.left, e.clientY - b.top); };
     c.addEventListener("wheel", wheel, { passive: false });
     return () => { observer.disconnect(); media.removeEventListener("change", sync); resize.disconnect(); seen.disconnect(); c.removeEventListener("wheel", wheel); cancelAnimationFrame(frame.current); frame.current = 0; };
   }, [node, go, redraw, zoomAt]);

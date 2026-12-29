@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, BookmarkCheck, BookOpen, ChevronLeft, ChevronRight, Globe2, X } from "lucide-react";
 import { Markdown } from "@/components/khoji/markdown";
@@ -61,7 +60,6 @@ export default function StoryDesk({ id }: { id: string }) {
       </>}</div></div>
       {n && <aside className="ls-side" aria-label="Around this event">
         {box && year !== null && <section className="ls-map"><DotMap key={id} year={year} spots={spots} box={box} on={lit} onPick={() => set({ read: null, id, view: "atlas", at: year, tab: look.tab ? "map" : "" }, true)} room={16} names water /><p className="kx-small">Who held the land in {year}. Borders are approximate. <a className="kx-link" href={CREDIT.url} target="_blank" rel="noopener noreferrer">Source</a></p><button type="button" className="kx-btn" onClick={() => set({ read: null, id, view: "atlas", at: year, tab: look.tab ? "map" : "" }, true)}><Globe2 />See it on the Atlas</button></section>}
-        <p><Link className="kx-link" href={`/?dot=${encodeURIComponent(id)}#connections`} onClick={() => close()}>See its links as dots</Link></p>
         {after.length > 0 && <section><h2>What came after</h2><ul className="ls-line">{after.map((e) => <Row key={e.id} to={e} />)}</ul></section>}
         {before.length > 0 && <section><h2>What came before</h2><ul className="ls-line">{before.map((e) => <Row key={e.id} to={e} />)}</ul></section>}
         {links.length > 0 && <section><h2>Linked in the research</h2><ul className="ls-line">{links.map((t) => { const w = tieWords(t); return <li key={t.to.id}><button type="button" onClick={() => open(t.to)}><small>{KIND_NAME[t.to.kind]}{w && `, ${w}`}</small><b>{t.to.label}</b></button></li>; })}</ul></section>}
