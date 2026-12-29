@@ -1,0 +1,25 @@
+/* Motion is opt-in through the existing site and device preferences. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduced-motion="true"]):not([data-page-transition="none"]):not([data-ls-still]) {
+    & body, & header, & .kx, & .kx-panel, & .kx-main {
+      transition: background-color 220ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    & :is(.kx,header) :is(button,a) > svg {
+      transition: scale 140ms ease;
+    }
+    & :is(.kx,header) button:active:not(:disabled) { scale: .975; }
+    & :is(.kx,header) :is(button,a):active > svg { scale: .9; }
+    & .kx-window { transition: left 180ms ease-out, right 180ms ease-out; }
+    & .kx-year:nth-of-type(-n+6), & .kx-pop { animation: ls-rise 180ms ease-out; }
+    & .kx-panel, & .kx-side { animation: ls-drawer 230ms cubic-bezier(.2,.75,.25,1); }
+    & .kx-side { --ls-distance: -16px; }
+    @media (max-width: 740px) {
+      & .kx-panel, & .kx-side { animation-name: ls-rise; }
+    }
+    @media (hover: hover) {
+      & :is(.kx,header) :is(button,a):hover > svg { scale: 1.06; }
+    }
+  }
+}
+@keyframes ls-rise { from { opacity: .45; translate: 0 10px; } }
+@keyframes ls-drawer { from { opacity: .5; translate: var(--ls-distance, 16px) 0; } }
