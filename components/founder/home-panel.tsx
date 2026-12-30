@@ -19,6 +19,7 @@ export function HomePanel({ stats, onOpen }: { stats: AdminOverviewStats | null;
       <header className="fa-head"><div><h1>What would you like to do?</h1></div></header>
       <div className="fa-start">
         <button type="button" disabled={create.busy} onClick={() => void create.start()}><b>{create.busy ? "Opening…" : "Write an article"}</b><span>Start with an empty page</span></button>
+        <button type="button" onClick={() => router.push("/admin/research")}><b>My Research Desk</b><span>All your research: read, write, search, upload and back up</span></button>
         <button type="button" onClick={() => onOpen("research")}><b>Use a research file</b><span>Read a dossier, or turn it into an article</span></button>
         <button type="button" onClick={() => onOpen("pages")}><b>Edit or hide a page</b><span>Change its words and pictures, or take it off the website</span></button>
         <button type="button" onClick={() => onOpen("collections")}><b>Edit a collection</b><span>Timeline, places, women of Sikh history and more</span></button>

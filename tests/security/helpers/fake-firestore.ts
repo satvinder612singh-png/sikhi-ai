@@ -185,8 +185,9 @@ export class FakeFirestore {
     return new FakeDocRef(this, path);
   }
   settings() {}
-  async getAll(...refs: FakeDocRef[]) {
-    return Promise.all(refs.map((ref) => ref.get()));
+  /** The last argument may be read options, as in the real library. */
+  async getAll(...refs: (FakeDocRef | { fieldMask?: string[] })[]) {
+    return Promise.all(refs.filter((ref): ref is FakeDocRef => ref instanceof FakeDocRef).map((ref) => ref.get()));
   }
 
   seed(path: string, data: Data) {
@@ -270,7 +271,7 @@ export class FakeFirestore {
 /** Fake Cloud Storage bucket recording delete() calls. */
 export class FakeBucket {
   name: string;
-  objects = new Map<string, { metadata: Record<string, string> }>();
+  objects = new Map<string, { metadata: Record<string, string>; data?: Buffer }>();
   deleted: string[] = [];
   /** Test hook: the next call of this kind throws once (simulates a crash/outage). */
   failNext = new Set<"move" | "delete">();
@@ -300,8 +301,13 @@ export class FakeBucket {
         this.deleted.push(path);
         this.objects.delete(path);
       },
-      save: async (_buf: unknown, opts: { metadata?: { metadata?: Record<string, string> } }) => {
-        this.objects.set(path, { metadata: opts?.metadata?.metadata || {} });
+      save: async (buf: unknown, opts: { metadata?: { metadata?: Record<string, string> } }) => {
+        this.objects.set(path, { metadata: opts?.metadata?.metadata || {}, ...(buf instanceof Uint8Array ? { data: Buffer.from(buf) } : {}) });
+      },
+      download: async () => {
+        const o = this.objects.get(path);
+        if (!o?.data) throw new Error("No such object");
+        return [Buffer.from(o.data)];
       },
     };
   }

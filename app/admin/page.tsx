@@ -106,13 +106,14 @@ import type { RoleApplicationRecord } from "@/app/api/role-applications/route";
 import type { PuratanLibraryWorkRecord } from "@/lib/puratan-library";
 
 type CommandSection =
-  | "home" | "articles" | "websites" | "research" | "papers" | "pages" | "collections" | "learning" | "recycle"
+  | "home" | "desk" | "articles" | "websites" | "research" | "papers" | "pages" | "collections" | "learning" | "recycle"
   | "overview" | "kirtan" | "library" | "automation" | "content" | "editorial" | "moderation"
   | "applications" | "users" | "appearance" | "audit" | "diagnostics";
 
 /** Every admin tool, in one menu. The server checks the role again for each request. */
 const NAV_ITEMS: { id: CommandSection; group: string; label: string; roles: SangatRole[] }[] = [
   { id: "home", group: "Write", label: "Home", roles: ["founder"] },
+  { id: "desk", group: "Write", label: "My Research Desk", roles: ["founder"] },
   { id: "overview", group: "Write", label: "Overview", roles: ["sevadar"] },
   { id: "articles", group: "Write", label: "Articles", roles: ["founder"] },
   { id: "websites", group: "Write", label: "Outside websites", roles: ["founder"] },
@@ -187,7 +188,8 @@ export default function AdminCommandCenterPage() {
   useEffect(() => {
     const read = () => {
       const tab = new URLSearchParams(window.location.search).get("tab");
-      if (NAV_ITEMS.some((item) => item.id === tab)) setSectionState(tab as CommandSection);
+      if (tab === "desk") window.location.replace("/admin/research");
+      else if (NAV_ITEMS.some((item) => item.id === tab)) setSectionState(tab as CommandSection);
       else if (!tab) setSectionState("home");
     };
     read();
@@ -195,6 +197,7 @@ export default function AdminCommandCenterPage() {
     return () => window.removeEventListener("popstate", read);
   }, []);
   const setSection = useCallback((next: CommandSection) => {
+    if (next === "desk") { window.location.assign("/admin/research"); return; }
     setSectionState(next);
     window.history.pushState(null, "", `/admin?tab=${next}`);
     window.scrollTo({ top: 0 });
