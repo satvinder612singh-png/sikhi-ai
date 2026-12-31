@@ -28,6 +28,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { permitsEdition } from "@/lib/library-rights";
+import { PublishedBookText } from "@/components/reader/published-book-text";
 import { useAuth } from "@/components/auth-provider";
 import { useKirtanAudio } from "@/components/kirtan-audio-context";
 import { useKirtanPlayerOptional } from "@/components/kirtan-player";
@@ -1147,6 +1148,7 @@ function ScopedPremiumBookReader({
 
         {/* Center Viewport */}
         <main className="flex-1 min-w-0 min-h-0 relative flex flex-col">
+          {!compareOpen && engineMode === "pdfjs" && activeEdition && permitsEdition(activeEdition, "transcribe") && permitsEdition(activeEdition, "export") && <PublishedBookText workId={work.id} editionId={activeEdition.id} page={currentPage} />}
           {/* Resume toast */}
           {resumedBanner && (
             <div
